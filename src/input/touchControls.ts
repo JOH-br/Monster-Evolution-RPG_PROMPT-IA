@@ -1,0 +1,138 @@
+import { el } from '../ui/dom';
+
+/** Radians of camera turn per pixel of finger drag at sensitivity 1. */
+const TOUCH_RAD_PER_PX = 0.0065;
+const JOYSTICK_RADIUS = 56;
+const DEAD_ZONE = 0.12;
+
+/**
+ * Mobile controls: a floating joystick on the left half (appears where the thumb lands),
+ * drag-to-look on the right half, and action buttons.
+ */
+export class TouchControls {
+  readonly root: HTMLElement;
+  private readonly base: HTMLElement;
+  private readonly knob: HTMLElement;
+  private readonly sprintBtn: HTMLButtonElement;
+  private joyId: number | null = null;
+  private joyOrigin = { x: 0, y: 0 };
+  private move = { x: 0, y: 0 };
+  private lookId: number | null = null;
+  private lookLast = { x: 0, y: 0 };
+  private lookDX = 0;
+  private lookDY = 0;
+  private jumpQueued = false;
+  private sprintOn = false;
+
+  constructor() {
+    const moveZone = el('div', { class: 'tc-zone tc-move' });
+    const lookZone = el('div', { class: 'tc-zone tc-look' });
+    this.knob = el('div', { class: 'tc-knob' });
+    this.base = el('div', { class: 'tc-base' }, this.knob);
+    const jumpBtn = el('button', { class: 'tc-btn tc-jump', type: 'button', 'aria-label': 'Pular' }, 'Pular');
+    this.sprintBtn = el('button', { class: 'tc-btn tc-sprint', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Correr' }, 'Correr');
+    this.root = el('div', { class: 'touch-controls hidden' }, moveZone, lookZone, this.base, jumpBtn, this.sprintBtn);
+
+    moveZone.addEventListener('pointerdown', (e) => {
+      if (this.joyId !== null) return;
+      this.joyId = e.pointerId;
+      moveZone.setPointerCapture(e.pointerId);
+      this.joyOrigin = { x: e.clientX, y: e.clientY };
+      this.base.style.left = `${e.clientX}px`;
+      this.base.style.top = `${e.clientY}px`;
+      this.base.classList.add('active');
+      this.setKnob(0, 0);
+    });
+    moveZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== this.joyId) return;
+      let dx = e.clientX - this.joyOrigin.x;
+      let dy = e.clientY - this.joyOrigin.y;
+      const len = Math.hypot(dx, dy);
+      if (len > JOYSTICK_RADIUS) {
+        dx = (dx / len) * JOYSTICK_RADIUS;
+        dy = (dy / len) * JOYSTICK_RADIUS;
+      }
+      this.setKnob(dx, dy);
+      const nx = dx / JOYSTICK_RADIUS;
+      const ny = -dy / JOYSTICK_RADIUS;
+      const mag = Math.hypot(nx, ny);
+      if (mag < DEAD_ZONE) this.move = { x: 0, y: 0 };
+      else {
+        const scaled = (mag - DEAD_ZONE) / (1 - DEAD_ZONE) / mag;
+        this.move = { x: nx * scaled, y: ny * scaled };
+      }
+    });
+    const endJoy = (e: PointerEvent) => {
+      if (e.pointerId !== this.joyId) return;
+      this.joyId = null;
+      this.move = { x: 0, y: 0 };
+      this.base.classList.remove('active');
+    };
+    moveZone.addEventListener('pointerup', endJoy);
+    moveZone.addEventListener('pointercancel', endJoy);
+
+    lookZone.addEventListener('pointerdown', (e) => {
+      if (this.lookId !== null) return;
+      this.lookId = e.pointerId;
+      lookZone.setPointerCapture(e.pointerId);
+      this.lookLast = { x: e.clientX, y: e.clientY };
+    });
+    lookZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== this.lookId) return;
+      this.lookDX += e.clientX - this.lookLast.x;
+      this.lookDY += e.clientY - this.lookLast.y;
+      this.lookLast = { x: e.clientX, y: e.clientY };
+    });
+    const endLook = (e: PointerEvent) => {
+      if (e.pointerId === this.lookId) this.lookId = null;
+    };
+    lookZone.addEventListener('pointerup', endLook);
+    lookZone.addEventListener('pointercancel', endLook);
+
+    jumpBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      this.jumpQueued = true;
+    });
+    this.sprintBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      this.sprintOn = !this.sprintOn;
+      this.sprintBtn.setAttribute('aria-pressed', String(this.sprintOn));
+    });
+  }
+
+  private setKnob(dx: number, dy: number): void {
+    this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  }
+
+  get active(): boolean {
+    return this.joyId !== null;
+  }
+
+  setVisible(visible: boolean): void {
+    this.root.classList.toggle('hidden', !visible);
+    if (!visible) this.reset();
+  }
+
+  read(sensitivity: number): { moveX: number; moveY: number; lookX: number; lookY: number; sprint: boolean; jump: boolean } {
+    const out = {
+      moveX: this.move.x,
+      moveY: this.move.y,
+      lookX: this.lookDX * TOUCH_RAD_PER_PX * sensitivity,
+      lookY: this.lookDY * TOUCH_RAD_PER_PX * sensitivity,
+      sprint: this.sprintOn,
+      jump: this.jumpQueued,
+    };
+    this.lookDX = this.lookDY = 0;
+    this.jumpQueued = false;
+    return out;
+  }
+
+  reset(): void {
+    this.joyId = null;
+    this.lookId = null;
+    this.move = { x: 0, y: 0 };
+    this.lookDX = this.lookDY = 0;
+    this.jumpQueued = false;
+    this.base.classList.remove('active');
+  }
+}
