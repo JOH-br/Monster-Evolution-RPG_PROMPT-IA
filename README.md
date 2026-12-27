@@ -26,11 +26,31 @@ npm run preview    # serve o dist/
 | Pular | Espaço | Botão Pular |
 | Pausar | Esc ou P | Botão ⏸ |
 
+## Como funciona o monstro
+
+- **Núcleos:** Rubro, Abissal e Celeste. Cada núcleo tem 80% de chance de gerar uma das suas 2 linhagens e 20% de gerar outra qualquer. A espécie e os status são sorteados. O núcleo também dá afinidade elemental oculta: quem nasce do Rubro aguenta mais frio, quem nasce do Abissal aguenta mais calor.
+- **6 linhagens e 12 filhotes:**
+  - Fera: Fagulho, Garrito.
+  - Aurora: Lumito, Aurelo.
+  - Maré: Bolhudo, Marolo.
+  - Umbra: Sombrito, Nocti.
+  - Ventania: Plumi, Brisote.
+  - Rochedo: Pedrico, Musgolo.
+- **Sobrevivência:**
+  - A fome e a sede caem com o tempo, mais rápido correndo. A fome cai mais rápido no frio e a sede, no calor.
+  - Ficar dentro d'água num lago mata a sede.
+  - A temperatura do corpo segue a do ar, conforme a tolerância do monstro.
+  - Frio, calor, fome e sede cortam a regeneração. Nos extremos, tiram vida. Com a vida em 0, o monstro desmaia e acorda na clareira.
+  - O tempo passado em cada condição fica registrado, para a evolução da Fase 5.
+- **XP:** cada bioma novo descoberto dá 20 XP, e cada 100 m andados dão 2 XP. Ao subir de nível, os status crescem conforme a linhagem e a vida enche.
+
 ## Estrutura
 
 ```
 src/
   core/      laço, RNG com seed, configurações, presets de qualidade, persistência
+  data/      elementos, linhagens, núcleos e espécies (só dados)
+  systems/   regras do jogo: criação do monstro, sobrevivência, XP/nível
   world/     campo do mundo (altura, bioma, temperatura), cenário e decoração
   entities/  corpo do jogador (movimento/física) e câmera em 3ª pessoa: lógica pura
   input/     teclado/mouse, controles de toque e o mesclador
@@ -40,12 +60,12 @@ src/
 tests/       Vitest, só a lógica (nada importa Three.js)
 ```
 
-Regra da arquitetura: `core/`, `world/` e `entities/` não importam Three.js, então tudo que decide o jogo é testável sem navegador.
+Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não importam Three.js, então tudo que decide o jogo é testável sem navegador.
 
 ## Fases
 
 1. **Feita:** cena 3D com 3 biomas, movimento no desktop e no celular, menu e configurações.
-2. Escolha das 3 opções (RNG + linhagem), nome e HUD de sobrevivência.
+2. **Feita:** escolha entre 3 núcleos (sorteio + tendência de linhagem + afinidade oculta), nome e HUD de sobrevivência.
 3. Inventário, dinheiro e NPCs.
 4. Combate, magias elementais e monstros selvagens.
 5. Árvore de evolução e Save/Load.

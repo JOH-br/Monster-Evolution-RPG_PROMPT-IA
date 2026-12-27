@@ -22,6 +22,9 @@ function boot(): void {
     (window as unknown as { __mer: unknown }).__mer = {
       state: () => game.debugState(),
       teleport: (x: number, z: number) => game.debugTeleport(x, z),
+      simulate: (seconds: number) => game.debugSimulate(seconds),
+      findWater: () => game.debugFindWater(),
+      setSurvival: (patch: Record<string, number>) => game.debugSetSurvival(patch),
     };
   } catch (err) {
     console.error(err);

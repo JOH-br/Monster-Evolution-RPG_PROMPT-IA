@@ -1,24 +1,93 @@
+import { xpToNext } from '../systems/progression';
+import { speciesOf, type MonsterState } from '../systems/monster';
+import {
+  BAD_CONDITIONS,
+  CONDITION_LABEL,
+  thermalState,
+  type Condition,
+  type ThermalState,
+} from '../systems/survival';
 import { el } from './dom';
 
-/** Phase 1 HUD: where you are, the air temperature, FPS and a pause button. Bars arrive in phase 2. */
+const THERMAL_LABEL: Record<ThermalState, string> = {
+  hipotermia: 'Hipotermia',
+  frio: 'Frio',
+  normal: 'Normal',
+  calor: 'Calor',
+  hipertermia: 'Superaquecido',
+};
+
+const THERMAL: ReadonlySet<Condition> = new Set(['frio', 'hipotermia', 'calor', 'hipertermia']);
+
+interface Bar {
+  row: HTMLElement;
+  fill: HTMLElement;
+  value: HTMLElement;
+}
+
+function bar(kind: string, label: string): Bar {
+  const fill = el('span', { class: 'bar-fill' });
+  const value = el('span', { class: 'bar-value' });
+  const row = el(
+    'div',
+    { class: `hud-bar bar-${kind}`, role: 'meter', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': 100 },
+    el('span', { class: 'bar-label' }, label),
+    el('span', { class: 'bar-track' }, fill),
+    value,
+  );
+  return { row, fill, value };
+}
+
+/** HUD: status card (name, level, HP, XP, hunger, thirst, body temperature), location, FPS and pause. */
 export class Hud {
   readonly root: HTMLElement;
+  private readonly name: HTMLElement;
+  private readonly level: HTMLElement;
+  private readonly species: HTMLElement;
+  private readonly hp = bar('hp', 'Vida');
+  private readonly xp = bar('xp', 'XP');
+  private readonly fome = bar('fome', 'Fome');
+  private readonly sede = bar('sede', 'Sede');
+  private readonly temp: HTMLElement;
+  private readonly tempValue: HTMLElement;
+  private readonly tempState: HTMLElement;
+  private readonly conditions: HTMLElement;
   private readonly biomeDot: HTMLElement;
   private readonly biomeName: HTMLElement;
-  private readonly temp: HTMLElement;
+  private readonly ambient: HTMLElement;
   private readonly fps: HTMLElement;
   private readonly hint: HTMLElement;
+  private lastConditions = '';
 
   constructor(onPause: () => void) {
+    this.name = el('span', { class: 'hud-name' });
+    this.level = el('span', { class: 'hud-level' });
+    this.species = el('span', { class: 'hud-species' });
+    this.tempValue = el('span', { class: 'temp-value' });
+    this.tempState = el('span', { class: 'temp-state' });
+    this.temp = el('div', { class: 'hud-temp-row', 'data-state': 'normal' }, el('span', { class: 'bar-label' }, 'Corpo'), this.tempValue, this.tempState);
+    this.conditions = el('div', { class: 'hud-conditions' });
     this.biomeDot = el('span', { class: 'hud-dot' });
     this.biomeName = el('span', { class: 'hud-biome-name' });
-    this.temp = el('span', { class: 'hud-temp' });
+    this.ambient = el('span', { class: 'hud-ambient' });
     this.fps = el('span', { class: 'hud-fps hidden' });
     this.hint = el('div', { class: 'hud-hint hidden' });
     this.root = el(
       'div',
       { class: 'hud hidden' },
-      el('div', { class: 'hud-location' }, this.biomeDot, this.biomeName, el('span', { class: 'hud-sep' }, '·'), this.temp),
+      el(
+        'div',
+        { class: 'hud-status' },
+        el('div', { class: 'hud-head' }, this.name, this.level),
+        this.species,
+        this.hp.row,
+        this.xp.row,
+        this.fome.row,
+        this.sede.row,
+        this.temp,
+        this.conditions,
+      ),
+      el('div', { class: 'hud-location' }, this.biomeDot, this.biomeName, el('span', { class: 'hud-sep' }, '·'), this.ambient),
       el(
         'div',
         { class: 'hud-top-right' },
@@ -33,12 +102,50 @@ export class Hud {
     this.root.classList.toggle('hidden', !visible);
   }
 
+  private setBar(b: Bar, ratio: number, text: string): void {
+    const pct = Math.max(0, Math.min(1, ratio)) * 100;
+    b.fill.style.width = `${pct.toFixed(1)}%`;
+    b.value.textContent = text;
+    b.row.setAttribute('aria-valuenow', pct.toFixed(0));
+    b.row.classList.toggle('low', pct < 25);
+  }
+
+  setMonster(m: MonsterState, conditions: Condition[]): void {
+    if (this.name.textContent !== m.name) this.name.textContent = m.name;
+    this.level.textContent = `Nv ${m.level}`;
+    const species = speciesOf(m).name;
+    this.species.textContent = species;
+    this.species.classList.toggle('hidden', species === m.name);
+    this.setBar(this.hp, m.hp / m.maxHp, `${Math.ceil(m.hp)}/${m.maxHp}`);
+    const need = xpToNext(m.level);
+    this.setBar(this.xp, m.xp / need, `${Math.floor(m.xp)}/${need}`);
+    this.xp.row.classList.remove('low');
+    this.setBar(this.fome, m.survival.fome / 100, `${Math.round(m.survival.fome)}`);
+    this.setBar(this.sede, m.survival.sede / 100, `${Math.round(m.survival.sede)}`);
+    const th = thermalState(m.survival.temperatura);
+    this.temp.dataset.state = th;
+    this.tempValue.textContent = `${m.survival.temperatura.toFixed(1).replace('.', ',')} °C`;
+    this.tempState.textContent = THERMAL_LABEL[th];
+
+    // Thermal states already show on the body temperature row.
+    const pills = conditions.filter((c) => !THERMAL.has(c));
+    const key = pills.join(',');
+    if (key !== this.lastConditions) {
+      this.lastConditions = key;
+      this.conditions.replaceChildren(
+        ...pills.map((c) =>
+          el('span', { class: `cond ${BAD_CONDITIONS.has(c) ? 'cond-bad' : c === 'bebendo' ? 'cond-good' : 'cond-warn'}` }, CONDITION_LABEL[c]),
+        ),
+      );
+    }
+  }
+
   setLocation(name: string, color: string, temperatureC: number): void {
     if (this.biomeName.textContent !== name) {
       this.biomeName.textContent = name;
       this.biomeDot.style.background = color;
     }
-    this.temp.textContent = `${Math.round(temperatureC)} °C`;
+    this.ambient.textContent = `Ar ${Math.round(temperatureC)} °C`;
   }
 
   setFps(value: number | null): void {
