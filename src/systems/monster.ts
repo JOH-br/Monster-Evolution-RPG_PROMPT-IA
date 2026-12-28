@@ -42,6 +42,8 @@ export interface MonsterState {
   explored: BiomeId[];
   /** Metres walked that have not been turned into XP yet. */
   walked: number;
+  /** Training progress per stat (0..100): hitting trains Força, casting trains Mente, and so on. */
+  training: Stats;
 }
 
 export const NAME_MAX = 16;
@@ -102,6 +104,7 @@ export function hatch(coreId: CoreId, seed: number): MonsterState {
     care: { seconds: { bemCuidado: 0, faminto: 0, sedento: 0, frio: 0, calor: 0 }, desmaios: 0 },
     explored: [],
     walked: 0,
+    training: { forca: 0, velocidade: 0, defesa: 0, mente: 0 },
   };
 }
 

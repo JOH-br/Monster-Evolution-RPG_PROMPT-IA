@@ -21,6 +21,8 @@ export interface MonsterPose {
   grounded: boolean;
   swimming: boolean;
   landed: boolean;
+  /** Leaning back before a bite (wild monsters). */
+  windup?: boolean;
 }
 
 const mat = (color: number, emissive = 0): THREE.MeshLambertMaterial =>
@@ -60,6 +62,9 @@ export class MonsterModel {
   private time = 0;
   private lean = 0;
   private pulse = 0;
+  private lunge = 0;
+  private flash = 0;
+  private rear = 0;
 
   constructor(look: MonsterLook = NEUTRAL_LOOK) {
     const white = mat(0xffffff);
@@ -137,6 +142,16 @@ export class MonsterModel {
     });
   }
 
+  /** Quick forward lunge (melee attack or cast). */
+  attack(): void {
+    this.lunge = 1;
+  }
+
+  /** Red flash when taking damage. */
+  hurt(): void {
+    this.flash = 1;
+  }
+
   /** Short glow and bounce, e.g. on level up or right after hatching. */
   celebrate(): void {
     this.pulse = 1;
@@ -199,6 +214,11 @@ export class MonsterModel {
     // Celebration: three little hops that fade out.
     bob += Math.abs(Math.sin(this.pulse * Math.PI * 3)) * 0.25 * this.pulse;
     this.body.position.y = bob;
+    this.lunge = Math.max(0, this.lunge - dt * 4);
+    this.body.position.z = Math.sin(this.lunge * Math.PI) * 0.4;
+    this.flash = Math.max(0, this.flash - dt * 4);
+    this.materials.body.emissive.setRGB(this.flash * 0.9, this.flash * 0.15, this.flash * 0.1);
+    this.materials.body.emissiveIntensity = this.flash > 0 ? 1 : 0;
 
     const air = !pose.grounded && !pose.swimming;
     const sx = 1 + this.squash * 0.16 - (air ? 0.05 : 0);
@@ -207,7 +227,8 @@ export class MonsterModel {
     this.materials.core.emissiveIntensity = 1.2 + this.pulse * 2.5;
 
     this.lean += (move * 0.12 - this.lean) * damp(8, dt);
-    this.body.rotation.x = this.lean;
+    this.rear += ((pose.windup ? 1 : 0) - this.rear) * damp(14, dt);
+    this.body.rotation.x = this.lean - this.rear * 0.45 + Math.sin(this.lunge * Math.PI) * 0.3;
 
     const stride = walking && !pose.swimming ? Math.sin(this.phase) * 0.2 * Math.min(1, move) : 0;
     this.footL.position.z = 0.12 + stride;

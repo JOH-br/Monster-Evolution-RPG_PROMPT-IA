@@ -12,6 +12,7 @@ import {
 } from './core/settings';
 import type { KeyValueStore } from './core/storage';
 import type { CoreId } from './data/cores';
+import { STAT_LABEL, type StatId } from './data/elements';
 import { BUFF_LABEL, isItemId, ITEMS } from './data/items';
 import { LINEAGES } from './data/lineages';
 import {
@@ -70,6 +71,28 @@ import { TitleScreen } from './ui/titleScreen';
 import { Toasts, type ToastKind } from './ui/toast';
 import { WorldOverlay } from './ui/worldOverlay';
 import { BIOMES } from './world/biomes';
+import { CombatScene } from './combatScene';
+import { mulberry32, type Rng } from './core/rng';
+import { INVESTIDA, type SpellDef } from './data/spells';
+import { WILD_SPECIES, WILD_IDS, type WildSpeciesId } from './data/wild';
+import {
+  castBlock,
+  critChance,
+  elementMultiplier,
+  ENERGY_REGEN,
+  growAffinity,
+  knownSpells,
+  maxEnergyFor,
+  meleePower,
+  REST,
+  rollHit,
+  rollRewards,
+  spellPower,
+  train,
+  TRAINING,
+} from './systems/combat';
+import type { WildState } from './systems/wild';
+import { ActionBar, type ActionSlot, type SlotState } from './ui/actionBar';
 import { generateBushes, type Bush } from './world/bushes';
 import { generateProps, PropGrid, type Prop } from './world/props';
 import { DEFAULT_WORLD, WorldField } from './world/worldField';
@@ -143,6 +166,12 @@ export class Game {
   private readonly hud: Hud;
   private readonly overlay = new WorldOverlay();
   private readonly toasts = new Toasts();
+  private readonly combat: CombatScene;
+  private readonly actionBar = new ActionBar((a) => this.onAction(a));
+  private readonly touchButtons = new Map<string, HTMLButtonElement>();
+  private hitRng: Rng = mulberry32(7);
+  private resting = false;
+  private spells: SpellDef[] = [];
   private readonly fps = new FpsMeter();
   private session: Session | null = null;
   private openMenu: Screen | null = null;
@@ -190,8 +219,43 @@ export class Game {
       this.blobShadow,
     );
     this.buildVillage();
+    this.combat = new CombatScene(
+      {
+        heightAt: (x, z) => this.world.heightAt(x, z),
+        slopeAt: (x, z) => this.world.slopeAt(x, z),
+        biomeAt: (x, z) => this.world.biomeAt(x, z),
+        waterLevel: this.world.waterLevel,
+        limit: this.world.limit,
+        resolve: (x, z, r) => this.grid.resolve(x, z, r),
+      },
+      this.overlay,
+      { x: SPAWN.x, z: SPAWN.z },
+      {
+        spellHit: (spell, w) => this.spellHit(spell, w),
+        bite: (w, raw) => this.onBite(w, raw),
+        windup: () => this.audio.growl(),
+        defeated: (w) => this.onDefeated(w),
+        hitSound: (crit) => this.audio.hit(crit),
+      },
+    );
+    this.gfx.scene.add(this.combat.group);
 
     const touch = new TouchControls((action) => this.onAction(action));
+    for (const [cls, label, action] of [
+      ['tc-attack', '💥', 'atacar'],
+      ['tc-spell1', '✦', 'magia1'],
+      ['tc-spell2', '✦', 'magia2'],
+      ['tc-rest', '💤', 'descansar'],
+    ] as const) {
+      this.touchButtons.set(action, touch.addButton(cls, label, action));
+    }
+    // Mouse buttons while the pointer is captured: left = Investida, right = first spell.
+    canvas.addEventListener('mousedown', (e) => {
+      if (this.mode !== 'playing' || !this.input.keyboardMouse.locked) return;
+      if (e.button === 0) this.onAction('atacar');
+      else if (e.button === 2) this.onAction('magia1');
+    });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     const km = new KeyboardMouse(canvas, (locked) => this.onPointerLock(locked));
     this.input = new InputManager(km, touch);
 
@@ -242,6 +306,7 @@ export class Game {
       this.overlay.root,
       this.hud.root,
       this.toasts.root,
+      this.actionBar.root,
       touch.root,
       this.title.root,
       this.coreSelect.root,
@@ -323,6 +388,9 @@ export class Game {
       temperature: this.world.temperatureAt(p.x, p.z),
       monster: s ? structuredClone(s.monster) : null,
       session: s ? structuredClone({ ...s, monster: undefined }) : null,
+      wilds: this.combat.wilds.map((w) => ({ id: w.id, species: w.species, level: w.level, x: w.x, z: w.z, hp: w.hp, maxHp: w.maxHp, mode: w.mode })),
+      spells: this.spells.map((sp) => sp.element),
+      resting: this.resting,
       interact: this.interactTarget ? (this.interactTarget.kind === 'npc' ? this.interactTarget.id : this.interactTarget.bush.id) : null,
       conditions: [...this.conditions],
       fps: this.fps.value,
@@ -347,6 +415,26 @@ export class Game {
   }
 
   /** Adds an item (or Brilhos with id 'brilhos') to the bag. Returns how many fit. */
+  /** Puts a wild monster `dist` metres in front of the player. */
+  debugSpawnWild(species: string, level: number, dist = 4): number | null {
+    if (!WILD_IDS.includes(species as WildSpeciesId)) return null;
+    const p = this.player;
+    const x = p.x + Math.sin(p.facing) * dist;
+    const z = p.z + Math.cos(p.facing) * dist;
+    return this.combat.spawn(species as WildSpeciesId, level, x, z).id;
+  }
+
+  debugSetEnergy(v: number): void {
+    if (this.session) this.session.energy = v;
+  }
+
+  /** Removes every wild (quiet tests). */
+  debugClearWilds(): void {
+    const enabled = this.combat.enabled;
+    this.combat.clear();
+    this.combat.enabled = enabled;
+  }
+
   debugGive(id: string, qty: number): number {
     const s = this.session;
     if (!s) return 0;
@@ -421,6 +509,10 @@ export class Game {
     this.rig.snapBehind(this.player.facing);
     this.conditions = [];
     if (this.device.touch) document.documentElement.requestFullscreen?.().catch(() => undefined);
+    this.combat.start(m.seed, SPAWN.x, SPAWN.z);
+    this.hitRng = mulberry32(m.seed ^ 0xbeef);
+    this.resting = false;
+    this.refreshSpells();
     this.startPlaying();
     const lineage = LINEAGES[m.lineage].name;
     this.toast(`${m.name} chegou ao mundo. Linhagem ${lineage}.`, 'good');
@@ -486,6 +578,8 @@ export class Game {
     this.hud.setVisible(false);
     this.hud.setPrompt(null);
     this.toasts.clear();
+    this.combat.clear();
+    this.resting = false;
     this.refreshTouchVisibility();
     this.bushField.setReady(() => true);
     this.showTitleScene();
@@ -527,7 +621,9 @@ export class Game {
   }
 
   private refreshTouchVisibility(): void {
-    this.input.touch.setVisible(this.mode === 'playing' && touchControlsVisible(this.settings, this.device));
+    const touch = touchControlsVisible(this.settings, this.device);
+    this.input.touch.setVisible(this.mode === 'playing' && touch);
+    this.actionBar.setVisible(this.mode === 'playing' && !touch);
   }
 
   private onPointerLock(locked: boolean): void {
@@ -555,7 +651,17 @@ export class Game {
       return;
     }
     if (this.mode === 'playing') {
-      const map: Record<string, string> = { KeyE: 'interagir', KeyI: 'bolsa', Tab: 'bolsa', KeyF: 'comer', KeyG: 'beber' };
+      const map: Record<string, string> = {
+        KeyE: 'interagir',
+        KeyI: 'bolsa',
+        Tab: 'bolsa',
+        KeyF: 'comer',
+        KeyG: 'beber',
+        Digit1: 'atacar',
+        Digit2: 'magia1',
+        Digit3: 'magia2',
+        KeyR: 'descansar',
+      };
       const action = map[code];
       if (action) {
         e.preventDefault();
@@ -580,6 +686,16 @@ export class Game {
         break;
       case 'bolsa':
         this.openMenuScreen(this.inventoryScreen);
+        break;
+      case 'atacar':
+        this.melee();
+        break;
+      case 'magia1':
+      case 'magia2':
+        this.cast(action === 'magia1' ? 0 : 1);
+        break;
+      case 'descansar':
+        this.toggleRest();
         break;
       case 'comer':
       case 'beber': {
@@ -723,7 +839,18 @@ export class Game {
       drinking: wading,
       exertion: p.speed / NOMINAL_WALK,
     };
-    const tick = stepSurvival(m, env, dt, { affinity: effectiveAffinity(s), mods: toleranceMods(s) });
+    const tick = stepSurvival(m, env, dt, {
+      affinity: effectiveAffinity(s),
+      mods: toleranceMods(s),
+      restRegen: this.resting ? REST.regen : 1,
+      restDrain: this.resting ? REST.drain : 1,
+    });
+    const maxEnergy = maxEnergyFor(effectiveStats(s));
+    s.energy = Math.min(maxEnergy, s.energy + ENERGY_REGEN * (this.resting ? REST.energy : 1) * dt);
+    for (const k of Object.keys(s.cooldowns)) {
+      s.cooldowns[k] -= dt;
+      if (s.cooldowns[k] <= 0) delete s.cooldowns[k];
+    }
 
     for (const c of tick.conditions) {
       if (this.conditions.includes(c)) continue;
@@ -733,13 +860,7 @@ export class Game {
     this.conditions = tick.conditions;
 
     if (tick.fainted) {
-      reviveAfterFaint(m);
-      const lost = Math.floor(s.wallet * 0.1);
-      s.wallet -= lost;
-      this.player.placeAt(SPAWN.x, SPAWN.z, this.world);
-      this.rig.snapBehind(this.player.facing);
-      this.conditions = [];
-      this.toast(`${m.name} desmaiou e acordou na clareira${lost ? ` (perdeu ${lost} Brilhos)` : ''}.`, 'bad');
+      this.faint();
       return;
     }
 
@@ -750,6 +871,224 @@ export class Game {
       this.model.celebrate();
       this.audio.jump();
       this.toast(`${m.name} chegou ao nível ${up.level}!`, 'good');
+    }
+  }
+
+  private faint(): void {
+    const s = this.session;
+    if (!s) return;
+    const m = s.monster;
+    reviveAfterFaint(m);
+    const lost = Math.floor(s.wallet * 0.1);
+    s.wallet -= lost;
+    this.player.placeAt(SPAWN.x, SPAWN.z, this.world);
+    this.rig.snapBehind(this.player.facing);
+    this.conditions = [];
+    this.resting = false;
+    this.combat.calmAll();
+    this.toast(`${m.name} desmaiou e acordou na clareira${lost ? ` (perdeu ${lost} Brilhos)` : ''}.`, 'bad');
+  }
+
+  // ---------- Combat ----------
+
+  private refreshSpells(): void {
+    const s = this.session;
+    if (!s) return;
+    const next = knownSpells(effectiveAffinity(s));
+    const changed = next.map((x) => x.element).join() !== this.spells.map((x) => x.element).join();
+    if (changed && this.spells.length) this.toast(`Magias agora: ${next.map((x) => x.name).join(' e ')}.`, 'good');
+    this.spells = next;
+    const slots: ActionSlot[] = [
+      { action: 'atacar', key: '1', icon: INVESTIDA.icon, label: INVESTIDA.name },
+      ...next.map((sp, i) => ({ action: `magia${i + 1}`, key: String(i + 2), icon: sp.icon, label: sp.name, cost: sp.cost })),
+      { action: 'descansar', key: 'R', icon: '💤', label: 'Descansar' },
+      { action: 'comer', key: 'F', icon: '🍑', label: 'Comer' },
+      { action: 'beber', key: 'G', icon: '💧', label: 'Beber' },
+      { action: 'interagir', key: 'E', icon: '💬', label: 'Interagir' },
+    ];
+    this.actionBar.setSlots(slots);
+    next.forEach((sp, i) => {
+      const b = this.touchButtons.get(`magia${i + 1}`);
+      if (b && b.textContent !== sp.icon) b.textContent = sp.icon;
+    });
+  }
+
+  private stopResting(): void {
+    if (this.resting) this.resting = false;
+  }
+
+  private toggleRest(): void {
+    if (this.resting) {
+      this.resting = false;
+      this.toast('Parou de descansar.', 'info');
+      return;
+    }
+    if (this.combat.threatNear(this.player.x, this.player.z, 18)) {
+      this.toast('Não dá para descansar com um monstro por perto.', 'warn');
+      this.audio.denied();
+      return;
+    }
+    this.resting = true;
+    this.toast('Descansando: cura 3x mais rápido. Mexa-se para parar.', 'info');
+  }
+
+  private trainStat(stat: StatId, amount: number): void {
+    const s = this.session;
+    if (!s) return;
+    const ups = train(s.monster, stat, amount);
+    if (ups) this.toast(`Treino: ${STAT_LABEL[stat]} +${ups}`, 'good');
+  }
+
+  /** Turns the monster toward a point (attacks aim where they hit). */
+  private faceTo(x: number, z: number): void {
+    const p = this.player;
+    p.facing = Math.atan2(x - p.x, z - p.z);
+  }
+
+  private melee(): void {
+    const s = this.session;
+    if (!s || (s.cooldowns.investida ?? 0) > 0) return;
+    this.stopResting();
+    s.cooldowns.investida = INVESTIDA.cooldown;
+    const p = this.player;
+    // Auto-turn toward the nearest wild in reach, so it works without precise aiming.
+    const near = this.combat.inCone(p.x, p.z, p.facing, INVESTIDA.range, Math.PI)[0];
+    if (near) this.faceTo(near.x, near.z);
+    this.model.attack();
+    this.audio.swing();
+    const stats = effectiveStats(s);
+    const targets = this.combat.inCone(p.x, p.z, p.facing, INVESTIDA.range, INVESTIDA.arc);
+    for (const w of targets) {
+      const hit = rollHit(meleePower(stats, s.monster.level), w.defense, 1, critChance(stats), this.hitRng);
+      this.combat.hit(w, hit, { fromX: p.x, fromZ: p.z, knock: 3 });
+      this.trainStat('forca', TRAINING.meleeHit);
+    }
+  }
+
+  private spellHit(spell: SpellDef, w: WildState): ReturnType<typeof rollHit> {
+    const s = this.requireSession();
+    const stats = effectiveStats(s);
+    const mult = elementMultiplier(spell.element, WILD_SPECIES[w.species].element);
+    return rollHit(spellPower(stats, s.monster.level) * spell.power, w.defense, mult, critChance(stats), this.hitRng);
+  }
+
+  private cast(index: number): void {
+    const s = this.session;
+    const spell = this.spells[index];
+    if (!s || !spell) return;
+    const block = castBlock(s.energy, s.cooldowns[spell.id] ?? 0, spell);
+    if (block) {
+      if (block === 'energia') this.toast(`Sem energia para ${spell.name}. Descanse (R) ou espere.`, 'warn');
+      this.audio.denied();
+      return;
+    }
+    const p = this.player;
+    const y = p.y + 0.8;
+    if (spell.kind === 'dreno') {
+      const target = this.combat.inCone(p.x, p.z, p.facing, spell.range, Math.PI)[0];
+      if (!target) {
+        this.toast('Nenhum alvo perto para morder.', 'info');
+        this.audio.denied();
+        return;
+      }
+      this.faceTo(target.x, target.z);
+      const hit = this.spellHit(spell, target);
+      this.combat.hit(target, hit);
+      this.combat.burst(spell, target.x, y, target.z);
+      this.heal(hit.amount * (spell.heal ?? 0));
+    } else if (spell.kind === 'projetil') {
+      // Soft aim: the nearest wild within 35° of the camera, else straight ahead of the camera.
+      const camYaw = this.rig.yaw + Math.PI;
+      const target = this.combat.inCone(p.x, p.z, camYaw, spell.range, 0.6)[0];
+      const yaw = target ? Math.atan2(target.x - p.x, target.z - p.z) : camYaw;
+      p.facing = yaw;
+      this.combat.launch(spell, p.x + Math.sin(yaw) * 0.8, y, p.z + Math.cos(yaw) * 0.8, yaw);
+    } else {
+      this.combat.ring(spell, p.x, p.y, p.z, spell.radius);
+      for (const w of this.combat.inRadius(p.x, p.z, spell.radius)) {
+        this.combat.hit(w, this.spellHit(spell, w), { effect: spell.effect, fromX: p.x, fromZ: p.z });
+      }
+      if (spell.kind === 'cura') this.heal(s.monster.maxHp * (spell.heal ?? 0));
+    }
+    this.stopResting();
+    s.energy -= spell.cost;
+    s.cooldowns[spell.id] = spell.cooldown;
+    growAffinity(s.monster, spell.element);
+    this.trainStat('mente', TRAINING.spellCast);
+    this.model.attack();
+    this.audio.cast(spell.element);
+    this.refreshSpells();
+  }
+
+  private heal(amount: number): void {
+    const m = this.monster;
+    if (!m || amount <= 0) return;
+    const before = m.hp;
+    m.hp = Math.min(m.maxHp, m.hp + amount);
+    const got = Math.round(m.hp - before);
+    if (got > 0) this.overlay.float(`+${got}`, 'float-heal', this.player.x, this.player.y + 1.8, this.player.z);
+  }
+
+  private onBite(w: WildState, raw: number): void {
+    const s = this.session;
+    if (!s || this.mode !== 'playing') return;
+    const m = s.monster;
+    const stats = effectiveStats(s);
+    const mult = elementMultiplier(WILD_SPECIES[w.species].element, speciesOf(m).element);
+    const hit = rollHit(raw, stats.defesa, mult, 0.05, this.hitRng);
+    m.hp = Math.max(0, m.hp - hit.amount);
+    this.stopResting();
+    this.model.hurt();
+    this.audio.hurt();
+    this.overlay.float(`-${hit.amount}`, 'float-bad', this.player.x, this.player.y + 1.8, this.player.z);
+    this.trainStat('defesa', hit.amount * TRAINING.hurtPerHp);
+    if (m.hp <= 0) this.faint();
+  }
+
+  private onDefeated(w: WildState): void {
+    const s = this.session;
+    if (!s) return;
+    const def = WILD_SPECIES[w.species];
+    const r = rollRewards(def, w.level, s.monster.level, this.hitRng);
+    s.wallet += r.brilhos;
+    s.kills[w.species] = (s.kills[w.species] ?? 0) + 1;
+    const got: string[] = [`+${r.xp} XP`, `+${r.brilhos} ✦`];
+    let full = false;
+    for (const [id, qty] of r.items) {
+      const n = addItem(s.inventory, id, qty);
+      if (n > 0) got.push(`${n}× ${ITEMS[id].name}`);
+      if (n < qty) full = true;
+    }
+    this.audio.defeat();
+    this.toast(`${def.name} Nv ${w.level} derrotado: ${got.join(', ')}${full ? ' (bolsa cheia)' : ''}`, 'good');
+    this.overlay.float(`+${r.xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 1.6, w.z, 1.4);
+    for (const up of addXp(s.monster, r.xp)) {
+      this.model.celebrate();
+      this.audio.jump();
+      this.toast(`${s.monster.name} chegou ao nível ${up.level}!`, 'good');
+    }
+  }
+
+  private updateActionStates(): void {
+    const s = this.session;
+    if (!s) return;
+    const states: Record<string, SlotState> = {
+      atacar: { cooldown: (s.cooldowns.investida ?? 0) / INVESTIDA.cooldown },
+      descansar: { cooldown: 0, active: this.resting },
+      comer: { cooldown: 0, disabled: !bestConsumable(s, 'fome') },
+      beber: { cooldown: 0, disabled: !bestConsumable(s, 'sede') },
+      interagir: { cooldown: 0, disabled: !this.interactTarget },
+    };
+    this.spells.forEach((sp, i) => {
+      states[`magia${i + 1}`] = { cooldown: (s.cooldowns[sp.id] ?? 0) / sp.cooldown, disabled: s.energy < sp.cost };
+    });
+    this.actionBar.update(states);
+    for (const [action, b] of this.touchButtons) {
+      const st = states[action];
+      if (!st) continue;
+      b.style.setProperty('--cd', st.cooldown.toFixed(3));
+      b.classList.toggle('disabled', !!st.disabled);
+      b.classList.toggle('active', !!st.active);
     }
   }
 
@@ -770,7 +1109,13 @@ export class Game {
       p.update(dt, { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump }, this.rig.yaw, this.world, (x, z, r) =>
         this.grid.resolve(x, z, r),
       );
-      this.updateMonster(dt, Math.hypot(p.x - x0, p.z - z0));
+      const metres = Math.hypot(p.x - x0, p.z - z0);
+      if (this.resting && (metres > 0.02 || inp.jump)) {
+        this.resting = false;
+        this.toast('Parou de descansar.', 'info');
+      }
+      if (inp.sprint && metres > 0) this.trainStat('velocidade', metres * TRAINING.sprintPerMetre);
+      this.updateMonster(dt, metres);
       this.playMovementSounds(dt);
 
       this.interactTarget = this.findInteractable();
@@ -809,6 +1154,7 @@ export class Game {
       animateNpc(g, this.time, d < 10 && this.session ? wrapAngle(yawTo - npc.facing) : null);
     }
     this.campfire.animate(this.time);
+    this.combat.update(dt, p.x, p.z, this.mode === 'playing', this.mode !== 'playing');
 
     const ground = Math.max(this.world.heightAt(p.x, p.z), this.world.waterLevel);
     this.blobShadow.visible = !this.gfx.shadowsEnabled && this.model.root.visible;
@@ -831,6 +1177,9 @@ export class Game {
         s.buffs.map((b) => ({ label: BUFF_LABEL[b.id], seconds: b.remaining })),
       );
       this.hud.setWallet(s.wallet);
+      this.hud.setEnergy(s.energy, maxEnergyFor(effectiveStats(s)));
+      this.refreshSpells();
+      this.updateActionStates();
       this.hud.setFps(this.settings.graphics.showFps ? this.fps.value : null);
     }
 

@@ -4,6 +4,8 @@ import { ELEMENT_IDS, STAT_IDS, type Affinity, type Stats } from '../data/elemen
 import { BUFF_EFFECT, buyPrice, ITEMS, sellPrice, type BuffId, type ItemId } from '../data/items';
 import { GUIDE_GIFT } from '../data/npcs';
 import type { SpeciesId } from '../data/species';
+import type { WildSpeciesId } from '../data/wild';
+import { maxEnergyFor } from './combat';
 import { addItem, countOf, createInventory, equipRune, removeItem, runeBonus, spaceFor, type Inventory } from './inventory';
 import type { MonsterState } from './monster';
 
@@ -27,6 +29,12 @@ export interface Session {
   harvested: Record<string, number>;
   /** Species the player has been (for the evolution tree). */
   codex: SpeciesId[];
+  /** Energy for spells (max comes from Mente). */
+  energy: number;
+  /** Spell or attack id -> seconds until it can be used again. */
+  cooldowns: Record<string, number>;
+  /** Wild monsters beaten, per species. */
+  kills: Partial<Record<WildSpeciesId, number>>;
 }
 
 export const START_BRILHOS = 15;
@@ -42,6 +50,9 @@ export function createSession(monster: MonsterState): Session {
     flags: { guideGift: false, guideTip: 0, metMerchant: false },
     harvested: {},
     codex: [monster.speciesId],
+    energy: maxEnergyFor(monster.stats),
+    cooldowns: {},
+    kills: {},
   };
 }
 

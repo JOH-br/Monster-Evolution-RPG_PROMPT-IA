@@ -48,6 +48,7 @@ export class Hud {
   private readonly xp = bar('xp', 'XP');
   private readonly fome = bar('fome', 'Fome');
   private readonly sede = bar('sede', 'Sede');
+  private readonly energia = bar('energia', 'Energia');
   private readonly temp: HTMLElement;
   private readonly tempValue: HTMLElement;
   private readonly tempState: HTMLElement;
@@ -85,6 +86,7 @@ export class Hud {
         el('div', { class: 'hud-head' }, this.name, this.level),
         this.species,
         this.hp.row,
+        this.energia.row,
         this.xp.row,
         this.fome.row,
         this.sede.row,
@@ -126,6 +128,10 @@ export class Hud {
     b.value.textContent = text;
     b.row.setAttribute('aria-valuenow', pct.toFixed(0));
     b.row.classList.toggle('low', pct < 25);
+  }
+
+  setEnergy(energy: number, max: number): void {
+    this.setBar(this.energia, energy / max, `${Math.floor(energy)}/${max}`);
   }
 
   setMonster(m: MonsterState, conditions: Condition[], buffs: Array<{ label: string; seconds: number }> = []): void {

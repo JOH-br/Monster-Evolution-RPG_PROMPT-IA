@@ -86,6 +86,44 @@ export class AudioEngine {
     this.burst(0.09, 380, 'lowpass', 0.45);
   }
 
+  /** A hit landing on a wild monster. */
+  hit(crit = false): void {
+    this.burst(0.08, crit ? 2200 : 1200, 'bandpass', crit ? 0.6 : 0.45);
+    this.tone(crit ? 260 : 200, 0.1, 'square', 0.08, 90);
+  }
+
+  /** The player got bitten. */
+  hurt(): void {
+    this.tone(180, 0.22, 'sawtooth', 0.12, 70);
+  }
+
+  swing(): void {
+    this.burst(0.12, 900, 'highpass', 0.18);
+  }
+
+  /** Spell cast: pitch per element. */
+  cast(element: string): void {
+    const f: Record<string, number> = { fogo: 330, agua: 520, vento: 760, terra: 140, luz: 880, sombra: 220 };
+    const base = f[element] ?? 440;
+    this.tone(base, 0.28, 'triangle', 0.16, base * 1.6);
+    if (element === 'terra') this.burst(0.4, 200, 'lowpass', 0.5);
+  }
+
+  /** A wild monster is about to bite. */
+  growl(): void {
+    this.tone(110, 0.3, 'sawtooth', 0.06, 80);
+  }
+
+  defeat(): void {
+    this.tone(520, 0.12, 'triangle', 0.14, 780);
+    window.setTimeout(() => this.tone(780, 0.18, 'triangle', 0.12, 1040), 90);
+  }
+
+  /** Not enough energy / still recharging. */
+  denied(): void {
+    this.tone(160, 0.12, 'square', 0.06, 140);
+  }
+
   private playChord(): void {
     const ctx = this.ctx;
     if (!ctx || !this.music) return;

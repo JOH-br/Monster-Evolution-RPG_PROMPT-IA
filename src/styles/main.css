@@ -635,6 +635,8 @@ input[type='range'] {
 .bar-xp .bar-track { height: 5px; }
 .bar-fome .bar-fill { background: linear-gradient(90deg, #d97a2b, #ffb067); }
 .bar-sede .bar-fill { background: linear-gradient(90deg, #2f86d6, #6cc4ff); }
+.bar-energia .bar-fill { background: linear-gradient(90deg, #7b5cff, #b9a2ff); }
+.bar-energia .bar-track { height: 5px; }
 
 .hud-bar.low .bar-fill {
   animation: blink 0.9s ease-in-out infinite;
@@ -1504,4 +1506,204 @@ input[type='range'] {
   .inv-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+}
+
+/* ---------- Phase 4: combat ---------- */
+
+.wild-tag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.wild-tag b {
+  color: var(--warm);
+}
+
+.wild-tag.hostile .wild-name {
+  color: #ffb0a4;
+}
+
+.wild-bar {
+  display: none;
+  width: 64px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.wild-tag.engaged .wild-bar {
+  display: block;
+}
+
+.wild-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #e2474b, #ff7b6b);
+  transition: width 0.15s;
+}
+
+/* Desktop action bar */
+
+.action-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(14px + var(--safe-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(8, 12, 22, 0.55);
+  pointer-events: auto;
+}
+
+.ab-slot {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  padding: 0;
+}
+
+.ab-slot:hover {
+  border-color: var(--accent);
+}
+
+.ab-icon {
+  display: block;
+  font-size: 1.45rem;
+  line-height: 1;
+  margin-top: 8px;
+}
+
+.ab-label {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.6rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 3px;
+}
+
+.ab-key {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.ab-cost {
+  position: absolute;
+  right: 4px;
+  top: 2px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #b9a2ff;
+}
+
+.ab-slot::after,
+.tc-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(rgba(0, 0, 0, 0.6) calc(var(--cd, 0) * 360deg), transparent 0);
+  pointer-events: none;
+}
+
+.ab-slot.disabled,
+.tc-btn.disabled {
+  opacity: 0.45;
+}
+
+.ab-slot.active,
+.tc-btn.active {
+  border-color: var(--warm);
+  box-shadow: 0 0 0 2px rgba(255, 179, 71, 0.4);
+}
+
+.hud-hint {
+  bottom: calc(100px + var(--safe-bottom));
+}
+
+.hud-prompt {
+  bottom: calc(96px + var(--safe-bottom));
+}
+
+/* Touch: combat cluster on the right thumb */
+
+.tc-attack {
+  right: calc(24px + var(--safe-right));
+  bottom: calc(30px + var(--safe-bottom));
+  width: 88px;
+  height: 88px;
+  font-size: 2rem;
+  border-color: rgba(255, 179, 71, 0.7);
+}
+
+.tc-jump {
+  right: calc(126px + var(--safe-right));
+  bottom: calc(22px + var(--safe-bottom));
+  width: 66px;
+  height: 66px;
+  font-size: 0.8rem;
+}
+
+.tc-sprint {
+  right: calc(204px + var(--safe-right));
+  bottom: calc(24px + var(--safe-bottom));
+  width: 58px;
+  height: 58px;
+  font-size: 0.72rem;
+}
+
+.tc-spell1 {
+  right: calc(122px + var(--safe-right));
+  bottom: calc(100px + var(--safe-bottom));
+  width: 62px;
+  height: 62px;
+  font-size: 1.5rem;
+  border-color: rgba(185, 162, 255, 0.7);
+}
+
+.tc-spell2 {
+  right: calc(34px + var(--safe-right));
+  bottom: calc(132px + var(--safe-bottom));
+  width: 62px;
+  height: 62px;
+  font-size: 1.5rem;
+  border-color: rgba(185, 162, 255, 0.7);
+}
+
+.tc-rest {
+  right: calc(200px + var(--safe-right));
+  bottom: calc(96px + var(--safe-bottom));
+  width: 50px;
+  height: 50px;
+  font-size: 1.2rem;
+}
+
+.tc-interact {
+  right: calc(110px + var(--safe-right));
+  bottom: calc(176px + var(--safe-bottom));
+  width: 70px;
+  height: 70px;
 }

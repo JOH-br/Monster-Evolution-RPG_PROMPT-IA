@@ -26,6 +26,9 @@ function boot(): void {
       findWater: () => game.debugFindWater(),
       setSurvival: (patch: Record<string, number>) => game.debugSetSurvival(patch),
       give: (id: string, qty: number) => game.debugGive(id, qty),
+      spawnWild: (species: string, level: number, dist?: number) => game.debugSpawnWild(species, level, dist),
+      clearWilds: () => game.debugClearWilds(),
+      setEnergy: (v: number) => game.debugSetEnergy(v),
     };
   } catch (err) {
     console.error(err);

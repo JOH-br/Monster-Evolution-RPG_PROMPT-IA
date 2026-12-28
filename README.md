@@ -9,7 +9,7 @@ Stack: Three.js + TypeScript + Vite, testes com Vitest. Todos os gráficos e son
 ```bash
 npm install
 npm run dev        # http://localhost:5173 (e na rede local, para testar no celular)
-npm test           # testes da lógica (mundo, jogador, monstro, sobrevivência, economia)
+npm test           # testes da lógica (mundo, jogador, monstro, sobrevivência, economia, combate)
 npm run build      # checa os tipos e gera dist/
 npm run preview    # serve o dist/
 ```
@@ -24,6 +24,9 @@ npm run preview    # serve o dist/
 | Câmera | Mouse (clique para capturar) · roda = zoom | Arrastar na metade direita |
 | Correr | Shift | Botão Correr (liga/desliga) |
 | Pular | Espaço | Botão Pular |
+| Investida (ataque) | 1 ou clique esquerdo | Botão 💥 |
+| Magias | 2 e 3 (clique direito = a do 2) | Botões de magia (ícone do elemento) |
+| Descansar | R | Botão 💤 |
 | Falar / colher | E | Botão que aparece perto do NPC ou arbusto |
 | Bolsa | I ou Tab | Botão 🎒 |
 | Comer / beber rápido | F / G | Pela bolsa |
@@ -44,7 +47,7 @@ npm run preview    # serve o dist/
   - A fome e a sede caem com o tempo, mais rápido correndo. A fome cai mais rápido no frio e a sede, no calor.
   - Ficar dentro d'água num lago mata a sede.
   - A temperatura do corpo segue a do ar, conforme a tolerância do monstro.
-  - Frio, calor, fome e sede cortam a regeneração. Nos extremos, tiram vida. Com a vida em 0, o monstro desmaia, perde 10% dos Brilhos e acorda na clareira.
+  - Frio, calor, fome e sede cortam a regeneração. Nos extremos, tiram vida. Com a vida em 0 (pelo clima ou em combate), o monstro desmaia, perde 10% dos Brilhos e acorda na clareira.
   - O tempo passado em cada condição fica registrado, para a evolução da Fase 5.
 - **Clareira:** o monstro nasce perto de uma fogueira que aquece o ar até 28 °C. Ali vivem:
   - **Velho Tomo**, o guia: na primeira conversa dá comida, cantis, uma erva e 40 Brilhos; depois dá dicas.
@@ -54,6 +57,25 @@ npm run preview    # serve o dist/
   - Materiais servem para vender.
   - Runas ficam equipadas: dão status, tolerância ao frio/calor e afinidade.
 - **Arbustos:** dão Fruta-doce e voltam a frutificar em 90 s.
+- **Combate:**
+  - Investida: ataque corpo a corpo que vira sozinho para o monstro mais perto.
+  - Magias: o monstro conhece as magias dos 2 elementos com maior afinidade. Cada uma gasta Energia (máximo = 30 + Mente × 2).
+    - Fogo: Bola de Fogo (queima).
+    - Água: Jato d'Água (deixa lento).
+    - Vento: Lâmina de Vento (rápida e barata).
+    - Terra: Tremor (área, empurra).
+    - Luz: Lampejo (cura e fere em volta).
+    - Sombra: Mordida Sombria (rouba vida).
+  - Cada magia lançada aumenta a afinidade com o elemento, então as magias conhecidas podem mudar.
+  - Elementos: Fogo > Vento > Terra > Água > Fogo (1,5× e 0,67×). Luz e Sombra são fortes uma contra a outra.
+  - Treino: bater treina Força, lançar magias treina Mente, apanhar treina Defesa e correr treina Velocidade. A cada 100 pontos de treino, o status ganha +1.
+  - Descansar (R) cura 3× mais rápido e gasta menos fome e sede. Não funciona com um monstro atrás de você.
+- **Monstros selvagens:** um por bioma. Ficam mais fortes longe da clareira, que é segura (eles não entram).
+  - Rasteiro (Campos, Terra): passivo, só revida.
+  - Geadinho (Ermos Gélidos, Água): agressivo.
+  - Escaldante (Dunas de Brasa, Fogo): agressivo.
+  - Os agressivos avisam antes de morder: dá para sair do alcance.
+  - Derrotados dão XP, Brilhos e materiais para vender.
 - **XP:** cada bioma novo descoberto dá 20 XP, e cada 100 m andados dão 2 XP. Ao subir de nível, os status crescem conforme a linhagem e a vida enche.
 
 ## Estrutura
@@ -61,14 +83,15 @@ npm run preview    # serve o dist/
 ```
 src/
   core/      laço, RNG com seed, configurações, presets de qualidade, persistência
-  data/      elementos, linhagens, núcleos, espécies, itens e NPCs (só dados)
-  systems/   regras do jogo: criação do monstro, sobrevivência, XP/nível, bolsa, partida (compra, venda, uso)
+  data/      elementos, linhagens, núcleos, espécies, itens, NPCs, magias e selvagens (só dados)
+  systems/   regras do jogo: criação do monstro, sobrevivência, XP/nível, bolsa, partida, combate, IA dos selvagens
   world/     campo do mundo (altura, bioma, temperatura), cenário e decoração
   entities/  corpo do jogador (movimento/física) e câmera em 3ª pessoa: lógica pura
   input/     teclado/mouse, controles de toque e o mesclador
   render/    renderer, céu/névoa, terreno, cenário instanciado, modelo do monstro, NPCs e fogueira
   audio/     áudio procedural (Web Audio)
-  ui/        título, configurações, pausa, HUD, diálogo, bolsa, loja, textos presos ao 3D
+  ui/        título, configurações, pausa, HUD, barra de ações, diálogo, bolsa, loja, textos presos ao 3D
+  combatScene.ts  monstros selvagens, projéteis e efeitos (a regra fica em systems/combat e systems/wild)
 tests/       Vitest, só a lógica (nada importa Three.js)
 ```
 
@@ -79,5 +102,5 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 1. **Feita:** cena 3D com 3 biomas, movimento no desktop e no celular, menu e configurações.
 2. **Feita:** escolha entre 3 núcleos (sorteio + tendência de linhagem + afinidade oculta), nome e HUD de sobrevivência.
 3. **Feita:** bolsa, Brilhos com compra e venda, guia e mercadora, fogueira e arbustos.
-4. Combate, magias elementais e monstros selvagens.
+4. **Feita:** combate, magias elementais, monstros selvagens, treino de status e descanso.
 5. Árvore de evolução e Save/Load.
