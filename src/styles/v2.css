@@ -1336,3 +1336,15 @@ html.high-contrast #ui .wild-tag {
 .hud-temp-row {
   grid-template-columns: calc(40px * max(1, var(--ui-scale, 1))) auto 1fr;
 }
+.confirm-panel {
+  max-width: 520px;
+}
+.confirm-text {
+  line-height: 1.5;
+}
+.confirm-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}

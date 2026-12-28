@@ -35,6 +35,7 @@ function boot(): void {
       hero: (index: number, patch: { x?: number; z?: number; hp?: number }) => game.debugHero(index, patch),
       guestAction: (index: number, action: string) => game.debugGuestAction(index, action),
       duel: () => game.debugDuel(),
+      endgame: (patch: { ng?: number; best?: number; bosses?: boolean; oneBoss?: boolean; level?: number }) => game.debugEndgame(patch),
       faint: () => game.debugFaint(),
       clearWilds: () => game.debugClearWilds(),
       setEnergy: (v: number) => game.debugSetEnergy(v),

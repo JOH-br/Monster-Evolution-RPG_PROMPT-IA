@@ -42,6 +42,9 @@ export interface WorldLog {
   mutations: BossId[];
   /** The follower of an escort quest. */
   escort: { quest: string; x: number; z: number } | null;
+  /** Phase 15: Novo Jogo+ cycle (0 = first run) and the Fenda record. */
+  ng: number;
+  rift: { best: number; runs: number };
 }
 
 // ---------- Exploration (fog of war) ----------
@@ -65,6 +68,8 @@ export const emptyWorldLog = (): WorldLog => ({
   bossWins: {},
   mutations: [],
   escort: null,
+  ng: 0,
+  rift: { best: 0, runs: 0 },
 });
 
 export const fogIndex = (x: number, z: number): number => {

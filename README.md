@@ -176,6 +176,10 @@ npm run preview    # serve o dist/
   - O save de quem entra continua no aparelho dele e é regravado a cada 2 s com o que quem hospeda manda. Antes de entrar, o jogo guarda uma cópia do save como estava.
   - Na sala, os menus do monstro (habilidades, equipamento, árvore) e as mesclagens ficam para quando cada um jogar o próprio save.
   - O código leva o endereço do aparelho na rede: entre só em salas de quem você conhece. Os dados não saem da rede local.
+- **Fim de jogo (v2):**
+  - **Fendas:** um portal no campo a oeste da aldeia abre no nível 10 (ou depois do primeiro chefe). E entra: 3 ondas de selvagens contra o relógio, com elites a partir da Fenda 3. Vencer paga Brilhos e XP e libera a próxima; sair do círculo, cair ou deixar o tempo acabar fecha a Fenda.
+  - **Novo Jogo+:** depois dos 4 chefes, a Pausa mostra Novo Jogo+. Missões, reputação e chefes recomeçam, com selvagens mais fortes a cada ciclo; o monstro, o equipamento, a bolsa, os Brilhos, o mapa, os totens, o bestiário, as conquistas e o recorde das Fendas ficam.
+  - **Modo foto (F2):** sem HUD, câmera livre, filtros, foto em PNG e cartão do monstro em PNG.
 - **XP:** cada bioma novo descoberto dá 20 XP, e cada 100 m andados dão 2 XP. Ao subir de nível, os status crescem conforme a linhagem e a vida enche.
 
 ## Estrutura
@@ -218,4 +222,4 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 12. **Feita:** elites com 6 traços e saque garantido, 4 chefes com 2 a 3 fases, golpes marcados no chão, perigos que ficam, ponto de controle ao desmaiar, barra no topo, música própria, peça lendária, mutações exclusivas, altar com revanche mais difícil e 4 conquistas novas.
 13. **Feita:** co-op local em tela dividida (2 jogadores oficiais, até 4 experimental), cada um com o seu save e controle, selvagens que escolhem o mais perto, saque por jogador, cair e levantar o parceiro, chefe mais forte em dupla, combo em dupla e ringue de duelo.
 14. **Feita (experimental):** rede local por WebRTC sem servidor, com código ou QR, quem hospeda decidindo o jogo, cada um na sua tela, save de quem entra gravado no aparelho dele e mensagens validadas.
-15. **Em andamento:** brilho (bloom) só nas magias, partículas, explosão de luz na mesclagem e espiral ao subir de nível, tremor de câmera (desligável), música que muda entre exploração (por bioma, de dia e de noite), combate e chefe, cenário com nível de detalhe (perto completo e com sombra, longe simplificado), qualidade automática, modo foto (F2) com filtros, foto e cartão do monstro em PNG, alto contraste, texto até 175%, travar alvo segurando, segurar para repetir golpes e modo assistido com metade da fome e sede.
+15. **Feita:** brilho (bloom) só nas magias, partículas, explosão de luz na mesclagem e espiral ao subir de nível, tremor de câmera (desligável), música que muda entre exploração (por bioma, de dia e de noite), combate e chefe, cenário com nível de detalhe (perto completo e com sombra, longe simplificado), qualidade automática, modo foto (F2) com filtros, foto e cartão do monstro em PNG, alto contraste, texto até 175%, travar alvo segurando, segurar para repetir golpes e modo assistido com metade da fome e sede, Fendas (ondas contra o relógio, um nível a cada vitória) e Novo Jogo+.

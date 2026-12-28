@@ -6,6 +6,8 @@ import { AutoQuality, QUALITY_LABEL, QUALITY_PRESETS } from './core/quality';
 import { glow } from './render/effects';
 import { ambienceFor, MoodTracker, threatCount } from './systems/music';
 import { cardInfo, pictureName } from './systems/card';
+import { canStartNgPlus, nextRiftTier, ngHpMult, ngLevelBonus, recordRift, RIFT, RIFT_WAVES, riftPlan, riftSpawnPoints, riftUnlocked, startNgPlus, type RiftPlan } from './systems/endgame';
+import { ConfirmBox } from './ui/confirmBox';
 import { drawCard, PHOTO_FILTERS, PhotoMode } from './ui/photoMode';
 import {
   defaultSettings,
@@ -303,7 +305,8 @@ type Interactable =
   | { kind: 'board'; id: 'quadro' }
   | { kind: 'totem'; id: TotemId }
   | { kind: 'altar'; id: BossId }
-  | { kind: 'duelo'; id: 'ringue' };
+  | { kind: 'duelo'; id: 'ringue' }
+  | { kind: 'fenda'; id: 'fenda' };
 
 /** Seconds into a day for an hour (the sandbox clock slider). */
 const clockAtHour = (clock: number, hour: number): number => dayOf(clock) * DAY_SECONDS + (((hour - START_HOUR + 24) % 24) / 24) * DAY_SECONDS;
@@ -359,6 +362,11 @@ export class Game {
   /** Last picture saved (for tests): kind, size and file name. */
   private lastPicture: { kind: string; width: number; height: number; name: string } | null = null;
   private repeatT = 0;
+  /** Phase 15: the Fenda portal and the run in progress. */
+  private readonly riftModel = buildRiftModel();
+  private rift: { plan: RiftPlan; wave: number; ids: number[]; left: number } | null = null;
+  private riftPuff = 0;
+  private readonly confirmBox = new ConfirmBox(() => this.closeMenu());
   private lanInvite: LanPeer | null = null;
   private readonly remoteLinks = new Map<Hero, RemoteLink>();
   private lanSnapT = 0;
@@ -478,7 +486,7 @@ export class Game {
     this.terrainSegments = preset.terrainSegments;
     this.terrain = buildTerrainMesh(this.world, this.terrainSegments);
     // Trees and rocks give way to the villages, the totems and the board.
-    const clear = [...VILLAGE_IDS.map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius + 2 })), ...TOTEM_IDS.map((id) => ({ ...TOTEMS[id], r: 3.5 })), { ...BOARD, r: 3 }, ...BOSS_IDS.map((id) => ({ ...BOSS_ARENAS[id], r: 5 })), { ...DUEL_RING, r: DUEL_RING.r + 1.5 }];
+    const clear = [...VILLAGE_IDS.map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius + 2 })), ...TOTEM_IDS.map((id) => ({ ...TOTEMS[id], r: 3.5 })), { ...BOARD, r: 3 }, ...BOSS_IDS.map((id) => ({ ...BOSS_ARENAS[id], r: 5 })), { ...DUEL_RING, r: DUEL_RING.r + 1.5 }, { x: RIFT.x, z: RIFT.z, r: 7 }];
     const props = generateProps(this.world).filter((pr) => !clear.some((c) => Math.hypot(pr.x - c.x, pr.z - c.z) < c.r));
     this.bushes = generateBushes(this.world);
     this.bushField = new BushField(this.bushes);
@@ -503,6 +511,8 @@ export class Game {
       this.blobShadow,
     );
     this.buildVillage();
+    this.riftModel.position.set(RIFT.x, this.world.heightAt(RIFT.x, RIFT.z), RIFT.z);
+    this.gfx.scene.add(this.riftModel);
     this.buildWorldPlaces();
     this.combat = new CombatScene(
       {
@@ -616,6 +626,7 @@ export class Game {
         onJournal: () => this.openFromPause(this.journal),
         onMap: () => this.openFromPause(this.mapScreen),
         onPhoto: () => this.openFromPause(this.photoMode),
+        onNgPlus: () => this.askNgPlus(),
         onCoop: () => this.openFromPause(this.coopScreen),
         onQuit: () => this.toTitle(),
         onSandbox: () => {
@@ -761,6 +772,7 @@ export class Game {
       this.toasts.root,
       this.lanScreen.root,
       this.photoMode.root,
+      this.confirmBox.root,
       this.actionBar.root,
       touch.root,
       this.title.root,
@@ -936,6 +948,17 @@ export class Game {
       music: { mood: this.moodTracker.mood, ambience: this.audio.ambienceKey, combat: this.audio.combatOn },
       shake: this.p1.shake,
       photo: { open: this.openMenu === this.photoMode, filter: this.photoMode.filter, last: this.lastPicture },
+      endgame: s
+        ? {
+            ng: s.world.ng,
+            rift: { ...s.world.rift },
+            unlocked: riftUnlocked(s),
+            canNg: canStartNgPlus(s),
+            portal: this.riftModel.visible,
+            levelBonus: this.combat.levelBonus,
+            run: this.rift ? { tier: this.rift.plan.tier, wave: this.rift.wave, left: this.rift.left, ids: [...this.rift.ids] } : null,
+          }
+        : null,
       player: { x: p.x, y: p.y, z: p.z, inWater: p.inWater, grounded: p.grounded, walkSpeed: p.walkSpeed },
       camera: { yaw: h.rig.yaw, pitch: h.rig.pitch, distance: h.rig.distance },
       biome: this.world.biomeAt(p.x, p.z),
@@ -1179,6 +1202,21 @@ export class Game {
   debugGuestAction(index: number, action: string): void {
     const h = this.heroes[index];
     if (index > 0 && h?.session) this.onGuestAction(h, action as ActionId);
+  }
+
+  /** Phase 15: endgame setup for tests (cycle, Fenda record, every boss beaten, level). */
+  debugEndgame(patch: { ng?: number; best?: number; bosses?: boolean; oneBoss?: boolean; level?: number }): void {
+    const s = this.p1.session;
+    if (!s) return;
+    if (patch.ng !== undefined) s.world.ng = Math.max(0, Math.floor(patch.ng));
+    if (patch.best !== undefined) s.world.rift.best = Math.max(0, Math.floor(patch.best));
+    if (patch.bosses) {
+      for (const b of BOSS_IDS) s.world.bossWins[b] = Math.max(1, s.world.bossWins[b] ?? 0);
+      s.world.stats.bosses = [...BOSS_IDS];
+      s.world.mutations = [];
+    }
+    if (patch.level !== undefined) s.monster.level = Math.max(1, Math.min(30, Math.floor(patch.level)));
+    if (patch.oneBoss && !s.world.stats.bosses.length) s.world.stats.bosses = [BOSS_IDS[0]];
   }
 
   debugDuel(): boolean {
@@ -2374,6 +2412,7 @@ export class Game {
     if (Math.hypot(BOARD.x - p.x, BOARD.z - p.z) < NPC_REACH) return { kind: 'board', id: 'quadro' };
     for (const id of s.world.totems) if (Math.hypot(TOTEMS[id].x - p.x, TOTEMS[id].z - p.z) < TOTEM_REACH) return { kind: 'totem', id };
     if (!this.duel && this.players.length > 1 && inRing(p.x, p.z)) return { kind: 'duelo', id: 'ringue' };
+    if (h === this.p1 && !this.rift && !this.fight && !this.sandbox && riftUnlocked(s) && Math.hypot(RIFT.x - p.x, RIFT.z - p.z) < RIFT.reach) return { kind: 'fenda', id: 'fenda' };
     if (!this.fight) for (const id of BOSS_IDS) if ((s.world.bossWins[id] ?? 0) > 0 && Math.hypot(BOSS_ARENAS[id].x - p.x, BOSS_ARENAS[id].z - p.z) < NPC_REACH + 1.5) return { kind: 'altar', id };
     const ground = this.training?.nearGround(p.x, p.z);
     if (ground) return { kind: 'ground', id: ground };
@@ -2403,6 +2442,7 @@ export class Game {
     if (t.kind === 'totem') return { desktop: `${key} · Totem: viagem rápida`, touch: 'Viajar' };
     if (t.kind === 'altar') return { desktop: `${key} · Altar: ${BOSS_ARENAS[t.id].name}`, touch: 'Altar' };
     if (t.kind === 'duelo') return { desktop: `${key} · Começar duelo`, touch: 'Duelo' };
+    if (t.kind === 'fenda') return { desktop: `${key} · Entrar na Fenda ${nextRiftTier(this.p1.requireSession())}`, touch: 'Fenda' };
     if (t.kind === 'vein') return { desktop: `${key} · Minerar`, touch: 'Minerar' };
     if (t.kind === 'ground') {
       const g = GROUNDS[t.id];
@@ -2452,6 +2492,10 @@ export class Game {
     }
     if (t.kind === 'duelo') {
       this.tryStartDuel();
+      return;
+    }
+    if (t.kind === 'fenda') {
+      this.startRift();
       return;
     }
     if (t.kind === 'totem') {
@@ -4941,6 +4985,7 @@ export class Game {
     this.updateHolds(dt);
     this.updateAutoQuality(dt);
     this.updateBossView(dt);
+    this.updateRift(dt);
     if (this.training && s) {
       if (this.mode === 'playing') this.training.update(simDt, h);
       this.training.updateLabels(p.x, p.z);
@@ -4971,6 +5016,12 @@ export class Game {
         s.buffs.map((b) => ({ label: BUFF_LABEL[b.id], seconds: b.remaining })),
       );
       this.hud.setWallet(s.wallet);
+      if (!this.net?.joined) {
+        // Novo Jogo+: a stronger world each cycle.
+        this.combat.levelBonus = ngLevelBonus(s.world.ng);
+        this.combat.wildHpMult = DIFFICULTY_MODS[this.settings.game.difficulty].wildHp * ngHpMult(s.world.ng);
+      }
+      this.pause.setNgPlus(!this.net && !this.sandbox && canStartNgPlus(s));
       this.hud.setEnergy(s.energy, maxEnergyFor(effectiveStats(s)));
       this.refreshSpells(h);
       this.updateActionStates();
@@ -5081,8 +5132,8 @@ export class Game {
   }
 
   /** NG+ cycle and best Fenda for the card (phase 15.3 fills them in). */
-  private cardExtra(_s: Session): { cycle?: number; rift?: number } {
-    return {};
+  private cardExtra(s: Session): { cycle?: number; rift?: number } {
+    return { cycle: s.world.ng, rift: s.world.rift.best };
   }
 
   private offerPicture(canvas: HTMLCanvasElement, kind: 'foto' | 'cartao'): void {
@@ -5090,6 +5141,140 @@ export class Game {
     this.lastPicture = { kind, width: canvas.width, height: canvas.height, name };
     this.photoMode.showPreview(canvas.toDataURL('image/png'), name);
     this.audio.click();
+  }
+
+  /** Novo Jogo+: asked in the game's own box, from the pause menu. */
+  private askNgPlus(): void {
+    const s = this.p1.session;
+    if (!s || !canStartNgPlus(s)) return;
+    this.confirmBox.ask(
+      `Novo Jogo+ (ciclo ${s.world.ng + 1})`,
+      `As missões, a reputação e os chefes recomeçam, com selvagens ${ngLevelBonus(s.world.ng + 1)} níveis acima e mais vida. ${s.monster.name} mantém nível, corpo, habilidades, equipamento, bolsa e Brilhos; o mapa, os totens, o bestiário, as conquistas e o recorde das Fendas ficam.`,
+      'Começar o Novo Jogo+',
+      () => this.beginNgPlus(),
+    );
+    this.openFromPause(this.confirmBox);
+  }
+
+  private beginNgPlus(): void {
+    const h = this.p1;
+    const s = h.session;
+    if (!s || !canStartNgPlus(s)) return;
+    this.closeMenu();
+    this.endFight(false);
+    this.endRift(false, null);
+    const cycle = startNgPlus(s);
+    this.debugClearWilds();
+    h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
+    h.warp++;
+    const p = h.body;
+    this.combat.effects.ring(p.x, p.y, p.z, 6, 0xffd36b, 0.9);
+    this.combat.effects.particles.emit({ x: p.x, y: p.y, z: p.z, color: 0xffd36b, count: 70, speed: 2.6, shape: 'espiral', radius: 1.5, life: [1.2, 1.8], size: [0.16, 0.3] });
+    this.refreshQuestHud(h);
+    this.toast(`Novo Jogo+ ${cycle}: o mundo ficou mais forte. Fale com o Velho Tomo para recomeçar a história.`, 'good', 'todos');
+    this.saveNow();
+  }
+
+  /** Fenda: waves of wilds around the portal against the clock; win to climb a tier. */
+  private startRift(): void {
+    const h = this.p1;
+    const s = h.session;
+    if (!s || this.rift || this.fight || this.net?.joined || !riftUnlocked(s)) return;
+    const plan = riftPlan(nextRiftTier(s), s.monster.level, s.world.ng);
+    this.debugClearWilds();
+    this.combat.spawnPaused = true;
+    this.rift = { plan, wave: -1, ids: [], left: plan.seconds };
+    this.nextRiftWave();
+    this.toast(`Fenda ${plan.tier}: ${RIFT_WAVES} ondas em ${plan.seconds} s. Não se afaste do portal.`, 'warn', 'todos');
+  }
+
+  private nextRiftWave(): void {
+    const r = this.rift;
+    if (!r) return;
+    r.wave++;
+    const foes = r.plan.waves[r.wave];
+    const y = this.world.heightAt(RIFT.x, RIFT.z);
+    r.ids = riftSpawnPoints(foes.length, r.wave).map((pt, i) => {
+      const w = this.combat.spawn(foes[i].species, foes[i].level, pt.x, pt.z, foes[i].elite);
+      w.angry = 120;
+      this.combat.effects.burst(pt.x, this.world.heightAt(pt.x, pt.z) + 1, pt.z, RIFT_COLOR, 1.2);
+      return w.id;
+    });
+    this.combat.effects.ring(RIFT.x, y, RIFT.z, 9, RIFT_COLOR, 0.8);
+    if (r.wave > 0) this.toast(`Onda ${r.wave + 1} de ${RIFT_WAVES}!`, 'warn', 'todos');
+  }
+
+  private updateRift(dt: number): void {
+    const s = this.p1.session;
+    const unlocked = !!s && riftUnlocked(s) && !this.sandbox && this.mode !== 'title' && this.mode !== 'creating';
+    this.riftModel.visible = unlocked;
+    if (unlocked) {
+      this.riftModel.rotation.y += dt * 0.6;
+      (this.riftModel.children[1] as THREE.Mesh).rotation.z -= dt * 1.4;
+      this.riftPuff -= dt;
+      const p = this.p1.body;
+      if (this.riftPuff <= 0 && Math.hypot(p.x - RIFT.x, p.z - RIFT.z) < 70) {
+        this.riftPuff = this.rift ? 0.08 : 0.25;
+        const y = this.world.heightAt(RIFT.x, RIFT.z);
+        this.combat.effects.particles.emit({ x: RIFT.x, y, z: RIFT.z, color: RIFT_COLOR, count: 3, speed: 1.6, shape: 'espiral', radius: 1.4, life: [1.2, 1.8], size: [0.12, 0.24] });
+      }
+    }
+    const r = this.rift;
+    if (!r) return;
+    const h = this.p1;
+    if (!s || this.mode === 'title' || this.mode === 'creating') {
+      this.endRift(false, null);
+      return;
+    }
+    if (this.mode === 'playing') r.left -= dt;
+    const alive = r.ids.filter((id) => {
+      const w = this.combat.find(id);
+      return w && w.mode !== 'morto';
+    }).length;
+    this.bossBar.show({
+      name: `Fenda ${r.plan.tier}`,
+      title: `Onda ${r.wave + 1} de ${RIFT_WAVES} · ${alive} restante(s) · ${Math.ceil(Math.max(0, r.left))} s`,
+      level: r.plan.waves[r.wave][0].level,
+      hp: Math.max(0, r.left),
+      maxHp: r.plan.seconds,
+      marks: [],
+      phase: 0,
+      phaseName: '',
+      immune: false,
+    });
+    const away = Math.hypot(h.body.x - RIFT.x, h.body.z - RIFT.z) > RIFT.r;
+    if (r.left <= 0) this.endRift(false, 'O tempo acabou e a Fenda se fechou.');
+    else if (away) this.endRift(false, 'Você se afastou e a Fenda se fechou.');
+    else if (isDown(h.downState)) this.endRift(false, 'Você caiu e a Fenda se fechou.');
+    else if (alive === 0) {
+      if (r.wave + 1 >= RIFT_WAVES) this.endRift(true, null);
+      else this.nextRiftWave();
+    }
+  }
+
+  private endRift(won: boolean, why: string | null): void {
+    const r = this.rift;
+    if (!r) return;
+    this.rift = null;
+    this.combat.spawnPaused = false;
+    this.debugClearWilds();
+    this.bossBar.show(null);
+    const h = this.p1;
+    const s = h.session;
+    if (!s) return;
+    recordRift(s, r.plan.tier, won);
+    if (won) {
+      s.wallet += r.plan.reward.brilhos;
+      this.grantXp(h, r.plan.reward.xp);
+      const p = h.body;
+      this.combat.effects.ring(p.x, p.y, p.z, 5, RIFT_COLOR, 0.8);
+      this.combat.effects.particles.emit({ x: p.x, y: p.y + 1, z: p.z, color: RIFT_COLOR, count: 60, speed: 6, gravity: 3, drag: 1.2, life: [0.8, 1.3], size: [0.16, 0.3] });
+      this.audio.defeat();
+      this.toast(`Fenda ${r.plan.tier} vencida! +${r.plan.reward.xp} XP, +${r.plan.reward.brilhos} ✦. Próxima: Fenda ${r.plan.tier + 1}.`, 'good', 'todos');
+    } else if (why) {
+      this.toast(why, 'bad', 'todos');
+    }
+    this.saveNow();
   }
 
   /** Steps the quality down when the game keeps running slow (if the player allowed it). */
@@ -5123,4 +5308,25 @@ function careRatio(m: MonsterState): number {
   const bad = c.faminto + c.sedento + c.frio + c.calor;
   const total = c.bemCuidado + bad;
   return total > 0 ? c.bemCuidado / total : 1;
+}
+
+const RIFT_COLOR = 0xb36bff;
+
+/** The Fenda: a standing ring of light with a turning core (the glow crosses the bloom threshold). */
+function buildRiftModel(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'fenda';
+  const bright = new THREE.Color(RIFT_COLOR).multiplyScalar(2.2);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.14, 8, 40), new THREE.MeshBasicMaterial({ color: bright }));
+  ring.position.y = 2;
+  const core = new THREE.Mesh(
+    new THREE.CircleGeometry(1.45, 6),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0x2a0f45), transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
+  );
+  core.position.y = 2;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.2, 0.3, 8), new THREE.MeshLambertMaterial({ color: 0x4a4057 }));
+  base.position.y = 0.1;
+  g.add(ring, core, base);
+  g.visible = false;
+  return g;
 }

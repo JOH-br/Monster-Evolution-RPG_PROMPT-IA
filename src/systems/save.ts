@@ -281,6 +281,9 @@ function worldLog(v: unknown, x: number, z: number): WorldLog {
   if (typeof e.quest === 'string' && w.quests[e.quest]?.state === 'ativa' && questDef(e.quest)?.objective.type === 'escoltar') {
     w.escort = { quest: e.quest, x: num(e.x, -250, 250, x), z: num(e.z, -250, 250, z) };
   }
+  w.ng = int(o.ng, 0, 99, 0);
+  const rift = obj(o.rift);
+  w.rift = { best: int(rift.best, 0, 999, 0), runs: int(rift.runs, 0, 1e7, 0) };
   return w;
 }
 

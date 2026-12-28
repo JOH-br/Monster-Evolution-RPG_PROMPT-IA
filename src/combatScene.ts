@@ -101,6 +101,9 @@ export class CombatScene {
   enabled = false;
   /** Wild max HP multiplier (difficulty). Applies to wilds created from now on. */
   wildHpMult = 1;
+  /** Phase 15: levels added to natural spawns (Novo Jogo+), and a pause for them (Fenda runs). */
+  levelBonus = 0;
+  spawnPaused = false;
 
   constructor(
     private readonly ground: SpawnGround,
@@ -176,7 +179,8 @@ export class CombatScene {
   private trySpawn(px: number, pz: number): void {
     const p = pickSpawnPoint(this.ground, this.rng, px, pz, this.safe.x, this.safe.z, this.zones);
     if (!p) return;
-    const w = spawnWildAt(this.nextId++, this.ground, p.x, p.z, this.safe.x, this.safe.z, this.rng);
+    let w = spawnWildAt(this.nextId++, this.ground, p.x, p.z, this.safe.x, this.safe.z, this.rng);
+    if (this.levelBonus > 0) w = createWild(w.id, w.species, w.level + this.levelBonus, w.x, w.z, this.rng);
     if (canBeElite(w.level) && this.rng() < ELITE_CHANCE) makeElite(w, rollAffixes(w.level, this.rng));
     this.addView(w);
   }
@@ -401,7 +405,7 @@ export class CombatScene {
     if (this.enabled && !frozen) {
       this.spawnTimer -= dt;
       const alive = this.wilds.filter((w) => w.mode !== 'morto').length;
-      if (this.spawnTimer <= 0 && alive < MAX_WILDS) {
+      if (this.spawnTimer <= 0 && alive < MAX_WILDS && !this.spawnPaused) {
         this.spawnTimer = SPAWN_EVERY;
         // Spawns take turns around each player.
         const at = targets[this.spawnTurn++ % Math.max(1, targets.length)] ?? home;
