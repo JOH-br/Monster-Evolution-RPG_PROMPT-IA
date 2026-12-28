@@ -208,3 +208,63 @@ html.reduce-motion *::after {
   max-height: calc(100dvh - 32px);
   overflow: auto;
 }
+
+/* ---------- Phase 7: body base and palette on the hatch screen ---------- */
+.base-pick {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+  margin: 0.25rem 0;
+}
+.base-btn,
+.palette-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.4rem 0.2rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  min-height: 44px;
+}
+.base-btn.selected,
+.palette-btn.selected {
+  border-color: var(--accent, #ffb347);
+  background: rgba(255, 179, 71, 0.16);
+}
+.base-btn:focus-visible,
+.palette-btn:focus-visible {
+  outline: 2px solid var(--accent, #ffb347);
+  outline-offset: 2px;
+}
+.base-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.base-info {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 0.85rem;
+  min-height: 2.4em;
+}
+.palette-pick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+  margin-bottom: 0.4rem;
+}
+.palette-btn {
+  flex-direction: row;
+  justify-content: center;
+}
+.swatch {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--c1) 0 50%, var(--c2) 50% 75%, var(--c3) 75% 100%);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}

@@ -1,11 +1,15 @@
+import { BASE_IDS, BASES, type BaseId } from '../data/body';
 import { ELEMENTS } from '../data/elements';
 import { LINEAGES } from '../data/lineages';
+import { PALETTE_LABEL, PALETTE_VARIANTS, paletteOf } from '../systems/body';
 import { NAME_MAX, sanitizeName, speciesOf, type MonsterState } from '../systems/monster';
 import { el, Screen } from './dom';
 
 export interface HatchActions {
   onConfirm: (name: string) => void;
   onBack: () => void;
+  /** Base or palette changed: the game redraws the monster at once. */
+  onBody: (base: BaseId, palette: number) => void;
 }
 
 /** Shows who hatched and asks for a name. */
@@ -15,6 +19,10 @@ export class HatchScreen extends Screen {
   private readonly desc: HTMLElement;
   private readonly input: HTMLInputElement;
   private readonly error: HTMLElement;
+  private readonly bases: HTMLElement;
+  private readonly baseInfo: HTMLElement;
+  private readonly palettes: HTMLElement;
+  private monster: MonsterState | null = null;
 
   constructor(private readonly actions: HatchActions) {
     const title = el('h2', { class: 'hatch-title' });
@@ -30,6 +38,9 @@ export class HatchScreen extends Screen {
       enterkeyhint: 'done',
     });
     const error = el('p', { class: 'field-error hidden', role: 'alert' });
+    const bases = el('div', { class: 'base-pick', role: 'radiogroup', 'aria-label': 'Base do corpo' });
+    const baseInfo = el('p', { class: 'base-info muted' });
+    const palettes = el('div', { class: 'palette-pick', role: 'radiogroup', 'aria-label': 'Cores' });
     const form = el(
       'form',
       { class: 'panel hatch-panel', 'aria-labelledby': 'hatch-title' },
@@ -37,6 +48,11 @@ export class HatchScreen extends Screen {
       title,
       tags,
       desc,
+      el('p', { class: 'name-label' }, 'Base do corpo'),
+      bases,
+      baseInfo,
+      el('p', { class: 'name-label' }, 'Cores'),
+      palettes,
       el('label', { class: 'name-label', for: 'nome-monstro' }, 'Como ele vai se chamar?'),
       input,
       error,
@@ -59,6 +75,64 @@ export class HatchScreen extends Screen {
     this.desc = desc;
     this.input = input;
     this.error = error;
+    this.bases = bases;
+    this.baseInfo = baseInfo;
+    this.palettes = palettes;
+  }
+
+  private setBody(base: BaseId, palette: number): void {
+    const m = this.monster;
+    if (!m) return;
+    m.base = base;
+    m.palette = palette;
+    this.renderBody();
+    this.actions.onBody(base, palette);
+  }
+
+  private renderBody(): void {
+    const m = this.monster;
+    if (!m) return;
+    this.bases.replaceChildren(
+      ...BASE_IDS.map((id) =>
+        el(
+          'button',
+          {
+            type: 'button',
+            class: `base-btn ${m.base === id ? 'selected' : ''}`,
+            role: 'radio',
+            'aria-checked': String(m.base === id),
+            'data-base': id,
+            onclick: () => this.setBody(id, m.palette),
+          },
+          el('span', { class: 'base-icon', 'aria-hidden': 'true' }, BASES[id].icon),
+          el('span', {}, BASES[id].name),
+        ),
+      ),
+    );
+    const b = BASES[m.base];
+    this.baseInfo.textContent = `${b.description} ${b.trait}`;
+    const look = speciesOf(m).look;
+    this.palettes.replaceChildren(
+      ...Array.from({ length: PALETTE_VARIANTS }, (_, i) => {
+        const p = paletteOf(look, i);
+        const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+        return el(
+          'button',
+          {
+            type: 'button',
+            class: `palette-btn ${m.palette === i ? 'selected' : ''}`,
+            role: 'radio',
+            'aria-checked': String(m.palette === i),
+            'data-palette': String(i),
+            title: PALETTE_LABEL[i],
+            style: `--c1:${hex(p.body)};--c2:${hex(p.accent)};--c3:${hex(p.belly)}`,
+            onclick: () => this.setBody(m.base, i),
+          },
+          el('span', { class: 'swatch', 'aria-hidden': 'true' }),
+          el('span', {}, PALETTE_LABEL[i]),
+        );
+      }),
+    );
   }
 
   present(m: MonsterState): void {
@@ -72,6 +146,8 @@ export class HatchScreen extends Screen {
     );
     this.desc.textContent = `${sp.description} ${lineage.description}`;
     this.input.value = m.name;
+    this.monster = m;
+    this.renderBody();
     this.error.classList.add('hidden');
     this.show();
     // On touch screens, do not pop the keyboard over the reveal.

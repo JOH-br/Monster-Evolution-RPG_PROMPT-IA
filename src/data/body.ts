@@ -1,0 +1,251 @@
+import type { ElementId } from './elements';
+import type { LineageId } from './lineages';
+
+/** How the monster moves: chosen when it hatches, never changes. */
+export type BaseId = 'bipede' | 'quadrupede' | 'cauda' | 'nuvem' | 'lesma';
+export const BASE_IDS: readonly BaseId[] = ['bipede', 'quadrupede', 'cauda', 'nuvem', 'lesma'];
+
+export interface BaseMods {
+  /** Multiplies the walking speed. */
+  speed: number;
+  sprint: number;
+  swim: number;
+  /** Extra defense, as a fraction (0.15 = +15%). */
+  defense: number;
+  /** Rise over run it can climb. */
+  maxSlope: number;
+  /** Floats over water instead of swimming. */
+  waterWalk: boolean;
+  /** Extra melee reach (metres). */
+  reach: number;
+  /** Bonus to weapon power with two weapons equipped. */
+  dualWeapon: number;
+}
+
+export interface BaseDef {
+  id: BaseId;
+  name: string;
+  icon: string;
+  description: string;
+  /** What it is good at, in one line for the creation screen. */
+  trait: string;
+  mods: BaseMods;
+}
+
+const mods = (m: Partial<BaseMods>): BaseMods => ({
+  speed: 1,
+  sprint: 1.7,
+  swim: 0.55,
+  defense: 0,
+  maxSlope: 1.5,
+  waterWalk: false,
+  reach: 0,
+  dualWeapon: 0,
+  ...m,
+});
+
+export const BASES: Record<BaseId, BaseDef> = {
+  bipede: {
+    id: 'bipede',
+    name: 'Bípede',
+    icon: '🦶',
+    description: 'Anda em duas pernas e fica de pé ao crescer.',
+    trait: 'Usa duas armas melhor que ninguém.',
+    mods: mods({ dualWeapon: 0.15 }),
+  },
+  quadrupede: {
+    id: 'quadrupede',
+    name: 'Quadrúpede',
+    icon: '🐾',
+    description: 'Quatro patas firmes no chão.',
+    trait: 'A corrida mais rápida.',
+    mods: mods({ sprint: 2.05, swim: 0.5 }),
+  },
+  cauda: {
+    id: 'cauda',
+    name: 'Cauda',
+    icon: '〰️',
+    description: 'Desliza sobre uma cauda longa, como uma serpente.',
+    trait: 'Nada muito bem e dá bote de longe.',
+    mods: mods({ speed: 0.95, sprint: 1.6, swim: 1.05, reach: 0.7 }),
+  },
+  nuvem: {
+    id: 'nuvem',
+    name: 'Nuvem',
+    icon: '☁️',
+    description: 'Flutua num corpo de névoa.',
+    trait: 'Passa por cima da água, mas é mais lento.',
+    mods: mods({ speed: 0.86, sprint: 1.5, swim: 1, waterWalk: true }),
+  },
+  lesma: {
+    id: 'lesma',
+    name: 'Lesma',
+    icon: '🐌',
+    description: 'Um pé macio que gruda em qualquer chão.',
+    trait: 'Mais defesa e sobe ladeiras íngremes.',
+    mods: mods({ speed: 0.8, sprint: 1.45, swim: 0.6, defense: 0.15, maxSlope: 2.8 }),
+  },
+};
+
+export const isBaseId = (v: unknown): v is BaseId => typeof v === 'string' && (BASE_IDS as readonly string[]).includes(v);
+
+/** Base given to monsters from saves made before bases existed. */
+export const LEGACY_BASE: Record<LineageId, BaseId> = {
+  fera: 'quadrupede',
+  aurora: 'bipede',
+  mare: 'cauda',
+  umbra: 'bipede',
+  ventania: 'nuvem',
+  rochedo: 'lesma',
+};
+
+// ---------- Body parts ----------
+
+export type PartSlot = 'cabeca' | 'chifres' | 'orelhas' | 'bracos' | 'costas' | 'cauda';
+export const PART_SLOTS: readonly PartSlot[] = ['cabeca', 'chifres', 'orelhas', 'bracos', 'costas', 'cauda'];
+
+export const PART_SLOT_LABEL: Record<PartSlot, string> = {
+  cabeca: 'Cabeça',
+  chifres: 'Chifres',
+  orelhas: 'Orelhas',
+  bracos: 'Braços',
+  costas: 'Costas',
+  cauda: 'Cauda',
+};
+
+export type PartId =
+  // cabeça
+  | 'redonda'
+  | 'focinho'
+  | 'bico'
+  | 'mandibula'
+  | 'elmo'
+  // chifres
+  | 'semChifre'
+  | 'chifres'
+  | 'antenas'
+  | 'crista'
+  | 'coroa'
+  | 'galhada'
+  // orelhas
+  | 'orelha'
+  | 'barbatana'
+  | 'asinha'
+  // braços
+  | 'semBraco'
+  | 'patinhas'
+  | 'garras'
+  | 'laminas'
+  | 'punhos'
+  | 'tentaculos'
+  // costas
+  | 'lisa'
+  | 'asas'
+  | 'espinhos'
+  | 'carapaca'
+  | 'nadadeira'
+  | 'chamas'
+  // cauda
+  | 'curta'
+  | 'clava'
+  | 'leque'
+  | 'ferrao'
+  | 'tocha';
+
+export interface PartDef {
+  id: PartId;
+  slot: PartSlot;
+  name: string;
+  /** Element it leans to (mutation offers prefer parts of the monster's elements). */
+  element: ElementId | null;
+  /** Small stat bonus per tier. */
+  bonus: Partial<Record<'forca' | 'velocidade' | 'defesa' | 'mente', number>>;
+  /** Skill branch it opens (phase 9). */
+  branch: string | null;
+  description: string;
+}
+
+const part = (
+  id: PartId,
+  slot: PartSlot,
+  name: string,
+  element: ElementId | null,
+  bonus: PartDef['bonus'],
+  branch: string | null,
+  description: string,
+): PartDef => ({ id, slot, name, element, bonus, branch, description });
+
+export const PARTS: Record<PartId, PartDef> = {
+  redonda: part('redonda', 'cabeca', 'Cabeça redonda', null, { mente: 1 }, null, 'Simples e simpática.'),
+  focinho: part('focinho', 'cabeca', 'Focinho', 'terra', { forca: 1 }, 'mordida', 'Faro bom e mordida forte.'),
+  bico: part('bico', 'cabeca', 'Bico', 'vento', { velocidade: 1 }, 'bicada', 'Bicadas rápidas e precisas.'),
+  mandibula: part('mandibula', 'cabeca', 'Mandíbula', 'sombra', { forca: 1 }, 'mordida', 'Uma boca grande demais.'),
+  elmo: part('elmo', 'cabeca', 'Cabeça de elmo', 'terra', { defesa: 1 }, 'cabecada', 'Um crânio duro como pedra.'),
+
+  semChifre: part('semChifre', 'chifres', 'Sem chifres', null, {}, null, 'Nada na cabeça.'),
+  chifres: part('chifres', 'chifres', 'Chifres', 'fogo', { forca: 1 }, 'investida', 'Dois chifres para empurrar.'),
+  antenas: part('antenas', 'chifres', 'Antenas', 'luz', { mente: 1 }, 'faisca', 'Captam o que ninguém ouve.'),
+  crista: part('crista', 'chifres', 'Crista', 'agua', { velocidade: 1 }, null, 'Corta a água e o vento.'),
+  coroa: part('coroa', 'chifres', 'Coroa', 'luz', { mente: 1, defesa: 1 }, 'faisca', 'Pontas que brilham sozinhas.'),
+  galhada: part('galhada', 'chifres', 'Galhada', 'terra', { forca: 1, defesa: 1 }, 'investida', 'Galhos duros de osso.'),
+
+  orelha: part('orelha', 'orelhas', 'Orelhas', null, { velocidade: 1 }, null, 'Escutam longe.'),
+  barbatana: part('barbatana', 'orelhas', 'Barbatanas', 'agua', { velocidade: 1 }, null, 'Ajudam a nadar.'),
+  asinha: part('asinha', 'orelhas', 'Asinhas', 'vento', { velocidade: 1 }, null, 'Batem quando está feliz.'),
+
+  semBraco: part('semBraco', 'bracos', 'Sem braços', null, {}, null, 'Ainda não precisa deles.'),
+  patinhas: part('patinhas', 'bracos', 'Patinhas', null, { velocidade: 1 }, null, 'Pequenas e ágeis.'),
+  garras: part('garras', 'bracos', 'Garras', 'fogo', { forca: 2 }, 'garra', 'Cortam fundo.'),
+  laminas: part('laminas', 'bracos', 'Lâminas', 'vento', { forca: 1, velocidade: 1 }, 'garra', 'Braços que viraram lâmina.'),
+  punhos: part('punhos', 'bracos', 'Punhos', 'terra', { forca: 1, defesa: 1 }, 'soco', 'Grandes, pesados, certeiros.'),
+  tentaculos: part('tentaculos', 'bracos', 'Tentáculos', 'agua', { mente: 1, velocidade: 1 }, 'chicote', 'Alcançam longe e não soltam.'),
+
+  lisa: part('lisa', 'costas', 'Costas lisas', null, {}, null, 'Nada nas costas.'),
+  asas: part('asas', 'costas', 'Asas', 'vento', { velocidade: 2 }, 'voo', 'Planam e dão impulso no pulo.'),
+  espinhos: part('espinhos', 'costas', 'Espinhos', 'terra', { defesa: 2 }, 'espinho', 'Quem morde se arrepende.'),
+  carapaca: part('carapaca', 'costas', 'Carapaça', 'agua', { defesa: 2 }, 'escudo', 'Um casco firme.'),
+  nadadeira: part('nadadeira', 'costas', 'Nadadeira', 'agua', { velocidade: 1, defesa: 1 }, null, 'Uma barbatana alta nas costas.'),
+  chamas: part('chamas', 'costas', 'Chamas', 'fogo', { mente: 1, forca: 1 }, 'aura', 'Fogo que nunca apaga.'),
+
+  curta: part('curta', 'cauda', 'Cauda curta', null, { velocidade: 1 }, null, 'Balança quando anda.'),
+  clava: part('clava', 'cauda', 'Cauda de clava', 'terra', { forca: 2 }, 'rabada', 'Uma bola dura na ponta.'),
+  leque: part('leque', 'cauda', 'Cauda de leque', 'luz', { mente: 2 }, 'faisca', 'Abre como um leque colorido.'),
+  ferrao: part('ferrao', 'cauda', 'Ferrão', 'sombra', { forca: 1, velocidade: 1 }, 'veneno', 'A ponta arde.'),
+  tocha: part('tocha', 'cauda', 'Cauda-tocha', 'fogo', { mente: 1, forca: 1 }, 'aura', 'Uma chama viva na ponta.'),
+};
+
+export const PART_IDS = Object.keys(PARTS) as PartId[];
+export const isPartId = (v: unknown): v is PartId => typeof v === 'string' && v in PARTS;
+export const partsOfSlot = (slot: PartSlot): PartDef[] => PART_IDS.map((id) => PARTS[id]).filter((p) => p.slot === slot);
+
+/** One part on the body: which one, how developed (1..4) and its element tint. */
+export interface PartGene {
+  id: PartId;
+  tier: number;
+  element: ElementId | null;
+}
+
+export type BodyParts = Record<PartSlot, PartGene>;
+
+/** Colours of the body (sRGB hex). */
+export interface Palette {
+  body: number;
+  belly: number;
+  accent: number;
+  core: number;
+}
+
+/** Everything the 3D model needs to build a creature. */
+export interface Genome {
+  base: BaseId;
+  parts: BodyParts;
+  palette: Palette;
+  /** 1..5. Bigger stages stand up straighter and grow limbs. */
+  stage: number;
+  /** Body proportions (around 1). */
+  bulk: number;
+  /** Hue of the elemental glow (sRGB hex). */
+  glow: number;
+}
+
+export const gene = (id: PartId, tier = 1, element: ElementId | null = null): PartGene => ({ id, tier, element });

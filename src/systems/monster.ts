@@ -4,7 +4,9 @@ import { CORES, type CoreDef, type CoreId } from '../data/cores';
 import { ELEMENT_IDS, emptyAffinity, STAT_IDS, type Affinity, type Stats } from '../data/elements';
 import { LINEAGE_IDS, LINEAGES, type LineageId } from '../data/lineages';
 import { SPECIES, speciesOfLineage, type SpeciesId } from '../data/species';
+import { LEGACY_BASE, type BaseId, type Genome } from '../data/body';
 import type { BiomeId } from '../world/biomes';
+import { makeGenome } from './body';
 
 export interface SurvivalState {
   /** 100 = full, 0 = starving. */
@@ -44,6 +46,10 @@ export interface MonsterState {
   walked: number;
   /** Training progress per stat (0..100): hitting trains Força, casting trains Mente, and so on. */
   training: Stats;
+  /** Lower body chosen at creation (phase 7). */
+  base: BaseId;
+  /** Colour variant chosen at creation: 0 natural, 1 variant, 2 rare. */
+  palette: number;
 }
 
 export const NAME_MAX = 16;
@@ -69,7 +75,7 @@ export const walkSpeedFor = (stats: Stats): number => 5 + stats.velocidade * 0.0
  * Hatches a monster from a core. The core only sets the odds: the species is random (seeded),
  * and the core adds hidden elemental affinity on top of the lineage's own.
  */
-export function hatch(coreId: CoreId, seed: number): MonsterState {
+export function hatch(coreId: CoreId, seed: number, base?: BaseId, palette = 0): MonsterState {
   const core = CORES[coreId];
   const rng = mulberry32(seed);
   const lineage = rollLineage(core, rng);
@@ -105,10 +111,18 @@ export function hatch(coreId: CoreId, seed: number): MonsterState {
     explored: [],
     walked: 0,
     training: { forca: 0, velocidade: 0, defesa: 0, mente: 0 },
+    base: base ?? LEGACY_BASE[lineage],
+    palette: Math.max(0, Math.min(2, Math.round(palette))),
   };
 }
 
 export const speciesOf = (m: MonsterState) => SPECIES[m.speciesId];
+
+/** Body to draw for a monster: its species, base and palette. */
+export function genomeOf(m: MonsterState): Genome {
+  const sp = speciesOf(m);
+  return makeGenome(sp.look, m.lineage, m.base, sp.stage, m.palette);
+}
 
 const NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} '-]*$/u;
 

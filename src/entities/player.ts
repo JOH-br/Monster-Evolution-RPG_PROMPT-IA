@@ -1,4 +1,5 @@
 import { clamp, damp, lerpAngle } from '../core/math';
+import type { BaseMods } from '../data/body';
 
 export interface MoveInput {
   /** Strafe: -1 left, +1 right. */
@@ -48,6 +49,18 @@ export class PlayerBody {
   swimMultiplier = 0.55;
   jumpSpeed = 8.5;
   gravity = 24;
+  /** Rise over run this body can climb (Lesma climbs more). */
+  maxSlope = MAX_SLOPE;
+  /** Nuvem floats over water instead of swimming. */
+  waterWalk = false;
+
+  /** Movement traits of the monster's base (phase 7). The base walk speed is set by the game. */
+  applyBase(mods: BaseMods): void {
+    this.sprintMultiplier = mods.sprint;
+    this.swimMultiplier = mods.swim;
+    this.maxSlope = mods.maxSlope;
+    this.waterWalk = mods.waterWalk;
+  }
 
   /** Horizontal speed in m/s. */
   get speed(): number {
@@ -57,11 +70,11 @@ export class PlayerBody {
   placeAt(x: number, z: number, ground: Ground, facing = Math.PI): void {
     this.x = x;
     this.z = z;
-    this.y = Math.max(ground.heightAt(x, z), ground.waterLevel - SWIM_DEPTH);
+    this.y = Math.max(ground.heightAt(x, z), this.waterWalk ? ground.waterLevel : ground.waterLevel - SWIM_DEPTH);
     this.vx = this.vy = this.vz = 0;
     this.facing = facing;
     this.grounded = true;
-    this.inWater = ground.heightAt(x, z) < ground.waterLevel - SWIM_DEPTH;
+    this.inWater = !this.waterWalk && ground.heightAt(x, z) < ground.waterLevel - SWIM_DEPTH;
   }
 
   update(dt: number, input: MoveInput, cameraYaw: number, ground: Ground, collide?: Collider): void {
@@ -94,8 +107,8 @@ export class PlayerBody {
 
     const terrain = ground.heightAt(this.x, this.z);
     const swimFloor = ground.waterLevel - SWIM_DEPTH;
-    const floor = Math.max(terrain, swimFloor);
-    this.inWater = terrain < swimFloor;
+    const floor = this.waterWalk ? Math.max(terrain, ground.waterLevel) : Math.max(terrain, swimFloor);
+    this.inWater = !this.waterWalk && terrain < swimFloor;
 
     if (input.jump && this.grounded && !this.inWater) {
       this.vy = this.jumpSpeed;
@@ -131,7 +144,7 @@ export class PlayerBody {
       const step = Math.hypot(cx - this.x, cz - this.z);
       if (step < 1e-6) continue;
       const hNext = ground.heightAt(cx, cz);
-      const tooSteep = hNext > ground.waterLevel - SWIM_DEPTH && (hNext - hNow) / step > MAX_SLOPE && this.grounded;
+      const tooSteep = hNext > ground.waterLevel - SWIM_DEPTH && (hNext - hNow) / step > this.maxSlope && this.grounded;
       if (tooSteep) continue;
       let nx = cx;
       let nz = cz;

@@ -31,12 +31,12 @@ import { TouchControls } from './input/touchControls';
 import { actionForCode, primaryKey, type ActionId } from './input/bindings';
 import { GamepadSource } from './input/gamepad';
 import { GameRenderer } from './render/gameRenderer';
-import { NEUTRAL_LOOK } from './render/monsterModel';
 import { buildPropMeshes, DecorField } from './render/scenery';
 import { buildTerrainMesh, buildWaterMesh } from './render/terrainMesh';
 import { animateNpc, buildNpc, BushField, Campfire } from './render/villageModels';
 import { addItem } from './systems/inventory';
-import { hatch, speciesOf, walkSpeedFor, type MonsterState } from './systems/monster';
+import { genomeOf, hatch, speciesOf, walkSpeedFor, type MonsterState } from './systems/monster';
+import { baseMods, neutralGenome } from './systems/body';
 import { addXp, trackExploration } from './systems/progression';
 import {
   bestConsumable,
@@ -337,6 +337,14 @@ export class Game {
     this.coreSelect = new CoreSelectScreen({ onPick: (core) => this.pickCore(core), onBack: () => this.toTitle() });
     this.hatchScreen = new HatchScreen({
       onConfirm: (name) => this.beginAdventure(name),
+      onBody: () => {
+        const h = this.p1;
+        const m = h.monster;
+        if (!m) return;
+        h.model.setGenome(genomeOf(m));
+        h.body.applyBase(baseMods(m.base));
+        h.model.celebrate();
+      },
       onBack: () => {
         this.hatchScreen.hide();
         this.p1.model.root.visible = false;
@@ -500,6 +508,7 @@ export class Game {
       biome: this.world.biomeAt(p.x, p.z),
       temperature: this.world.temperatureAt(p.x, p.z),
       monster: s ? structuredClone(s.monster) : null,
+      body: { base: this.p1.model.currentGenome?.base ?? null, waterWalk: this.p1.body.waterWalk, maxSlope: this.p1.body.maxSlope, sprint: this.p1.body.sprintMultiplier },
       session: s ? structuredClone({ ...s, monster: undefined }) : null,
       wilds: this.combat.wilds.map((w) => ({ id: w.id, species: w.species, level: w.level, x: w.x, z: w.z, hp: w.hp, maxHp: w.maxHp, mode: w.mode })),
       spells: h.spells.map((sp) => sp.element),
@@ -614,8 +623,9 @@ export class Game {
 
   private showTitleScene(): void {
     const h = this.p1;
+    h.body.applyBase(baseMods('bipede'));
     h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
-    h.model.setLook(NEUTRAL_LOOK);
+    h.model.setGenome(neutralGenome());
     h.model.root.scale.setScalar(1);
     h.stageScale = 1;
     h.rig.minDistance = 3.5;
@@ -672,7 +682,7 @@ export class Game {
     const m = hatch(core, this.newGameSeed);
     h.session = createSession(m);
     h.slot = this.pendingSlot;
-    h.model.setLook(speciesOf(m).look);
+    h.model.setGenome(genomeOf(m));
     h.model.root.scale.setScalar(1);
     h.stageScale = 1;
     h.model.root.visible = true;
@@ -736,8 +746,9 @@ export class Game {
     h.slot = slot;
     const m = data.session.monster;
     this.title.hide();
-    h.model.setLook(speciesOf(m).look);
+    h.model.setGenome(genomeOf(m));
     h.model.root.visible = true;
+    h.body.applyBase(baseMods(m.base));
     h.body.placeAt(this.world.clampToBounds(data.player.x), this.world.clampToBounds(data.player.z), this.world, data.player.facing);
     this.enterWorld((m.seed ^ Math.floor(data.session.clock)) >>> 0);
     this.toast(`Bem-vindo de volta, ${m.name}!`, 'good');
@@ -809,7 +820,7 @@ export class Game {
       e.revealed = true;
       const result = evolve(s.monster, e.plan);
       if (!s.codex.includes(result.to.id)) s.codex.push(result.to.id);
-      h.model.setLook(result.to.look);
+      h.model.setGenome(genomeOf(s.monster));
       this.applyStageScale(h);
       h.model.celebrate();
       this.audio.defeat();
@@ -1554,12 +1565,14 @@ export class Game {
     s.cooldowns.investida = INVESTIDA.cooldown;
     const p = h.body;
     // Auto-turn toward the nearest wild in reach, so it works without precise aiming.
-    const near = this.combat.inCone(p.x, p.z, p.facing, INVESTIDA.range, Math.PI)[0];
+    // Cauda bodies whip from further away.
+    const range = INVESTIDA.range + baseMods(s.monster.base).reach;
+    const near = this.combat.inCone(p.x, p.z, p.facing, range, Math.PI)[0];
     if (near) this.faceTo(h, near.x, near.z);
     h.model.attack();
     this.audio.swing();
     const stats = effectiveStats(s);
-    const targets = this.combat.inCone(p.x, p.z, p.facing, INVESTIDA.range, INVESTIDA.arc);
+    const targets = this.combat.inCone(p.x, p.z, p.facing, range, INVESTIDA.arc);
     for (const w of targets) {
       const hit = rollHit(meleePower(stats, s.monster.level), w.defense, 1, critChance(stats), this.hitRng);
       this.combat.hit(w, hit, { fromX: p.x, fromZ: p.z, knock: 3 });
@@ -1646,7 +1659,8 @@ export class Game {
     const m = s.monster;
     const stats = effectiveStats(s);
     const mult = elementMultiplier(WILD_SPECIES[w.species].element, speciesOf(m).element) * this.damageTakenMult();
-    const hit = rollHit(raw, stats.defesa, mult, 0.05, this.hitRng);
+    // Lesma bodies are tougher (+defense from the base).
+    const hit = rollHit(raw, stats.defesa * (1 + baseMods(m.base).defense), mult, 0.05, this.hitRng);
     h.resting = false;
     h.model.hurt();
     this.audio.hurt();
@@ -1729,7 +1743,9 @@ export class Game {
       const invert = this.settings.controls.invertY ? -1 : 1;
       h.rig.rotate(inp.lookX, inp.lookY * invert);
       h.rig.zoom(inp.zoom);
-      p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival);
+      const bm = baseMods(s.monster.base);
+      p.applyBase(bm);
+      p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival) * bm.speed;
       const x0 = p.x;
       const z0 = p.z;
       p.update(simDt, { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump }, h.rig.yaw, this.world, (x, z, r) =>

@@ -44,6 +44,13 @@ npm run preview    # serve o dist/
   - Umbra: Sombrito, Nocti.
   - Ventania: Plumi, Brisote.
   - Rochedo: Pedrico, Musgolo.
+- **Corpo modular (v2):** o corpo é montado por partes (tronco, cabeça, chifres, orelhas, braços, costas e cauda) sobre uma de 5 bases, escolhida na eclosão junto com a paleta (Natural, Variante ou Rara):
+  - **Bípede:** fica de pé ao crescer; vai usar duas armas melhor que as outras bases.
+  - **Quadrúpede:** a corrida mais rápida.
+  - **Cauda:** desliza como serpente, nada melhor e ataca de mais longe.
+  - **Nuvem:** flutua e passa por cima da água, mas é mais lenta.
+  - **Lesma:** +15% de defesa e sobe ladeiras bem mais íngremes.
+  - As pernas usam IK de dois ossos; a serpente ondula, a nuvem flutua e a lesma se contrai em ondas. A postura fica mais humanoide ou mais quadrúpede a cada estágio. Os selvagens usam o mesmo sistema, com IK só perto da câmera. Saves antigos ganham a base da sua linhagem.
 - **Sobrevivência:**
   - A fome e a sede caem com o tempo, mais rápido correndo. A fome cai mais rápido no frio e a sede, no calor.
   - Ficar dentro d'água num lago mata a sede.
@@ -98,13 +105,13 @@ npm run preview    # serve o dist/
 
 ```
 src/
-  core/      laço, RNG com seed, configurações, presets de qualidade, persistência
+  core/      laço, RNG com seed, IK de duas juntas, configurações, presets de qualidade, persistência
   data/      elementos, linhagens, núcleos, espécies e formas evoluídas, itens, NPCs, magias e selvagens (só dados)
   systems/   regras do jogo: criação do monstro, sobrevivência, XP/nível, bolsa, partida, combate, IA dos selvagens, evolução, save
   world/     campo do mundo (altura, bioma, temperatura), cenário e decoração
   entities/  corpo do jogador (movimento/física) e câmera em 3ª pessoa: lógica pura
   input/     teclado/mouse, controles de toque e o mesclador
-  render/    renderer, céu/névoa, terreno, cenário instanciado, modelo do monstro, NPCs e fogueira
+  render/    renderer, céu/névoa, terreno, cenário instanciado, criatura modular (partes + IK + toon), NPCs e fogueira
   audio/     áudio procedural (Web Audio)
   ui/        título, configurações, pausa, HUD, barra de ações, diálogo, bolsa, loja, evolução, árvore, textos presos ao 3D
   combatScene.ts  monstros selvagens, projéteis e efeitos (a regra fica em systems/combat e systems/wild)
@@ -124,3 +131,4 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 ### Contrato 2 (v2)
 
 6. **Feita:** sandbox, entrada unificada (teclado, toque e gamepad, teclas remapeáveis), save v2 com 3 slots, migração e exportar/importar, dificuldade e acessibilidade.
+7. **Feita:** corpo modular com 5 bases (Bípede, Quadrúpede, Cauda, Nuvem, Lesma), animação procedural com IK, toon shading em 3 faixas, contorno só no jogador, escolha de base e paleta na eclosão e traços de cada base no jogo.

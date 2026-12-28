@@ -1,3 +1,4 @@
+import { isBaseId, LEGACY_BASE } from '../data/body';
 import { clamp } from '../core/math';
 import type { KeyValueStore } from '../core/storage';
 import { CORE_IDS, type CoreId } from '../data/cores';
@@ -105,6 +106,9 @@ function monster(v: unknown): MonsterState | null {
     explored: Array.isArray(v.explored) ? [...new Set(v.explored.filter((b): b is BiomeId => BIOME_IDS.includes(b as BiomeId)))] : [],
     walked: num(v.walked, 0, 1e6, 0),
     training: Object.fromEntries(STAT_IDS.map((k) => [k, num(training[k], 0, 99.99, 0)])) as Stats,
+    // Saves from before phase 7 get the base that matches their lineage.
+    base: isBaseId(v.base) ? v.base : LEGACY_BASE[oneOf<LineageId>(v.lineage, LINEAGE_IDS, sp.lineage)],
+    palette: int(v.palette, 0, 2, 0),
   };
 }
 

@@ -5,7 +5,8 @@ import { ELEMENTS } from './data/elements';
 import type { SpellDef } from './data/spells';
 import { WILD_SPECIES, type WildSpeciesId } from './data/wild';
 import { buildProjectileMesh, Effects } from './render/effects';
-import { MonsterModel } from './render/monsterModel';
+import { CreatureModel } from './render/creatureModel';
+import { designGenome } from './systems/body';
 import type { Hit } from './systems/combat';
 import { createWild, damageWild, pickSpawnPoint, spawnWildAt, stepWild, type SpawnGround, type WildState } from './systems/wild';
 import { el } from './ui/dom';
@@ -29,7 +30,7 @@ export interface CombatHooks {
 interface WildView {
   state: WildState;
   hitbox: THREE.Mesh | null;
-  model: MonsterModel;
+  model: CreatureModel;
   tag: HTMLElement;
   fill: HTMLElement;
   lastHp: number;
@@ -54,6 +55,9 @@ function disposeTree(root: THREE.Object3D): void {
     for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) m.dispose();
   });
 }
+
+/** Past this distance a wild skips IK and limb motion (only the body bobs). */
+const LOD_DISTANCE = 40;
 
 const colorOf = (spell: SpellDef) => new THREE.Color(ELEMENTS[spell.element].color).getHex();
 
@@ -151,7 +155,8 @@ export class CombatScene {
       w.maxHp = Math.max(1, Math.round(w.maxHp * this.wildHpMult));
       w.hp = w.maxHp;
     }
-    const model = new MonsterModel(def.look);
+    // One in four wilds wears the variant palette, so a herd is not all clones.
+    const model = new CreatureModel(designGenome(def.look, def.body.base, def.body.stage, def.body.parts, w.id % 4 === 3 ? 1 : 0));
     model.root.name = `wild-${w.id}`;
     model.root.scale.setScalar(def.size);
     this.group.add(model.root);
@@ -173,7 +178,7 @@ export class CombatScene {
     if (!v) return;
     this.group.remove(v.model.root);
     if (v.hitbox) this.group.remove(v.hitbox);
-    disposeTree(v.model.root);
+    v.model.dispose();
     this.overlay.remove(`wild-${id}`);
     this.views.delete(id);
   }
@@ -257,7 +262,7 @@ export class CombatScene {
           continue;
         }
       }
-      this.updateView(v, step);
+      this.updateView(v, step, Math.hypot(v.state.x - px, v.state.z - pz) > LOD_DISTANCE);
     }
     this.effects.update(step);
   }
@@ -289,7 +294,7 @@ export class CombatScene {
     }
   }
 
-  private updateView(v: WildView, dt: number): void {
+  private updateView(v: WildView, dt: number, far: boolean): void {
     const w = v.state;
     const def = WILD_SPECIES[w.species];
     const y = Math.max(this.ground.heightAt(w.x, w.z), this.ground.waterLevel - 0.3);
@@ -307,6 +312,7 @@ export class CombatScene {
       swimming: false,
       landed: false,
       windup: w.mode === 'preparar',
+      far,
     });
     this.overlay.move(`wild-${w.id}`, w.x, y + 1.7 * def.size + 0.4, w.z);
     if (v.lastHp !== w.hp) {

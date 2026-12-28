@@ -1,7 +1,7 @@
 import type { SpellDef } from './data/spells';
 import { CameraRig } from './entities/cameraRig';
 import { PlayerBody } from './entities/player';
-import { MonsterModel } from './render/monsterModel';
+import { CreatureModel } from './render/creatureModel';
 import type { SlotId } from './systems/save';
 import type { Session } from './systems/session';
 import type { Condition } from './systems/survival';
@@ -13,7 +13,7 @@ import type { Condition } from './systems/survival';
 export class Hero {
   readonly body = new PlayerBody();
   readonly rig = new CameraRig();
-  readonly model = new MonsterModel();
+  readonly model = new CreatureModel(undefined, { outline: true });
   session: Session | null = null;
   /** Save slot this monster came from (and goes back to). */
   slot: SlotId = 1;

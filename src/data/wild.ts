@@ -1,4 +1,5 @@
 import type { BiomeId } from '../world/biomes';
+import type { BaseId, PartId, PartSlot } from './body';
 import type { ElementId } from './elements';
 import type { ItemId } from './items';
 import type { MonsterLook } from './species';
@@ -31,6 +32,8 @@ export interface WildSpeciesDef {
   brilhos: [number, number];
   drops: DropDef[];
   look: MonsterLook;
+  /** Body built with the same part system as the player (phase 7). */
+  body: { base: BaseId; stage: number; parts: Partial<Record<PartSlot, PartId>> };
 }
 
 export const WILD_SPECIES: Record<WildSpeciesId, WildSpeciesDef> = {
@@ -53,6 +56,7 @@ export const WILD_SPECIES: Record<WildSpeciesId, WildSpeciesDef> = {
       { id: 'couro', chance: 0.35, min: 1, max: 1 },
       { id: 'frutaDoce', chance: 0.25, min: 1, max: 1 },
     ],
+    body: { base: 'quadrupede', stage: 2, parts: { cabeca: 'focinho', chifres: 'semChifre', bracos: 'patinhas', costas: 'lisa', cauda: 'curta' } },
     look: {
       body: 0x8a6b45,
       belly: 0xd8c59a,
@@ -84,6 +88,7 @@ export const WILD_SPECIES: Record<WildSpeciesId, WildSpeciesDef> = {
       { id: 'escama', chance: 0.3, min: 1, max: 1 },
       { id: 'couro', chance: 0.25, min: 1, max: 1 },
     ],
+    body: { base: 'cauda', stage: 2, parts: { cabeca: 'redonda', chifres: 'crista', orelhas: 'barbatana', bracos: 'semBraco', costas: 'nadadeira', cauda: 'leque' } },
     look: {
       body: 0xbfe6ff,
       belly: 0xffffff,
@@ -115,6 +120,7 @@ export const WILD_SPECIES: Record<WildSpeciesId, WildSpeciesDef> = {
       { id: 'escama', chance: 0.4, min: 1, max: 1 },
       { id: 'carneTostada', chance: 0.2, min: 1, max: 1 },
     ],
+    body: { base: 'bipede', stage: 3, parts: { cabeca: 'mandibula', chifres: 'chifres', bracos: 'garras', costas: 'espinhos', cauda: 'tocha' } },
     look: {
       body: 0xc8452c,
       belly: 0xffb15e,
