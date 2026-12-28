@@ -1707,3 +1707,231 @@ input[type='range'] {
   width: 70px;
   height: 70px;
 }
+
+/* ---------- Phase 5: evolution, tree, save ---------- */
+
+.evolution-screen {
+  align-items: flex-end;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 240, 200, 0.18), rgba(6, 10, 18, 0.35) 70%);
+}
+
+.evo-card {
+  width: min(560px, 100%);
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: var(--panel);
+  border: 1px solid rgba(255, 214, 120, 0.35);
+  box-shadow: 0 0 40px rgba(255, 214, 120, 0.18), 0 24px 60px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+
+.evolution-screen:not(.done) .evo-card {
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.evo-kicker {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--warm);
+}
+
+.evo-title {
+  margin: 6px 0 8px;
+  font-size: 1.45rem;
+}
+
+.evo-desc {
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+
+.evo-reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.evo-reasons li::before {
+  content: '✦ ';
+  color: var(--warm);
+}
+
+.evo-gains {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 14px;
+  margin-top: 12px;
+  font-size: 0.92rem;
+}
+
+.evo-gains b {
+  color: #b8f5a0;
+}
+
+.evo-card .panel-actions {
+  justify-content: center;
+}
+
+/* Evolution tree */
+
+.tree-status p {
+  margin: 0 0 8px;
+}
+
+.tree-tendencies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.tree-aff {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border-left: 3px solid var(--c, var(--muted));
+  font-size: 0.82rem;
+}
+
+.tree-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tree-lineage {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid transparent;
+}
+
+.tree-lineage.mine {
+  border-color: rgba(127, 209, 199, 0.5);
+}
+
+.tree-lineage h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.tree-lineage h3 small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.tree-stage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.tree-node {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  text-align: center;
+  font-size: 0.78rem;
+}
+
+.tree-node.unknown {
+  color: var(--muted);
+}
+
+.tree-node.unknown small {
+  font-size: 0.62rem;
+  line-height: 1.2;
+}
+
+.tree-node.current {
+  outline: 2px solid var(--warm);
+}
+
+.tree-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tree-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Title: Continue summary and the overwrite question */
+
+.btn-continue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+}
+
+.continue-info {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.continue-info:empty {
+  display: none;
+}
+
+.title-confirm {
+  max-width: 420px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid rgba(255, 138, 122, 0.45);
+}
+
+.title-confirm p {
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+
+.title-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-danger {
+  background: linear-gradient(180deg, #ff8a7a, #e2574b);
+  color: #2a0905;
+  border-color: transparent;
+}
+
+@media (max-width: 860px) {
+  .tree-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .tree-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .evo-title {
+    font-size: 1.2rem;
+  }
+}

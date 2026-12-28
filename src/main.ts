@@ -29,6 +29,9 @@ function boot(): void {
       spawnWild: (species: string, level: number, dist?: number) => game.debugSpawnWild(species, level, dist),
       clearWilds: () => game.debugClearWilds(),
       setEnergy: (v: number) => game.debugSetEnergy(v),
+      xp: (n: number) => game.debugXp(n),
+      patchMonster: (p: { affinity?: Record<string, number>; desmaios?: number; care?: Record<string, number> }) => game.debugPatchMonster(p),
+      save: () => game.debugSave(),
     };
   } catch (err) {
     console.error(err);

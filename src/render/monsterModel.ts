@@ -192,6 +192,34 @@ export class MonsterModel {
           this.hornSlot.add(fin);
         }
         break;
+      case 'coroa':
+        // Ring of small glowing points: the Nobre forms.
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 2;
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.26 + (i % 2) * 0.08, 5), i % 2 ? core : accent);
+          tip.position.set(Math.sin(a) * 0.24, 1.32, Math.cos(a) * 0.2 - 0.02);
+          tip.rotation.set(Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25);
+          this.hornSlot.add(tip);
+        }
+        break;
+      case 'galhada':
+        // Branching antlers: the Bravio forms.
+        for (const side of [-1, 1]) {
+          const main = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.55, 5), accent);
+          main.position.set(0.24 * side, 1.42, 0);
+          main.rotation.z = -0.55 * side;
+          this.hornSlot.add(main);
+          for (const [h, len] of [
+            [0.12, 0.22],
+            [0.26, 0.18],
+          ] as const) {
+            const prong = new THREE.Mesh(new THREE.ConeGeometry(0.03, len, 5), accent);
+            prong.position.set((0.24 + h * 0.75) * side, 1.42 + h * 0.6, 0.02);
+            prong.rotation.z = 0.25 * side;
+            this.hornSlot.add(prong);
+          }
+        }
+        break;
       case 'nenhum':
         break;
     }

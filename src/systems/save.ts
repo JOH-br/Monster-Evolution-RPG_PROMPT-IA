@@ -1,0 +1,202 @@
+import { clamp } from '../core/math';
+import type { KeyValueStore } from '../core/storage';
+import { CORE_IDS, type CoreId } from '../data/cores';
+import { ELEMENT_IDS, STAT_IDS, type Affinity, type Stats } from '../data/elements';
+import { BUFF_LABEL, isItemId, ITEMS, type BuffId } from '../data/items';
+import { LINEAGE_IDS, type LineageId } from '../data/lineages';
+import { isSpeciesId, SPECIES, type SpeciesId } from '../data/species';
+import { WILD_IDS, type WildSpeciesId } from '../data/wild';
+import { BIOMES, type BiomeId } from '../world/biomes';
+import { maxEnergyFor } from './combat';
+import { INVENTORY_SLOTS, RUNE_SLOTS, type Inventory, type Stack } from './inventory';
+import { maxHpFor, NAME_MAX, sanitizeName, type CareKey, type MonsterState } from './monster';
+import { MAX_LEVEL } from './progression';
+import type { Buff, Session } from './session';
+import { BODY_TEMP_NORMAL } from './survival';
+
+export const SAVE_KEY = 'mer.save.v1';
+
+export interface SaveData {
+  version: 1;
+  /** Epoch milliseconds. */
+  savedAt: number;
+  player: { x: number; z: number; facing: number };
+  session: Session;
+}
+
+export interface SaveSummary {
+  name: string;
+  level: number;
+  species: string;
+  savedAt: number;
+}
+
+// ---------- Small validators: anything odd falls back to a safe value ----------
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const num = (v: unknown, min: number, max: number, def: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? clamp(v, min, max) : def;
+const int = (v: unknown, min: number, max: number, def: number): number => Math.round(num(v, min, max, def));
+const oneOf = <T extends string>(v: unknown, list: readonly T[], def: T): T => (list.includes(v as T) ? (v as T) : def);
+const obj = (v: unknown): Obj => (isObj(v) ? v : {});
+
+function stats(v: unknown): Stats {
+  const o = obj(v);
+  const out = {} as Stats;
+  for (const k of STAT_IDS) out[k] = int(o[k], 1, 999, 5);
+  return out;
+}
+
+function affinity(v: unknown): Affinity {
+  const o = obj(v);
+  const out = {} as Affinity;
+  for (const k of ELEMENT_IDS) out[k] = num(o[k], 0, 100, 0);
+  return out;
+}
+
+const BIOME_IDS = Object.keys(BIOMES) as BiomeId[];
+const CARE_KEYS: CareKey[] = ['bemCuidado', 'faminto', 'sedento', 'frio', 'calor'];
+
+function monster(v: unknown): MonsterState | null {
+  if (!isObj(v)) return null;
+  const speciesId: SpeciesId | null = isSpeciesId(v.speciesId) ? v.speciesId : null;
+  if (!speciesId) return null;
+  const sp = SPECIES[speciesId];
+  const level = int(v.level, 1, MAX_LEVEL, 1);
+  const st = stats(v.stats);
+  const maxHp = maxHpFor(st, level);
+  const hp = num(v.hp, 0, maxHp, maxHp);
+  const surv = obj(v.survival);
+  const care = obj(v.care);
+  const secs = obj(care.seconds);
+  const training = obj(v.training);
+  return {
+    version: 1,
+    seed: int(v.seed, 0, 2 ** 32 - 1, 1),
+    name: (typeof v.name === 'string' && sanitizeName(v.name.slice(0, NAME_MAX * 2))) || sp.name,
+    coreId: oneOf<CoreId>(v.coreId, CORE_IDS, 'rubro'),
+    speciesId,
+    lineage: oneOf<LineageId>(v.lineage, LINEAGE_IDS, sp.lineage),
+    level,
+    xp: num(v.xp, 0, 1e9, 0),
+    stats: st,
+    affinity: affinity(v.affinity),
+    // Never load a fainted monster.
+    hp: hp > 0 ? hp : Math.round(maxHp * 0.5),
+    maxHp,
+    survival: {
+      fome: num(surv.fome, 0, 100, 80),
+      sede: num(surv.sede, 0, 100, 80),
+      temperatura: num(surv.temperatura, 30, 44, BODY_TEMP_NORMAL),
+    },
+    care: {
+      seconds: Object.fromEntries(CARE_KEYS.map((k) => [k, num(secs[k], 0, 1e9, 0)])) as Record<CareKey, number>,
+      desmaios: int(care.desmaios, 0, 1e6, 0),
+    },
+    explored: Array.isArray(v.explored) ? [...new Set(v.explored.filter((b): b is BiomeId => BIOME_IDS.includes(b as BiomeId)))] : [],
+    walked: num(v.walked, 0, 1e6, 0),
+    training: Object.fromEntries(STAT_IDS.map((k) => [k, num(training[k], 0, 99.99, 0)])) as Stats,
+  };
+}
+
+function inventory(v: unknown): Inventory {
+  const o = obj(v);
+  const rawSlots = Array.isArray(o.slots) ? o.slots : [];
+  const slots: Array<Stack | null> = [];
+  for (let i = 0; i < INVENTORY_SLOTS; i++) {
+    const s = rawSlots[i];
+    if (isObj(s) && isItemId(s.id)) slots.push({ id: s.id, qty: int(s.qty, 1, ITEMS[s.id].stack, 1) });
+    else slots.push(null);
+  }
+  const rawRunes = Array.isArray(o.equipped) ? o.equipped : [];
+  const equipped = Array.from({ length: RUNE_SLOTS }, (_, i) => {
+    const id = rawRunes[i];
+    return isItemId(id) && ITEMS[id].kind === 'runa' ? id : null;
+  });
+  return { slots, equipped } as Inventory;
+}
+
+/** Rebuilds a session from untrusted JSON. Returns null when it cannot be a real save. */
+export function sanitizeSession(v: unknown): Session | null {
+  if (!isObj(v)) return null;
+  const m = monster(v.monster);
+  if (!m) return null;
+  const flags = obj(v.flags);
+  const buffIds = Object.keys(BUFF_LABEL) as BuffId[];
+  const buffs: Buff[] = (Array.isArray(v.buffs) ? v.buffs : [])
+    .filter((b): b is Obj => isObj(b) && buffIds.includes(b.id as BuffId))
+    .map((b) => ({ id: b.id as BuffId, remaining: num(b.remaining, 0, 600, 0) }))
+    .filter((b) => b.remaining > 0);
+  const harvested: Record<string, number> = {};
+  for (const [k, t] of Object.entries(obj(v.harvested))) {
+    if (typeof k === 'string' && k.length < 40) harvested[k] = num(t, -1e9, 1e9, 0);
+  }
+  const codex = new Set<SpeciesId>((Array.isArray(v.codex) ? v.codex : []).filter(isSpeciesId));
+  codex.add(m.speciesId);
+  const kills: Partial<Record<WildSpeciesId, number>> = {};
+  for (const id of WILD_IDS) {
+    const n = int(obj(v.kills)[id], 0, 1e7, 0);
+    if (n) kills[id] = n;
+  }
+  const s: Session = {
+    version: 1,
+    monster: m,
+    inventory: inventory(v.inventory),
+    wallet: int(v.wallet, 0, 9_999_999, 0),
+    buffs,
+    clock: num(v.clock, 0, 1e9, 0),
+    flags: {
+      guideGift: flags.guideGift === true,
+      guideTip: int(flags.guideTip, 0, 1e6, 0),
+      metMerchant: flags.metMerchant === true,
+    },
+    harvested,
+    codex: [...codex],
+    energy: 0,
+    cooldowns: {},
+    kills,
+  };
+  s.energy = num(v.energy, 0, maxEnergyFor(m.stats), maxEnergyFor(m.stats));
+  return s;
+}
+
+export function makeSave(session: Session, player: { x: number; z: number; facing: number }, now: number): SaveData {
+  return { version: 1, savedAt: now, player: { ...player }, session: structuredClone(session) };
+}
+
+export function parseSave(text: string | null): SaveData | null {
+  if (!text) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isObj(raw) || raw.version !== 1) return null;
+  const session = sanitizeSession(raw.session);
+  if (!session) return null;
+  const p = obj(raw.player);
+  return {
+    version: 1,
+    savedAt: num(raw.savedAt, 0, 1e15, 0),
+    player: { x: num(p.x, -1e4, 1e4, 0), z: num(p.z, -1e4, 1e4, 4), facing: num(p.facing, -100, 100, Math.PI) },
+    session,
+  };
+}
+
+export function writeSave(store: KeyValueStore, data: SaveData): void {
+  store.set(SAVE_KEY, JSON.stringify(data));
+}
+
+export const readSave = (store: KeyValueStore): SaveData | null => parseSave(store.get(SAVE_KEY));
+
+export function deleteSave(store: KeyValueStore): void {
+  store.remove(SAVE_KEY);
+}
+
+export function saveSummary(data: SaveData | null): SaveSummary | null {
+  if (!data) return null;
+  const m = data.session.monster;
+  return { name: m.name, level: m.level, species: SPECIES[m.speciesId].name, savedAt: data.savedAt };
+}

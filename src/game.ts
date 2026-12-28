@@ -93,6 +93,10 @@ import {
 } from './systems/combat';
 import type { WildState } from './systems/wild';
 import { ActionBar, type ActionSlot, type SlotState } from './ui/actionBar';
+import { evolutionPlan, evolve, formHint, type EvolutionPlan } from './systems/evolution';
+import { makeSave, readSave, saveSummary, writeSave } from './systems/save';
+import { EvolutionScreen } from './ui/evolutionScreen';
+import { TreeScreen } from './ui/treeScreen';
 import { generateBushes, type Bush } from './world/bushes';
 import { generateProps, PropGrid, type Prop } from './world/props';
 import { DEFAULT_WORLD, WorldField } from './world/worldField';
@@ -100,6 +104,10 @@ import { DEFAULT_WORLD, WorldField } from './world/worldField';
 export type GameMode = 'title' | 'creating' | 'playing' | 'paused' | 'menu';
 
 const STEP_DISTANCE = 1.7;
+const AUTOSAVE_EVERY = 20;
+/** Model size per evolution stage. */
+const STAGE_SCALE = [1, 1.35, 1.75];
+const EVOLVE_REVEAL = 2.6;
 /** Speed used to turn movement into "exertion" for hunger and thirst. */
 const NOMINAL_WALK = 6;
 const NPC_REACH = 3.2;
@@ -163,6 +171,12 @@ export class Game {
   private readonly inventoryScreen: InventoryScreen;
   private readonly shopScreen: ShopScreen;
   private readonly dialog = new DialogBox();
+  private readonly evolutionScreen: EvolutionScreen;
+  private readonly treeScreen: TreeScreen;
+  private treeFrom: 'pause' | 'play' = 'play';
+  private evo: { t: number; plan: EvolutionPlan; revealed: boolean; pulse: number } | null = null;
+  private saveTimer = 0;
+  private stageScale = 1;
   private readonly hud: Hud;
   private readonly overlay = new WorldOverlay();
   private readonly toasts = new Toasts();
@@ -261,10 +275,10 @@ export class Game {
 
     this.title = new TitleScreen({
       onNewGame: () => this.newGame(),
-      onContinue: () => undefined,
+      onContinue: () => this.continueGame(),
       onSettings: () => this.openSettings('title'),
     });
-    this.title.setCanContinue(false);
+    this.title.setContinue(saveSummary(readSave(store)));
     this.coreSelect = new CoreSelectScreen({ onPick: (core) => this.pickCore(core), onBack: () => this.toTitle() });
     this.hatchScreen = new HatchScreen({
       onConfirm: (name) => this.beginAdventure(name),
@@ -275,7 +289,12 @@ export class Game {
       },
     });
     this.pause = new PauseMenu(
-      { onResume: () => this.resume(), onSettings: () => this.openSettings('pause'), onQuit: () => this.toTitle() },
+      {
+        onResume: () => this.resume(),
+        onSettings: () => this.openSettings('pause'),
+        onTree: () => this.openTree('pause'),
+        onQuit: () => this.toTitle(),
+      },
       device.touch,
     );
     this.settingsPanel = new SettingsPanel({
@@ -298,6 +317,12 @@ export class Game {
       changed: () => this.audio.click(),
       close: () => this.closeMenu(),
     });
+    this.evolutionScreen = new EvolutionScreen(() => this.finishEvolution());
+    this.treeScreen = new TreeScreen(
+      () => this.requireSession(),
+      (sp) => formHint(sp),
+      () => this.closeTree(),
+    );
     this.hud = new Hud(
       () => this.pauseGame(),
       () => this.onAction('bolsa'),
@@ -316,6 +341,8 @@ export class Game {
       this.shopScreen.root,
       this.pause.root,
       this.settingsPanel.root,
+      this.evolutionScreen.root,
+      this.treeScreen.root,
     );
 
     // Audio may only start after a user gesture.
@@ -333,7 +360,9 @@ export class Game {
     window.addEventListener('resize', () => this.gfx.resize());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.mode === 'playing') this.pauseGame();
+      if (document.hidden) this.saveNow();
     });
+    window.addEventListener('pagehide', () => this.saveNow());
 
     this.applySettings(initialSettings);
     this.showTitleScene();
@@ -424,6 +453,25 @@ export class Game {
     return this.combat.spawn(species as WildSpeciesId, level, x, z).id;
   }
 
+  /** Adds XP through the normal level-up path. */
+  debugXp(amount: number): void {
+    const m = this.monster;
+    if (!m) return;
+    for (const up of addXp(m, amount)) this.toast(`${m.name} chegou ao nível ${up.level}!`, 'good');
+  }
+
+  debugPatchMonster(patch: { affinity?: Record<string, number>; desmaios?: number; care?: Record<string, number> }): void {
+    const m = this.monster;
+    if (!m) return;
+    if (patch.affinity) Object.assign(m.affinity, patch.affinity);
+    if (patch.desmaios !== undefined) m.care.desmaios = patch.desmaios;
+    if (patch.care) Object.assign(m.care.seconds, patch.care);
+  }
+
+  debugSave(): void {
+    this.saveNow();
+  }
+
   debugSetEnergy(v: number): void {
     if (this.session) this.session.energy = v;
   }
@@ -463,13 +511,31 @@ export class Game {
   private showTitleScene(): void {
     this.player.placeAt(SPAWN.x, SPAWN.z, this.world);
     this.model.setLook(NEUTRAL_LOOK);
+    this.model.root.scale.setScalar(1);
+    this.stageScale = 1;
+    this.rig.minDistance = 3.5;
+    this.rig.maxDistance = 14;
     this.model.root.visible = true;
     this.rig.pitch = 0.22;
     this.rig.distance = 9;
     this.rig.targetHeight = 1.3;
   }
 
+  /** Novo Jogo: asks first when there is a saved monster, since it will be replaced. */
   newGame(): void {
+    const saved = saveSummary(readSave(this.store));
+    if (saved) {
+      this.title.ask(
+        `Já existe um monstro salvo: ${saved.name}, nível ${saved.level}. Um jogo novo vai substituir esse progresso quando o novo monstro nascer.`,
+        'Começar de novo',
+        () => this.startNewGame(),
+      );
+      return;
+    }
+    this.startNewGame();
+  }
+
+  private startNewGame(): void {
     this.audio.unlock();
     this.newGameSeed = randomSeed();
     this.mode = 'creating';
@@ -489,6 +555,8 @@ export class Game {
     const m = hatch(core, this.newGameSeed);
     this.session = createSession(m);
     this.model.setLook(speciesOf(m).look);
+    this.model.root.scale.setScalar(1);
+    this.stageScale = 1;
     this.model.root.visible = true;
     this.model.celebrate();
     this.audio.jump();
@@ -503,20 +571,138 @@ export class Game {
     trackExploration(m, this.world.biomeAt(SPAWN.x, SPAWN.z), 0, true);
     this.hatchScreen.hide();
     this.player.placeAt(SPAWN.x, SPAWN.z, this.world);
-    this.rig.pitch = 0.32;
-    this.rig.distance = 7.5;
-    this.rig.targetHeight = 1.3;
-    this.rig.snapBehind(this.player.facing);
-    this.conditions = [];
-    if (this.device.touch) document.documentElement.requestFullscreen?.().catch(() => undefined);
-    this.combat.start(m.seed, SPAWN.x, SPAWN.z);
-    this.hitRng = mulberry32(m.seed ^ 0xbeef);
-    this.resting = false;
-    this.refreshSpells();
-    this.startPlaying();
+    this.enterWorld(m.seed);
     const lineage = LINEAGES[m.lineage].name;
     this.toast(`${m.name} chegou ao mundo. Linhagem ${lineage}.`, 'good');
     this.toast('Fale com o Velho Tomo, à direita da fogueira.', 'info');
+    this.saveNow();
+  }
+
+  /** Shared by a new adventure and Continuar: camera, wilds, spells, then play. */
+  private enterWorld(seed: number): void {
+    const s = this.requireSession();
+    this.rig.pitch = 0.32;
+    this.rig.distance = 7.5;
+    this.applyStageScale();
+    this.rig.snapBehind(this.player.facing);
+    this.conditions = [];
+    if (this.device.touch) document.documentElement.requestFullscreen?.().catch(() => undefined);
+    this.combat.start(seed, this.player.x, this.player.z);
+    this.hitRng = mulberry32(seed ^ 0xbeef);
+    this.resting = false;
+    this.evo = null;
+    this.saveTimer = 0;
+    this.spells = [];
+    this.refreshSpells();
+    this.bushField.setReady((id) => bushReady(s, id));
+    this.startPlaying();
+  }
+
+  /** Continuar: loads the save (already validated by systems/save). */
+  private continueGame(): void {
+    const data = readSave(this.store);
+    if (!data) {
+      this.title.setContinue(null);
+      return;
+    }
+    this.audio.unlock();
+    this.session = data.session;
+    const m = data.session.monster;
+    this.title.hide();
+    this.model.setLook(speciesOf(m).look);
+    this.model.root.visible = true;
+    this.player.placeAt(this.world.clampToBounds(data.player.x), this.world.clampToBounds(data.player.z), this.world, data.player.facing);
+    this.enterWorld((m.seed ^ Math.floor(data.session.clock)) >>> 0);
+    this.toast(`Bem-vindo de volta, ${m.name}!`, 'good');
+  }
+
+  /** Writes the save. Safe to call any time: it only saves a monster that is out in the world. */
+  saveNow(): void {
+    const s = this.session;
+    if (!s || this.mode === 'title' || this.mode === 'creating') return;
+    const p = this.player;
+    writeSave(this.store, makeSave(s, { x: p.x, z: p.z, facing: p.facing }, Date.now()));
+    this.saveTimer = 0;
+  }
+
+  /** Bigger body for later stages; the camera looks a bit higher. */
+  private applyStageScale(): void {
+    const stage = this.session ? speciesOf(this.session.monster).stage : 1;
+    this.stageScale = STAGE_SCALE[stage - 1];
+    this.model.root.scale.setScalar(this.stageScale);
+    this.rig.targetHeight = 1.3 * this.stageScale;
+    // Pull the camera back for bigger forms (zoom limits grow too).
+    this.rig.minDistance = 3.5 * this.stageScale;
+    this.rig.maxDistance = 14 + 4 * (this.stageScale - 1);
+    this.rig.distance = Math.max(this.rig.distance, 7.5 * this.stageScale * 0.85);
+  }
+
+  // ---------- Evolution ----------
+
+  private startEvolution(plan: EvolutionPlan): void {
+    const m = this.requireSession().monster;
+    this.resting = false;
+    this.evo = { t: 0, plan, revealed: false, pulse: 0 };
+    this.openMenuScreen(this.evolutionScreen, () => this.evolutionScreen.begin(m.name));
+    this.audio.cast('luz');
+  }
+
+  private updateEvolution(dt: number): void {
+    const e = this.evo;
+    const s = this.session;
+    if (!e || !s) return;
+    e.t += dt;
+    this.rig.rotate(dt * 0.9, 0);
+    if (e.revealed) return;
+    e.pulse -= dt;
+    if (e.pulse <= 0) {
+      e.pulse = 0.55;
+      this.model.celebrate();
+    }
+    const wobble = 1 + Math.sin(e.t * 14) * 0.06 * Math.min(1, e.t);
+    this.model.root.scale.setScalar(this.stageScale * wobble);
+    if (e.t >= EVOLVE_REVEAL) {
+      e.revealed = true;
+      const result = evolve(s.monster, e.plan);
+      if (!s.codex.includes(result.to.id)) s.codex.push(result.to.id);
+      this.model.setLook(result.to.look);
+      this.applyStageScale();
+      this.model.celebrate();
+      this.audio.defeat();
+      this.evolutionScreen.reveal(result, e.plan.reasons);
+      this.refreshSpells();
+      this.saveNow();
+    }
+  }
+
+  private finishEvolution(): void {
+    if (!this.evo?.revealed) return;
+    const name = this.requireSession().monster.name;
+    this.evo = null;
+    this.closeMenu();
+    this.toast(`${name} está mais forte. Veja a árvore de evolução (T).`, 'good');
+  }
+
+  // ---------- Evolution tree ----------
+
+  private openTree(from: 'pause' | 'play'): void {
+    if (!this.session) return;
+    this.treeFrom = from;
+    if (from === 'pause') {
+      this.pause.hide();
+      this.treeScreen.show();
+    } else {
+      this.openMenuScreen(this.treeScreen);
+    }
+  }
+
+  private closeTree(): void {
+    if (this.treeFrom === 'pause') {
+      this.treeScreen.hide();
+      this.pause.show();
+    } else {
+      this.closeMenu();
+    }
   }
 
   private startPlaying(): void {
@@ -530,6 +716,7 @@ export class Game {
 
   pauseGame(): void {
     if (this.mode !== 'playing') return;
+    this.saveNow();
     this.mode = 'paused';
     this.pausedAt = performance.now();
     this.input.setEnabled(false);
@@ -568,13 +755,26 @@ export class Game {
   }
 
   toTitle(): void {
+    this.saveNow();
+    this.evo = null;
     this.mode = 'title';
     this.session = null;
     this.conditions = [];
     this.openMenu = null;
     this.input.setEnabled(false);
     this.input.keyboardMouse.releaseLock();
-    for (const s of [this.pause, this.settingsPanel, this.coreSelect, this.hatchScreen, this.dialog, this.inventoryScreen, this.shopScreen]) s.hide();
+    for (const s of [
+      this.pause,
+      this.settingsPanel,
+      this.coreSelect,
+      this.hatchScreen,
+      this.dialog,
+      this.inventoryScreen,
+      this.shopScreen,
+      this.evolutionScreen,
+      this.treeScreen,
+    ])
+      s.hide();
     this.hud.setVisible(false);
     this.hud.setPrompt(null);
     this.toasts.clear();
@@ -583,6 +783,7 @@ export class Game {
     this.refreshTouchVisibility();
     this.bushField.setReady(() => true);
     this.showTitleScene();
+    this.title.setContinue(saveSummary(readSave(this.store)));
     this.title.show();
   }
 
@@ -642,7 +843,14 @@ export class Game {
     if (e.target instanceof HTMLInputElement) return;
     const code = e.code;
     if (this.mode === 'menu') {
-      if (code === 'Escape' || (code === 'KeyI' && this.openMenu === this.inventoryScreen) || code === 'Tab') {
+      if (this.openMenu === this.evolutionScreen) {
+        if ((code === 'Escape' || code === 'Enter' || code === 'Space') && this.evo?.revealed) {
+          e.preventDefault();
+          this.finishEvolution();
+        }
+        return;
+      }
+      if (code === 'Escape' || (code === 'KeyI' && this.openMenu === this.inventoryScreen) || (code === 'KeyT' && this.openMenu === this.treeScreen) || code === 'Tab') {
         e.preventDefault();
         this.closeMenu();
       } else if (this.openMenu === this.dialog && /^Digit[1-9]$/.test(code)) {
@@ -661,6 +869,7 @@ export class Game {
         Digit2: 'magia1',
         Digit3: 'magia2',
         KeyR: 'descansar',
+        KeyT: 'arvore',
       };
       const action = map[code];
       if (action) {
@@ -671,6 +880,7 @@ export class Game {
     }
     if (code !== 'Escape' && code !== 'KeyP') return;
     if (this.settingsPanel.visible && code === 'Escape') this.closeSettings();
+    else if (this.mode === 'paused' && this.treeScreen.visible && code === 'Escape') this.closeTree();
     else if (this.mode === 'playing') this.pauseGame();
     // The same Esc that released the pointer lock (and paused) must not resume right away.
     else if (this.mode === 'paused' && this.pause.visible && performance.now() - this.pausedAt > 400) this.resume();
@@ -696,6 +906,9 @@ export class Game {
         break;
       case 'descansar':
         this.toggleRest();
+        break;
+      case 'arvore':
+        this.openTree('play');
         break;
       case 'comer':
       case 'beber': {
@@ -1123,6 +1336,9 @@ export class Game {
       this.hud.setPrompt(label && !this.device.touch ? label.desktop : null);
       this.input.touch.setInteract(label ? label.touch : null);
 
+      this.saveTimer += dt;
+      if (this.saveTimer >= AUTOSAVE_EVERY) this.saveNow();
+
       this.bushTimer -= dt;
       if (this.bushTimer <= 0) {
         this.bushTimer = 1;
@@ -1131,6 +1347,7 @@ export class Game {
     } else if (this.mode === 'title' || this.mode === 'creating') {
       this.rig.rotate(dt * (this.mode === 'title' ? 0.12 : 0.25), 0);
     }
+    if (this.evo) this.updateEvolution(dt);
 
     this.rig.update(dt, p.x, p.y, p.z, (x, z) => this.world.heightAt(x, z), this.world.waterLevel);
     this.gfx.camera.position.set(this.rig.position.x, this.rig.position.y, this.rig.position.z);
@@ -1138,7 +1355,7 @@ export class Game {
 
     this.model.root.position.set(p.x, p.y, p.z);
     this.model.root.rotation.y = p.facing;
-    const frozen = this.mode === 'paused' || this.mode === 'menu';
+    const frozen = (this.mode === 'paused' || this.mode === 'menu') && !this.evo;
     this.model.animate(frozen ? 0 : dt, {
       speedNorm: p.speed / p.walkSpeed,
       grounded: p.grounded,
@@ -1160,7 +1377,7 @@ export class Game {
     this.blobShadow.visible = !this.gfx.shadowsEnabled && this.model.root.visible;
     this.blobShadow.position.set(p.x, ground + 0.06, p.z);
     const lift = Math.min(1, Math.max(0, p.y - ground) / 4);
-    this.blobShadow.scale.setScalar(1 - lift * 0.5);
+    this.blobShadow.scale.setScalar((1 - lift * 0.5) * this.stageScale);
 
     this.decor.update(p.x, p.z);
     this.gfx.setAtmosphere(this.world.biomeWeightsAt(p.x, p.z), damp(2, dt));
@@ -1181,10 +1398,14 @@ export class Game {
       this.refreshSpells();
       this.updateActionStates();
       this.hud.setFps(this.settings.graphics.showFps ? this.fps.value : null);
+      if (this.mode === 'playing' && !this.evo) {
+        const plan = evolutionPlan(s.monster);
+        if (plan) this.startEvolution(plan);
+      }
     }
 
     this.gfx.render();
-    const panelOpen = this.mode === 'paused' || (this.mode === 'menu' && this.openMenu !== this.dialog);
+    const panelOpen = this.mode === 'paused' || (this.mode === 'menu' && this.openMenu !== this.dialog && this.openMenu !== this.evolutionScreen);
     this.overlay.root.classList.toggle('hidden', this.mode === 'title' || this.mode === 'creating' || panelOpen);
     this.overlay.update(this.gfx.camera, dt);
   }

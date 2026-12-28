@@ -6,17 +6,23 @@ export interface TitleActions {
   onSettings: () => void;
 }
 
-export const GAME_VERSION = 'v0.4 · Fase 4';
+export const GAME_VERSION = 'v1.0';
 
 export class TitleScreen extends Screen {
   private readonly continueBtn: HTMLButtonElement;
+  private readonly continueInfo: HTMLElement;
+  private readonly menu: HTMLElement;
+  private readonly confirm: HTMLElement;
 
   constructor(actions: TitleActions) {
+    const continueInfo = el('small', { class: 'continue-info' });
     const continueBtn = el(
       'button',
-      { class: 'btn', type: 'button', 'data-action': 'continuar', onclick: () => actions.onContinue() },
+      { class: 'btn btn-continue', type: 'button', 'data-action': 'continuar', onclick: () => actions.onContinue() },
       'Continuar',
+      continueInfo,
     );
+    const confirm = el('div', { class: 'title-confirm hidden', role: 'alertdialog' });
     super(
       'title-screen',
       el(
@@ -25,6 +31,7 @@ export class TitleScreen extends Screen {
         el('p', { class: 'title-kicker' }, 'RPG de mundo aberto'),
         el('h1', { class: 'title-logo' }, el('span', {}, 'Monster'), el('span', {}, 'Evolution')),
         el('p', { class: 'title-tagline' }, 'Você é o monstro. Como você vive decide no que você se torna.'),
+        confirm,
         el(
           'nav',
           { class: 'title-menu' },
@@ -36,10 +43,59 @@ export class TitleScreen extends Screen {
       el('p', { class: 'title-version' }, GAME_VERSION),
     );
     this.continueBtn = continueBtn;
+    this.continueInfo = continueInfo;
+    this.menu = this.root.querySelector('.title-menu') as HTMLElement;
+    this.confirm = confirm;
+  }
+
+  /** Shows who is saved on the Continue button, or disables it. */
+  setContinue(summary: { name: string; level: number; species: string } | null): void {
+    this.continueBtn.disabled = !summary;
+    this.continueBtn.title = summary ? '' : 'Nenhum jogo salvo ainda';
+    this.continueInfo.textContent = summary
+      ? `${summary.name}${summary.name !== summary.species ? ` (${summary.species})` : ''} · Nv ${summary.level}`
+      : '';
   }
 
   setCanContinue(can: boolean): void {
-    this.continueBtn.disabled = !can;
-    this.continueBtn.title = can ? '' : 'Nenhum jogo salvo ainda';
+    if (!can) this.setContinue(null);
+  }
+
+  /** Asks before something destructive (a new game over a save). */
+  ask(text: string, yes: string, onYes: () => void): void {
+    this.confirm.replaceChildren(
+      el('p', {}, text),
+      el(
+        'div',
+        { class: 'title-confirm-actions' },
+        el('button', { class: 'btn', type: 'button', 'data-action': 'cancelar', onclick: () => this.closeAsk() }, 'Cancelar'),
+        el(
+          'button',
+          {
+            class: 'btn btn-danger',
+            type: 'button',
+            'data-action': 'confirmar',
+            onclick: () => {
+              this.closeAsk();
+              onYes();
+            },
+          },
+          yes,
+        ),
+      ),
+    );
+    this.menu.classList.add('hidden');
+    this.confirm.classList.remove('hidden');
+    (this.confirm.querySelector('[data-action=cancelar]') as HTMLElement).focus();
+  }
+
+  closeAsk(): void {
+    this.confirm.classList.add('hidden');
+    this.menu.classList.remove('hidden');
+  }
+
+  override show(): void {
+    this.closeAsk();
+    super.show();
   }
 }

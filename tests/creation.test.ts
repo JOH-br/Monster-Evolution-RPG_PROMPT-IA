@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CORE_IDS, CORES, type CoreId } from '../src/data/cores';
 import { ELEMENT_IDS } from '../src/data/elements';
 import { LINEAGE_IDS } from '../src/data/lineages';
-import { LINEAGE_HAS_SPECIES, SPECIES, SPECIES_IDS } from '../src/data/species';
+import { HATCHLING_IDS, LINEAGE_HAS_SPECIES, SPECIES } from '../src/data/species';
 import { hatch, maxHpFor, NAME_MAX, sanitizeName } from '../src/systems/monster';
 
 const SEEDS = Array.from({ length: 600 }, (_, i) => 1000 + i * 7919);
@@ -14,7 +14,7 @@ describe('data', () => {
       expect(sum).toBeCloseTo(1, 9);
     }
     expect(LINEAGE_HAS_SPECIES).toBe(true);
-    for (const id of SPECIES_IDS) expect(SPECIES[id].stage).toBe(1);
+    for (const id of HATCHLING_IDS) expect(SPECIES[id].stage).toBe(1);
   });
 });
 

@@ -9,7 +9,7 @@ Stack: Three.js + TypeScript + Vite, testes com Vitest. Todos os gráficos e son
 ```bash
 npm install
 npm run dev        # http://localhost:5173 (e na rede local, para testar no celular)
-npm test           # testes da lógica (mundo, jogador, monstro, sobrevivência, economia, combate)
+npm test           # testes da lógica (mundo, monstro, sobrevivência, economia, combate, evolução, save)
 npm run build      # checa os tipos e gera dist/
 npm run preview    # serve o dist/
 ```
@@ -27,6 +27,7 @@ npm run preview    # serve o dist/
 | Investida (ataque) | 1 ou clique esquerdo | Botão 💥 |
 | Magias | 2 e 3 (clique direito = a do 2) | Botões de magia (ícone do elemento) |
 | Descansar | R | Botão 💤 |
+| Árvore de evolução | T | Pausa → Árvore de evolução |
 | Falar / colher | E | Botão que aparece perto do NPC ou arbusto |
 | Bolsa | I ou Tab | Botão 🎒 |
 | Comer / beber rápido | F / G | Pela bolsa |
@@ -48,7 +49,7 @@ npm run preview    # serve o dist/
   - Ficar dentro d'água num lago mata a sede.
   - A temperatura do corpo segue a do ar, conforme a tolerância do monstro.
   - Frio, calor, fome e sede cortam a regeneração. Nos extremos, tiram vida. Com a vida em 0 (pelo clima ou em combate), o monstro desmaia, perde 10% dos Brilhos e acorda na clareira.
-  - O tempo passado em cada condição fica registrado, para a evolução da Fase 5.
+  - O tempo passado em cada condição fica registrado e pesa na evolução.
 - **Clareira:** o monstro nasce perto de uma fogueira que aquece o ar até 28 °C. Ali vivem:
   - **Velho Tomo**, o guia: na primeira conversa dá comida, cantis, uma erva e 40 Brilhos; depois dá dicas.
   - **Dona Fivela**, a mercadora: vende comida, bebida e runas, e compra qualquer item por 40% do valor.
@@ -76,6 +77,16 @@ npm run preview    # serve o dist/
   - Escaldante (Dunas de Brasa, Fogo): agressivo.
   - Os agressivos avisam antes de morder: dá para sair do alcance.
   - Derrotados dão XP, Brilhos e materiais para vender.
+- **Evolução:** acontece sozinha no nível 5 (estágio 2) e no nível 9 (estágio 3). A tela mostra no que o monstro virou e por quê.
+  - Estágio 2, um de três caminhos:
+    - **Sombrio**: quem passou muito tempo com fome, sede, frio ou calor, ou desmaiou 3 vezes ou mais.
+    - **Elemental**: afinidade alta (40+) com o elemento principal da linhagem.
+    - **Natural**: o caminho padrão da linhagem.
+  - Se a afinidade mais forte (45+) for o elemento principal de outra linhagem, o monstro muda de linhagem e vira a forma Elemental dela.
+  - Estágio 3: **Nobre** para quem foi bem cuidado e desmaiou no máximo 1 vez; **Bravio** para os outros.
+  - São 42 formas no total: 12 filhotes e 30 evoluções. Elas ficam maiores a cada estágio e ganham status.
+  - A árvore (T) mostra as formas já encontradas, dicas para as que faltam e as tendências do monstro em palavras (a afinidade em números fica escondida).
+- **Salvar:** o jogo salva sozinho a cada 20 s, ao pausar, ao trocar de aba, ao evoluir e ao sair. "Continuar" mostra o nome e o nível do monstro salvo. Um Novo Jogo pede confirmação antes de substituir o save, e o save antigo só é trocado quando o novo monstro nasce. Um save corrompido ou adulterado é corrigido ou ignorado, nunca trava o jogo.
 - **XP:** cada bioma novo descoberto dá 20 XP, e cada 100 m andados dão 2 XP. Ao subir de nível, os status crescem conforme a linhagem e a vida enche.
 
 ## Estrutura
@@ -83,14 +94,14 @@ npm run preview    # serve o dist/
 ```
 src/
   core/      laço, RNG com seed, configurações, presets de qualidade, persistência
-  data/      elementos, linhagens, núcleos, espécies, itens, NPCs, magias e selvagens (só dados)
-  systems/   regras do jogo: criação do monstro, sobrevivência, XP/nível, bolsa, partida, combate, IA dos selvagens
+  data/      elementos, linhagens, núcleos, espécies e formas evoluídas, itens, NPCs, magias e selvagens (só dados)
+  systems/   regras do jogo: criação do monstro, sobrevivência, XP/nível, bolsa, partida, combate, IA dos selvagens, evolução, save
   world/     campo do mundo (altura, bioma, temperatura), cenário e decoração
   entities/  corpo do jogador (movimento/física) e câmera em 3ª pessoa: lógica pura
   input/     teclado/mouse, controles de toque e o mesclador
   render/    renderer, céu/névoa, terreno, cenário instanciado, modelo do monstro, NPCs e fogueira
   audio/     áudio procedural (Web Audio)
-  ui/        título, configurações, pausa, HUD, barra de ações, diálogo, bolsa, loja, textos presos ao 3D
+  ui/        título, configurações, pausa, HUD, barra de ações, diálogo, bolsa, loja, evolução, árvore, textos presos ao 3D
   combatScene.ts  monstros selvagens, projéteis e efeitos (a regra fica em systems/combat e systems/wild)
 tests/       Vitest, só a lógica (nada importa Three.js)
 ```
@@ -103,4 +114,4 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 2. **Feita:** escolha entre 3 núcleos (sorteio + tendência de linhagem + afinidade oculta), nome e HUD de sobrevivência.
 3. **Feita:** bolsa, Brilhos com compra e venda, guia e mercadora, fogueira e arbustos.
 4. **Feita:** combate, magias elementais, monstros selvagens, treino de status e descanso.
-5. Árvore de evolução e Save/Load.
+5. **Feita:** árvore de evolução por linhagens (30 formas evoluídas) e Save/Load com validação.

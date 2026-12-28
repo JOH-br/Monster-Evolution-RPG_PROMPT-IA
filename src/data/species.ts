@@ -1,7 +1,8 @@
 import type { ElementId } from './elements';
+import { FORMS, type EvolvedId, type FormKind } from './forms';
 import { LINEAGES, type LineageId } from './lineages';
 
-export type HornStyle = 'chifres' | 'antenas' | 'crista' | 'nenhum';
+export type HornStyle = 'chifres' | 'antenas' | 'crista' | 'nenhum' | 'coroa' | 'galhada';
 export type EarStyle = 'orelha' | 'barbatana' | 'asa';
 
 /** How a monster looks: colours (sRGB hex) and a few shape knobs for the procedural model. */
@@ -18,7 +19,7 @@ export interface MonsterLook {
   bodyScale: [number, number, number];
 }
 
-export type SpeciesId =
+export type HatchlingId =
   | 'fagulho'
   | 'garrito'
   | 'lumito'
@@ -32,19 +33,23 @@ export type SpeciesId =
   | 'pedrico'
   | 'musgolo';
 
+export type SpeciesId = HatchlingId | EvolvedId;
+
 export interface SpeciesDef {
   id: SpeciesId;
   name: string;
   lineage: LineageId;
-  /** 1 = hatchling. Later stages come with evolution (phase 5). */
-  stage: 1;
+  /** 1 = hatchling, 2 = level 5 form, 3 = level 9 form. */
+  stage: 1 | 2 | 3;
+  /** Evolution path of stage 2-3 forms. */
+  form?: FormKind;
   element: ElementId;
   description: string;
   look: MonsterLook;
 }
 
 const s = (
-  id: SpeciesId,
+  id: HatchlingId,
   name: string,
   lineage: LineageId,
   element: ElementId,
@@ -52,7 +57,7 @@ const s = (
   look: MonsterLook,
 ): SpeciesDef => ({ id, name, lineage, stage: 1, element, description, look });
 
-export const SPECIES: Record<SpeciesId, SpeciesDef> = {
+const HATCHLINGS: Record<HatchlingId, SpeciesDef> = {
   fagulho: s('fagulho', 'Fagulho', 'fera', 'fogo', 'Solta faíscas quando espirra. Adora pedras quentes.', {
     body: 0xd9653b, belly: 0xffd9a8, accent: 0x5a2e1f, core: 0xffb347,
     horns: 'chifres', ears: 'orelha', earScale: 1, tailScale: 1.1, bodyScale: [1.05, 0.95, 1.05],
@@ -103,9 +108,19 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   }),
 };
 
+/** Every species: the 12 hatchlings plus the 30 evolved forms. */
+export const SPECIES: Record<SpeciesId, SpeciesDef> = { ...HATCHLINGS, ...FORMS };
 export const SPECIES_IDS = Object.keys(SPECIES) as SpeciesId[];
+export const HATCHLING_IDS = Object.keys(HATCHLINGS) as HatchlingId[];
+export const isSpeciesId = (v: unknown): v is SpeciesId => typeof v === 'string' && v in SPECIES;
 
+/** Hatchlings of a lineage (what a core can hatch). */
 export function speciesOfLineage(lineage: LineageId): SpeciesDef[] {
+  return HATCHLING_IDS.map((id) => HATCHLINGS[id]).filter((sp) => sp.lineage === lineage);
+}
+
+/** Every species of a lineage, for the evolution tree. */
+export function treeOfLineage(lineage: LineageId): SpeciesDef[] {
   return SPECIES_IDS.map((id) => SPECIES[id]).filter((sp) => sp.lineage === lineage);
 }
 
