@@ -169,6 +169,13 @@ npm run preview    # serve o dist/
   - Um chefe tem 60% a mais de vida com 2 jogadores. Um efeito aplicado por um jogador e completado pelo outro faz um combo em dupla, mais forte.
   - Ringue de duelo perto da aldeia: com os dois dentro, E começa um duelo com contagem. O dano vai para uma barra só do duelo (não para a vida de verdade) e sair do ringue é desistir.
   - No celular não há tela dividida.
+- **Rede local (v2, experimental):** dois aparelhos na mesma rede (Wi-Fi ou cabo) jogam juntos, cada um na sua tela, sem servidor nenhum.
+  - Quem hospeda: Pausa › Co-op local › Convidar pela rede › Gerar convite. Mande o código (ou mostre o QR, que abre o jogo direto na tela de entrar).
+  - Quem entra: na tela inicial, Entrar numa sala › escolha o monstro de um slot › cole o código › Gerar resposta. Quem hospeda cola a resposta e toca em Conectar.
+  - Quem hospeda decide tudo: selvagens, dano, saque, chefes e a hora. Quem entra só move o próprio monstro; um salto impossível é recusado e o monstro volta para onde estava.
+  - O save de quem entra continua no aparelho dele e é regravado a cada 2 s com o que quem hospeda manda. Antes de entrar, o jogo guarda uma cópia do save como estava.
+  - Na sala, os menus do monstro (habilidades, equipamento, árvore) e as mesclagens ficam para quando cada um jogar o próprio save.
+  - O código leva o endereço do aparelho na rede: entre só em salas de quem você conhece. Os dados não saem da rede local.
 - **XP:** cada bioma novo descoberto dá 20 XP, e cada 100 m andados dão 2 XP. Ao subir de nível, os status crescem conforme a linhagem e a vida enche.
 
 ## Estrutura
@@ -183,7 +190,8 @@ src/
   input/     teclado/mouse, controles de toque e o mesclador
   render/    renderer, céu/névoa/luz do dia, terreno, cenário instanciado, criatura modular (partes + IK + toon + equipamento), NPCs, aldeias, totens, quadro, clima, marcas de ataque dos chefes e altares, forja, veios e fogueira
   audio/     áudio procedural (Web Audio), com tema de chefe
-  ui/        título, configurações, pausa, co-op local e cartões dos parceiros, HUD, bússola e rastreador, barra do chefe, diário, mapa, barra de ações, diálogo, bolsa, loja, evolução, árvore, habilidades, textos presos ao 3D
+  net/       rede local: código de sala, QR, mensagens validadas e a conexão WebRTC (sem servidor)
+  ui/        título, configurações, pausa, co-op local, rede local e cartões dos parceiros, HUD, bússola e rastreador, barra do chefe, diário, mapa, barra de ações, diálogo, bolsa, loja, evolução, árvore, habilidades, textos presos ao 3D
   trainingField.ts  campos de treino (a regra fica em systems/training)
   combatScene.ts  monstros selvagens, projéteis e efeitos (a regra fica em systems/combat e systems/wild)
 tests/       Vitest, quase só a lógica (o teste das aldeias monta as casas para checar o espaço livre)
@@ -209,3 +217,4 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 11. **Feita:** missões (campanha em 3 atos, laterais e quadro diário) com diário, rastreador e bússola, 3 aldeias com chefes e reputação, dia e noite, clima por bioma, mapa com névoa de guerra e viagem rápida por totens, bestiário e 22 conquistas.
 12. **Feita:** elites com 6 traços e saque garantido, 4 chefes com 2 a 3 fases, golpes marcados no chão, perigos que ficam, ponto de controle ao desmaiar, barra no topo, música própria, peça lendária, mutações exclusivas, altar com revanche mais difícil e 4 conquistas novas.
 13. **Feita:** co-op local em tela dividida (2 jogadores oficiais, até 4 experimental), cada um com o seu save e controle, selvagens que escolhem o mais perto, saque por jogador, cair e levantar o parceiro, chefe mais forte em dupla, combo em dupla e ringue de duelo.
+14. **Feita (experimental):** rede local por WebRTC sem servidor, com código ou QR, quem hospeda decidindo o jogo, cada um na sua tela, save de quem entra gravado no aparelho dele e mensagens validadas.

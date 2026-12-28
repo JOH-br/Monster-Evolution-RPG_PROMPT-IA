@@ -6,6 +6,8 @@ export interface TitleActions {
   onSettings: () => void;
   onSlots: () => void;
   onSandbox: () => void;
+  /** LAN (phase 14): take a monster into someone's room on the same network. */
+  onJoinRoom: () => void;
 }
 
 export const GAME_VERSION = 'v2.0';
@@ -41,6 +43,7 @@ export class TitleScreen extends Screen {
           continueBtn,
           el('button', { class: 'btn', type: 'button', 'data-action': 'slots', onclick: () => actions.onSlots() }, 'Slots de save'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'sandbox', onclick: () => actions.onSandbox() }, 'Sandbox', el('small', { class: 'continue-info' }, 'Teste tudo sem mexer no seu save')),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'entrar-sala', onclick: () => actions.onJoinRoom() }, 'Entrar numa sala', el('small', { class: 'continue-info' }, 'Rede local, experimental')),
           el('button', { class: 'btn', type: 'button', 'data-action': 'configuracoes', onclick: () => actions.onSettings() }, 'Configurações'),
         ),
       ),

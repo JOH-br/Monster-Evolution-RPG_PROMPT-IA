@@ -47,6 +47,12 @@ function boot(): void {
       importSave: (slot: 1 | 2 | 3 | 'sandbox', text: string) => game.debugImport(slot, text),
       exportSave: (slot: 1 | 2 | 3 | 'sandbox') => game.debugExport(slot),
     };
+    // A LAN invitation link (…#sala=CODE, from the QR): straight to the join screen, then a clean address.
+    const hash = location.hash;
+    if (hash.startsWith('#sala=')) {
+      history.replaceState(null, '', location.pathname + location.search);
+      game.openLanJoin(hash.slice(6));
+    }
   } catch (err) {
     console.error(err);
     ui.innerHTML =

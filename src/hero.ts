@@ -54,6 +54,10 @@ export class Hero {
   saves = true;
   /** Movement and look read from the guest's pad this frame. */
   input = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, sprint: false, jump: false };
+  /** LAN (phase 14): this player is on another device; it moves there and sends where it is. */
+  remote = false;
+  /** Counts host-side teleports (faint, debug): the remote device snaps to the host's spot when it changes. */
+  warp = 0;
 
   constructor(readonly index: number) {
     this.model.root.name = index === 0 ? 'player-monster' : `player-monster-${index + 1}`;

@@ -110,6 +110,10 @@ import {
   type ViewRect,
 } from './systems/coop';
 import { CoopScreen, type CoopView, type GuestSource } from './ui/coopScreen';
+import { LanScreen } from './ui/lanScreen';
+import { LanPeer } from './net/peer';
+import { INPUT_HZ, NET_VERSION, plausibleMove, readClientMsg, readHostMsg, SNAPSHOT_HZ, takeToken, MAX_ACTIONS_PER_SECOND, type ClientMsg, type HostMsg, type NetBoss, type NetFx, type NetHero } from './net/protocol';
+import { joinLink, unpackSignal } from './net/signal';
 import { CoopHud, type CoopCardView } from './ui/coopHud';
 import { BossBar } from './ui/bossBar';
 import {
@@ -167,8 +171,11 @@ import {
   listSlots,
   makeSave,
   migrateLegacy,
+  parseSave,
   readSave,
+  sanitizeSession,
   saveSummary,
+  slotKey,
   writeSave,
   type SlotId,
 } from './systems/save';
@@ -221,6 +228,36 @@ const STEP_DISTANCE = 1.7;
 const AUTOSAVE_EVERY = 20;
 /** Model size per evolution stage. */
 const STAGE_SCALE = [1, 1.35, 1.75, 1.9, 2.05];
+
+/** LAN host (phase 14): one link per remote player. */
+interface RemoteLink {
+  peer: LanPeer;
+  /** Last accepted position and when (ms). */
+  last: { x: number; z: number; at: number };
+  /** Metres walked since the last frame (training and survival). */
+  metres: number;
+  bucket: { tokens: number; at: number };
+  mergeWarned: boolean;
+  /** The hero's warp count last seen: a host-side teleport resets the movement check. */
+  warp: number;
+}
+
+/** LAN remote: the link to the host and what it showed last. */
+interface NetClient {
+  peer: LanPeer;
+  slot: 1 | 2 | 3;
+  /** Our place in the host's game (1-3). */
+  index: number;
+  joined: boolean;
+  warp: number;
+  sendT: number;
+  paused: boolean;
+  others: Map<number, { hero: Hero; to: NetHero; lookKey: string }>;
+  looks: Map<number, string>;
+  boss: NetBoss | null;
+  music: string;
+  lookKey: string;
+}
 const EVOLVE_REVEAL = 2.6;
 /** Dodge: metres, seconds of dash, seconds of invulnerability, cooldown. */
 const DODGE = { distance: 4.6, time: 0.22, iframes: 0.36, cooldown: 1.1 };
@@ -312,6 +349,17 @@ export class Game {
   private readonly duelRing = buildDuelRing(DUEL_RING.r);
   private splitKey = 'single';
   private padKey = '';
+  /** Phase 14, LAN: as host, the open invitation and the remote players; as remote, the link to the host. */
+  private readonly lanScreen = new LanScreen();
+  private lanInvite: LanPeer | null = null;
+  private readonly remoteLinks = new Map<Hero, RemoteLink>();
+  private lanSnapT = 0;
+  private lanSaveT = 0;
+  private lanRosterKey = '';
+  private readonly lanFx: NetFx[] = [];
+  private net: NetClient | null = null;
+  /** Toasts raised while acting for a remote player go to that player's screen. */
+  private toastFor: Hero | null = null;
   private weather: WeatherId = 'limpo';
   private weatherOverride: WeatherId | null = null;
   private worldTimer = 0;
@@ -454,6 +502,9 @@ export class Game {
         hitSound: (crit) => this.audio.hit(crit),
         bossStep: (w, dt) => this.bossStep(w, dt),
         heroHit: (spell, owner, target) => this.duelSpell(owner, target, spell),
+        fx: (fx) => {
+          if (this.remoteLinks.size && this.lanFx.length < 80) this.lanFx.push(fx);
+        },
       },
     );
     this.gfx.scene.add(this.combat.group);
@@ -487,6 +538,7 @@ export class Game {
       onSettings: () => this.openSettings('title'),
       onSlots: () => this.openSlots(),
       onSandbox: () => this.openSandboxGame(),
+      onJoinRoom: () => this.openLanJoin(),
     });
     this.slotScreen = new SlotScreen({
       list: () => listSlots(this.store),
@@ -657,6 +709,7 @@ export class Game {
       get: () => this.coopView(),
       join: (source, pad) => this.joinGuest(source, pad),
       leave: (index) => this.leaveGuest(index),
+      lan: () => this.openLanHost(),
       close: () => this.closeMenu(),
     });
     this.mapScreen = new MapScreen({
@@ -684,6 +737,7 @@ export class Game {
       this.bossBar.root,
       this.coopHud.root,
       this.toasts.root,
+      this.lanScreen.root,
       this.actionBar.root,
       touch.root,
       this.title.root,
@@ -945,6 +999,9 @@ export class Game {
         duel: this.duel ? { players: [...this.duel.players], hp: [...this.duel.hp], max: [...this.duel.max], countdown: this.duel.countdown, winner: this.duel.winner } : null,
         heroTargets: this.combat.heroTargets?.length ?? 0,
       },
+      net: this.net
+        ? { role: 'remoto', joined: this.net.joined, index: this.net.index, others: [...this.net.others.keys()], boss: this.net.boss?.id ?? null, paused: this.net.paused }
+        : { role: this.remoteLinks.size ? 'anfitriao' : null, remotes: [...this.remoteLinks.keys()].map((h) => h.index), inviting: !!this.lanInvite },
       resting: h.resting,
       interact: this.interactTarget ? (this.interactTarget.kind === 'bush' ? this.interactTarget.bush.id : this.interactTarget.kind === 'vein' ? this.interactTarget.vein.id : this.interactTarget.id) : null,
       conditions: [...h.conditions],
@@ -1074,7 +1131,10 @@ export class Game {
   debugHero(index: number, patch: { x?: number; z?: number; hp?: number }): boolean {
     const h = this.heroes[index];
     if (!h?.session) return false;
-    if (patch.x !== undefined && patch.z !== undefined) h.body.placeAt(patch.x, patch.z, this.world, h.body.facing);
+    if (patch.x !== undefined && patch.z !== undefined) {
+      h.body.placeAt(patch.x, patch.z, this.world, h.body.facing);
+      h.warp++;
+    }
     if (patch.hp !== undefined) {
       h.session.monster.hp = Math.max(0, Math.round(patch.hp));
       if (h.session.monster.hp <= 0) this.knockOut(h);
@@ -1894,6 +1954,8 @@ export class Game {
   }
 
   toTitle(showTitle = true): void {
+    if (this.net) this.leaveRoom(true);
+    this.closeRemotes('Quem hospeda saiu do jogo.');
     this.saveNow();
     for (const g of this.guests) this.leaveGuest(g.index, true);
     this.duel = null;
@@ -2137,6 +2199,10 @@ export class Game {
   private onAction(action: string, h: Hero = this.p1): void {
     const s = h.session;
     if (!s || this.mode !== 'playing') return;
+    if (this.net?.joined && h === this.p1) {
+      this.netAction(action);
+      return;
+    }
     // Downed: only menus and pause.
     if (isDown(h.downState) && (GUEST_ACTIONS.has(action) || action === 'interagir')) return;
     switch (action as ActionId) {
@@ -2203,8 +2269,29 @@ export class Game {
     }
   }
 
-  private toast(text: string, kind: ToastKind = 'info'): void {
+  /**
+   * `to`: a remote player gets it on their own screen (and not here); 'todos' shows it here and on
+   * every remote screen. Without `to`, a toast raised while acting for a remote player goes to them.
+   */
+  private toast(text: string, kind: ToastKind = 'info', to: Hero | 'todos' | null = null): void {
+    const target = to ?? this.toastFor;
+    if (target instanceof Hero && target.remote) {
+      this.remoteLinks.get(target)?.peer.send({ t: 'aviso', text, kind });
+      return;
+    }
     this.toasts.show(text, kind);
+    if (target === 'todos') for (const l of this.remoteLinks.values()) l.peer.send({ t: 'aviso', text, kind });
+  }
+
+  /** Runs `fn` with the toasts going to `h` (see toast). */
+  private asFor<T>(h: Hero, fn: () => T): T {
+    const prev = this.toastFor;
+    this.toastFor = h;
+    try {
+      return fn();
+    } finally {
+      this.toastFor = prev;
+    }
   }
 
   // ---------- Interaction ----------
@@ -2702,6 +2789,7 @@ export class Game {
       h.body.placeAt(SPAWN.x + h.index * 1.6, SPAWN.z, this.world);
     }
     h.rig.snapBehind(h.body.facing);
+    h.warp++;
     h.conditions = [];
     h.resting = false;
     h.lock = null;
@@ -2714,10 +2802,10 @@ export class Game {
         checkpoint(f, w);
         f.cd = 6;
       }
-      this.toast(`${this.who(h)}${m.name} desmaiou e acordou na beira da arena${lost ? ` (perdeu ${lost} Brilhos)` : ''}. ${BOSSES[f.boss].name} voltou ao início da fase ${f.phase + 1}.`, 'bad');
+      this.asFor(h, () => this.toast(`${this.who(h)}${m.name} desmaiou e acordou na beira da arena${lost ? ` (perdeu ${lost} Brilhos)` : ''}. ${BOSSES[f.boss].name} voltou ao início da fase ${f.phase + 1}.`, 'bad'));
       return;
     }
-    this.toast(`${this.who(h)}${m.name} desmaiou e acordou na clareira${lost ? ` (perdeu ${lost} Brilhos)` : ''}.`, 'bad');
+    this.toast(`${this.who(h)}${m.name} desmaiou e acordou na clareira${lost ? ` (perdeu ${lost} Brilhos)` : ''}.`, 'bad', h);
   }
 
   /** Elite thorns: a share of a melee hit comes back. */
@@ -3002,7 +3090,7 @@ export class Game {
   private dodge(h: Hero): void {
     if (h.dodgeCd > 0 || h.body.dashing) return;
     const p = h.body;
-    const inp = this.input.read();
+    const inp = h === this.p1 ? this.input.read() : h.input;
     let dx: number;
     let dz: number;
     if (Math.hypot(inp.moveX, inp.moveY) > 0.2) {
@@ -3015,7 +3103,8 @@ export class Game {
       dx = -Math.sin(p.facing);
       dz = -Math.cos(p.facing);
     }
-    p.dash(dx, dz, DODGE.distance / DODGE.time, DODGE.time);
+    // A remote monster dashes on its own device (it sends where it ends up).
+    if (!h.remote) p.dash(dx, dz, DODGE.distance / DODGE.time, DODGE.time);
     h.invuln = Math.max(h.invuln, DODGE.iframes);
     h.dodgeCd = DODGE.cooldown * (1 - (h.mods?.dodgeCd ?? 0));
     h.resting = false;
@@ -3205,6 +3294,11 @@ export class Game {
     return this.heroes.slice(1).filter((h) => !!h.session);
   }
 
+  /** Players on this screen (remote ones have their own). */
+  private get screens(): Hero[] {
+    return this.players.filter((h) => !h.remote);
+  }
+
   private heroAt(i: number): Hero {
     const h = this.heroes[i];
     return h?.session ? h : this.p1;
@@ -3237,11 +3331,12 @@ export class Game {
         index: h.index,
         name: h.monster!.name,
         level: h.monster!.level,
-        input: h.index === 0 ? 'teclado, mouse e controles livres' : `controle ${(h.pad ?? 0) + 1}`,
-        slot: h.saves ? `slot ${h.slot}` : 'teste, não salva',
+        input: h.index === 0 ? 'teclado, mouse e controles livres' : h.remote ? 'rede local' : `controle ${(h.pad ?? 0) + 1}`,
+        slot: h.remote ? 'save no aparelho dele' : h.saves ? `slot ${h.slot}` : 'teste, não salva',
       })),
       slots,
       pads: [...this.pads.keys()].filter((i) => !this.guestOnPad(i)).map((i) => ({ index: i, label: `Controle ${i + 1}` })),
+      lan: !this.sandbox && this.players.length < MAX_PLAYERS && typeof RTCPeerConnection !== 'undefined',
     };
   }
 
@@ -3271,8 +3366,17 @@ export class Game {
       session = readSave(this.store, source)?.session ?? fresh(source, `Parceiro ${source}`);
       slot = source;
     }
+    const h = this.seat(session, slot, saves, pad);
+    this.pads.get(pad)?.reset();
+    this.saveNow();
+    this.toast(`${h.tag} entrou: ${h.monster!.name} (Nv ${h.monster!.level}).`, 'good');
+    return null;
+  }
+
+  /** Puts a guest monster in the world next to J1 (local pad or LAN). */
+  private seat(session: Session, slot: SlotId, saves: boolean, pad: number | null): Hero {
     // The world's time is J1's.
-    session.clock = host.clock;
+    session.clock = this.p1.requireSession().clock;
     let h = this.heroes.find((x) => x.index > 0 && !x.session);
     if (!h) {
       h = new Hero(this.heroes.length);
@@ -3305,10 +3409,9 @@ export class Game {
     this.gfx.scene.add(h.model.root);
     this.overlay.set(`hero-${h.index}`, el('div', { class: `hero-tag hero-${h.index}` }, `${h.tag} · ${m.name}`), 60);
     this.refreshSpells(h, true);
-    this.pads.get(pad)?.reset();
-    this.saveNow();
-    this.toast(`${h.tag} entrou: ${m.name} (Nv ${m.level}).`, 'good');
-    return null;
+    h.remote = false;
+    h.warp++;
+    return h;
   }
 
   /** A guest goes home: their save is written, their monster leaves the world. */
@@ -3336,6 +3439,11 @@ export class Game {
 
   private onGuestAction(h: Hero, action: ActionId): void {
     if (this.mode !== 'playing' || isDown(h.downState)) return;
+    if (h.remote) {
+      if (GUEST_ACTIONS.has(action)) this.asFor(h, () => this.onAction(action, h));
+      else if (action === 'interagir' && !this.duel && inRing(h.body.x, h.body.z)) this.tryStartDuel();
+      return;
+    }
     if (GUEST_ACTIONS.has(action)) this.onAction(action, h);
     else if (action === 'interagir') {
       if (!this.duel && inRing(h.body.x, h.body.z)) this.tryStartDuel();
@@ -3351,7 +3459,7 @@ export class Game {
       h.lock = null;
       this.overlay.remove(`lock-on-${h.index}`);
       this.audio.hurt();
-      this.toast(`${h.tag} ${h.monster!.name} caiu! Um parceiro perto por 3 s reergue.`, 'bad');
+      this.toast(`${h.tag} ${h.monster!.name} caiu! Um parceiro perto por 3 s reergue.`, 'bad', 'todos');
       return;
     }
     // Nobody left standing: the whole team faints (the first faint resets the wilds and the boss).
@@ -3373,7 +3481,7 @@ export class Game {
         h.invuln = REVIVE_GRACE;
         h.model.celebrate();
         this.audio.jump();
-        this.toast(`${h.tag} ${m.name} voltou à luta!`, 'good');
+        this.toast(`${h.tag} ${m.name} voltou à luta!`, 'good', 'todos');
       } else if (r === 'desmaiou') this.faint(h);
     }
   }
@@ -3435,12 +3543,12 @@ export class Game {
   /** Every player close to a defeat gets their own rewards (loot is per player). */
   private onWildDefeated(w: WildState, by: number): void {
     const share = lootShare(w.x, w.z, this.heroes.map((h) => ({ x: h.body.x, z: h.body.z, active: !!h.session })), by);
-    for (const i of share.length ? share : [0]) this.onDefeated(this.heroes[i], w);
+    for (const i of share.length ? share : [0]) this.asFor(this.heroes[i], () => this.onDefeated(this.heroes[i], w));
   }
 
   /** One view, or a split screen with a camera per player. Returns the rectangles when split. */
   private renderViews(): ViewRect[] | null {
-    const players = this.players;
+    const players = this.screens;
     const split = players.length > 1 && this.mode !== 'title' && this.mode !== 'creating';
     const W = window.innerWidth;
     const H = window.innerHeight;
@@ -3463,12 +3571,14 @@ export class Game {
   }
 
   private updateCoopHud(): void {
-    const players = this.players;
-    if (players.length < 2) {
+    const screens = this.screens;
+    // One view: only a downed banner (LAN partners, or a remote device).
+    const players = screens.length < 2 ? screens.filter((h) => isDown(h.downState)) : screens;
+    if (!players.length) {
       this.coopHud.clear();
       return;
     }
-    const rects = splitViewports(players.length, window.innerWidth, window.innerHeight);
+    const rects = screens.length < 2 ? [{ x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }] : splitViewports(players.length, window.innerWidth, window.innerHeight);
     const d = this.duel;
     const cards: CoopCardView[] = players.map((h, k) => {
       const s = h.requireSession();
@@ -3491,6 +3601,601 @@ export class Game {
     this.coopHud.update(cards);
   }
 
+  // ---------- LAN (phase 14): host side ----------
+
+  /** Pause › Co-op local › Convidar pela rede: one invitation at a time. */
+  private openLanHost(): void {
+    if (this.sandbox) return;
+    this.openMenuScreen(this.lanScreen, () =>
+      this.lanScreen.openHost({
+        invite: async () => {
+          this.lanInvite?.close();
+          const peer = new LanPeer();
+          this.lanInvite = peer;
+          this.adoptPeer(peer);
+          const code = await peer.offer();
+          return { code, link: joinLink(location.href, code) };
+        },
+        connect: async (answer) => {
+          const peer = this.lanInvite;
+          if (!peer) return 'Gere o convite primeiro.';
+          if (this.players.length >= MAX_PLAYERS) return 'O jogo está cheio.';
+          if (!unpackSignal(answer)) return 'Essa resposta não está completa. Copie de novo, inteira.';
+          try {
+            await peer.accept(answer);
+          } catch (e) {
+            return e instanceof Error ? e.message : 'Não deu para usar essa resposta.';
+          }
+          return null;
+        },
+        close: () => this.closeMenu(),
+      }),
+    );
+  }
+
+  private adoptPeer(peer: LanPeer): void {
+    peer.onMessage = (raw) => this.onClientMessage(peer, raw);
+    peer.onClose = () => this.dropRemote(peer);
+    peer.onOpen = () => {
+      // The other side has a few seconds to say which monster it brings.
+      window.setTimeout(() => {
+        if (peer.state === 'aberto' && ![...this.remoteLinks.values()].some((l) => l.peer === peer)) peer.close();
+      }, 15000);
+    };
+  }
+
+  private onClientMessage(peer: LanPeer, raw: string): void {
+    const m = readClientMsg(raw);
+    if (!m) return;
+    const entry = [...this.remoteLinks].find(([, l]) => l.peer === peer);
+    if (!entry) {
+      if (m.t === 'ola' && peer === this.lanInvite) this.joinRemote(peer, m);
+      return;
+    }
+    const [h, link] = entry;
+    if (m.t === 'pos') this.remotePose(h, link, m);
+    else if (m.t === 'acao') {
+      if (takeToken(link.bucket, performance.now())) this.onGuestAction(h, m.a as ActionId);
+    } else if (m.t === 'tchau') this.dropRemote(peer);
+  }
+
+  /** A remote monster arrives: its save is checked like an imported one and it joins next to J1. */
+  private joinRemote(peer: LanPeer, m: Extract<ClientMsg, { t: 'ola' }>): void {
+    const refuse = (motivo: string) => {
+      peer.send({ t: 'fim', motivo });
+      window.setTimeout(() => peer.close(), 300);
+      if (this.lanScreen.visible) this.lanScreen.setStatus(motivo);
+    };
+    if (m.v !== NET_VERSION) return refuse('Versões diferentes do jogo: atualizem a página nos dois aparelhos.');
+    if (!this.session || this.sandbox) return refuse('A sala fechou.');
+    if (this.players.length >= MAX_PLAYERS) return refuse('A sala está cheia.');
+    const data = parseSave(m.save);
+    if (!data) return refuse('O save desse monstro não pôde ser lido.');
+    this.lanInvite = null;
+    const h = this.seat(data.session, 1, false, null);
+    h.remote = true;
+    const now = performance.now();
+    this.remoteLinks.set(h, {
+      peer,
+      last: { x: h.body.x, z: h.body.z, at: now },
+      metres: 0,
+      bucket: { tokens: MAX_ACTIONS_PER_SECOND, at: now },
+      mergeWarned: false,
+      warp: h.warp,
+    });
+    peer.send({ t: 'bemvindo', i: h.index });
+    this.lanRosterKey = '';
+    this.lanSnapT = 0;
+    this.sendYou(h);
+    const msg = `${h.tag} ${h.monster!.name} (Nv ${h.monster!.level}) entrou pela rede.`;
+    this.toast(msg, 'good', 'todos');
+    if (this.lanScreen.visible) this.lanScreen.setStatus(`${msg} Pode fechar esta tela.`);
+  }
+
+  /** Where a remote monster says it is: believable moves are taken, the rest snaps it back. */
+  private remotePose(h: Hero, link: RemoteLink, m: Extract<ClientMsg, { t: 'pos' }>): void {
+    if (isDown(h.downState) || !h.session) return;
+    // Sent before the host last moved this monster (respawn, snap, a refused jump): stale.
+    if (m.k !== h.warp) return;
+    const now = performance.now();
+    const p = h.body;
+    if (link.warp !== h.warp) {
+      link.warp = h.warp;
+      link.last = { x: p.x, z: p.z, at: now - 50 };
+    }
+    if (!plausibleMove(link.last, m, (now - link.last.at) / 1000)) {
+      h.warp++;
+      link.warp = h.warp;
+      link.last = { x: p.x, z: p.z, at: now };
+      return;
+    }
+    const x = this.world.clampToBounds(m.x);
+    const z = this.world.clampToBounds(m.z);
+    const ground = this.world.heightAt(x, z);
+    link.metres += Math.hypot(x - p.x, z - p.z);
+    p.x = x;
+    p.z = z;
+    p.y = Math.min(ground + 40, Math.max(Math.min(ground, this.world.waterLevel) - 3, m.y));
+    p.facing = m.f;
+    p.vx = Math.sin(m.f) * m.s;
+    p.vz = Math.cos(m.f) * m.s;
+    p.grounded = m.g;
+    p.inWater = m.w;
+    h.rig.yaw = m.cy;
+    link.last = { x, z, at: now };
+  }
+
+  /** A remote monster's survival, buffs and training run here, on the host. */
+  private moveRemote(g: Hero, simDt: number): void {
+    const s = g.requireSession();
+    const link = this.remoteLinks.get(g);
+    const metres = link?.metres ?? 0;
+    if (link) link.metres = 0;
+    if (!isDown(g.downState)) this.asFor(g, () => this.updateMonster(g, simDt, metres));
+    s.clock = this.p1.requireSession().clock;
+  }
+
+  /** Every frame as host: effects, snapshots, looks and each remote player's save. */
+  private lanHostTick(dt: number): void {
+    if (!this.remoteLinks.size) {
+      this.lanFx.length = 0;
+      return;
+    }
+    const now = performance.now();
+    for (const [h, l] of this.remoteLinks) {
+      if (l.warp !== h.warp) {
+        l.warp = h.warp;
+        l.last = { x: h.body.x, z: h.body.z, at: now };
+      }
+    }
+    if (this.lanFx.length) {
+      const msg = { t: 'fx', fx: this.lanFx.splice(0) };
+      for (const l of this.remoteLinks.values()) l.peer.sendFast(msg);
+    }
+    this.lanSnapT -= dt;
+    if (this.lanSnapT <= 0 && this.session) {
+      this.lanSnapT = 1 / SNAPSHOT_HZ;
+      const snap = this.snapshot();
+      for (const l of this.remoteLinks.values()) l.peer.sendFast(snap);
+    }
+    const key = this.rosterKey();
+    if (key !== this.lanRosterKey) {
+      this.lanRosterKey = key;
+      this.sendRoster();
+    }
+    this.lanSaveT -= dt;
+    if (this.lanSaveT <= 0) {
+      this.lanSaveT = 2;
+      for (const h of this.remoteLinks.keys()) this.sendYou(h);
+    }
+  }
+
+  private snapshot(): HostMsg {
+    const r2 = (v: number) => Math.round(v * 100) / 100;
+    const f = this.fight;
+    const bw = f ? this.combat.find(f.wildId) : null;
+    const d = this.duel;
+    return {
+      t: 'quadro',
+      c: this.p1.requireSession().clock,
+      p: this.mode !== 'playing',
+      h: this.players.map((h) => {
+        const p = h.body;
+        const hs = h.requireSession();
+        const m = hs.monster;
+        return {
+          i: h.index,
+          x: r2(p.x),
+          y: r2(p.y),
+          z: r2(p.z),
+          f: r2(p.facing),
+          cy: r2(h.rig.yaw),
+          s: r2(p.speed),
+          g: p.grounded,
+          w: p.inWater,
+          dn: r2(h.downState.down),
+          rv: r2(h.downState.revive),
+          hp: Math.round(m.hp),
+          mhp: m.maxHp,
+          en: Math.round(hs.energy),
+          men: maxEnergyFor(effectiveStats(hs)),
+          warp: h.warp,
+        };
+      }),
+      w: this.combat.wilds.map((w) => ({
+        id: w.id,
+        sp: w.species,
+        lv: w.level,
+        x: r2(w.x),
+        z: r2(w.z),
+        f: r2(w.facing),
+        m: w.mode,
+        hp: Math.round(w.hp),
+        mhp: w.maxHp,
+        el: w.elite,
+        b: w.boss,
+        dt: r2(w.deadT),
+      })),
+      b:
+        f && bw
+          ? {
+              id: f.boss,
+              level: bw.level,
+              hp: Math.round(bw.hp),
+              mhp: bw.maxHp,
+              phase: f.phase,
+              immune: bw.invulnT > 0,
+              tel: f.telegraphs.map((t) => ({ id: t.id, attack: t.attack, kind: t.kind, x: r2(t.x), z: r2(t.z), r: t.r, dx: r2(t.dx), dz: r2(t.dz), len: t.len, t: r2(t.t), total: t.total })),
+              haz: f.hazards.map((z) => ({ id: z.id, kind: z.kind, x: r2(z.x), z: r2(z.z), r: z.r, ttl: r2(z.ttl) })),
+            }
+          : null,
+      d: d ? { players: [...d.players], hp: [...d.hp], max: [...d.max], countdown: d.countdown } : null,
+    };
+  }
+
+  /** The remote player's save as the host keeps it; their device writes it to their slot. */
+  private sendYou(h: Hero): void {
+    const link = this.remoteLinks.get(h);
+    const s = h.session;
+    if (!link || !s) return;
+    const p = h.body;
+    link.peer.send({ t: 'voce', save: JSON.stringify(makeSave(s, { x: p.x, z: p.z, facing: p.facing }, Date.now())) });
+  }
+
+  private rosterKey(): string {
+    return JSON.stringify(
+      this.players.map((h) => {
+        const m = h.monster!;
+        return [h.index, m.name, m.level, m.merges, m.speciesId, m.base, m.palette, m.parts];
+      }),
+    );
+  }
+
+  /** What every player looks like: only the monster travels (wrapped in a fresh session), never a bag or a wallet. */
+  private sendRoster(): void {
+    const msg = { t: 'elenco', h: this.players.map((h) => ({ i: h.index, look: JSON.stringify(createSession(structuredClone(h.monster!))) })) };
+    for (const l of this.remoteLinks.values()) l.peer.send(msg);
+  }
+
+  private dropRemote(peer: LanPeer): void {
+    if (this.lanInvite === peer) this.lanInvite = null;
+    const entry = [...this.remoteLinks].find(([, l]) => l.peer === peer);
+    if (entry) this.remoteLinks.delete(entry[0]);
+    peer.onClose = () => undefined;
+    peer.close();
+    if (!entry) return;
+    const [h] = entry;
+    this.leaveGuest(h.index, true);
+    h.remote = false;
+    this.lanRosterKey = '';
+    this.toast(`${h.tag} saiu da sala.`, 'info', 'todos');
+  }
+
+  /** Host leaves: every remote player gets their save and a goodbye. */
+  private closeRemotes(reason: string): void {
+    for (const [h, l] of [...this.remoteLinks]) {
+      this.sendYou(h);
+      l.peer.send({ t: 'fim', motivo: reason });
+      l.peer.onClose = () => undefined;
+      const peer = l.peer;
+      window.setTimeout(() => peer.close(), 400);
+      this.remoteLinks.delete(h);
+      this.leaveGuest(h.index, true);
+      h.remote = false;
+    }
+    this.lanInvite?.close();
+    this.lanInvite = null;
+    this.lanRosterKey = '';
+  }
+
+  // ---------- LAN (phase 14): remote side ----------
+
+  /** Title › Entrar numa sala (or a join link): a saved monster goes into someone's room. */
+  openLanJoin(prefill = ''): void {
+    if (this.mode !== 'title') return;
+    this.title.hide();
+    this.lanScreen.openJoin(
+      {
+        slots: () =>
+          listSlots(this.store)
+            .filter((x) => x.slot !== 'sandbox' && x.summary)
+            .map((x) => ({ slot: x.slot as 1 | 2 | 3, label: `${x.summary!.name} · Nv ${x.summary!.level}` })),
+        answer: async (slot, code) => {
+          if (typeof RTCPeerConnection === 'undefined') return 'Este navegador não faz conexões diretas (WebRTC).';
+          if (!unpackSignal(code)) return 'Esse código de sala não está completo. Copie de novo, inteiro.';
+          this.leaveRoom(false);
+          const peer = new LanPeer();
+          const net: NetClient = { peer, slot, index: 0, joined: false, warp: -1, sendT: 0, paused: false, others: new Map(), looks: new Map(), boss: null, music: '', lookKey: '' };
+          this.net = net;
+          peer.onMessage = (raw) => this.onHostMessage(net, raw);
+          peer.onOpen = () => {
+            const text = this.store.get(slotKey(slot));
+            if (text) peer.send({ t: 'ola', v: NET_VERSION, save: text });
+            this.lanScreen.setStatus('Conectado! Entrando no mundo…');
+          };
+          peer.onClose = () => this.onHostGone(net, 'A conexão com a sala caiu.');
+          try {
+            return { code: await peer.answer(code) };
+          } catch (e) {
+            this.leaveRoom(false);
+            return e instanceof Error ? e.message : 'Não deu para ler o convite.';
+          }
+        },
+        cancel: () => {
+          this.leaveRoom(false);
+          this.lanScreen.hide();
+          this.refreshTitle();
+          this.title.show();
+        },
+      },
+      prefill,
+    );
+  }
+
+  private onHostMessage(net: NetClient, raw: string): void {
+    if (this.net !== net) return;
+    const m = readHostMsg(raw);
+    if (!m) return;
+    switch (m.t) {
+      case 'bemvindo':
+        if (!net.joined) this.enterRoom(net, m.i);
+        break;
+      case 'fim':
+        this.onHostGone(net, m.motivo || 'A sala fechou.');
+        break;
+      case 'quadro':
+        if (net.joined) this.applySnapshot(net, m);
+        break;
+      case 'elenco':
+        net.looks.clear();
+        for (const x of m.h) net.looks.set(x.i, x.look);
+        if (net.joined) this.applyLooks(net);
+        break;
+      case 'voce':
+        if (net.joined) this.applyMySave(net, m.save);
+        break;
+      case 'aviso':
+        if (net.joined) this.toast(m.text, m.kind);
+        break;
+      case 'fx':
+        if (net.joined) for (const f of m.fx) this.combat.applyFx(f);
+        break;
+    }
+  }
+
+  private lookKey(m: MonsterState): string {
+    return JSON.stringify([m.speciesId, m.base, m.palette, m.parts, m.merges]);
+  }
+
+  private enterRoom(net: NetClient, index: number): void {
+    const raw = this.store.get(slotKey(net.slot));
+    const data = parseSave(raw);
+    if (!raw || !data) {
+      this.onHostGone(net, 'O save desse monstro sumiu.');
+      return;
+    }
+    // A copy of the save as it was before the room, just in case.
+    this.store.set(`${slotKey(net.slot)}.antes-da-sala`, raw);
+    net.index = index;
+    net.joined = true;
+    this.lanScreen.hide();
+    this.audio.unlock();
+    const h = this.p1;
+    h.session = data.session;
+    h.slot = net.slot;
+    const m = data.session.monster;
+    h.model.setGenome(genomeOf(m));
+    net.lookKey = this.lookKey(m);
+    h.model.root.visible = true;
+    h.body.applyBase(baseMods(m.base));
+    h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
+    this.enterWorld(m.seed);
+    // The host's world: its wilds and its boss are drawn here, nothing spawns.
+    this.combat.clear();
+    this.pause.setRemote(true);
+    this.toast(`Na sala como J${index + 1}. O mundo, as missões e a hora são de quem hospeda.`, 'good');
+  }
+
+  private applySnapshot(net: NetClient, m: Extract<HostMsg, { t: 'quadro' }>): void {
+    const me = this.p1;
+    const s = me.session;
+    if (!s) return;
+    s.clock = m.c;
+    if (m.p !== net.paused) {
+      net.paused = m.p;
+      this.toast(m.p ? 'Quem hospeda pausou o jogo.' : 'O jogo voltou.', 'info');
+    }
+    const seen = new Set<number>();
+    for (const hd of m.h) {
+      if (hd.i === net.index) {
+        s.monster.hp = Math.min(hd.hp, s.monster.maxHp);
+        s.energy = hd.en;
+        me.downState.down = hd.dn;
+        me.downState.revive = hd.rv;
+        if (hd.warp !== net.warp) {
+          net.warp = hd.warp;
+          me.body.placeAt(hd.x, hd.z, this.world, hd.f);
+          me.rig.snapBehind(hd.f);
+        }
+        continue;
+      }
+      seen.add(hd.i);
+      let o = net.others.get(hd.i);
+      if (!o) {
+        const hero = new Hero(hd.i);
+        hero.body.placeAt(hd.x, hd.z, this.world, hd.f);
+        this.gfx.scene.add(hero.model.root);
+        o = { hero, to: hd, lookKey: '' };
+        net.others.set(hd.i, o);
+        this.applyLooks(net);
+      }
+      o.to = hd;
+      o.hero.downState.down = hd.dn;
+    }
+    for (const [i, o] of net.others) {
+      if (seen.has(i)) continue;
+      this.gfx.scene.remove(o.hero.model.root);
+      this.overlay.remove(`hero-${i}`);
+      net.others.delete(i);
+    }
+    this.combat.netSync(m.w);
+    net.boss = m.b;
+  }
+
+  /** Partners' monsters: each look is checked like a save before it shapes a model. */
+  private applyLooks(net: NetClient): void {
+    for (const [i, o] of net.others) {
+      const look = net.looks.get(i);
+      if (!look || look === o.lookKey) continue;
+      let session: Session | null = null;
+      try {
+        session = sanitizeSession(JSON.parse(look));
+      } catch {
+        session = null;
+      }
+      if (!session) continue;
+      o.lookKey = look;
+      const m = session.monster;
+      o.hero.model.setGenome(genomeOf(m));
+      o.hero.stageScale = STAGE_SCALE[bodyStage(m) - 1] ?? 1;
+      o.hero.model.root.scale.setScalar(o.hero.stageScale);
+      o.hero.model.root.visible = true;
+      this.overlay.set(`hero-${i}`, el('div', { class: `hero-tag hero-${i}` }, `J${i + 1} · ${m.name}`), 60);
+    }
+  }
+
+  /** Our save as the host keeps it: shown in the HUD and written to our slot. */
+  private applyMySave(net: NetClient, text: string): void {
+    const data = parseSave(text);
+    const h = this.p1;
+    if (!data || !h.session) return;
+    data.session.clock = h.session.clock;
+    h.session = data.session;
+    const m = data.session.monster;
+    const key = this.lookKey(m);
+    if (key !== net.lookKey) {
+      net.lookKey = key;
+      h.model.setGenome(genomeOf(m));
+      this.applyStageScale(h);
+      h.body.applyBase(baseMods(m.base));
+    }
+    this.refreshSpells(h);
+    const p = h.body;
+    writeSave(this.store, makeSave(data.session, { x: p.x, z: p.z, facing: p.facing }, Date.now()), net.slot);
+  }
+
+  /** On a remote device the buttons go to the host (the dodge also moves us here, right away). */
+  private netAction(action: string): void {
+    const net = this.net!;
+    const h = this.p1;
+    if (GUEST_ACTIONS.has(action) || action === 'interagir') {
+      if (isDown(h.downState)) return;
+      if (action === 'esquivar') this.dodge(h);
+      net.peer.send({ t: 'acao', a: action });
+      return;
+    }
+    if (action === 'pausar') return;
+    this.toast('Na sala de outra pessoa, os menus do monstro ficam para quando você jogar o seu save.', 'info');
+  }
+
+  /** Every frame on a remote device: send where we are, glide the others, follow the host's sky. */
+  private netClientTick(dt: number): void {
+    const net = this.net!;
+    const h = this.p1;
+    const p = h.body;
+    net.sendT -= dt;
+    if (net.sendT <= 0 && h.session) {
+      net.sendT = 1 / INPUT_HZ;
+      net.peer.sendFast({ t: 'pos', k: net.warp, x: p.x, y: p.y, z: p.z, f: p.facing, cy: h.rig.yaw, s: p.speed, g: p.grounded, w: p.inWater });
+    }
+    const k = Math.min(1, dt * 12);
+    for (const o of net.others.values()) {
+      const t = o.to;
+      const b = o.hero.body;
+      if (Math.hypot(t.x - b.x, t.z - b.z) > 15) b.placeAt(t.x, t.z, this.world, t.f);
+      else {
+        b.x += (t.x - b.x) * k;
+        b.y += (t.y - b.y) * k;
+        b.z += (t.z - b.z) * k;
+        b.facing += wrapAngle(t.f - b.facing) * k;
+      }
+      b.vx = Math.sin(t.f) * t.s;
+      b.vz = Math.cos(t.f) * t.s;
+      b.grounded = t.g;
+      b.inWater = t.w;
+    }
+    this.combat.netTick(dt);
+    const s = h.session;
+    if (s) {
+      this.weather = weatherAt(this.world.biomeAt(p.x, p.z), s.clock);
+      this.weatherFx.set(this.weather);
+    }
+  }
+
+  /** The host's boss: its bar, its ground marks and its music. */
+  private updateNetBoss(net: NetClient, dt: number): void {
+    const b = net.boss;
+    const fight = b ? ({ telegraphs: b.tel, hazards: b.haz } as unknown as BossFight) : null;
+    this.bossFx.update(fight, (x, z) => this.world.heightAt(x, z), dt);
+    const def = b ? BOSSES[b.id] : null;
+    const music = b && def ? `${b.id}:${b.phase}` : '';
+    if (music !== net.music) {
+      net.music = music;
+      this.audio.setBattle(b && def ? def.music : null, b?.phase ?? 0);
+    }
+    if (!b || !def || this.mode === 'title') {
+      this.bossBar.show(null);
+      return;
+    }
+    this.bossBar.show(
+      {
+        name: def.name,
+        title: def.title,
+        level: b.level,
+        hp: b.hp,
+        maxHp: b.mhp,
+        marks: def.phases.slice(1).map((ph) => ph.at),
+        phase: b.phase,
+        phaseName: def.phases[b.phase]?.name ?? '',
+        immune: b.immune,
+      },
+      dt,
+    );
+  }
+
+  private leaveRoom(sendBye: boolean): void {
+    const net = this.net;
+    if (!net) return;
+    this.net = null;
+    if (sendBye) net.peer.send({ t: 'tchau' });
+    net.peer.onClose = () => undefined;
+    const peer = net.peer;
+    if (sendBye) window.setTimeout(() => peer.close(), 300);
+    else peer.close();
+    for (const o of net.others.values()) {
+      this.gfx.scene.remove(o.hero.model.root);
+      this.overlay.remove(`hero-${o.hero.index}`);
+    }
+    net.others.clear();
+    if (net.joined) {
+      this.combat.clear();
+      this.bossBar.show(null);
+      this.bossFx.update(null, (x, z) => this.world.heightAt(x, z), 0);
+      this.audio.setBattle(null);
+      this.pause.setRemote(false);
+    }
+  }
+
+  private onHostGone(net: NetClient, reason: string): void {
+    if (this.net !== net) return;
+    const joined = net.joined;
+    this.leaveRoom(false);
+    if (joined) {
+      this.toTitle();
+      this.toast(reason, 'warn');
+    } else this.lanScreen.setStatus(reason);
+  }
+
   // ---------- Duel ----------
 
   private tryStartDuel(): void {
@@ -3505,7 +4210,7 @@ export class Game {
       inside.map((h) => h.monster!.maxHp),
     );
     this.audio.growl();
-    this.toast(`Duelo: ${inside.map((h) => h.tag).join(' × ')}! Sair do ringue é desistir. Começa em 3…`, 'warn');
+    this.toast(`Duelo: ${inside.map((h) => h.tag).join(' × ')}! Sair do ringue é desistir. Começa em 3…`, 'warn', 'todos');
   }
 
   private updateDuel(dt: number): void {
@@ -3516,13 +4221,13 @@ export class Game {
       const before = Math.ceil(d.countdown);
       d.countdown -= dt;
       const now = Math.ceil(Math.max(0, d.countdown));
-      if (now !== before) this.toast(now > 0 ? `${now}…` : 'Lutem!', now > 0 ? 'info' : 'warn');
+      if (now !== before) this.toast(now > 0 ? `${now}…` : 'Lutem!', now > 0 ? 'info' : 'warn', 'todos');
     }
     d.players.forEach((i, k) => {
       const h = this.heroes[i];
       if (d.winner !== null || d.hp[k] <= 0) return;
       if (!h?.session || isDown(h.downState) || !inRing(h.body.x, h.body.z)) {
-        if (h?.session) this.toast(`${h.tag} saiu do ringue e desistiu.`, 'info');
+        if (h?.session) this.toast(`${h.tag} saiu do ringue e desistiu.`, 'info', 'todos');
         duelForfeit(d, i);
       }
     });
@@ -3548,7 +4253,7 @@ export class Game {
     const w = d.winner !== null ? this.heroes[d.winner] : null;
     if (w?.session) {
       w.model.celebrate();
-      this.toast(`🏆 ${w.tag} ${w.monster!.name} venceu o duelo!`, 'good');
+      this.toast(`🏆 ${w.tag} ${w.monster!.name} venceu o duelo!`, 'good', 'todos');
     } else this.toast('Duelo sem vencedor.', 'info');
     this.audio.defeat();
   }
@@ -3835,6 +4540,10 @@ export class Game {
 
   /** Top bar, ground marks, music and the altar crystals, every frame. */
   private updateBossView(dt: number): void {
+    if (this.net?.joined) {
+      this.updateNetBoss(this.net, dt);
+      return;
+    }
     const f = this.fight;
     const w = f ? this.combat.find(f.wildId) : null;
     this.bossFx.update(f, (x, z) => this.world.heightAt(x, z), dt);
@@ -4078,15 +4787,27 @@ export class Game {
       h.rig.rotate(inp.lookX, inp.lookY * invert);
       h.rig.zoom(inp.zoom);
       const metres = this.moveHero(h, inp, simDt);
-      if (!isDown(h.downState)) this.updateMonster(h, simDt, metres);
-      else s.clock += simDt;
-      this.updateWorld(h, simDt);
-      for (const g of this.guests) this.moveGuest(g, simDt);
-      this.updateDowned(simDt);
-      this.updateDuel(simDt);
+      if (this.net?.joined) {
+        // In someone else's room: we only move; the host runs the rest.
+        h.dodgeCd = Math.max(0, h.dodgeCd - simDt);
+      } else {
+        if (!isDown(h.downState)) this.updateMonster(h, simDt, metres);
+        else s.clock += simDt;
+        this.updateWorld(h, simDt);
+        for (const g of this.guests) {
+          if (g.remote) this.moveRemote(g, simDt);
+          else this.moveGuest(g, simDt);
+        }
+        this.updateDowned(simDt);
+        this.updateDuel(simDt);
+      }
       this.playMovementSounds(h, simDt);
 
-      this.interactTarget = this.findInteractable(h);
+      this.interactTarget = this.net?.joined
+        ? inRing(h.body.x, h.body.z) && this.net.others.size
+          ? { kind: 'duelo', id: 'ringue' }
+          : null
+        : this.findInteractable(h);
       const label = this.interactTarget ? this.interactLabel(this.interactTarget) : null;
       this.hud.setPrompt(label && !this.device.touch ? label.desktop : null);
       this.input.touch.setInteract(label ? label.touch : null);
@@ -4106,7 +4827,10 @@ export class Game {
     if (this.evo) this.updateEvolution(dt);
 
     const frozen = (this.mode === 'paused' || this.mode === 'menu') && !this.evo;
-    for (const hero of [h, ...this.guests]) this.poseHero(hero, frozen ? 0 : simDt, dt);
+    if (this.net?.joined) this.netClientTick(dt);
+    else this.lanHostTick(dt);
+    const netOthers = this.net ? [...this.net.others.values()].map((o) => o.hero) : [];
+    for (const hero of [h, ...this.guests, ...netOthers]) this.poseHero(hero, frozen && !this.net ? 0 : simDt, dt);
 
     for (const npc of Object.values(NPCS)) {
       const g = this.npcModels.get(npc.id);
@@ -4157,9 +4881,18 @@ export class Game {
       this.refreshQuestHud(h);
       for (const g of this.guests) this.refreshSpells(g);
       this.updateCoopHud();
-      if (this.mode === 'playing' && !this.evo) {
+      if (this.mode === 'playing' && !this.evo && !this.net) {
         // Guests merge too: J1's screen hosts the choice, the guest's view turns around their monster.
         for (const pl of this.players) {
+          if (pl.remote) {
+            // LAN: the merge waits for the player's own game (their screen holds the choice).
+            const link = this.remoteLinks.get(pl);
+            if (link && !link.mergeWarned && mergePlan(pl.requireSession().monster)) {
+              link.mergeWarned = true;
+              this.toast('Mesclagem pronta! Ela acontece quando você jogar o seu save fora da sala.', 'good', pl);
+            }
+            continue;
+          }
           const plan = isDown(pl.downState) ? null : mergePlan(pl.requireSession().monster);
           if (plan) {
             this.startEvolution(pl, plan);

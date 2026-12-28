@@ -15,6 +15,8 @@ export interface PauseActions {
 
 export class PauseMenu extends Screen {
   private readonly sandboxBtn: HTMLButtonElement;
+  private readonly quitBtn: HTMLButtonElement;
+  private readonly ownOnly: HTMLElement[];
 
   constructor(actions: PauseActions, touch: boolean) {
     const help = touch
@@ -47,11 +49,21 @@ export class PauseMenu extends Screen {
           el('button', { class: 'btn', type: 'button', 'data-action': 'arvore', onclick: () => actions.onTree() }, 'Genealogia'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'configuracoes', onclick: () => actions.onSettings() }, 'Configurações'),
           el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'sair', onclick: () => actions.onQuit() }, 'Salvar e sair'),
+          el('p', { class: 'muted net-note hidden' }, 'Na sala de outra pessoa o jogo não para: os menus do monstro ficam para quando você jogar o seu save.'),
         ),
         el('ul', { class: 'controls-help' }, ...help.map((h) => el('li', {}, h))),
       ),
     );
     this.sandboxBtn = sandboxBtn;
+    this.quitBtn = this.root.querySelector<HTMLButtonElement>('[data-action=sair]')!;
+    this.ownOnly = ['habilidades', 'equipamento', 'diario', 'mapa', 'coop', 'arvore'].map((a) => this.root.querySelector<HTMLElement>(`[data-action=${a}]`)!);
+  }
+
+  /** LAN remote (phase 14): only resume, settings and leaving the room. */
+  setRemote(on: boolean): void {
+    for (const b of this.ownOnly) b.classList.toggle('hidden', on);
+    this.root.querySelector('.net-note')?.classList.toggle('hidden', !on);
+    this.quitBtn.textContent = on ? 'Sair da sala' : 'Salvar e sair';
   }
 
   setSandbox(on: boolean): void {

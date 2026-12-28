@@ -11,6 +11,7 @@ import type { Hit } from './systems/combat';
 import { setupBoss } from './systems/boss';
 import { nearestTarget, type CoopTarget } from './systems/coop';
 import { canBeElite, createWild, damageWild, makeElite, pickSpawnPoint, rollAffixes, spawnWildAt, stepWild, type SafeZone, type SpawnGround, type WildState } from './systems/wild';
+import type { NetFx, NetWild } from './net/protocol';
 import { el } from './ui/dom';
 import type { WorldOverlay } from './ui/worldOverlay';
 
@@ -32,6 +33,8 @@ export interface CombatHooks {
   bossStep?(w: WildState, dt: number): boolean;
   /** Duel (phase 13): a projectile reached another player. */
   heroHit?(spell: SpellDef, owner: number, target: number): void;
+  /** LAN host (phase 14): something remote players should see too (numbers, projectiles, bursts). */
+  fx?(fx: NetFx): void;
 }
 
 /** Elites are a size bigger. */
@@ -56,8 +59,9 @@ interface Projectile {
   dx: number;
   dz: number;
   travelled: number;
-  /** Player who cast it. */
+  /** Player who cast it (-1: a picture of the host's projectile on a LAN remote, it hits nothing). */
   owner: number;
+  color: number;
 }
 
 function disposeTree(root: THREE.Object3D): void {
@@ -274,10 +278,13 @@ export class CombatScene {
     const y = this.ground.heightAt(w.x, w.z) + 1.6 * sizeOf(w);
     if (w.invulnT > 0) {
       this.overlay.float('Imune', 'float-miss', w.x, y, w.z, 0.7);
+      this.hooks.fx?.({ k: 'float', text: 'Imune', cls: 'float-miss', x: w.x, y, z: w.z });
       return;
     }
     const tag = hit.mult > 1 ? ' !' : hit.mult < 1 ? ' …' : '';
-    this.overlay.float(`${hit.amount}${tag}`, hit.crit ? 'float-crit' : 'float-hit', w.x, y, w.z);
+    const cls = hit.crit ? 'float-crit' : 'float-hit';
+    this.overlay.float(`${hit.amount}${tag}`, cls, w.x, y, w.z);
+    this.hooks.fx?.({ k: 'float', text: `${hit.amount}${tag}`, cls, x: w.x, y, z: w.z });
     v?.model.hurt();
     this.hooks.hitSound(hit.crit);
     this.lastHitBy.set(w.id, by);
@@ -291,18 +298,92 @@ export class CombatScene {
   }
 
   launch(spell: SpellDef, x: number, y: number, z: number, yaw: number, owner = 0): void {
-    const mesh = buildProjectileMesh(colorOf(spell));
+    const color = colorOf(spell);
+    this.addProjectile(spell, color, x, y, z, yaw, owner);
+    this.hooks.fx?.({ k: 'shot', c: color, x, y, z, yaw, sp: spell.speed, rg: spell.range });
+  }
+
+  private addProjectile(spell: SpellDef, color: number, x: number, y: number, z: number, yaw: number, owner: number): void {
+    const mesh = buildProjectileMesh(color);
     mesh.position.set(x, y, z);
     this.group.add(mesh);
-    this.projectiles.push({ spell, mesh, x, y, z, dx: Math.sin(yaw), dz: Math.cos(yaw), travelled: 0, owner });
+    this.projectiles.push({ spell, mesh, x, y, z, dx: Math.sin(yaw), dz: Math.cos(yaw), travelled: 0, owner, color });
   }
 
   ring(spell: SpellDef, x: number, y: number, z: number, radius: number): void {
-    this.effects.ring(x, y, z, radius, colorOf(spell));
+    const c = colorOf(spell);
+    this.effects.ring(x, y, z, radius, c);
+    this.hooks.fx?.({ k: 'ring', c, x, y, z, r: radius });
   }
 
   burst(spell: SpellDef, x: number, y: number, z: number): void {
-    this.effects.burst(x, y, z, colorOf(spell));
+    this.fxBurst(x, y, z, colorOf(spell), 0.5);
+  }
+
+  private fxBurst(x: number, y: number, z: number, c: number, size: number): void {
+    this.effects.burst(x, y, z, c, size);
+    this.hooks.fx?.({ k: 'burst', c, x, y, z, s: size });
+  }
+
+  // ---------- LAN remote (phase 14): the host's wilds, drawn here ----------
+
+  private readonly netTargets = new Map<number, { x: number; z: number; f: number }>();
+
+  /** Matches the wilds to the host's snapshot: new ones appear, missing ones go, the rest glide to their spot. */
+  netSync(list: readonly NetWild[]): void {
+    const seen = new Set<number>();
+    for (const n of list) {
+      seen.add(n.id);
+      let w = this.find(n.id);
+      if (w && w.species !== (n.b ?? n.sp)) {
+        this.removeWild(n.id);
+        w = null;
+      }
+      if (!w) {
+        w = n.b ? setupBoss(createWild(n.id, n.b, n.lv, n.x, n.z, this.rng), n.b, 0, 1) : createWild(n.id, n.sp, n.lv, n.x, n.z, this.rng);
+        if (n.el) makeElite(w, n.el);
+        w.facing = n.f;
+        this.addView(w);
+      } else if (Math.hypot(w.x - n.x, w.z - n.z) > 12) {
+        w.x = n.x;
+        w.z = n.z;
+      }
+      w.level = n.lv;
+      w.hp = n.hp;
+      w.maxHp = n.mhp;
+      w.mode = n.m;
+      w.deadT = n.dt;
+      this.netTargets.set(n.id, { x: n.x, z: n.z, f: n.f });
+    }
+    for (const id of [...this.views.keys()]) if (!seen.has(id)) this.removeWild(id);
+    for (const id of [...this.netTargets.keys()]) if (!seen.has(id)) this.netTargets.delete(id);
+  }
+
+  /** Smooths the wilds between two snapshots. */
+  netTick(dt: number): void {
+    if (dt <= 0) return;
+    const k = Math.min(1, dt * 10);
+    for (const [id, t] of this.netTargets) {
+      const w = this.find(id);
+      if (!w) continue;
+      const ox = w.x;
+      const oz = w.z;
+      w.x += (t.x - w.x) * k;
+      w.z += (t.z - w.z) * k;
+      w.facing += wrapAngle(t.f - w.facing) * k;
+      w.moved = Math.hypot(w.x - ox, w.z - oz) / dt;
+    }
+  }
+
+  /** Draws an effect the host saw (no damage here). */
+  applyFx(fx: NetFx): void {
+    if (fx.k === 'float') this.overlay.float(fx.text, fx.cls, fx.x, fx.y, fx.z, fx.cls === 'float-miss' ? 0.7 : 1.1);
+    else if (fx.k === 'burst') this.effects.burst(fx.x, fx.y, fx.z, fx.c, fx.s);
+    else if (fx.k === 'ring') this.effects.ring(fx.x, fx.y, fx.z, fx.r, fx.c);
+    else {
+      const look = { id: 'rede', name: '', speed: fx.sp, range: fx.rg, radius: 0.5 } as unknown as SpellDef;
+      this.addProjectile(look, fx.c, fx.x, fx.y, fx.z, fx.yaw, -1);
+    }
   }
 
   // ---------- Frame ----------
@@ -325,6 +406,9 @@ export class CombatScene {
         const at = targets[this.spawnTurn++ % Math.max(1, targets.length)] ?? home;
         this.trySpawn(at.x, at.z);
       }
+      this.updateProjectiles(dt);
+    } else if (!frozen && this.projectiles.length) {
+      // LAN remote: the projectiles are pictures, they only fly.
       this.updateProjectiles(dt);
     }
 
@@ -367,6 +451,15 @@ export class CombatScene {
       p.mesh.position.set(p.x, p.y, p.z);
       p.mesh.rotation.y += dt * 8;
       const target = this.wilds.find((w) => w.mode !== 'morto' && Math.hypot(w.x - p.x, w.z - p.z) < p.spell.radius + sizeOf(w) * 0.7);
+      if (p.owner < 0) {
+        // A picture: stops on whatever it meets; the host already did the damage.
+        if (target || p.travelled > p.spell.range || groundY > p.y + 0.3) {
+          this.group.remove(p.mesh);
+          disposeTree(p.mesh);
+          this.projectiles.splice(i, 1);
+        }
+        continue;
+      }
       if (target) {
         this.hit(
           target,
@@ -374,16 +467,16 @@ export class CombatScene {
           { effect: p.spell.effect, power: p.spell.power * 20, knock: p.spell.knock, fromX: p.x - p.dx, fromZ: p.z - p.dz },
           p.owner,
         );
-        this.effects.burst(p.x, p.y, p.z, colorOf(p.spell), 0.8);
+        this.fxBurst(p.x, p.y, p.z, p.color, 0.8);
       }
       // Duel: the other players are targets too.
       const hero = !target && this.heroTargets ? this.heroTargets.find((t) => t.index !== p.owner && Math.hypot(t.x - p.x, t.z - p.z) < p.spell.radius + 0.7) : undefined;
       if (hero) {
         this.hooks.heroHit?.(p.spell, p.owner, hero.index);
-        this.effects.burst(p.x, p.y, p.z, colorOf(p.spell), 0.8);
+        this.fxBurst(p.x, p.y, p.z, p.color, 0.8);
       }
       if (target || hero || p.travelled > p.spell.range || groundY > p.y + 0.3) {
-        if (!target) this.effects.burst(p.x, p.y, p.z, colorOf(p.spell), 0.5);
+        if (!target) this.effects.burst(p.x, p.y, p.z, p.color, 0.5);
         this.group.remove(p.mesh);
         disposeTree(p.mesh);
         this.projectiles.splice(i, 1);

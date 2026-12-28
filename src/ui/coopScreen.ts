@@ -21,12 +21,16 @@ export interface CoopView {
   slots: Array<{ slot: 1 | 2 | 3; label: string; free: boolean }>;
   /** Gamepads connected and not driving a guest. */
   pads: Array<{ index: number; label: string }>;
+  /** LAN (phase 14): invitations are possible (not in the sandbox, room not full). */
+  lan: boolean;
 }
 
 export interface CoopActions {
   get: () => CoopView;
   join: (source: GuestSource, pad: number) => string | null;
   leave: (index: number) => void;
+  /** Opens the LAN invitation (another device on the same network). */
+  lan: () => void;
   close: () => void;
 }
 
@@ -70,8 +74,17 @@ export class CoopScreen extends Screen {
   /** Redraws (pads come and go while the screen is open). */
   render(): void {
     const v = this.actions.get();
+    const lanBtn = v.lan
+      ? el(
+          'div',
+          { class: 'coop-lan' },
+          el('h3', {}, 'Rede local (experimental)'),
+          el('p', { class: 'muted' }, 'Outro computador ou celular na mesma rede, cada um na sua tela.'),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'convidar-rede', onclick: () => this.actions.lan() }, 'Convidar pela rede'),
+        )
+      : null;
     if (v.touch) {
-      this.body.replaceChildren(el('p', {}, 'A tela dividida é só para computador, com controles. No celular cada um joga no seu aparelho.'));
+      this.body.replaceChildren(el('p', {}, 'A tela dividida é só para computador, com controles. No celular cada um joga no seu aparelho.'), ...(lanBtn ? [lanBtn] : []));
       return;
     }
     const full = v.players.length >= MAX_PLAYERS;
@@ -158,6 +171,7 @@ export class CoopScreen extends Screen {
         { class: 'muted coop-help' },
         'Cada um joga com o próprio save e fica com o próprio saque. O mundo, as missões e a hora são do J1; as mortes de selvagens contam para as missões de todos. Quem cai pode ser reerguido: fique perto por 3 s. Chefes ganham +60% de vida por jogador a mais. Combos que um prepara e o outro fecha batem mais forte. Duelo: o ringue a leste da clareira.',
       ),
+      ...(lanBtn ? [lanBtn] : []),
     );
   }
 

@@ -1203,3 +1203,34 @@ body[data-split='grid'] .hud-status { transform: scale(0.82); transform-origin: 
 .coop-pick.selected { outline: 2px solid var(--warm); outline-offset: 1px; }
 .coop-help { margin-top: 12px; font-size: 0.8rem; line-height: 1.45; }
 .coop-note { min-height: 1.2em; font-weight: 600; }
+
+/* ---------- Phase 14: LAN ---------- */
+.lan-screen .panel { max-height: calc(100vh - 32px); overflow-y: auto; }
+.lan-screen .panel-head { display: flex; align-items: center; gap: 10px; }
+.lan-badge { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 999px; background: rgba(255, 196, 92, 0.18); color: var(--warm); }
+.lan-step { margin: 10px 0; }
+.lan-step h3, .lan-body h3 { margin: 10px 0 6px; font-size: 0.9rem; }
+.lan-box { display: flex; gap: 14px; align-items: flex-start; margin-top: 10px; flex-wrap: wrap; }
+.lan-code-col { flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px; }
+.lan-code-col label { font-size: 0.8rem; opacity: 0.8; }
+.lan-code, .lan-input {
+  width: 100%;
+  box-sizing: border-box;
+  font: 0.78rem/1.35 ui-monospace, Consolas, monospace;
+  word-break: break-all;
+  background: rgba(6, 10, 18, 0.55);
+  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  padding: 8px;
+  resize: vertical;
+}
+.lan-input { margin-bottom: 8px; }
+.lan-qr { width: 200px; height: 200px; image-rendering: pixelated; border-radius: 6px; background: #fff; flex: 0 0 auto; }
+.lan-status { min-height: 1.3em; margin: 8px 0 0; color: var(--warm); }
+.coop-lan { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.coop-lan h3 { margin: 0 0 4px; font-size: 0.9rem; }
+.pause-screen .net-note { font-size: 0.8rem; margin: 4px 0 0; }
+@media (max-width: 480px) {
+  .lan-qr { width: 168px; height: 168px; }
+}
