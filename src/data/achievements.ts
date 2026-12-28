@@ -31,4 +31,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   a('ato1', '🌾', 'O Vale livre', 'Termine o Ato 1.'),
   a('ato2', '❄️', 'Gelo e brasa', 'Termine o Ato 2.'),
   a('ato3', '🌌', 'A Fenda fechada', 'Termine o Ato 3.'),
+  a('elites', '★', 'Caçador de elites', 'Derrote 10 elites.'),
+  a('guardioes', '☠', 'Guardiões caídos', 'Derrote os três guardiões.'),
+  a('revanche', '⚔️', 'Sem medo', 'Vença uma revanche de chefe.'),
+  a('mutante', '🧪', 'Mutante', 'Aceite a mutação de um chefe.'),
 ];

@@ -1,7 +1,8 @@
 import { clamp, wrapAngle } from '../core/math';
 import { randRange, type Rng } from '../core/rng';
 import type { SpellEffect } from '../data/spells';
-import { WILD_SPECIES, wildOfBiome, type WildSpeciesId } from '../data/wild';
+import { CREATURES, ELITE_AFFIXES, ELITE_MIN_LEVEL, type BossId, type CreatureId, type EliteAffix } from '../data/bosses';
+import { wildOfBiome } from '../data/wild';
 import type { BiomeId } from '../world/biomes';
 import { SAFE_RADIUS, wildLevelAt, wildStats } from './combat';
 
@@ -10,7 +11,17 @@ export type WildMode = 'vagar' | 'perseguir' | 'preparar' | 'voltar' | 'morto';
 /** A wild monster. Plain data; the renderer only reads it. */
 export interface WildState {
   id: number;
-  species: WildSpeciesId;
+  species: CreatureId;
+  /** Elite affixes (phase 12), or null for a common wild. */
+  elite: EliteAffix[] | null;
+  /** Set on a boss (its fight is driven by systems/boss). */
+  boss: BossId | null;
+  /** Multiplies the species speed (Veloz, boss phases). */
+  speedMult: number;
+  /** Seconds since it was last hurt (Regenerador). */
+  calm: number;
+  /** Cannot be hurt while > 0 (a boss roaring between phases). */
+  invulnT: number;
   level: number;
   x: number;
   z: number;
@@ -109,11 +120,16 @@ export const WINDUP = 0.55;
 export const BODY_RADIUS = 0.7;
 export const BLIND_MISS = 0.6;
 
-export function createWild(id: number, species: WildSpeciesId, level: number, x: number, z: number, rng: Rng): WildState {
-  const st = wildStats(WILD_SPECIES[species], level);
+export function createWild(id: number, species: CreatureId, level: number, x: number, z: number, rng: Rng): WildState {
+  const st = wildStats(CREATURES[species], level);
   return {
     id,
     species,
+    elite: null,
+    boss: null,
+    speedMult: 1,
+    calm: 99,
+    invulnT: 0,
     level,
     x,
     z,
@@ -148,15 +164,41 @@ export function createWild(id: number, species: WildSpeciesId, level: number, x:
 
 const alive = (w: WildState) => w.mode !== 'morto';
 
+// ---------- Elites ----------
+
+/** 1 affix, a second from level 8, a third from level 15 (each with a chance). */
+export function rollAffixes(level: number, rng: Rng): EliteAffix[] {
+  const n = 1 + (level >= 8 && rng() < 0.5 ? 1 : 0) + (level >= 15 && rng() < 0.4 ? 1 : 0);
+  const pool = [...ELITE_AFFIXES];
+  const out: EliteAffix[] = [];
+  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+  return out;
+}
+
+/** Turns a wild into an elite: 3.5-4.5x HP and what each affix does. */
+export function makeElite(w: WildState, affixes: EliteAffix[]): WildState {
+  w.elite = [...affixes];
+  const hpMult = 3 + affixes.length * 0.5;
+  w.maxHp = Math.round(w.maxHp * hpMult);
+  w.hp = w.maxHp;
+  if (affixes.includes('blindado')) w.defense *= 1.6;
+  if (affixes.includes('furioso')) w.attack *= 1.35;
+  if (affixes.includes('veloz')) w.speedMult *= 1.35;
+  return w;
+}
+
+export const canBeElite = (level: number): boolean => level >= ELITE_MIN_LEVEL;
+export const hasAffix = (w: WildState, a: EliteAffix): boolean => !!w.elite?.includes(a);
 /** Applies damage and status effects. Returns true if this hit made it faint. */
 export function damageWild(
   w: WildState,
   amount: number,
   opts: { effect?: SpellEffect; power?: number; fromX?: number; fromZ?: number; knock?: number } = {},
 ): boolean {
-  if (!alive(w)) return false;
+  if (!alive(w) || w.invulnT > 0) return false;
   w.hp = Math.max(0, w.hp - amount);
   w.angry = 10;
+  w.calm = 0;
   applyEffect(w, opts.effect, opts.power ?? amount);
   const knock = opts.knock ?? (opts.effect === 'empurrar' ? 9 : 0);
   if (knock > 0 && opts.fromX !== undefined && opts.fromZ !== undefined) {
@@ -257,7 +299,10 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
     w.deadT += dt;
     return out;
   }
-  const def = WILD_SPECIES[w.species];
+  const def = CREATURES[w.species];
+  w.invulnT = Math.max(0, w.invulnT - dt);
+  w.calm += dt;
+  if (hasAffix(w, 'regenerador') && w.calm > 3 && w.hp < w.maxHp) w.hp = Math.min(w.maxHp, w.hp + w.maxHp * 0.03 * dt);
 
   // Status effects
   const dot = (w.burnT > 0 ? w.burnDps : 0) + (w.poisonT > 0 ? w.poisonDps : 0);
@@ -294,7 +339,7 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
     w.z = clamp(r.z, -ground.limit, ground.limit);
   }
 
-  const speed = def.speed * (w.slowT > 0 ? 0.5 : 1);
+  const speed = def.speed * w.speedMult * (w.slowT > 0 ? 0.5 : 1);
   const dp = Math.hypot(ctx.px - w.x, ctx.pz - w.z);
   const dh = Math.hypot(w.homeX - w.x, w.homeZ - w.z);
   const playerSafe = Math.hypot(ctx.px - ctx.safeX, ctx.pz - ctx.safeZ) < SAFE_RADIUS - 2 || !!inZone(ctx.zones, ctx.px, ctx.pz, -2);
@@ -328,7 +373,7 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
         w.angry = 0;
         break;
       }
-      if (dp < BITE_RANGE - 0.3 && w.attackCd <= 0) {
+      if (dp < BITE_RANGE - 0.3 + (w.boss ? def.size * 0.6 : 0) && w.attackCd <= 0) {
         w.mode = 'preparar';
         w.windup = WINDUP;
         out.windup = true;
@@ -343,14 +388,19 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
       w.windup -= dt;
       if (w.windup <= 0) {
         // A blind wild misses most bites.
-        if (canTarget && dp < BITE_RANGE + 0.4 && !(w.blindT > 0 && ctx.rng() < BLIND_MISS)) out.bite = w.attack;
-        w.attackCd = BITE_COOLDOWN;
+        const reach = BITE_RANGE + 0.4 + (w.boss ? def.size * 0.6 : 0);
+        if (canTarget && dp < reach && !(w.blindT > 0 && ctx.rng() < BLIND_MISS)) {
+          out.bite = w.attack;
+          if (hasAffix(w, 'vampirico')) w.hp = Math.min(w.maxHp, w.hp + w.attack * 0.6);
+        }
+        w.attackCd = BITE_COOLDOWN * (hasAffix(w, 'veloz') ? 0.7 : 1);
         w.mode = 'perseguir';
       }
       break;
     }
     case 'voltar': {
-      w.hp = Math.min(w.maxHp, w.hp + w.maxHp * 0.15 * dt);
+      // Bosses keep their wounds (the checkpoint decides their HP).
+      if (!w.boss) w.hp = Math.min(w.maxHp, w.hp + w.maxHp * 0.15 * dt);
       moved = moveToward(w, w.homeX, w.homeZ, speed, ctx, ground);
       if (dh < 1.5 || moved === 0) {
         w.mode = 'vagar';

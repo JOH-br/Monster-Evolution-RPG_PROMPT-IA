@@ -3,12 +3,13 @@ import { wrapAngle } from './core/math';
 import { mulberry32, type Rng } from './core/rng';
 import { ELEMENTS } from './data/elements';
 import type { SpellDef } from './data/spells';
-import { WILD_SPECIES, type WildSpeciesId } from './data/wild';
+import { CREATURES, ELITE_AFFIX, ELITE_CHANCE, ELITE_SIZE, type BossId, type CreatureId } from './data/bosses';
 import { buildProjectileMesh, Effects } from './render/effects';
 import { CreatureModel } from './render/creatureModel';
 import { designGenome } from './systems/body';
 import type { Hit } from './systems/combat';
-import { createWild, damageWild, pickSpawnPoint, spawnWildAt, stepWild, type SafeZone, type SpawnGround, type WildState } from './systems/wild';
+import { setupBoss } from './systems/boss';
+import { canBeElite, createWild, damageWild, makeElite, pickSpawnPoint, rollAffixes, spawnWildAt, stepWild, type SafeZone, type SpawnGround, type WildState } from './systems/wild';
 import { el } from './ui/dom';
 import type { WorldOverlay } from './ui/worldOverlay';
 
@@ -25,10 +26,16 @@ export interface CombatHooks {
   windup(w: WildState): void;
   defeated(w: WildState): void;
   hitSound(crit: boolean): void;
+  /** Boss fights: runs before the wild AI; true keeps the boss still this step. */
+  bossStep?(w: WildState, dt: number): boolean;
 }
+
+/** Elites are a size bigger. */
+export const sizeOf = (w: WildState): number => CREATURES[w.species].size * (w.elite ? ELITE_SIZE : 1);
 
 interface WildView {
   state: WildState;
+  aura: THREE.Mesh | null;
   hitbox: THREE.Mesh | null;
   model: CreatureModel;
   tag: HTMLElement;
@@ -70,6 +77,7 @@ export class CombatScene {
   private readonly projectiles: Projectile[] = [];
   private rng: Rng = mulberry32(1);
   private nextId = 1;
+  private time = 0;
   private spawnTimer = 0;
   private hitboxes = false;
   private readonly hitboxGeo = new THREE.RingGeometry(0.95, 1, 32).rotateX(-Math.PI / 2);
@@ -121,10 +129,26 @@ export class CombatScene {
     return this.wilds.some((w) => (w.mode === 'perseguir' || w.mode === 'preparar') && Math.hypot(w.x - px, w.z - pz) < radius);
   }
 
-  spawn(species: WildSpeciesId, level: number, x: number, z: number): WildState {
+  spawn(species: CreatureId, level: number, x: number, z: number, elite = false): WildState {
     const w = createWild(this.nextId++, species, level, x, z, this.rng);
+    if (elite) makeElite(w, rollAffixes(Math.max(level, 15), this.rng));
     this.addView(w);
     return w;
+  }
+
+  /** A boss for its arena fight. */
+  spawnBoss(boss: BossId, level: number, x: number, z: number, hpMult: number, wins: number): WildState {
+    const w = setupBoss(createWild(this.nextId++, boss, level, x, z, this.rng), boss, wins, hpMult);
+    this.addView(w);
+    return w;
+  }
+
+  despawn(id: number): void {
+    this.removeWild(id);
+  }
+
+  find(id: number): WildState | null {
+    return this.views.get(id)?.state ?? null;
   }
 
   /** Villages (phase 11): wilds neither spawn nor walk in. */
@@ -135,7 +159,9 @@ export class CombatScene {
   private trySpawn(px: number, pz: number): void {
     const p = pickSpawnPoint(this.ground, this.rng, px, pz, this.safe.x, this.safe.z, this.zones);
     if (!p) return;
-    this.addView(spawnWildAt(this.nextId++, this.ground, p.x, p.z, this.safe.x, this.safe.z, this.rng));
+    const w = spawnWildAt(this.nextId++, this.ground, p.x, p.z, this.safe.x, this.safe.z, this.rng);
+    if (canBeElite(w.level) && this.rng() < ELITE_CHANCE) makeElite(w, rollAffixes(w.level, this.rng));
+    this.addView(w);
   }
 
   /** Sandbox: red rings showing how close an attack has to land. */
@@ -147,7 +173,7 @@ export class CombatScene {
   private syncHitbox(v: WildView): void {
     if (this.hitboxes && !v.hitbox) {
       v.hitbox = new THREE.Mesh(this.hitboxGeo, this.hitboxMat);
-      v.hitbox.scale.setScalar(WILD_SPECIES[v.state.species].size * 0.7 + 0.6);
+      v.hitbox.scale.setScalar(sizeOf(v.state) * 0.7 + 0.6);
       this.group.add(v.hitbox);
     } else if (!this.hitboxes && v.hitbox) {
       this.group.remove(v.hitbox);
@@ -156,25 +182,38 @@ export class CombatScene {
   }
 
   private addView(w: WildState): void {
-    const def = WILD_SPECIES[w.species];
+    const def = CREATURES[w.species];
     if (this.wildHpMult !== 1) {
       w.maxHp = Math.max(1, Math.round(w.maxHp * this.wildHpMult));
       w.hp = w.maxHp;
     }
-    // One in four wilds wears the variant palette, so a herd is not all clones.
-    const model = new CreatureModel(designGenome(def.look, def.body.base, def.body.stage, def.body.parts, w.id % 4 === 3 ? 1 : 0));
-    model.root.name = `wild-${w.id}`;
-    model.root.scale.setScalar(def.size);
+    // Bosses keep their designed colours; elites wear the rare palette; one in four common wilds
+    // the variant one, so a herd is not all clones.
+    const palette = w.boss ? 0 : w.elite ? 2 : w.id % 4 === 3 ? 1 : 0;
+    const model = new CreatureModel(designGenome(def.look, def.body.base, def.body.stage, def.body.parts, palette));
+    model.root.name = w.boss ? `boss-${w.boss}` : `wild-${w.id}`;
+    model.root.scale.setScalar(sizeOf(w));
     this.group.add(model.root);
+    let aura: THREE.Mesh | null = null;
+    if (w.elite || w.boss) {
+      aura = new THREE.Mesh(
+        new THREE.RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: w.boss ? 0xb48cff : 0xffc43d, transparent: true, opacity: 0.65, depthWrite: false }),
+      );
+      aura.scale.setScalar(sizeOf(w) * 1.1);
+      this.group.add(aura);
+    }
     const fill = el('span', { class: 'wild-fill' });
+    const affixes = w.elite ? w.elite.map((a) => `${ELITE_AFFIX[a].icon} ${ELITE_AFFIX[a].name}`).join(' · ') : '';
     const tag = el(
       'div',
-      { class: `wild-tag ${def.temperament === 'agressivo' ? 'hostile' : ''}` },
-      el('span', { class: 'wild-name' }, `${def.name} `, el('b', {}, `Nv ${w.level}`)),
+      { class: `wild-tag ${def.temperament === 'agressivo' ? 'hostile' : ''} ${w.elite ? 'elite' : ''} ${w.boss ? 'hidden' : ''}`, 'data-wild': String(w.id) },
+      el('span', { class: 'wild-name' }, `${w.elite ? '★ ' : ''}${def.name} `, el('b', {}, `Nv ${w.level}`)),
+      w.elite ? el('small', { class: 'wild-affixes' }, affixes) : null,
       el('span', { class: 'wild-bar' }, fill),
     );
-    this.overlay.set(`wild-${w.id}`, tag, 30);
-    const view: WildView = { state: w, hitbox: null, model, tag, fill, lastHp: w.hp };
+    this.overlay.set(`wild-${w.id}`, tag, w.elite ? 40 : 30);
+    const view: WildView = { state: w, aura, hitbox: null, model, tag, fill, lastHp: w.hp };
     this.views.set(w.id, view);
     this.syncHitbox(view);
   }
@@ -184,6 +223,11 @@ export class CombatScene {
     if (!v) return;
     this.group.remove(v.model.root);
     if (v.hitbox) this.group.remove(v.hitbox);
+    if (v.aura) {
+      this.group.remove(v.aura);
+      v.aura.geometry.dispose();
+      (v.aura.material as THREE.Material).dispose();
+    }
     v.model.dispose();
     this.overlay.remove(`wild-${id}`);
     this.views.delete(id);
@@ -197,7 +241,7 @@ export class CombatScene {
       .filter((w) => {
         if (w.mode === 'morto') return false;
         const d = Math.hypot(w.x - px, w.z - pz);
-        if (d > range + WILD_SPECIES[w.species].size * 0.6) return false;
+        if (d > range + sizeOf(w) * 0.6) return false;
         const ang = Math.atan2(w.x - px, w.z - pz);
         return d < 0.8 || Math.abs(wrapAngle(ang - facing)) <= arc;
       })
@@ -213,7 +257,11 @@ export class CombatScene {
   /** Applies a hit: number in the air, red flash, status effect, fainting. */
   hit(w: WildState, hit: Hit, opts: Parameters<typeof damageWild>[2] = {}): void {
     const v = this.views.get(w.id);
-    const y = this.ground.heightAt(w.x, w.z) + 1.6 * WILD_SPECIES[w.species].size;
+    const y = this.ground.heightAt(w.x, w.z) + 1.6 * sizeOf(w);
+    if (w.invulnT > 0) {
+      this.overlay.float('Imune', 'float-miss', w.x, y, w.z, 0.7);
+      return;
+    }
     const tag = hit.mult > 1 ? ' !' : hit.mult < 1 ? ' …' : '';
     this.overlay.float(`${hit.amount}${tag}`, hit.crit ? 'float-crit' : 'float-hit', w.x, y, w.z);
     v?.model.hurt();
@@ -241,6 +289,7 @@ export class CombatScene {
   /** `frozen`: menus and pause keep everything still but still draw. */
   update(dt: number, px: number, pz: number, targetable: boolean, frozen: boolean): void {
     const step = frozen ? 0 : dt;
+    this.time += step;
     if (this.enabled && !frozen) {
       this.spawnTimer -= dt;
       const alive = this.wilds.filter((w) => w.mode !== 'morto').length;
@@ -254,15 +303,16 @@ export class CombatScene {
     for (const [id, v] of this.views) {
       const w = v.state;
       if (this.enabled && !frozen) {
-        const r = stepWild(
+        const rooted = w.boss ? (this.hooks.bossStep?.(w, dt) ?? false) : false;
+        const r = rooted ? {} : stepWild(
           w,
           { px, pz, playerTargetable: targetable, safeX: this.safe.x, safeZ: this.safe.z, zones: this.zones, aggroMult: this.aggroMult, dt, rng: this.rng },
           this.ground,
         );
-        if (r.died) this.hooks.defeated(w);
-        if (r.windup) this.hooks.windup(w);
-        if (r.bite) this.hooks.bite(w, r.bite);
-        const far = Math.hypot(w.x - px, w.z - pz) > DESPAWN_DISTANCE && w.mode !== 'perseguir';
+        if ('died' in r && r.died) this.hooks.defeated(w);
+        if ('windup' in r && r.windup) this.hooks.windup(w);
+        if ('bite' in r && r.bite) this.hooks.bite(w, r.bite);
+        const far = !w.boss && Math.hypot(w.x - px, w.z - pz) > DESPAWN_DISTANCE && w.mode !== 'perseguir';
         if (far || (w.mode === 'morto' && w.deadT > FADE_TIME)) {
           this.removeWild(id);
           continue;
@@ -285,7 +335,7 @@ export class CombatScene {
       p.mesh.position.set(p.x, p.y, p.z);
       p.mesh.rotation.y += dt * 8;
       const target = this.wilds.find(
-        (w) => w.mode !== 'morto' && Math.hypot(w.x - p.x, w.z - p.z) < p.spell.radius + WILD_SPECIES[w.species].size * 0.7,
+        (w) => w.mode !== 'morto' && Math.hypot(w.x - p.x, w.z - p.z) < p.spell.radius + sizeOf(w) * 0.7,
       );
       if (target) {
         this.hit(target, this.hooks.spellHit(p.spell, target), { effect: p.spell.effect, power: p.spell.power * 20, knock: p.spell.knock, fromX: p.x - p.dx, fromZ: p.z - p.dz });
@@ -302,25 +352,31 @@ export class CombatScene {
 
   private updateView(v: WildView, dt: number, far: boolean): void {
     const w = v.state;
-    const def = WILD_SPECIES[w.species];
+    const def = CREATURES[w.species];
     const y = Math.max(this.ground.heightAt(w.x, w.z), this.ground.waterLevel - 0.3);
     v.model.root.position.set(w.x, y, w.z);
     v.model.root.rotation.y = w.facing;
     v.hitbox?.position.set(w.x, y + 0.08, w.z);
+    if (v.aura) {
+      v.aura.position.set(w.x, y + 0.1, w.z);
+      v.aura.rotation.y += dt * 0.8;
+      (v.aura.material as THREE.MeshBasicMaterial).opacity = w.invulnT > 0 ? 0.95 : 0.55 + Math.sin(this.time * 4) * 0.15;
+      v.aura.visible = w.mode !== 'morto';
+    }
     if (w.mode === 'morto') {
       const t = Math.min(1, w.deadT / FADE_TIME);
-      v.model.root.scale.setScalar(def.size * (1 - t));
+      v.model.root.scale.setScalar(sizeOf(w) * (1 - t));
       v.tag.classList.add('hidden');
     }
     v.model.animate(dt, {
-      speedNorm: w.moved / def.speed,
+      speedNorm: w.moved / (def.speed * w.speedMult),
       grounded: true,
       swimming: false,
       landed: false,
       windup: w.mode === 'preparar',
       far,
     });
-    this.overlay.move(`wild-${w.id}`, w.x, y + 1.7 * def.size + 0.4, w.z);
+    this.overlay.move(`wild-${w.id}`, w.x, y + 1.7 * sizeOf(w) + 0.4, w.z);
     if (v.lastHp !== w.hp) {
       v.lastHp = w.hp;
       v.fill.style.width = `${((w.hp / w.maxHp) * 100).toFixed(1)}%`;

@@ -150,7 +150,12 @@ export type PartId =
   | 'clava'
   | 'leque'
   | 'ferrao'
-  | 'tocha';
+  | 'tocha'
+  // exclusive: one per boss (phase 12)
+  | 'galhadaAncestral'
+  | 'mantoGelo'
+  | 'caudaVulcao'
+  | 'asasVazio';
 
 export interface PartDef {
   id: PartId;
@@ -212,7 +217,18 @@ export const PARTS: Record<PartId, PartDef> = {
   leque: part('leque', 'cauda', 'Cauda de leque', 'luz', { mente: 2 }, 'faisca', 'Abre como um leque colorido.'),
   ferrao: part('ferrao', 'cauda', 'Ferrão', 'sombra', { forca: 1, velocidade: 1 }, 'veneno', 'A ponta arde.'),
   tocha: part('tocha', 'cauda', 'Cauda-tocha', 'fogo', { mente: 1, forca: 1 }, 'aura', 'Uma chama viva na ponta.'),
+
+  galhadaAncestral: part('galhadaAncestral', 'chifres', 'Galhada Ancestral', 'terra', { forca: 2, defesa: 2 }, 'investida', 'Presente do Guardião do Vale: galhos que ainda dão folhas.'),
+  mantoGelo: part('mantoGelo', 'costas', 'Manto de Gelo', 'agua', { defesa: 3, mente: 1 }, 'escudo', 'Presente do Guardião do Gelo: cristais que nunca derretem.'),
+  caudaVulcao: part('caudaVulcao', 'cauda', 'Cauda Vulcânica', 'fogo', { forca: 2, mente: 2 }, 'rabada', 'Presente do Guardião da Brasa: uma clava de rocha quente.'),
+  asasVazio: part('asasVazio', 'costas', 'Asas do Vazio', 'sombra', { velocidade: 3, mente: 2 }, 'voo', 'O que sobrou do Vazio: asas que engolem a luz.'),
 };
+
+/** Boss mutations: never offered in a merge, only won. */
+export const EXCLUSIVE_PARTS: readonly PartId[] = ['galhadaAncestral', 'mantoGelo', 'caudaVulcao', 'asasVazio'];
+/** Exclusive parts are drawn like a regular part, bigger and tinted by their element. */
+export const RENDER_AS: Partial<Record<PartId, PartId>> = { galhadaAncestral: 'galhada', mantoGelo: 'espinhos', caudaVulcao: 'clava', asasVazio: 'asas' };
+export const renderPart = (id: PartId): PartId => RENDER_AS[id] ?? id;
 
 export const PART_IDS = Object.keys(PARTS) as PartId[];
 

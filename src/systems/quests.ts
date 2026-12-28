@@ -3,6 +3,7 @@
  * village reputation, explored map cells, totems and the escort follower. Pure: testable in Node.
  */
 import { hashCell } from '../core/rng';
+import type { BossId } from '../data/bosses';
 import { RARITY_IDS, type Rarity } from '../data/gear';
 import { ITEMS, type ItemId } from '../data/items';
 import { FORGE, NPCS, type NpcId } from '../data/npcs';
@@ -34,7 +35,11 @@ export interface WorldLog {
   totems: TotemId[];
   villages: VillageId[];
   achievements: string[];
-  stats: { forged: number; mined: number; quests: number; bosses: string[] };
+  stats: { forged: number; mined: number; quests: number; bosses: string[]; elites: number };
+  /** Phase 12: victories over each boss (rematches get harder). */
+  bossWins: Partial<Record<BossId, number>>;
+  /** Bosses beaten whose exclusive mutation is still waiting at the altar. */
+  mutations: BossId[];
   /** The follower of an escort quest. */
   escort: { quest: string; x: number; z: number } | null;
 }
@@ -56,7 +61,9 @@ export const emptyWorldLog = (): WorldLog => ({
   totems: ['clareira'],
   villages: [],
   achievements: [],
-  stats: { forged: 0, mined: 0, quests: 0, bosses: [] },
+  stats: { forged: 0, mined: 0, quests: 0, bosses: [], elites: 0 },
+  bossWins: {},
+  mutations: [],
   escort: null,
 });
 

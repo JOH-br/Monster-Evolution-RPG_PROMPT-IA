@@ -4,6 +4,7 @@ import { ELEMENT_IDS, emptyAffinity } from '../src/data/elements';
 import { ITEMS } from '../src/data/items';
 import { SPELLS } from '../src/data/spells';
 import { WILD_IDS, WILD_SPECIES, wildOfBiome } from '../src/data/wild';
+import { CREATURES } from '../src/data/bosses';
 import {
   castBlock,
   elementMultiplier,
@@ -234,7 +235,7 @@ describe('wild monsters', () => {
       expect(Math.hypot(p.x, p.z - 4)).toBeGreaterThanOrEqual(SAFE_RADIUS + 6);
       expect(world.heightAt(p.x, p.z)).toBeGreaterThan(world.waterLevel);
       const w = spawnWildAt(i, ground, p.x, p.z, 0, 4, rng);
-      expect(WILD_SPECIES[w.species].biome).toBe(world.biomeAt(p.x, p.z));
+      expect(CREATURES[w.species].biome).toBe(world.biomeAt(p.x, p.z));
     }
     expect(found).toBeGreaterThan(20);
   });

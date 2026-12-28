@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, damp } from '../core/math';
 import { gaitTarget, solveLeg } from '../core/ik';
-import type { Genome, PartGene, PartId } from '../data/body';
+import { EXCLUSIVE_PARTS, renderPart, type Genome, type PartGene, type PartId } from '../data/body';
 import type { GearLook, GearSlot } from '../data/gear';
 import { ELEMENTS } from '../data/elements';
 import { postureOf } from '../systems/body';
@@ -100,7 +100,8 @@ function tint(base: number, gene: PartGene): number {
   return c.getHex();
 }
 
-const tierScale = (gene: PartGene) => 1 + (clamp(gene.tier, 1, 4) - 1) * 0.14;
+/** Bigger with each tier; boss mutations are a size above. */
+const tierScale = (gene: PartGene) => (1 + (clamp(gene.tier, 1, 4) - 1) * 0.14) * (EXCLUSIVE_PARTS.includes(gene.id) ? 1.3 : 1);
 
 // ---------- Rig pieces ----------
 
@@ -664,7 +665,7 @@ export class CreatureModel {
 
   private buildHorns(gene: PartGene, r: number, accent: number, out: G[]): void {
     const s = tierScale(gene);
-    switch (gene.id) {
+    switch (renderPart(gene.id)) {
       case 'chifres':
         for (const k of [-1, 1]) out.push(xf(cone(r * 0.2, r * 0.85 * s, accent, 7), [k * r * 0.48, r * 0.95, 0], [0, 0, -0.38 * k]));
         break;
@@ -771,7 +772,7 @@ export class CreatureModel {
       back.rotation.x = -Math.PI / 2;
     }
     this.trunk.add(back);
-    switch (gene.id) {
+    switch (renderPart(gene.id)) {
       case 'asas':
         for (const k of [-1, 1]) {
           const w = new THREE.Group();
@@ -843,7 +844,7 @@ export class CreatureModel {
   private buildTailTip(gene: PartGene, tip: THREE.Group, r: number, pal: Genome['palette']): void {
     const s = tierScale(gene);
     const accent = tint(pal.accent, gene);
-    switch (gene.id) {
+    switch (renderPart(gene.id)) {
       case 'clava': {
         const geos: G[] = [sphere(r * 1.5 * s, accent, 10, 8)];
         for (let i = 0; i < 5; i++) {

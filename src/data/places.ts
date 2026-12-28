@@ -73,5 +73,5 @@ export const BOSS_ARENAS: Record<string, { x: number; z: number; name: string }>
   guardiaoVale: { x: -120, z: -20, name: 'Bosque do Guardião' },
   guardiaoGelo: { x: 60, z: -175, name: 'Lago Congelado' },
   guardiaoBrasa: { x: 70, z: 165, name: 'Cratera de Brasa' },
-  vazio: { x: 146, z: -110, name: 'A Fenda' },
+  vazio: { x: 146, z: -140, name: 'A Fenda' },
 };

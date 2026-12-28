@@ -10,6 +10,8 @@ const CHORDS: number[][] = [
   [196.0, 246.94, 293.66],
 ];
 const CHORD_SECONDS = 8;
+/** Boss bass line: multiples of the root per sixteenth (0 = rest). Natural minor, original pattern. */
+const BATTLE_BASS = [1, 0, 1, 1.2, 0, 1, 1.5, 0, 1, 0, 1, 1.33, 0, 1.2, 0.9, 0];
 
 /**
  * Procedural audio with Web Audio: no sound files. Three buses (master, music, sfx)
@@ -24,6 +26,9 @@ export class AudioEngine {
   private volumes: Volumes = { master: 0.8, music: 0.5, sfx: 0.8 };
   private musicTimer: number | null = null;
   private chordIndex = 0;
+  private battleRoot: number | null = null;
+  private battleTimer: number | null = null;
+  private battleBeat = 0;
 
   unlock(): void {
     if (!this.ctx) {
@@ -64,6 +69,38 @@ export class AudioEngine {
   stopMusic(): void {
     if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
     this.musicTimer = null;
+    this.setBattle(null);
+  }
+
+  /** Boss theme (phase 12): a driving minor pattern on the boss's root note; null goes back to the calm music. */
+  setBattle(root: number | null, phase = 0): void {
+    const tempo = Math.max(170, 260 - phase * 35);
+    if (root === this.battleRoot && (root === null || this.battleTempo === tempo)) return;
+    this.battleRoot = root;
+    this.battleTempo = tempo;
+    if (this.battleTimer !== null) window.clearInterval(this.battleTimer);
+    this.battleTimer = null;
+    if (root === null || !this.ctx) return;
+    this.battleBeat = 0;
+    this.battleTimer = window.setInterval(() => this.battleStep(), tempo);
+  }
+
+  get inBattle(): boolean {
+    return this.battleRoot !== null;
+  }
+
+  private battleTempo = 260;
+
+  /** One sixteenth of the boss theme: kick, bass line and a pad every bar. */
+  private battleStep(): void {
+    const root = this.battleRoot;
+    if (!this.ctx || root === null) return;
+    const b = this.battleBeat++ % 16;
+    if (b % 4 === 0) this.burst(0.14, 150, 'lowpass', 0.55, 'music');
+    if (b % 4 === 2) this.burst(0.05, 5200, 'highpass', 0.12, 'music');
+    const k = BATTLE_BASS[b];
+    if (k) this.tone(root * k, 0.22, 'sawtooth', 0.07, root * k * 0.98, 'music');
+    if (b === 0) for (const f of [2, 2.4, 3]) this.tone(root * f, 1.6, 'triangle', 0.035, root * f, 'music');
   }
 
   click(): void {
@@ -126,7 +163,7 @@ export class AudioEngine {
 
   private playChord(): void {
     const ctx = this.ctx;
-    if (!ctx || !this.music) return;
+    if (!ctx || !this.music || this.battleRoot !== null) return;
     const chord = CHORDS[this.chordIndex % CHORDS.length];
     this.chordIndex++;
     const t0 = ctx.currentTime + 0.05;
@@ -150,9 +187,10 @@ export class AudioEngine {
     }
   }
 
-  private tone(freq: number, dur: number, type: OscillatorType, gain: number, endFreq = freq): void {
+  private tone(freq: number, dur: number, type: OscillatorType, gain: number, endFreq = freq, bus: 'sfx' | 'music' = 'sfx'): void {
     const ctx = this.ctx;
-    if (!ctx || !this.sfx) return;
+    const out = bus === 'music' ? this.music : this.sfx;
+    if (!ctx || !out) return;
     const t = ctx.currentTime;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
@@ -161,14 +199,15 @@ export class AudioEngine {
     osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
     g.gain.setValueAtTime(gain, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(g).connect(this.sfx);
+    osc.connect(g).connect(out);
     osc.start(t);
     osc.stop(t + dur + 0.02);
   }
 
-  private burst(dur: number, freq: number, type: BiquadFilterType, gain: number): void {
+  private burst(dur: number, freq: number, type: BiquadFilterType, gain: number, bus: 'sfx' | 'music' = 'sfx'): void {
     const ctx = this.ctx;
-    if (!ctx || !this.sfx || !this.noise) return;
+    const out = bus === 'music' ? this.music : this.sfx;
+    if (!ctx || !out || !this.noise) return;
     const t = ctx.currentTime;
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
@@ -178,7 +217,7 @@ export class AudioEngine {
     const g = ctx.createGain();
     g.gain.setValueAtTime(gain, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(filter).connect(g).connect(this.sfx);
+    src.connect(filter).connect(g).connect(out);
     src.start(t, Math.random() * 0.5);
     src.stop(t + dur + 0.02);
   }

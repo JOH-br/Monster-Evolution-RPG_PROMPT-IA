@@ -1,4 +1,5 @@
 import { ACHIEVEMENTS, type AchievementDef } from '../data/achievements';
+import { EXCLUSIVE_PARTS, PART_SLOTS } from '../data/body';
 import { REP_FRIEND, REP_HERO, TOTEM_IDS, VILLAGE_IDS } from '../data/places';
 import { WILD_IDS } from '../data/wild';
 import { allGear } from './gear';
@@ -31,6 +32,10 @@ const CHECKS: Record<string, (s: Session) => boolean> = {
   ato1: (s) => delivered(s, 'c1_guardiao'),
   ato2: (s) => delivered(s, 'c2_gelo') && delivered(s, 'c2_brasa'),
   ato3: (s) => delivered(s, 'c3_vazio'),
+  elites: (s) => s.world.stats.elites >= 10,
+  guardioes: (s) => (['guardiaoVale', 'guardiaoGelo', 'guardiaoBrasa'] as const).every((b) => (s.world.bossWins[b] ?? 0) > 0),
+  revanche: (s) => Object.values(s.world.bossWins).some((n) => (n ?? 0) >= 2),
+  mutante: (s) => PART_SLOTS.some((slot) => EXCLUSIVE_PARTS.includes(s.monster.parts[slot].id)),
 };
 
 /** Unlocks what became true. Returns the new ones (for a toast). */

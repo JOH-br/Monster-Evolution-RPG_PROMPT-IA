@@ -14,7 +14,7 @@ import {
 import type { KeyValueStore } from './core/storage';
 import type { CoreId } from './data/cores';
 import { ELEMENT_IDS, ELEMENTS, STAT_IDS, STAT_LABEL, type ElementId, type StatId } from './data/elements';
-import { BUFF_LABEL, isItemId, ITEM_IDS, ITEMS } from './data/items';
+import { BUFF_LABEL, isItemId, ITEM_IDS, ITEMS, RUNE_FAMILIES, runeId } from './data/items';
 import { LINEAGES } from './data/lineages';
 import {
   CAMPFIRE,
@@ -83,6 +83,10 @@ import { CombatScene } from './combatScene';
 import { mulberry32, type Rng } from './core/rng';
 import { INVESTIDA, type SpellDef } from './data/spells';
 import { WILD_SPECIES, WILD_IDS, type WildSpeciesId } from './data/wild';
+import { ARENA_LEASH, BOSS_IDS, BOSSES, CREATURES, ELITE_REWARD, isBossId, isWildSpecies, rematchHp, THORNS, type BossId } from './data/bosses';
+import { bossLevel, bossReward, checkpoint, startFight, stepBoss, type BossFight } from './systems/boss';
+import { BossFx, buildAltar } from './render/bossFx';
+import { BossBar } from './ui/bossBar';
 import {
   castBlock,
   critChance,
@@ -98,7 +102,7 @@ import {
   train,
   TRAINING,
 } from './systems/combat';
-import { applyEffect, type WildState } from './systems/wild';
+import { applyEffect, hasAffix, type WildState } from './systems/wild';
 import { elementCombo, SPREAD_RADIUS } from './systems/status';
 import { ensureEquipped, equippedActives, pruneSkills, skillMods } from './systems/skills';
 import { ActionBar, type ActionSlot, type SlotState } from './ui/actionBar';
@@ -108,7 +112,7 @@ import { equip as equipSkill, learn as learnSkill, respec as respecSkills, respe
 import { SkillScreen } from './ui/skillScreen';
 import { EquipScreen } from './ui/equipScreen';
 import { ForgeScreen } from './ui/forgeScreen';
-import { GEAR_BASE_IDS, GEAR_BASES, GEAR_DROP, GEAR_SLOTS, PATTERN_DROP, RARITIES, RARITY_IDS, isGearBaseId, type Rarity } from './data/gear';
+import { GEAR_BAG, GEAR_BASE_IDS, GEAR_BASES, GEAR_DROP, GEAR_SLOTS, PATTERN_DROP, RARITIES, RARITY_IDS, isGearBaseId, type Rarity } from './data/gear';
 import {
   addMods,
   craft,
@@ -128,7 +132,7 @@ import { generateVeins, VEIN_REACH, type Vein } from './world/veins';
 import type { GearVisual } from './render/creatureModel';
 import { formHint } from './systems/evolution';
 import { applyArchetype, applyMerge, MAX_MERGES, MERGE_LEVELS, mergePlan, offersFor, type MergeOffer, type MergePlan } from './systems/merge';
-import type { PartSlot } from './data/body';
+import { PART_SLOT_LABEL, PARTS, type PartSlot } from './data/body';
 import {
   deleteSave,
   exportSave,
@@ -153,7 +157,7 @@ import { generateProps, PropGrid, type Prop } from './world/props';
 import { DEFAULT_WORLD, WorldField } from './world/worldField';
 import { Hero } from './hero';
 import { MAX_LEVEL } from './systems/progression';
-import { BOARD, REP_MAX, repRank, TOTEM_IDS, TOTEM_REACH, TOTEMS, TRAVEL_SAFE, VILLAGE_IDS, VILLAGES, type TotemId, type VillageId } from './data/places';
+import { BOARD, BOSS_ARENAS, REP_MAX, repRank, TOTEM_IDS, TOTEM_REACH, TOTEMS, TRAVEL_SAFE, VILLAGE_IDS, VILLAGES, type TotemId, type VillageId } from './data/places';
 import type { QuestDef, QuestGiver } from './data/quests';
 import {
   abandonQuest,
@@ -231,7 +235,8 @@ type Interactable =
   | { kind: 'vein'; vein: Vein }
   | { kind: 'forge'; id: 'forja' }
   | { kind: 'board'; id: 'quadro' }
-  | { kind: 'totem'; id: TotemId };
+  | { kind: 'totem'; id: TotemId }
+  | { kind: 'altar'; id: BossId };
 
 /** Seconds into a day for an hour (the sandbox clock slider). */
 const clockAtHour = (clock: number, hour: number): number => dayOf(clock) * DAY_SECONDS + (((hour - START_HOUR + 24) % 24) / 24) * DAY_SECONDS;
@@ -263,6 +268,14 @@ export class Game {
   private readonly boardModel = buildBoard();
   private readonly pipo = buildTraveler();
   private readonly weatherFx = new WeatherFx();
+  /** Phase 12: the boss fight in progress, its ground marks, the top bar and the arena altars. */
+  private fight: BossFight | null = null;
+  private readonly bossFx = new BossFx();
+  private readonly bossBar = new BossBar();
+  private readonly altars = new Map<BossId, ReturnType<typeof buildAltar>>();
+  private readonly bossHinted = new Set<BossId>();
+  /** A won mutation to offer as soon as the player is back in play (after level-up screens). */
+  private mutationOffer: { id: BossId; at: number } | null = null;
   private weather: WeatherId = 'limpo';
   private weatherOverride: WeatherId | null = null;
   private worldTimer = 0;
@@ -361,7 +374,7 @@ export class Game {
     this.terrainSegments = preset.terrainSegments;
     this.terrain = buildTerrainMesh(this.world, this.terrainSegments);
     // Trees and rocks give way to the villages, the totems and the board.
-    const clear = [...VILLAGE_IDS.map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius + 2 })), ...TOTEM_IDS.map((id) => ({ ...TOTEMS[id], r: 3.5 })), { ...BOARD, r: 3 }];
+    const clear = [...VILLAGE_IDS.map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius + 2 })), ...TOTEM_IDS.map((id) => ({ ...TOTEMS[id], r: 3.5 })), { ...BOARD, r: 3 }, ...BOSS_IDS.map((id) => ({ ...BOSS_ARENAS[id], r: 5 }))];
     const props = generateProps(this.world).filter((pr) => !clear.some((c) => Math.hypot(pr.x - c.x, pr.z - c.z) < c.r));
     this.bushes = generateBushes(this.world);
     this.bushField = new BushField(this.bushes);
@@ -403,6 +416,7 @@ export class Game {
         windup: () => this.audio.growl(),
         defeated: (w) => this.onDefeated(this.p1, w),
         hitSound: (crit) => this.audio.hit(crit),
+        bossStep: (w, dt) => this.bossStep(this.p1, w, dt),
       },
     );
     this.gfx.scene.add(this.combat.group);
@@ -623,6 +637,7 @@ export class Game {
       this.overlay.root,
       this.hud.root,
       this.questHud.root,
+      this.bossBar.root,
       this.toasts.root,
       this.actionBar.root,
       touch.root,
@@ -759,6 +774,16 @@ export class Game {
     this.overlay.move('quadro', BOARD.x, this.boardModel.position.y + 2.8, BOARD.z);
     this.pipo.visible = false;
     this.gfx.scene.add(this.boardModel, this.pipo, this.weatherFx.points);
+    for (const id of BOSS_IDS) {
+      const a = BOSS_ARENAS[id];
+      const altar = buildAltar(new THREE.Color(ELEMENTS[BOSSES[id].element].color).getHex());
+      altar.group.position.set(a.x, this.world.heightAt(a.x, a.z), a.z);
+      this.altars.set(id, altar);
+      this.gfx.scene.add(altar.group);
+      this.overlay.set(`altar-${id}`, el('div', { class: 'place-tag boss-place' }, `☠ ${a.name}`), 34);
+      this.overlay.move(`altar-${id}`, a.x, altar.group.position.y + 3.6, a.z);
+    }
+    this.gfx.scene.add(this.bossFx.group);
   }
 
   // ---------- Debug hooks (automated checks) ----------
@@ -779,7 +804,33 @@ export class Game {
       monster: s ? structuredClone(s.monster) : null,
       body: { base: this.p1.model.currentGenome?.base ?? null, waterWalk: this.p1.body.waterWalk, maxSlope: this.p1.body.maxSlope, sprint: this.p1.body.sprintMultiplier },
       session: s ? structuredClone({ ...s, monster: undefined }) : null,
-      wilds: this.combat.wilds.map((w) => ({ id: w.id, species: w.species, level: w.level, x: w.x, z: w.z, hp: w.hp, maxHp: w.maxHp, mode: w.mode })),
+      wilds: this.combat.wilds.map((w) => ({
+        id: w.id,
+        species: w.species,
+        level: w.level,
+        x: w.x,
+        z: w.z,
+        hp: w.hp,
+        maxHp: w.maxHp,
+        mode: w.mode,
+        elite: w.elite ? [...w.elite] : null,
+        boss: w.boss,
+        attack: w.attack,
+        defense: w.defense,
+      })),
+      boss: this.fight
+        ? {
+            id: this.fight.boss,
+            wildId: this.fight.wildId,
+            phase: this.fight.phase,
+            wins: this.fight.wins,
+            telegraphs: this.fight.telegraphs.map((t) => ({ attack: t.attack, kind: t.kind, x: t.x, z: t.z, r: t.r, t: t.t })),
+            hazards: this.fight.hazards.map((z) => ({ kind: z.kind, x: z.x, z: z.z, r: z.r })),
+            fx: this.bossFx.count,
+            bar: !this.bossBar.root.classList.contains('hidden'),
+            music: this.audio.inBattle,
+          }
+        : null,
       spells: h.spells.filter((sp) => sp).map((sp) => sp!.element),
       actives: h.spells.map((sp) => sp?.id ?? null),
       combat: { dodgeCd: h.dodgeCd, invuln: h.invuln, lock: h.lock?.id ?? null, casco: h.casco, aura: h.aura, dashing: h.body.dashing },
@@ -813,6 +864,10 @@ export class Game {
             pipoVisible: this.pipo.visible,
             weatherFx: this.weatherFx.points.visible,
             litTotems: [...this.totems.values()].filter((t) => t.isLit).length,
+            bossWins: { ...s.world.bossWins },
+            mutations: [...s.world.mutations],
+            elites: s.world.stats.elites,
+            bosses: [...s.world.stats.bosses],
           }
         : null,
       resting: h.resting,
@@ -843,12 +898,37 @@ export class Game {
   }
 
   /** Puts a wild monster `dist` metres in front of the player. */
-  debugSpawnWild(species: string, level: number, dist = 4): number | null {
+  debugSpawnWild(species: string, level: number, dist = 4, elite = false): number | null {
     if (!WILD_IDS.includes(species as WildSpeciesId)) return null;
     const p = this.p1.body;
     const x = p.x + Math.sin(p.facing) * dist;
     const z = p.z + Math.cos(p.facing) * dist;
-    return this.combat.spawn(species as WildSpeciesId, level, x, z).id;
+    return this.combat.spawn(species as WildSpeciesId, level, x, z, elite).id;
+  }
+
+  /** Phase 12: go to a boss arena and start its fight (wins sets the rematch count); null ends the fight. */
+  debugBoss(id: string | null, wins?: number): boolean {
+    const s = this.session;
+    if (!s) return false;
+    this.endFight(false);
+    if (id === null) return true;
+    if (!isBossId(id)) return false;
+    if (wins !== undefined) {
+      if (wins > 0) s.world.bossWins[id] = Math.floor(wins);
+      else delete s.world.bossWins[id];
+    }
+    this.goToArena(id);
+    this.startBoss(this.p1, id);
+    return !!this.fight;
+  }
+
+  /** Stands at the arena edge facing the altar. */
+  private goToArena(id: BossId, gap = 12): void {
+    const a = BOSS_ARENAS[id];
+    const h = this.p1;
+    h.body.placeAt(a.x, a.z + gap, this.world, Math.PI);
+    h.rig.snapBehind(Math.PI);
+    this.worldTimer = 0;
   }
 
   /** Adds XP through the normal level-up path. */
@@ -906,6 +986,22 @@ export class Game {
   }
 
   /** Removes every wild (quiet tests). */
+  /** Hits a wild for an exact amount (through the normal hit path: immunity, defeat, rewards). */
+  debugHitWild(id: number, amount: number): boolean {
+    const w = this.combat.find(id);
+    if (!w || w.mode === 'morto') return false;
+    this.combat.hit(w, { amount: Math.max(1, Math.round(amount)), crit: false, mult: 1 });
+    return true;
+  }
+
+  /** Faints the monster now (checkpoint tests). */
+  debugFaint(): void {
+    const m = this.monster;
+    if (!m || this.mode !== 'playing') return;
+    m.hp = 0;
+    this.faint(this.p1);
+  }
+
   debugClearWilds(): void {
     const enabled = this.combat.enabled;
     this.combat.clear();
@@ -1044,6 +1140,9 @@ export class Game {
 
   /** Shared by a new adventure and Continuar: camera, wilds, spells, then play. */
   private enterWorld(seed: number): void {
+    this.endFight(false);
+    this.bossHinted.clear();
+    this.mutationOffer = null;
     const h = this.p1;
     const s = h.requireSession();
     h.rig.pitch = 0.32;
@@ -1454,6 +1553,53 @@ export class Game {
             sbButton('Remover todos', 'limpar-selvagens', () => {
               this.debugClearWilds();
               note('Selvagens removidos.');
+            }),
+          ),
+        ],
+      },
+      {
+        title: 'Elites e chefes',
+        rows: [
+          sbPicker(
+            'criar-elite',
+            WILD_IDS.map((id) => ({ value: id, label: WILD_SPECIES[id].name })),
+            'Nível',
+            Math.max(3, m.level),
+            30,
+            'Criar elite',
+            (id, level) => {
+              const wid = this.debugSpawnWild(id, level, 7, true);
+              const w = wid === null ? null : this.combat.find(wid);
+              note(w?.elite ? `Elite: ${WILD_SPECIES[id as WildSpeciesId].name} (${w.elite.join(', ')}).` : 'Não deu para criar.');
+            },
+          ),
+          sbRow(
+            ...BOSS_IDS.map((id) =>
+              sbButton(`☠ ${BOSSES[id].name}`, `chefe-${id}`, () => {
+                this.closeMenu();
+                this.debugBoss(id);
+              }),
+            ),
+          ),
+          sbRow(
+            ...BOSS_IDS.map((id) =>
+              sbButton(`Ir: ${BOSS_ARENAS[id].name}`, `arena-${id}`, () => {
+                this.endFight(false);
+                this.goToArena(id, BOSSES[id].arena + 6);
+                note(`Na beira de ${BOSS_ARENAS[id].name}.`);
+              }),
+            ),
+          ),
+          sbRow(
+            sbButton('Encerrar luta', 'chefe-fim', () => {
+              this.endFight(false);
+              note('Luta encerrada.');
+            }),
+            sbButton('Zerar vitórias', 'chefe-zerar', () => {
+              this.endFight(false);
+              s.world.bossWins = {};
+              s.world.mutations = [];
+              note('Vitórias e mutações pendentes zeradas.');
             }),
           ),
         ],
@@ -1948,6 +2094,7 @@ export class Game {
     if (Math.hypot(FORGE.x - p.x, FORGE.z - p.z) < NPC_REACH) return { kind: 'forge', id: 'forja' };
     if (Math.hypot(BOARD.x - p.x, BOARD.z - p.z) < NPC_REACH) return { kind: 'board', id: 'quadro' };
     for (const id of s.world.totems) if (Math.hypot(TOTEMS[id].x - p.x, TOTEMS[id].z - p.z) < TOTEM_REACH) return { kind: 'totem', id };
+    if (!this.fight) for (const id of BOSS_IDS) if ((s.world.bossWins[id] ?? 0) > 0 && Math.hypot(BOSS_ARENAS[id].x - p.x, BOSS_ARENAS[id].z - p.z) < NPC_REACH + 1.5) return { kind: 'altar', id };
     const ground = this.training?.nearGround(p.x, p.z);
     if (ground) return { kind: 'ground', id: ground };
     for (const v of this.veins) {
@@ -1974,6 +2121,7 @@ export class Game {
     if (t.kind === 'forge') return { desktop: `${key} · Usar a forja`, touch: 'Forja' };
     if (t.kind === 'board') return { desktop: `${key} · Quadro de avisos`, touch: 'Quadro' };
     if (t.kind === 'totem') return { desktop: `${key} · Totem: viagem rápida`, touch: 'Viajar' };
+    if (t.kind === 'altar') return { desktop: `${key} · Altar: ${BOSS_ARENAS[t.id].name}`, touch: 'Altar' };
     if (t.kind === 'vein') return { desktop: `${key} · Minerar`, touch: 'Minerar' };
     if (t.kind === 'ground') {
       const g = GROUNDS[t.id];
@@ -2015,6 +2163,10 @@ export class Game {
     }
     if (t.kind === 'board') {
       this.useBoard();
+      return;
+    }
+    if (t.kind === 'altar') {
+      this.useAltar(t.id);
       return;
     }
     if (t.kind === 'totem') {
@@ -2395,7 +2547,17 @@ export class Game {
     reviveAfterFaint(m);
     const lost = Math.floor(s.wallet * 0.1);
     s.wallet -= lost;
-    h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
+    const f = this.fight;
+    if (f) {
+      // Checkpoint: wake at the arena edge (towards the clearing); the boss goes back to its phase start.
+      const def = BOSSES[f.boss];
+      const dx = SPAWN.x - f.cx;
+      const dz = SPAWN.z - f.cz;
+      const d = Math.hypot(dx, dz) || 1;
+      h.body.placeAt(f.cx + (dx / d) * (def.arena + 5), f.cz + (dz / d) * (def.arena + 5), this.world, Math.atan2(-dx, -dz));
+    } else {
+      h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
+    }
     h.rig.snapBehind(h.body.facing);
     h.conditions = [];
     h.resting = false;
@@ -2403,7 +2565,24 @@ export class Game {
     this.overlay.remove('lock-on');
     this.training?.cancel();
     this.combat.calmAll();
+    if (f) {
+      const w = this.combat.find(f.wildId);
+      if (w) checkpoint(f, w);
+      f.cd = 6;
+      this.toast(`${m.name} desmaiou e acordou na beira da arena${lost ? ` (perdeu ${lost} Brilhos)` : ''}. ${BOSSES[f.boss].name} voltou ao início da fase ${f.phase + 1}.`, 'bad');
+      return;
+    }
     this.toast(`${m.name} desmaiou e acordou na clareira${lost ? ` (perdeu ${lost} Brilhos)` : ''}.`, 'bad');
+  }
+
+  /** Elite thorns: a share of a melee hit comes back. */
+  private thorns(h: Hero, dealt: number): void {
+    const m = h.monster;
+    if (!m || dealt <= 0 || m.hp <= 0 || (this.sandbox && this.cheats.god)) return;
+    const back = Math.max(1, Math.round(dealt * THORNS));
+    m.hp = Math.max(0, m.hp - back);
+    this.overlay.float(`-${back} espinhos`, 'float-bad', h.body.x, h.body.y + 2, h.body.z, 0.9);
+    if (m.hp <= 0) this.faint(h);
   }
 
   // ---------- Combat ----------
@@ -2519,6 +2698,7 @@ export class Game {
       const hit = rollHit(meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)), w.defense, 1, critChance(stats) + (mods?.crit ?? 0), this.hitRng);
       this.combat.hit(w, hit, { fromX: p.x, fromZ: p.z, knock: 3 });
       this.lifesteal(h, hit.amount);
+      if (hasAffix(w, 'espinhoso')) this.thorns(h, hit.amount);
       this.trainStat(h, 'forca', TRAINING.meleeHit);
     }
     this.training?.onAction(h, 'atacar');
@@ -2537,11 +2717,11 @@ export class Game {
     const base = physical ? meleePower(stats, level) * (1 + (mods?.melee ?? 0)) : spellPower(stats, level) * (1 + (mods?.spell ?? 0));
     const elBonus = spell.element ? (mods?.element[spell.element] ?? 0) : 0;
     const sky = spell.element ? (WEATHER[this.weather].element[spell.element] ?? 0) : 0;
-    let mult = elementMultiplier(spell.element, WILD_SPECIES[w.species].element) * (1 + elBonus) * (1 + sky);
+    let mult = elementMultiplier(spell.element, CREATURES[w.species].element) * (1 + elBonus) * (1 + sky);
     const combo = elementCombo(w, spell.element);
     if (combo) {
       mult *= combo.mult;
-      const y = this.world.heightAt(w.x, w.z) + 2.4 * WILD_SPECIES[w.species].size;
+      const y = this.world.heightAt(w.x, w.z) + 2.4 * CREATURES[w.species].size;
       this.overlay.float(`${combo.name}!`, 'float-combo', w.x, y, w.z, 1.1);
       if (combo.effect) applyEffect(w, combo.effect, base * spell.power);
       if (combo.spread) {
@@ -2728,7 +2908,7 @@ export class Game {
     }
     const want = Math.atan2(-(w.x - p.x), -(w.z - p.z));
     h.rig.yaw += wrapAngle(want - h.rig.yaw) * Math.min(1, dt * 6);
-    const y = this.world.heightAt(w.x, w.z) + 2.2 * WILD_SPECIES[w.species].size;
+    const y = this.world.heightAt(w.x, w.z) + 2.2 * CREATURES[w.species].size;
     this.overlay.move('lock-on', w.x, y, w.z);
   }
 
@@ -2746,7 +2926,7 @@ export class Game {
     const p = h.body;
     const stats = effectiveStats(s);
     for (const w of this.combat.inRadius(p.x, p.z, h.auraRadius)) {
-      const hit = rollHit(spellPower(stats, s.monster.level) * h.auraPower * (1 + (h.mods?.spell ?? 0)), w.defense, elementMultiplier('fogo', WILD_SPECIES[w.species].element), 0, this.hitRng);
+      const hit = rollHit(spellPower(stats, s.monster.level) * h.auraPower * (1 + (h.mods?.spell ?? 0)), w.defense, elementMultiplier('fogo', CREATURES[w.species].element), 0, this.hitRng);
       this.combat.hit(w, hit, { effect: 'queimar', power: hit.amount });
     }
   }
@@ -2774,7 +2954,7 @@ export class Game {
     }
     const m = s.monster;
     const stats = effectiveStats(s);
-    const mult = elementMultiplier(WILD_SPECIES[w.species].element, speciesOf(m).element) * this.damageTakenMult();
+    const mult = elementMultiplier(CREATURES[w.species].element, speciesOf(m).element) * this.damageTakenMult();
     // Lesma bodies are tougher (+defense from the base).
     const def = stats.defesa * (1 + baseMods(m.base).defense + (h.mods?.defense ?? 0));
     const hit = rollHit(raw * (h.casco > 0 ? 0.5 : 1), def, mult, 0.05, this.hitRng);
@@ -2794,11 +2974,21 @@ export class Game {
   private onDefeated(h: Hero, w: WildState): void {
     const s = h.session;
     if (!s) return;
-    const def = WILD_SPECIES[w.species];
+    if (w.boss) {
+      this.onBossDefeated(h, w, w.boss);
+      return;
+    }
+    const species = w.species;
+    if (!isWildSpecies(species)) return;
+    const def = CREATURES[species];
     const r = rollRewards(def, w.level, s.monster.level, this.hitRng);
-    s.wallet += r.brilhos;
-    s.kills[w.species] = (s.kills[w.species] ?? 0) + 1;
-    const got: string[] = [`+${r.xp} XP`, `+${r.brilhos} ✦`];
+    // Elites give three times the XP and Brilhos, and always something rare.
+    const mult = w.elite ? ELITE_REWARD : 1;
+    const xp = r.xp * mult;
+    const brilhos = r.brilhos * mult;
+    s.wallet += brilhos;
+    s.kills[species] = (s.kills[species] ?? 0) + 1;
+    const got: string[] = [`+${xp} XP`, `+${brilhos} ✦`];
     let full = false;
     for (const [id, qty] of r.items) {
       const n = addItem(s.inventory, id, qty);
@@ -2810,17 +3000,284 @@ export class Game {
       const pat = patternFor(s.gear, def.biome, this.hitRng);
       if (pat && learnRecipe(s.gear, pat)) got.push(`molde: ${GEAR_BASES[pat].name}`);
     }
-    if (this.hitRng() < GEAR_DROP && s.gear.bag.length < 30) {
+    if (this.hitRng() < GEAR_DROP && s.gear.bag.length < GEAR_BAG) {
       const it = dropGear(s.gear, def.biome, w.level, this.hitRng);
       s.gear.bag.push(it);
       got.push(`${gearName(it)} (${RARITIES[it.rarity].name})`);
     }
-    if (!s.world.seen.includes(w.species)) s.world.seen.push(w.species);
-    this.questEvents({ type: 'kill', species: w.species, level: w.level, biome: def.biome }, h);
+    if (w.elite) got.push(...this.eliteLoot(s, species, w.level));
+    if (!s.world.seen.includes(species)) s.world.seen.push(species);
+    this.questEvents({ type: 'kill', species, level: w.level, biome: def.biome }, h);
     this.audio.defeat();
-    this.toast(`${def.name} Nv ${w.level} derrotado: ${got.join(', ')}${full ? ' (bolsa cheia)' : ''}`, 'good');
-    this.overlay.float(`+${r.xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 1.6, w.z, 1.4);
+    // XP first: level-up toasts then sit above the loot line instead of pushing it out.
+    this.grantXp(h, xp);
+    this.toast(`${w.elite ? '★ ' : ''}${def.name} Nv ${w.level} derrotado: ${got.join(', ')}${full ? ' (bolsa cheia)' : ''}`, 'good');
+    this.overlay.float(`+${xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 1.6, w.z, 1.4);
+  }
+
+  /** An elite's guaranteed prize: a rare-or-better piece (or a tier 2 rune) and an essence of its element. */
+  private eliteLoot(s: Session, species: WildSpeciesId, level: number): string[] {
+    const def = CREATURES[species];
+    const got: string[] = [];
+    s.world.stats.elites++;
+    if (this.hitRng() < 0.6 && s.gear.bag.length < GEAR_BAG) {
+      const pool = GEAR_BASE_IDS.filter((id) => GEAR_BASES[id].biome === def.biome || GEAR_BASES[id].starter);
+      const base = pool[Math.floor(this.hitRng() * pool.length)];
+      const it = rollGear(base, level, this.hitRng() < 0.25 ? 'epico' : 'raro', s.gear.nextUid++, this.hitRng, def.element);
+      s.gear.bag.push(it);
+      got.push(`${gearName(it)} (${RARITIES[it.rarity].name})`);
+    } else {
+      const rune = runeId(RUNE_FAMILIES[Math.floor(this.hitRng() * RUNE_FAMILIES.length)], 2);
+      if (addItem(s.inventory, rune, 1) > 0) got.push(`1× ${ITEMS[rune].name}`);
+    }
+    const m = s.monster;
+    const have = m.essences[def.element] ?? 0;
+    if (have < 9) {
+      m.essences[def.element] = have + 1;
+      got.push(`essência de ${ELEMENTS[def.element].name}`);
+    }
+    return got;
+  }
+
+  // ---------- Bosses (phase 12) ----------
+
+  /** Why this boss will not wake up now, or null. */
+  private bossBlock(s: Session, id: BossId): string | null {
+    const def = BOSSES[id];
+    if (this.sandbox) return null;
+    if (s.monster.level < def.minLevel) return `${def.name} dorme aqui. Volte no nível ${def.minLevel}.`;
+    if (id === 'vazio' && !s.world.bossWins.vazio && s.world.quests.c3_vazio?.state !== 'ativa') return 'A Fenda está selada. Siga a campanha da guia para abri-la.';
+    return null;
+  }
+
+  /** Walking into an arena wakes its guardian (the first time; rematches start at the altar). */
+  private updateBoss(h: Hero): void {
+    const s = h.session;
+    if (!s) return;
+    const mo = this.mutationOffer;
+    if (mo && this.mode === 'playing' && this.time >= mo.at) {
+      this.mutationOffer = null;
+      this.offerMutation(mo.id);
+    }
+    // A beaten guardian's altar glows: rematch and mutation live there.
+    for (const [id, altar] of this.altars) altar.setAwake((s.world.bossWins[id] ?? 0) > 0);
+    const p = h.body;
+    const f = this.fight;
+    if (f) {
+      const def = BOSSES[f.boss];
+      if (!this.combat.find(f.wildId)) {
+        this.endFight(false);
+        return;
+      }
+      if (Math.hypot(p.x - f.cx, p.z - f.cz) > def.arena + ARENA_LEASH) {
+        this.endFight(false);
+        this.toast(`Você saiu da arena. ${def.name} volta a dormir e se recupera.`, 'warn');
+      }
+      return;
+    }
+    if (this.mode !== 'playing') return;
+    for (const id of BOSS_IDS) {
+      const a = BOSS_ARENAS[id];
+      const def = BOSSES[id];
+      const d = Math.hypot(p.x - a.x, p.z - a.z);
+      if (d > def.arena + 12) this.bossHinted.delete(id);
+      if (d > def.arena * 0.7 || (s.world.bossWins[id] ?? 0) > 0) continue;
+      const block = this.bossBlock(s, id);
+      if (block) {
+        if (!this.bossHinted.has(id)) {
+          this.bossHinted.add(id);
+          this.toast(block, 'info');
+        }
+        continue;
+      }
+      this.startBoss(h, id);
+      return;
+    }
+  }
+
+  private startBoss(h: Hero, id: BossId): void {
+    const s = h.session;
+    if (!s || this.fight) return;
+    const def = BOSSES[id];
+    const a = BOSS_ARENAS[id];
+    const wins = s.world.bossWins[id] ?? 0;
+    const level = bossLevel(id, wins);
+    // The arena belongs to the boss: ordinary wilds there leave.
+    for (const w of this.combat.wilds) if (!w.boss && Math.hypot(w.x - a.x, w.z - a.z) < def.arena + 6) this.combat.despawn(w.id);
+    const w = this.combat.spawnBoss(id, level, a.x, a.z - 6, rematchHp(wins), wins);
+    this.fight = startFight(id, w.id, a.x, a.z, wins);
+    // The guardian rises from its altar: the stones come back when the fight ends.
+    const altar = this.altars.get(id);
+    if (altar) altar.group.visible = false;
+    this.audio.setBattle(def.music, 0);
+    this.toast(`☠ ${def.intro}`, 'bad');
+    if (wins) this.toast(`Revanche ${wins + 1}: ${def.name} no nível ${level}, mais forte e mais rápido.`, 'warn');
+  }
+
+  private endFight(won: boolean): void {
+    const f = this.fight;
+    if (!f) return;
+    this.fight = null;
+    if (!won) this.combat.despawn(f.wildId);
+    const altar = this.altars.get(f.boss);
+    if (altar) {
+      altar.group.visible = true;
+      altar.setAwake(won);
+    }
+    this.audio.setBattle(null);
+    this.bossFx.update(null, (x, z) => this.world.heightAt(x, z), 0);
+  }
+
+  /** Runs inside the wild AI step of the boss: special attacks, hazards, phases, minions. */
+  private bossStep(h: Hero, w: WildState, dt: number): boolean {
+    const f = this.fight;
+    if (!f || f.wildId !== w.id) return false;
+    const def = BOSSES[f.boss];
+    const p = h.body;
+    const step = stepBoss(f, w, { px: p.x, pz: p.z, dt, rng: this.hitRng, targetable: this.mode === 'playing' && !!h.session });
+    for (const hit of step.hits) this.onBite(h, w, hit.raw);
+    if (step.started.length) this.audio.growl();
+    if (step.landed.some((t) => t.attack !== 'invocar')) this.audio.land();
+    if (step.summon > 0) this.summonMinions(f, w, step.summon);
+    if (step.phaseChanged !== null) {
+      const ph = def.phases[step.phaseChanged];
+      this.toast(`${def.name} — fase ${step.phaseChanged + 1}: ${ph.name}!`, 'warn');
+      this.audio.setBattle(def.music, step.phaseChanged);
+      this.overlay.float('RUGIDO!', 'float-crit', w.x, this.world.heightAt(w.x, w.z) + 4, w.z, 1.4);
+    }
+    return step.rooted;
+  }
+
+  private summonMinions(f: BossFight, boss: WildState, n: number): void {
+    const def = BOSSES[f.boss];
+    const near = this.combat.wilds.filter((x) => !x.boss && x.mode !== 'morto' && Math.hypot(x.x - f.cx, x.z - f.cz) < def.arena + 4).length;
+    const count = Math.max(0, Math.min(n, 4 - near));
+    for (let i = 0; i < count; i++) {
+      const a = this.hitRng() * Math.PI * 2;
+      const m = this.combat.spawn(def.minion, Math.max(1, boss.level - 4), boss.x + Math.cos(a) * 4, boss.z + Math.sin(a) * 4);
+      m.mode = 'perseguir';
+      m.angry = 30;
+    }
+    if (count) this.toast(`${def.name} chamou ajuda!`, 'warn');
+  }
+
+  private onBossDefeated(h: Hero, w: WildState, id: BossId): void {
+    const s = h.requireSession();
+    const def = BOSSES[id];
+    const wins = s.world.bossWins[id] ?? 0;
+    const r = bossReward(id, wins, this.hitRng);
+    s.world.bossWins[id] = wins + 1;
+    s.wallet += r.brilhos;
+    const got = [`+${r.xp} XP`, `+${r.brilhos} ✦`];
+    const m = s.monster;
+    if (r.skillPoints) {
+      m.skills.bonus += r.skillPoints;
+      got.push(`+${r.skillPoints} pontos de habilidade`);
+    }
+    const have = m.essences[def.element] ?? 0;
+    const ess = Math.min(9, have + r.essences) - have;
+    if (ess > 0) {
+      m.essences[def.element] = have + ess;
+      got.push(`${ess} essência${ess > 1 ? 's' : ''} de ${ELEMENTS[def.element].name}`);
+    }
+    // The guardian's piece always comes, even past the bag limit (free some space after).
+    const it = rollGear(def.reward.gear, w.level, r.gearRarity, s.gear.nextUid++, this.hitRng, def.element);
+    s.gear.bag.push(it);
+    got.push(`${gearName(it)} (${RARITIES[it.rarity].name})${s.gear.bag.length > GEAR_BAG ? ' — mochila acima do limite' : ''}`);
+    if (r.mutation && !s.world.mutations.includes(id)) s.world.mutations.push(id);
+    this.questEvents({ type: 'boss', boss: id }, h);
+    this.endFight(true);
+    this.audio.defeat();
+    h.model.celebrate();
     this.grantXp(h, r.xp);
+    this.toast(`☠ ${def.name} derrotado${wins ? ` (revanche ${wins + 1})` : ''}: ${got.join(', ')}`, 'good');
+    this.overlay.float(`+${r.xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 3, w.z, 1.6);
+    this.saveNow();
+    if (r.mutation) this.mutationOffer = { id, at: this.time + 1.5 };
+  }
+
+  /** After a first win: the guardian's exclusive part, now or later at the altar. */
+  private offerMutation(id: BossId): void {
+    const s = this.p1.session;
+    if (!s || this.mode !== 'playing' || !s.world.mutations.includes(id)) return;
+    const mu = BOSSES[id].reward.mutation;
+    const cur = s.monster.parts[mu.slot];
+    const text = `A essência de ${BOSSES[id].name} pulsa no altar. Trocar ${PARTS[cur.id].name} (${PART_SLOT_LABEL[mu.slot]}) por ${PARTS[mu.part].name}? ${PARTS[mu.part].description} Esta parte nunca aparece em fusões.`;
+    this.openMenuScreen(this.dialog, () =>
+      this.dialog.open('Altar', BOSS_ARENAS[id].name, text, [
+        { label: 'Aceitar a mutação', action: 'sim', primary: true },
+        { label: 'Depois (fica no altar)', action: 'nao' },
+      ], (a) => {
+        this.closeMenu();
+        if (a === 'sim') this.applyMutation(id);
+        else this.toast('A mutação espera no altar da arena.', 'info');
+      }),
+    );
+  }
+
+  private applyMutation(id: BossId): void {
+    const h = this.p1;
+    const s = h.requireSession();
+    if (!s.world.mutations.includes(id)) return;
+    const def = BOSSES[id];
+    const mu = def.reward.mutation;
+    const m = s.monster;
+    m.parts[mu.slot] = { id: mu.part, tier: Math.max(m.parts[mu.slot].tier, 2), element: def.element };
+    s.world.mutations = s.world.mutations.filter((b) => b !== id);
+    const pruned = pruneSkills(m, effectiveAffinity(s));
+    if (pruned.refund > 0) this.toast(`Ramo ${pruned.closed.join(', ')} fechou: ${pruned.refund} ponto(s) de volta.`, 'info');
+    h.model.setGenome(genomeOf(m));
+    this.applyStageScale(h);
+    h.model.celebrate();
+    this.audio.jump();
+    this.refreshSpells(h, true);
+    this.toast(`Mutação: ${PARTS[mu.part].name}!`, 'good');
+    this.saveNow();
+  }
+
+  /** The altar of a beaten guardian: unclaimed mutation and rematch. */
+  private useAltar(id: BossId): void {
+    const s = this.p1.requireSession();
+    const def = BOSSES[id];
+    const wins = s.world.bossWins[id] ?? 0;
+    const opts: DialogOption[] = [];
+    if (s.world.mutations.includes(id)) opts.push({ label: `Mutação: ${PARTS[def.reward.mutation.part].name}`, action: 'mutacao', primary: true });
+    opts.push({ label: `Revanche (Nv ${bossLevel(id, wins)})`, action: 'revanche', primary: !opts.length }, { label: 'Sair', action: 'sair' });
+    const text = `${def.name}, ${def.title.toLowerCase()}. Vitórias: ${wins}. A revanche é no nível ${bossLevel(id, wins)}, com mais vida e ataques mais rápidos; paga menos, mas pode dar outra peça lendária.`;
+    this.openMenuScreen(this.dialog, () =>
+      this.dialog.open('Altar', BOSS_ARENAS[id].name, text, opts, (a) => {
+        this.closeMenu();
+        if (a === 'mutacao') this.applyMutation(id);
+        else if (a === 'revanche') this.startBoss(this.p1, id);
+      }),
+    );
+  }
+
+  /** Top bar, ground marks, music and the altar crystals, every frame. */
+  private updateBossView(dt: number): void {
+    const f = this.fight;
+    const w = f ? this.combat.find(f.wildId) : null;
+    this.bossFx.update(f, (x, z) => this.world.heightAt(x, z), dt);
+    for (const a of this.altars.values()) a.update(this.time);
+    if (!f || !w || this.mode === 'title' || this.mode === 'creating') {
+      this.bossBar.show(null);
+      return;
+    }
+    const def = BOSSES[f.boss];
+    this.bossBar.show(
+      {
+        name: def.name,
+        title: def.title,
+        level: w.level,
+        hp: w.hp,
+        maxHp: w.maxHp,
+        marks: def.phases.slice(1).map((ph) => ph.at),
+        phase: f.phase,
+        phaseName: def.phases[f.phase].name,
+        immune: w.invulnT > 0,
+      },
+      dt,
+    );
   }
 
   private updateActionStates(): void {
@@ -2885,11 +3342,13 @@ export class Game {
     }
     for (const v of found.villages) this.toast(`Descobriu: ${VILLAGES[v].name}.`, 'good');
     for (const wild of this.combat.wilds) {
-      if (w.seen.includes(wild.species) || Math.hypot(wild.x - p.x, wild.z - p.z) > 20) continue;
-      w.seen.push(wild.species);
-      this.toast(`Bestiário: ${WILD_SPECIES[wild.species].name} registrado (J).`, 'info');
+      const sp = wild.species;
+      if (!isWildSpecies(sp) || w.seen.includes(sp) || Math.hypot(wild.x - p.x, wild.z - p.z) > 20) continue;
+      w.seen.push(sp);
+      this.toast(`Bestiário: ${CREATURES[wild.species].name} registrado (J).`, 'info');
     }
     for (const d of questTick(s, p.x, p.z)) this.questReady(d);
+    this.updateBoss(h);
 
     const day = dayOf(s.clock);
     if (day !== this.lastDay) {
@@ -3101,6 +3560,7 @@ export class Game {
     this.updateEscortModel(s, p.x, p.z);
     if (s && this.mode === 'playing') this.refreshQuestHud(h, true);
     this.combat.update(simDt, p.x, p.z, this.mode === 'playing', this.mode !== 'playing');
+    this.updateBossView(dt);
     if (this.training && s) {
       if (this.mode === 'playing') this.training.update(simDt, h);
       this.training.updateLabels(p.x, p.z);

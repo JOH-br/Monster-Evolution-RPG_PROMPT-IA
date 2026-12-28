@@ -1074,3 +1074,50 @@ button.map-mark:hover, button.map-mark:focus-visible { background: rgba(255, 179
   .quest-tracker { top: calc(242px + var(--safe-top)); left: 50%; right: auto; transform: translateX(-50%); width: calc(100% - 48px); }
   .quest-hud:not(.hidden) ~ .toasts { top: calc(300px + var(--safe-top)); }
 }
+
+/* ---------- Phase 12: elites and bosses ---------- */
+.wild-tag.elite .wild-name { color: #ffd76a; }
+.wild-tag.elite .wild-fill { background: linear-gradient(90deg, #d9a21b, #ffd76a); }
+.wild-affixes { font-size: 0.68rem; font-weight: 600; color: #ffe7a8; opacity: 0.9; }
+.float-miss { color: #c9b8ff; font-style: italic; }
+.place-tag.boss-place { color: #e2c8ff; border-color: rgba(180, 140, 255, 0.45); }
+
+.boss-bar {
+  position: absolute;
+  top: calc(88px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, 72vw);
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  z-index: 4;
+}
+.boss-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.boss-name { font-size: 1rem; color: #f3e6ff; letter-spacing: 0.02em; }
+.boss-sub { font-size: 0.74rem; color: #cbb8e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boss-track {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(8, 6, 16, 0.75);
+  border: 1px solid rgba(200, 170, 255, 0.35);
+  overflow: hidden;
+}
+.boss-lag, .boss-fill { position: absolute; inset: 0 auto 0 0; }
+.boss-lag { background: rgba(255, 230, 200, 0.55); }
+.boss-fill { background: linear-gradient(90deg, #7a2fd0, #d0479a); transition: width 0.12s; }
+.boss-bar.immune .boss-fill { background: linear-gradient(90deg, #8a8aa0, #c9c9dd); }
+.boss-notches i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, 0.75); }
+body.boss-on .quest-hud ~ .toasts, body.boss-on .toasts { top: calc(136px + var(--safe-top)); }
+@media (max-height: 480px) {
+  .boss-bar { top: calc(70px + var(--safe-top)); }
+  .boss-name { font-size: 0.86rem; }
+  body.boss-on .quest-hud ~ .toasts, body.boss-on .toasts { top: calc(112px + var(--safe-top)); }
+}
+@media (max-width: 480px) {
+  /* Under the compass, where the quest tracker sits: the fight takes its place. */
+  .boss-bar { top: calc(246px + var(--safe-top)); width: calc(100% - 48px); }
+  .boss-sub { display: none; }
+  body.boss-on .quest-tracker { display: none; }
+  body.boss-on .quest-hud ~ .toasts, body.boss-on .toasts { top: calc(300px + var(--safe-top)); }
+}

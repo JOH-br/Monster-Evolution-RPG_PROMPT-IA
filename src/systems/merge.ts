@@ -1,6 +1,6 @@
 import { clamp } from '../core/math';
 import { hashCell, mulberry32, type Rng } from '../core/rng';
-import { BRANCH_LABEL, EMPTY_PARTS, gene, PART_SLOT_LABEL, PART_SLOTS, partsOfSlot, PARTS, type PartDef, type PartGene, type PartSlot } from '../data/body';
+import { BRANCH_LABEL, EMPTY_PARTS, EXCLUSIVE_PARTS, gene, PART_SLOT_LABEL, PART_SLOTS, partsOfSlot, PARTS, type PartDef, type PartGene, type PartSlot } from '../data/body';
 import { ELEMENTS, STAT_IDS, STAT_LABEL, type ElementId, type StatId } from '../data/elements';
 import { LINEAGES } from '../data/lineages';
 import { LINEAGE_LOOK } from './body';
@@ -90,7 +90,7 @@ export function partWeights(m: MonsterState, slot: PartSlot): Weighted[] {
   const lineageParts = new Set([look.head, look.arms, look.back, look.tail]);
   const essence = topEssence(m);
   return partsOfSlot(slot)
-    .filter((p) => p.id !== m.parts[slot].id && !EMPTY_PARTS.includes(p.id))
+    .filter((p) => p.id !== m.parts[slot].id && !EMPTY_PARTS.includes(p.id) && !EXCLUSIVE_PARTS.includes(p.id))
     .map((part) => {
       let weight = 1;
       const reasons: string[] = [];

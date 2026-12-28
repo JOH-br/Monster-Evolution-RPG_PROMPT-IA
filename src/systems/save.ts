@@ -18,6 +18,7 @@ import type { Affix, GearItem, GearState } from './gear';
 import { emptyWorldLog, FOG_N, questDef, type QuestState, type WorldLog } from './quests';
 import { TOTEM_IDS, VILLAGE_IDS, REP_MAX, type TotemId, type VillageId } from '../data/places';
 import { ACHIEVEMENTS } from '../data/achievements';
+import { BOSS_IDS, isBossId } from '../data/bosses';
 import { MAX_LEVEL } from './progression';
 import type { Buff, Session } from './session';
 import { BODY_TEMP_NORMAL } from './survival';
@@ -238,7 +239,8 @@ function gearState(v: unknown): GearState {
   const bag = (Array.isArray(o.bag) ? o.bag : [])
     .map((x) => gearItem(x, seen))
     .filter((x): x is GearItem => !!x)
-    .slice(0, GEAR_BAG);
+    // A guardian's piece may go past the limit (phase 12): keep a little room for it.
+    .slice(0, GEAR_BAG + 4);
   const recipes = new Set<GearBaseId>(STARTER_RECIPES);
   for (const r of Array.isArray(o.recipes) ? o.recipes : []) if (isGearBaseId(r)) recipes.add(r);
   const maxUid = Math.max(0, ...seen);
@@ -268,7 +270,13 @@ function worldLog(v: unknown, x: number, z: number): WorldLog {
     mined: int(st.mined, 0, 1e7, 0),
     quests: int(st.quests, 0, 1e7, 0),
     bosses: (Array.isArray(st.bosses) ? st.bosses : []).filter((b): b is string => typeof b === 'string' && b.length < 30).slice(0, 20),
+    elites: int(st.elites, 0, 1e7, 0),
   };
+  for (const b of BOSS_IDS) {
+    const n = int(obj(o.bossWins)[b], 0, 99, 0);
+    if (n > 0) w.bossWins[b] = n;
+  }
+  w.mutations = [...new Set((Array.isArray(o.mutations) ? o.mutations : []).filter(isBossId))].filter((b) => (w.bossWins[b] ?? 0) > 0);
   const e = obj(o.escort);
   if (typeof e.quest === 'string' && w.quests[e.quest]?.state === 'ativa' && questDef(e.quest)?.objective.type === 'escoltar') {
     w.escort = { quest: e.quest, x: num(e.x, -250, 250, x), z: num(e.z, -250, 250, z) };
