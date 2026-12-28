@@ -207,6 +207,8 @@ src/
   entities/  corpo do jogador (movimento/física) e câmera em 3ª pessoa: lógica pura
   input/     teclado/mouse, controles de toque e o mesclador
   render/    renderer, céu/névoa/luz do dia, terreno, cenário instanciado, criatura modular (partes + IK + toon + equipamento), NPCs, aldeias, totens, quadro, clima, marcas de ataque dos chefes e altares, forja, veios e fogueira
+  render/sculpt/  arte v3: receitas (genoma → esqueleto + formas), escultura por campo de distância, texturas desenhadas em código e o monstro com pele e ossos
+  gallery.ts  galeria de modelos (gallery.html): antes e depois
   audio/     áudio procedural (Web Audio), com tema de chefe
   net/       rede local: código de sala, QR, mensagens validadas e a conexão WebRTC (sem servidor)
   ui/        título, configurações, pausa, co-op local, rede local e cartões dos parceiros, HUD, bússola e rastreador, barra do chefe, diário, mapa, barra de ações, diálogo, bolsa, loja, evolução, árvore, habilidades, textos presos ao 3D
@@ -214,6 +216,7 @@ src/
   combatScene.ts  monstros selvagens, projéteis e efeitos (a regra fica em systems/combat e systems/wild)
 electron/    casca do .exe (Electron)
 android/     projeto do .apk (Capacitor)
+docs/arte.md bíblia de arte da v3 (estilo, cores, estampas, orçamento)
 tests/       Vitest, quase só a lógica (o teste das aldeias monta as casas para checar o espaço livre)
 ```
 
@@ -239,3 +242,7 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 13. **Feita:** co-op local em tela dividida (2 jogadores oficiais, até 4 experimental), cada um com o seu save e controle, selvagens que escolhem o mais perto, saque por jogador, cair e levantar o parceiro, chefe mais forte em dupla, combo em dupla e ringue de duelo.
 14. **Feita (experimental):** rede local por WebRTC sem servidor, com código ou QR, quem hospeda decidindo o jogo, cada um na sua tela, save de quem entra gravado no aparelho dele e mensagens validadas.
 15. **Feita:** brilho (bloom) só nas magias, partículas, explosão de luz na mesclagem e espiral ao subir de nível, tremor de câmera (desligável), música que muda entre exploração (por bioma, de dia e de noite), combate e chefe, cenário com nível de detalhe (perto completo e com sombra, longe simplificado), qualidade automática, modo foto (F2) com filtros, foto e cartão do monstro em PNG, alto contraste, texto até 175%, travar alvo segurando, segurar para repetir golpes e modo assistido com metade da fome e sede, Fendas (ondas contra o relógio, um nível a cada vitória) e Novo Jogo+.
+
+### Contrato 3 (v3: polimento visual)
+
+16. **Feita (aguardando aprovação na galeria):** bíblia de arte ([docs/arte.md](docs/arte.md)), monstros esculpidos (formas macias unidas sem emenda, viradas malha na hora), uma malha com esqueleto por monstro, dedos, garras, presas e chifres em tubos, olhos pintados com íris e brilho, estampas por base desenhadas em código (pintas, listras, escamas com relevo, manchas), placas na barriga, oclusão nas dobras, luz de borda, 4 níveis de detalhe e a galeria de antes e depois (botão Galeria de modelos na tela inicial).

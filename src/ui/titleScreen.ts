@@ -43,6 +43,12 @@ export class TitleScreen extends Screen {
           continueBtn,
           el('button', { class: 'btn', type: 'button', 'data-action': 'slots', onclick: () => actions.onSlots() }, 'Slots de save'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'sandbox', onclick: () => actions.onSandbox() }, 'Sandbox', el('small', { class: 'continue-info' }, 'Teste tudo sem mexer no seu save')),
+          el(
+            'button',
+            { class: 'btn', type: 'button', 'data-action': 'galeria', onclick: () => window.location.assign('gallery.html') },
+            'Galeria de modelos',
+            el('small', { class: 'continue-info' }, 'Antes e depois da nova arte'),
+          ),
           el('button', { class: 'btn', type: 'button', 'data-action': 'entrar-sala', onclick: () => actions.onJoinRoom() }, 'Entrar numa sala', el('small', { class: 'continue-info' }, 'Rede local, experimental')),
           el('button', { class: 'btn', type: 'button', 'data-action': 'configuracoes', onclick: () => actions.onSettings() }, 'Configurações'),
         ),
