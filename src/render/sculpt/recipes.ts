@@ -49,19 +49,19 @@ export type PatternId = 'nenhum' | 'listras' | 'manchas' | 'escamas' | 'pintas';
 /** Pattern per base (art bible: each body family reads differently at a glance). */
 export const PATTERN_OF: Record<Genome['base'], PatternId> = { bipede: 'pintas', quadrupede: 'listras', cauda: 'escamas', nuvem: 'nenhum', lesma: 'manchas' };
 
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const scl = (a: V3, s: number): V3 => [a[0] * s, a[1] * s, a[2] * s];
-const lerp3 = (a: V3, b: V3, t: number): V3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+export const lerp3 = (a: V3, b: V3, t: number): V3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
-const hexMix = (a: number, b: number, t: number): number => {
+export const hexMix = (a: number, b: number, t: number): number => {
   const ch = (s: number) => Math.round(mix((a >> s) & 255, (b >> s) & 255, t));
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
 const elementHex = (g: PartGene, base: number) => (g.element ? hexMix(base, parseInt(ELEMENTS[g.element].color.slice(1), 16), 0.55) : base);
 const tierScale = (g: PartGene) => (1 + (Math.min(4, Math.max(1, g.tier)) - 1) * 0.14) * (EXCLUSIVE_PARTS.includes(g.id) ? 1.3 : 1);
 
-class Builder {
+export class Builder {
   bones: BoneSpec[] = [];
   prims: Prim[] = [];
   tubes: TubeSpec[] = [];

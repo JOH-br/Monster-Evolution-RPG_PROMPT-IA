@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import type { NpcId } from '../data/npcs';
 import type { VillageDef } from '../data/places';
 import type { WeatherId } from '../systems/worldtime';
 
@@ -12,112 +11,6 @@ function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 
   m.castShadow = true;
   m.receiveShadow = true;
   return m;
-}
-
-function eyes(group: THREE.Group, y: number, z: number, spread: number, size = 0.09): void {
-  const white = lambert(0xffffff);
-  const dark = lambert(0x1b1b24);
-  for (const s of [-1, 1]) {
-    group.add(mesh(new THREE.SphereGeometry(size, 8, 6), white, spread * s, y, z));
-    group.add(mesh(new THREE.SphereGeometry(size * 0.5, 6, 5), dark, spread * s, y, z + size * 0.7));
-  }
-}
-
-// ---------- Village chiefs ----------
-
-/** Rabbit-like farmer with a straw hat. */
-function buildTrigal(): THREE.Group {
-  const g = new THREE.Group();
-  const fur = lambert(0xd9c3a0);
-  const straw = lambert(0xe8c86a);
-  const dress = lambert(0x6f9a4a);
-  g.add(mesh(new THREE.CylinderGeometry(0.45, 0.62, 1.0, 10), dress, 0, 0.5, 0));
-  const head = new THREE.Group();
-  head.add(mesh(new THREE.SphereGeometry(0.38, 10, 8), fur, 0, 0, 0));
-  eyes(head, 0.05, 0.3, 0.13);
-  for (const s of [-1, 1]) {
-    const ear = mesh(new THREE.CapsuleGeometry(0.08, 0.55, 3, 6), fur, 0.15 * s, 0.6, -0.05);
-    ear.rotation.z = -0.2 * s;
-    head.add(ear);
-  }
-  head.add(mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.05, 14), straw, 0, 0.3, 0));
-  head.add(mesh(new THREE.ConeGeometry(0.32, 0.3, 12), straw, 0, 0.45, 0));
-  head.position.set(0, 1.32, 0.05);
-  g.add(head);
-  g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 5), lambert(0x7a5332), 0.62, 0.8, 0.2));
-  g.add(mesh(new THREE.ConeGeometry(0.12, 0.3, 4), lambert(0xc9a25a), 0.62, 1.7, 0.2));
-  g.userData.head = head;
-  return g;
-}
-
-/** Big round snow-furred elder with a blue scarf. */
-function buildNevasco(): THREE.Group {
-  const g = new THREE.Group();
-  const fur = lambert(0xeef4fb);
-  const scarf = lambert(0x3f6fb0);
-  const body = mesh(new THREE.SphereGeometry(0.85, 12, 9), fur, 0, 0.9, 0);
-  body.scale.set(1, 1.1, 0.95);
-  g.add(body);
-  g.add(mesh(new THREE.TorusGeometry(0.48, 0.12, 6, 14).rotateX(Math.PI / 2), scarf, 0, 1.55, 0));
-  const head = new THREE.Group();
-  head.add(mesh(new THREE.SphereGeometry(0.42, 10, 8), fur, 0, 0, 0));
-  head.add(mesh(new THREE.SphereGeometry(0.24, 8, 6), lambert(0x9fb4c8), 0, -0.06, 0.28));
-  eyes(head, 0.1, 0.32, 0.15);
-  for (const s of [-1, 1]) {
-    const horn = mesh(new THREE.ConeGeometry(0.08, 0.35, 6), lambert(0xc9d6e2), 0.28 * s, 0.32, -0.05);
-    horn.rotation.z = -0.5 * s;
-    head.add(horn);
-  }
-  head.position.set(0, 1.85, 0.12);
-  g.add(head);
-  for (const s of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.26, 8, 6), fur, 0.55 * s, 0.2, 0.2));
-  g.userData.head = head;
-  return g;
-}
-
-/** Slender lizard-like keeper of the oasis with a turban. */
-function buildZaira(): THREE.Group {
-  const g = new THREE.Group();
-  const scale = lambert(0x6fb08a);
-  const cloth = lambert(0xd9643a);
-  g.add(mesh(new THREE.CylinderGeometry(0.35, 0.55, 1.15, 10), cloth, 0, 0.58, 0));
-  const head = new THREE.Group();
-  const skull = mesh(new THREE.SphereGeometry(0.32, 10, 8), scale, 0, 0, 0.05);
-  skull.scale.set(1, 0.95, 1.25);
-  head.add(skull);
-  eyes(head, 0.08, 0.3, 0.17, 0.08);
-  head.add(mesh(new THREE.TorusGeometry(0.3, 0.12, 6, 14).rotateX(Math.PI / 2), lambert(0xf3e3c0), 0, 0.2, 0));
-  head.add(mesh(new THREE.SphereGeometry(0.1, 6, 5), lambert(0xffb347, 0x6a3a00), 0, 0.26, 0.3));
-  head.position.set(0, 1.45, 0.05);
-  g.add(head);
-  const tail = mesh(new THREE.ConeGeometry(0.16, 1.0, 6), scale, 0, 0.25, -0.65);
-  tail.rotation.x = -1.2;
-  g.add(tail);
-  g.userData.head = head;
-  return g;
-}
-
-export function buildChief(id: NpcId): THREE.Group | null {
-  if (id === 'trigal') return buildTrigal();
-  if (id === 'nevasco') return buildNevasco();
-  if (id === 'zaira') return buildZaira();
-  return null;
-}
-
-/** Pipo, the small lost peddler of the escort quest. */
-export function buildTraveler(): THREE.Group {
-  const g = new THREE.Group();
-  const fur = lambert(0xb07a4a);
-  const body = mesh(new THREE.SphereGeometry(0.42, 10, 8), fur, 0, 0.5, 0);
-  g.add(body);
-  const head = new THREE.Group();
-  eyes(head, 0, 0, 0.14, 0.08);
-  head.add(mesh(new THREE.ConeGeometry(0.3, 0.35, 8), lambert(0x6a4ab0), 0, 0.28, -0.25));
-  head.position.set(0, 0.68, 0.32);
-  g.add(head);
-  g.add(mesh(new THREE.BoxGeometry(0.45, 0.5, 0.3), lambert(0x8a5a35), 0, 0.65, -0.42));
-  g.name = 'pipo';
-  return g;
 }
 
 // ---------- Villages, totems, board ----------

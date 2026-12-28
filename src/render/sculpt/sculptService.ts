@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import type { Genome } from '../../data/body';
 import { appendMesh, emptyMesh, sculpt, tube } from './field';
-import { recipe } from './recipes';
+import { recipe, type SculptSpec } from './recipes';
 
 export const SCULPT_RES = { alto: 56, medio: 44, baixo: 32, longe: 20 } as const;
 export type SculptDetail = keyof typeof SCULPT_RES;
@@ -76,6 +76,21 @@ function store(key: string, a: Arrays): Entry {
 export function acquireNow(g: Genome, d: SculptDetail): { geo: THREE.BufferGeometry; tris: number } {
   const key = keyOf(g, d);
   const e = CACHE.get(key) ?? store(key, buildSync(g, d));
+  e.users++;
+  return e;
+}
+
+/** Geometry of a hand-made spec (villagers), cached under its own key. */
+export function acquireSpecNow(key: string, spec: SculptSpec, d: SculptDetail): { geo: THREE.BufferGeometry; tris: number } {
+  const k = `${d}|${key}`;
+  let e = CACHE.get(k);
+  if (!e) {
+    const data = sculpt(spec.prims, { res: SCULPT_RES[d], colors: spec.colors });
+    const t = emptyMesh();
+    for (const s of spec.tubes) tube({ ...s, sides: SIDES[d] || s.sides }, t);
+    appendMesh(data, t);
+    e = store(k, data);
+  }
   e.users++;
   return e;
 }

@@ -27,40 +27,138 @@ function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return merged;
 }
 
+/** Deterministic 3D value noise in [-1, 1] (same position, same value: no cracks between faces). */
+function noise3(x: number, y: number, z: number): number {
+  const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
+  return (h - Math.floor(h)) * 2 - 1;
+}
+
+/**
+ * Phase 19 retouch: a part with lumpy faces, colour that varies a little from
+ * face to face, darker at the bottom (fake occlusion) and an optional tint on
+ * the faces that look up (moss, snow).
+ */
+function lumpy(
+  geo: THREE.BufferGeometry,
+  hex: number,
+  o: { amp?: number; seed?: number; base?: number; top?: number; topHex?: number; transform?: (g: THREE.BufferGeometry) => void } = {},
+): THREE.BufferGeometry {
+  o.transform?.(geo);
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const pos = g.getAttribute('position');
+  const amp = o.amp ?? 0;
+  const seed = o.seed ?? 1;
+  if (amp) {
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const q = (v: number) => Math.round(v * 1000) / 1000;
+      pos.setXYZ(i, x + noise3(q(x) + seed, q(y), q(z)) * amp, y + noise3(q(y) + seed, q(z), q(x)) * amp * 0.6, z + noise3(q(z) + seed, q(x), q(y)) * amp);
+    }
+    pos.needsUpdate = true;
+  }
+  g.computeVertexNormals();
+  const nor = g.getAttribute('normal');
+  const color = new THREE.Color(hex);
+  const top = new THREE.Color(o.topHex ?? hex);
+  const data = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i += 3) {
+    // One colour per face: slight variation, darker low down, tinted when facing up.
+    const cy = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3;
+    const ny = (nor.getY(i) + nor.getY(i + 1) + nor.getY(i + 2)) / 3;
+    const v = 1 + noise3(i * 0.37 + seed, cy, seed * 1.7) * 0.08;
+    const low = o.base !== undefined && o.top !== undefined ? 0.72 + 0.28 * THREE.MathUtils.clamp((cy - o.base) / (o.top - o.base), 0, 1) : 1;
+    c.copy(color)
+      .lerp(top, o.topHex !== undefined ? THREE.MathUtils.smoothstep(ny, 0.55, 0.85) : 0)
+      .multiplyScalar(v * low);
+    for (let k = 0; k < 3; k++) data.set([c.r, c.g, c.b], (i + k) * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(data, 3));
+  g.deleteAttribute('uv');
+  return g;
+}
+
 function propGeometry(kind: PropKind): THREE.BufferGeometry {
   switch (kind) {
-    case 'arvore':
-      return merge([
-        part(new THREE.CylinderGeometry(0.16, 0.24, 1.4, 6), 0x7a5332, (g) => g.translate(0, 0.7, 0)),
-        part(new THREE.IcosahedronGeometry(1.15, 0), 0x4f8f3a, (g) => g.translate(0, 2.2, 0)),
-        part(new THREE.IcosahedronGeometry(0.8, 0), 0x63a548, (g) => g.translate(0.35, 2.9, 0.15)),
-      ]);
+    case 'arvore': {
+      const parts = [
+        lumpy(new THREE.CylinderGeometry(0.14, 0.26, 1.6, 7, 3), 0x7a5332, { amp: 0.03, base: 0, top: 1.6, transform: (g) => g.translate(0, 0.8, 0) }),
+        ...[0, 1, 2].map((i) =>
+          lumpy(new THREE.ConeGeometry(0.16, 0.55, 4), 0x6b4a30, {
+            transform: (g) => {
+              g.rotateZ(1.1);
+              g.rotateY((i / 3) * Math.PI * 2 + 0.4);
+              g.translate(Math.cos((i / 3) * Math.PI * 2 + 0.4) * 0.22, 0.12, -Math.sin((i / 3) * Math.PI * 2 + 0.4) * 0.22);
+            },
+          }),
+        ),
+        lumpy(new THREE.CylinderGeometry(0.06, 0.09, 0.8, 5), 0x6b4a30, {
+          transform: (g) => {
+            g.rotateZ(-0.8);
+            g.translate(0.35, 1.55, 0);
+          },
+        }),
+      ];
+      const blobs: Array<[number, number, number, number, number]> = [
+        [0, 2.25, 0, 1.15, 0x4f8f3a],
+        [0.55, 2.75, 0.2, 0.8, 0x5c9e43],
+        [-0.5, 2.6, -0.25, 0.78, 0x4a8636],
+        [0.1, 3.2, -0.1, 0.7, 0x6aae4c],
+      ];
+      blobs.forEach(([x, y, z, r, hex], i) =>
+        parts.push(
+          lumpy(new THREE.IcosahedronGeometry(r, 1), hex, { amp: r * 0.12, seed: i + 3, base: 1.5, top: 3.8, transform: (g) => g.translate(x, y, z) }),
+        ),
+      );
+      return merge(parts);
+    }
     case 'pinheiro':
       return merge([
-        part(new THREE.CylinderGeometry(0.14, 0.2, 1.0, 6), 0x6b4a30, (g) => g.translate(0, 0.5, 0)),
-        part(new THREE.ConeGeometry(1.0, 1.8, 7), 0x2f5e46, (g) => g.translate(0, 1.6, 0)),
-        part(new THREE.ConeGeometry(0.75, 1.5, 7), 0x3a6d52, (g) => g.translate(0, 2.5, 0)),
-        part(new THREE.ConeGeometry(0.45, 0.9, 7), 0xe9f2f7, (g) => g.translate(0, 3.25, 0)),
+        lumpy(new THREE.CylinderGeometry(0.12, 0.22, 1.2, 6), 0x6b4a30, { base: 0, top: 1.2, transform: (g) => g.translate(0, 0.6, 0) }),
+        lumpy(new THREE.ConeGeometry(1.1, 1.6, 9, 1), 0x2f5e46, { amp: 0.06, seed: 2, base: 0.8, top: 4, transform: (g) => g.translate(0, 1.5, 0) }),
+        lumpy(new THREE.ConeGeometry(0.88, 1.4, 9, 1), 0x356850, { amp: 0.05, seed: 3, base: 0.8, top: 4, transform: (g) => g.translate(0, 2.2, 0) }),
+        lumpy(new THREE.ConeGeometry(0.64, 1.2, 8, 1), 0x3a6d52, { amp: 0.04, seed: 4, base: 0.8, top: 4, transform: (g) => g.translate(0, 2.85, 0) }),
+        lumpy(new THREE.ConeGeometry(0.4, 0.85, 8, 1), 0xe9f2f7, { amp: 0.02, seed: 5, transform: (g) => g.translate(0, 3.45, 0) }),
       ]);
     case 'cacto':
       return merge([
-        part(new THREE.CylinderGeometry(0.3, 0.34, 2.2, 7), 0x5f9a4a, (g) => g.translate(0, 1.1, 0)),
-        part(new THREE.SphereGeometry(0.3, 7, 5), 0x5f9a4a, (g) => g.translate(0, 2.2, 0)),
-        part(new THREE.CylinderGeometry(0.17, 0.19, 0.8, 6), 0x6aa853, (g) => {
-          g.rotateZ(Math.PI / 2);
-          g.translate(0.55, 1.1, 0);
+        lumpy(new THREE.CylinderGeometry(0.3, 0.34, 2.2, 10, 4), 0x5f9a4a, { base: 0, top: 2.3, transform: (g) => g.translate(0, 1.1, 0) }),
+        lumpy(new THREE.SphereGeometry(0.3, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), 0x5f9a4a, { transform: (g) => g.translate(0, 2.2, 0) }),
+        lumpy(new THREE.CylinderGeometry(0.17, 0.19, 0.8, 8), 0x6aa853, {
+          transform: (g) => {
+            g.rotateZ(Math.PI / 2);
+            g.translate(0.55, 1.1, 0);
+          },
         }),
-        part(new THREE.CylinderGeometry(0.16, 0.17, 0.75, 6), 0x6aa853, (g) => g.translate(0.88, 1.45, 0)),
+        lumpy(new THREE.CylinderGeometry(0.16, 0.17, 0.75, 8), 0x6aa853, { transform: (g) => g.translate(0.88, 1.45, 0) }),
+        lumpy(new THREE.SphereGeometry(0.16, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0x6aa853, { transform: (g) => g.translate(0.88, 1.82, 0) }),
+        lumpy(new THREE.IcosahedronGeometry(0.12, 0), 0xff7fa8, { transform: (g) => g.translate(0, 2.5, 0) }),
       ]);
     case 'rocha':
-      return merge([part(new THREE.DodecahedronGeometry(1, 0), 0x8d8479, (g) => g.scale(1.2, 0.7, 1))]);
+      return merge([
+        lumpy(new THREE.DodecahedronGeometry(1, 1), 0x8d8479, {
+          amp: 0.12,
+          seed: 7,
+          base: -0.7,
+          top: 0.7,
+          topHex: 0x6f8f4a,
+          transform: (g) => g.scale(1.2, 0.7, 1),
+        }),
+        lumpy(new THREE.DodecahedronGeometry(0.45, 0), 0x7f776c, { amp: 0.05, seed: 8, transform: (g) => g.translate(0.95, -0.2, 0.35) }),
+      ]);
     case 'rochaNeve':
       return merge([
-        part(new THREE.DodecahedronGeometry(1, 0), 0x7f8a94, (g) => g.scale(1.2, 0.7, 1)),
-        part(new THREE.DodecahedronGeometry(0.75, 0), 0xf1f6fa, (g) => {
-          g.scale(1.25, 0.35, 1.05);
-          g.translate(0, 0.45, 0);
+        lumpy(new THREE.DodecahedronGeometry(1, 1), 0x7f8a94, {
+          amp: 0.12,
+          seed: 9,
+          base: -0.7,
+          top: 0.7,
+          topHex: 0xf1f6fa,
+          transform: (g) => g.scale(1.2, 0.7, 1),
         }),
+        lumpy(new THREE.DodecahedronGeometry(0.45, 0), 0x737e88, { amp: 0.05, seed: 10, transform: (g) => g.translate(-0.9, -0.25, 0.3) }),
       ]);
   }
 }
@@ -229,7 +327,10 @@ export class DecorField {
   private readonly p = new THREE.Vector3();
   private readonly up = new THREE.Vector3(0, 1, 0);
 
-  constructor(private readonly world: WorldField, radiusCells: number) {
+  constructor(
+    private readonly world: WorldField,
+    radiusCells: number,
+  ) {
     this.group.name = 'decor';
     this.setRadius(radiusCells);
   }

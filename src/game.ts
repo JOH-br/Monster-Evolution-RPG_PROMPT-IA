@@ -6,19 +6,25 @@ import { AutoQuality, QUALITY_LABEL, QUALITY_PRESETS } from './core/quality';
 import { glow } from './render/effects';
 import { ambienceFor, MoodTracker, threatCount } from './systems/music';
 import { cardInfo, pictureName } from './systems/card';
-import { canStartNgPlus, nextRiftTier, ngHpMult, ngLevelBonus, recordRift, RIFT, RIFT_WAVES, riftPlan, riftSpawnPoints, riftUnlocked, startNgPlus, type RiftPlan } from './systems/endgame';
+import {
+  canStartNgPlus,
+  nextRiftTier,
+  ngHpMult,
+  ngLevelBonus,
+  recordRift,
+  RIFT,
+  RIFT_WAVES,
+  riftPlan,
+  riftSpawnPoints,
+  riftUnlocked,
+  startNgPlus,
+  type RiftPlan,
+} from './systems/endgame';
 import { ConfirmBox } from './ui/confirmBox';
 import { drawCard, PHOTO_FILTERS, PhotoMode } from './ui/photoMode';
 import { EmoteBar } from './ui/emoteBar';
 import type { EmoteId } from './render/sculpt/sculptCreature';
-import {
-  defaultSettings,
-  DIFFICULTY_MODS,
-  saveSettings,
-  touchControlsVisible,
-  type DeviceInfo,
-  type Settings,
-} from './core/settings';
+import { defaultSettings, DIFFICULTY_MODS, saveSettings, touchControlsVisible, type DeviceInfo, type Settings } from './core/settings';
 import type { KeyValueStore } from './core/storage';
 import { CORE_IDS, type CoreId } from './data/cores';
 import { ELEMENT_IDS, ELEMENTS, STAT_IDS, STAT_LABEL, type ElementId, type StatId } from './data/elements';
@@ -45,7 +51,8 @@ import { GamepadSource } from './input/gamepad';
 import { GameRenderer } from './render/gameRenderer';
 import { DecorField, PropField } from './render/scenery';
 import { buildTerrainMesh, buildWaterMesh } from './render/terrainMesh';
-import { animateNpc, buildForge, buildNpc, BushField, Campfire, VeinField } from './render/villageModels';
+import { buildForge, BushField, Campfire, VeinField } from './render/villageModels';
+import { SculptCreature } from './render/sculpt/sculptCreature';
 import { addItem } from './systems/inventory';
 import { bodyStage, genomeOf, hatch, maxHpFor, speciesOf, walkSpeedFor, type MonsterState } from './systems/monster';
 import { baseMods, neutralGenome } from './systems/body';
@@ -67,13 +74,7 @@ import {
   mineVein,
   veinReady,
 } from './systems/session';
-import {
-  reviveAfterFaint,
-  speedMultiplier,
-  stepSurvival,
-  type Condition,
-  type Environment,
-} from './systems/survival';
+import { reviveAfterFaint, speedMultiplier, stepSurvival, type Condition, type Environment } from './systems/survival';
 import { CoreSelectScreen } from './ui/coreSelect';
 import { DialogBox, type DialogOption } from './ui/dialogBox';
 import { el, type Screen } from './ui/dom';
@@ -120,7 +121,21 @@ import {
 import { CoopScreen, type CoopView, type GuestSource } from './ui/coopScreen';
 import { LanScreen } from './ui/lanScreen';
 import { LanPeer } from './net/peer';
-import { INPUT_HZ, NET_VERSION, plausibleMove, readClientMsg, readHostMsg, SNAPSHOT_HZ, takeToken, MAX_ACTIONS_PER_SECOND, type ClientMsg, type HostMsg, type NetBoss, type NetFx, type NetHero } from './net/protocol';
+import {
+  INPUT_HZ,
+  NET_VERSION,
+  plausibleMove,
+  readClientMsg,
+  readHostMsg,
+  SNAPSHOT_HZ,
+  takeToken,
+  MAX_ACTIONS_PER_SECOND,
+  type ClientMsg,
+  type HostMsg,
+  type NetBoss,
+  type NetFx,
+  type NetHero,
+} from './net/protocol';
 import { joinLink, unpackSignal } from './net/signal';
 import { CoopHud, type CoopCardView } from './ui/coopHud';
 import { BossBar } from './ui/bossBar';
@@ -198,7 +213,20 @@ import { generateProps, PropGrid, type Prop } from './world/props';
 import { DEFAULT_WORLD, WorldField } from './world/worldField';
 import { Hero } from './hero';
 import { MAX_LEVEL } from './systems/progression';
-import { BOARD, BOSS_ARENAS, REP_MAX, repRank, TOTEM_IDS, TOTEM_REACH, TOTEMS, TRAVEL_SAFE, VILLAGE_IDS, VILLAGES, type TotemId, type VillageId } from './data/places';
+import {
+  BOARD,
+  BOSS_ARENAS,
+  REP_MAX,
+  repRank,
+  TOTEM_IDS,
+  TOTEM_REACH,
+  TOTEMS,
+  TRAVEL_SAFE,
+  VILLAGE_IDS,
+  VILLAGES,
+  type TotemId,
+  type VillageId,
+} from './data/places';
 import type { QuestDef, QuestGiver } from './data/quests';
 import {
   abandonQuest,
@@ -226,7 +254,7 @@ import {
 } from './systems/quests';
 import { checkAchievements } from './systems/achievements';
 import { clockText, hourOf, isNight, nightChill, skyLook, START_HOUR, WEATHER, weatherAt, type WeatherId } from './systems/worldtime';
-import { buildBoard, buildTraveler, buildVillage as buildVillageModel, Totem, WeatherFx } from './render/worldModels';
+import { buildBoard, buildVillage as buildVillageModel, Totem, WeatherFx } from './render/worldModels';
 import { QuestHud, type CompassMarker } from './ui/questHud';
 import { JournalScreen } from './ui/journalScreen';
 import { MapScreen } from './ui/mapScreen';
@@ -342,7 +370,10 @@ export class Game {
   private readonly villageBuilds = VILLAGE_IDS.map((id) => buildVillageModel(VILLAGES[id], (x, z) => this.world.heightAt(x, z)));
   private readonly totems = new Map<TotemId, Totem>();
   private readonly boardModel = buildBoard();
-  private readonly pipo = buildTraveler();
+  private readonly pipo = new THREE.Group();
+  private readonly pipoModel = new SculptCreature(undefined, { role: 'wild' });
+  private pipoLast: { x: number; z: number } | null = null;
+  private readonly npcCreatures = new Map<NpcId, SculptCreature>();
   private readonly weatherFx = new WeatherFx();
   /** Phase 12: the boss fight in progress, its ground marks, the top bar and the arena altars. */
   private fight: BossFight | null = null;
@@ -490,7 +521,14 @@ export class Game {
     this.terrainSegments = preset.terrainSegments;
     this.terrain = buildTerrainMesh(this.world, this.terrainSegments);
     // Trees and rocks give way to the villages, the totems and the board.
-    const clear = [...VILLAGE_IDS.map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius + 2 })), ...TOTEM_IDS.map((id) => ({ ...TOTEMS[id], r: 3.5 })), { ...BOARD, r: 3 }, ...BOSS_IDS.map((id) => ({ ...BOSS_ARENAS[id], r: 5 })), { ...DUEL_RING, r: DUEL_RING.r + 1.5 }, { x: RIFT.x, z: RIFT.z, r: 7 }];
+    const clear = [
+      ...VILLAGE_IDS.map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius + 2 })),
+      ...TOTEM_IDS.map((id) => ({ ...TOTEMS[id], r: 3.5 })),
+      { ...BOARD, r: 3 },
+      ...BOSS_IDS.map((id) => ({ ...BOSS_ARENAS[id], r: 5 })),
+      { ...DUEL_RING, r: DUEL_RING.r + 1.5 },
+      { x: RIFT.x, z: RIFT.z, r: 7 },
+    ];
     const props = generateProps(this.world).filter((pr) => !clear.some((c) => Math.hypot(pr.x - c.x, pr.z - c.z) < c.r));
     this.bushes = generateBushes(this.world);
     this.bushField = new BushField(this.bushes);
@@ -878,7 +916,11 @@ export class Game {
 
   private buildVillage(): void {
     for (const npc of Object.values(NPCS)) {
-      const g = buildNpc(npc.id);
+      const c = new SculptCreature(undefined, { role: 'wild' });
+      c.setVillager(npc.id);
+      this.npcCreatures.set(npc.id, c);
+      const g = c.root;
+      g.name = `npc-${npc.id}`;
       g.position.set(npc.x, this.world.heightAt(npc.x, npc.z), npc.z);
       g.rotation.y = npc.facing;
       this.npcModels.set(npc.id, g);
@@ -913,6 +955,9 @@ export class Game {
     this.overlay.set('quadro', el('div', { class: 'place-tag' }, '📜 Quadro de avisos'), 24);
     this.overlay.move('quadro', BOARD.x, this.boardModel.position.y + 2.8, BOARD.z);
     this.pipo.visible = false;
+    this.pipo.name = 'pipo';
+    this.pipoModel.setVillager('pipo');
+    this.pipo.add(this.pipoModel.root);
     this.gfx.scene.add(this.boardModel, this.pipo, this.weatherFx.points);
     for (const id of BOSS_IDS) {
       const a = BOSS_ARENAS[id];
@@ -940,6 +985,8 @@ export class Game {
       mode: this.mode,
       slot: h.slot,
       model: { ...h.model.debugInfo(), emoteBar: this.emoteBar.open, gear: h.model.gearCount, service: serviceStats() },
+      villagers: [...this.npcCreatures.entries()].map(([id, c]) => ({ id, tris: c.debugInfo().tris, bones: c.debugInfo().bones })),
+      pipoModel: { tris: this.pipoModel.debugInfo().tris, bones: this.pipoModel.debugInfo().bones },
       sandbox: this.sandbox,
       cheats: { ...this.cheats },
       perf: {
@@ -970,7 +1017,12 @@ export class Game {
       biome: this.world.biomeAt(p.x, p.z),
       temperature: this.world.temperatureAt(p.x, p.z),
       monster: s ? structuredClone(s.monster) : null,
-      body: { base: this.p1.model.currentGenome?.base ?? null, waterWalk: this.p1.body.waterWalk, maxSlope: this.p1.body.maxSlope, sprint: this.p1.body.sprintMultiplier },
+      body: {
+        base: this.p1.model.currentGenome?.base ?? null,
+        waterWalk: this.p1.body.waterWalk,
+        maxSlope: this.p1.body.maxSlope,
+        sprint: this.p1.body.sprintMultiplier,
+      },
       session: s ? structuredClone({ ...s, monster: undefined }) : null,
       wilds: this.combat.wilds.map((w) => ({
         id: w.id,
@@ -1005,7 +1057,9 @@ export class Game {
       training: this.training?.debug() ?? null,
       gear: s
         ? {
-            equipped: Object.fromEntries(Object.entries(s.gear.equipped).map(([k, v]) => [k, v ? { uid: v.uid, base: v.base, rarity: v.rarity, sockets: v.sockets } : null])),
+            equipped: Object.fromEntries(
+              Object.entries(s.gear.equipped).map(([k, v]) => [k, v ? { uid: v.uid, base: v.base, rarity: v.rarity, sockets: v.sockets } : null]),
+            ),
             bag: s.gear.bag.map((v) => ({ uid: v.uid, base: v.base, rarity: v.rarity, sockets: v.sockets })),
             recipes: [...s.gear.recipes],
             meshes: h.model.gearCount,
@@ -1060,14 +1114,29 @@ export class Game {
           invuln: x.invuln,
         })),
         split: this.splitKey,
-        duel: this.duel ? { players: [...this.duel.players], hp: [...this.duel.hp], max: [...this.duel.max], countdown: this.duel.countdown, winner: this.duel.winner } : null,
+        duel: this.duel
+          ? { players: [...this.duel.players], hp: [...this.duel.hp], max: [...this.duel.max], countdown: this.duel.countdown, winner: this.duel.winner }
+          : null,
         heroTargets: this.combat.heroTargets?.length ?? 0,
       },
       net: this.net
-        ? { role: 'remoto', joined: this.net.joined, index: this.net.index, others: [...this.net.others.keys()], boss: this.net.boss?.id ?? null, paused: this.net.paused }
+        ? {
+            role: 'remoto',
+            joined: this.net.joined,
+            index: this.net.index,
+            others: [...this.net.others.keys()],
+            boss: this.net.boss?.id ?? null,
+            paused: this.net.paused,
+          }
         : { role: this.remoteLinks.size ? 'anfitriao' : null, remotes: [...this.remoteLinks.keys()].map((h) => h.index), inviting: !!this.lanInvite },
       resting: h.resting,
-      interact: this.interactTarget ? (this.interactTarget.kind === 'bush' ? this.interactTarget.bush.id : this.interactTarget.kind === 'vein' ? this.interactTarget.vein.id : this.interactTarget.id) : null,
+      interact: this.interactTarget
+        ? this.interactTarget.kind === 'bush'
+          ? this.interactTarget.bush.id
+          : this.interactTarget.kind === 'vein'
+            ? this.interactTarget.vein.id
+            : this.interactTarget.id
+        : null,
       conditions: [...h.conditions],
       fps: this.fps.value,
       settings: this.settings,
@@ -1510,7 +1579,18 @@ export class Game {
       e.pulse = 0.55;
       h.model.celebrate();
       const p = h.body;
-      this.combat.effects.particles.emit({ x: p.x, y: p.y, z: p.z, color: this.elementColor(h), count: 26, speed: 1.8 + e.t, shape: 'espiral', radius: 1.3 * h.stageScale, life: [1, 1.6], size: [0.14, 0.3] });
+      this.combat.effects.particles.emit({
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        color: this.elementColor(h),
+        count: 26,
+        speed: 1.8 + e.t,
+        shape: 'espiral',
+        radius: 1.3 * h.stageScale,
+        life: [1, 1.6],
+        size: [0.14, 0.3],
+      });
     }
     const wobble = 1 + Math.sin(e.t * 14) * 0.06 * Math.min(1, e.t);
     h.model.root.scale.setScalar(h.stageScale * wobble);
@@ -1709,10 +1789,19 @@ export class Game {
       {
         title: 'Afinidade elemental',
         rows: ELEMENT_IDS.map((e) =>
-          sbRange(ELEMENTS[e].name, `afin-${e}`, Math.round(m.affinity[e]), 0, 100, 1, (v) => String(v), (v) => {
-            setAffinity(m, e, v);
-            this.refreshSpells(h);
-          }),
+          sbRange(
+            ELEMENTS[e].name,
+            `afin-${e}`,
+            Math.round(m.affinity[e]),
+            0,
+            100,
+            1,
+            (v) => String(v),
+            (v) => {
+              setAffinity(m, e, v);
+              this.refreshSpells(h);
+            },
+          ),
         ),
       },
       {
@@ -1729,7 +1818,16 @@ export class Game {
       {
         title: 'Cuidado e desmaios',
         rows: [
-          sbRange('Cuidado', 'cuidado', Math.round(careRatio(m) * 100), 0, 100, 1, (v) => `${v}%`, (v) => setCare(m, v / 100)),
+          sbRange(
+            'Cuidado',
+            'cuidado',
+            Math.round(careRatio(m) * 100),
+            0,
+            100,
+            1,
+            (v) => `${v}%`,
+            (v) => setCare(m, v / 100),
+          ),
           sbNumber('Desmaios', 'desmaios', m.care.desmaios, 0, 99, (v) => {
             m.care.desmaios = Math.round(v);
             note(`Desmaios = ${m.care.desmaios}.`);
@@ -1762,7 +1860,9 @@ export class Game {
         rows: [
           sbPicker(
             'dar-peca',
-            GEAR_BASE_IDS.flatMap((id) => RARITY_IDS.map((r) => ({ value: `${id}:${r}`, label: `${GEAR_BASES[id].icon} ${GEAR_BASES[id].name} · ${RARITIES[r].name}` }))),
+            GEAR_BASE_IDS.flatMap((id) =>
+              RARITY_IDS.map((r) => ({ value: `${id}:${r}`, label: `${GEAR_BASES[id].icon} ${GEAR_BASES[id].name} · ${RARITIES[r].name}` })),
+            ),
             'Nível',
             Math.max(1, m.level),
             30,
@@ -1880,17 +1980,37 @@ export class Game {
             this.cheats.hitboxes = v;
             this.combat.setHitboxes(v);
           }),
-          sbToggle('Mostrar FPS', 'fps', this.settings.graphics.showFps, (v) => this.applySettings({ ...this.settings, graphics: { ...this.settings.graphics, showFps: v } })),
-          sbRange('Velocidade do tempo', 'tempo', this.cheats.timeScale, 0.25, 4, 0.25, (v) => `${v}×`, (v) => (this.cheats.timeScale = v)),
+          sbToggle('Mostrar FPS', 'fps', this.settings.graphics.showFps, (v) =>
+            this.applySettings({ ...this.settings, graphics: { ...this.settings.graphics, showFps: v } }),
+          ),
+          sbRange(
+            'Velocidade do tempo',
+            'tempo',
+            this.cheats.timeScale,
+            0.25,
+            4,
+            0.25,
+            (v) => `${v}×`,
+            (v) => (this.cheats.timeScale = v),
+          ),
         ],
       },
       {
         title: 'Mundo vivo (missões, tempo, aldeias)',
         rows: [
-          sbRange('Hora do dia', 'hora', Math.floor(hourOf(s.clock) * 2) / 2, 0, 23.5, 0.5, (v) => `${Math.floor(v)}:${v % 1 ? '30' : '00'}`, (v) => {
-            s.clock = clockAtHour(s.clock, v);
-            this.worldTimer = 0;
-          }),
+          sbRange(
+            'Hora do dia',
+            'hora',
+            Math.floor(hourOf(s.clock) * 2) / 2,
+            0,
+            23.5,
+            0.5,
+            (v) => `${Math.floor(v)}:${v % 1 ? '30' : '00'}`,
+            (v) => {
+              s.clock = clockAtHour(s.clock, v);
+              this.worldTimer = 0;
+            },
+          ),
           sbRow(
             sbButton('Clima automático', 'clima-auto', () => {
               this.weatherOverride = null;
@@ -2435,8 +2555,11 @@ export class Game {
     if (Math.hypot(BOARD.x - p.x, BOARD.z - p.z) < NPC_REACH) return { kind: 'board', id: 'quadro' };
     for (const id of s.world.totems) if (Math.hypot(TOTEMS[id].x - p.x, TOTEMS[id].z - p.z) < TOTEM_REACH) return { kind: 'totem', id };
     if (!this.duel && this.players.length > 1 && inRing(p.x, p.z)) return { kind: 'duelo', id: 'ringue' };
-    if (h === this.p1 && !this.rift && !this.fight && !this.sandbox && riftUnlocked(s) && Math.hypot(RIFT.x - p.x, RIFT.z - p.z) < RIFT.reach) return { kind: 'fenda', id: 'fenda' };
-    if (!this.fight) for (const id of BOSS_IDS) if ((s.world.bossWins[id] ?? 0) > 0 && Math.hypot(BOSS_ARENAS[id].x - p.x, BOSS_ARENAS[id].z - p.z) < NPC_REACH + 1.5) return { kind: 'altar', id };
+    if (h === this.p1 && !this.rift && !this.fight && !this.sandbox && riftUnlocked(s) && Math.hypot(RIFT.x - p.x, RIFT.z - p.z) < RIFT.reach)
+      return { kind: 'fenda', id: 'fenda' };
+    if (!this.fight)
+      for (const id of BOSS_IDS)
+        if ((s.world.bossWins[id] ?? 0) > 0 && Math.hypot(BOSS_ARENAS[id].x - p.x, BOSS_ARENAS[id].z - p.z) < NPC_REACH + 1.5) return { kind: 'altar', id };
     const ground = this.training?.nearGround(p.x, p.z);
     if (ground) return { kind: 'ground', id: ground };
     for (const v of this.veins) {
@@ -2469,7 +2592,9 @@ export class Game {
     if (t.kind === 'vein') return { desktop: `${key} · Minerar`, touch: 'Minerar' };
     if (t.kind === 'ground') {
       const g = GROUNDS[t.id];
-      return this.training?.active ? { desktop: `${key} · Parar o treino`, touch: 'Parar' } : { desktop: `${key} · Treino: ${g.name} (${g.trains})`, touch: 'Treinar' };
+      return this.training?.active
+        ? { desktop: `${key} · Parar o treino`, touch: 'Parar' }
+        : { desktop: `${key} · Treino: ${g.name} (${g.trains})`, touch: 'Treinar' };
     }
     return { desktop: `${key} · Colher frutas`, touch: 'Colher' };
   }
@@ -2607,7 +2732,10 @@ export class Game {
     this.speak(
       giver,
       text,
-      [...open.slice(0, 4).map((o, i) => ({ label: o.def.title, action: `q:${o.def.id}`, primary: i === 0 })), { label: 'Voltar', action: 'sair', primary: !open.length }],
+      [
+        ...open.slice(0, 4).map((o, i) => ({ label: o.def.title, action: `q:${o.def.id}`, primary: i === 0 })),
+        { label: 'Voltar', action: 'sair', primary: !open.length },
+      ],
       (a) => {
         const d = a.startsWith('q:') ? questDef(a.slice(2)) : null;
         if (d) this.offerQuest(giver, d);
@@ -2799,11 +2927,8 @@ export class Game {
     const tip = GUIDE_TIPS[s.flags.guideTip % GUIDE_TIPS.length];
     s.flags.guideTip++;
     const quests = this.questOption('guia');
-    this.say(
-      'guia',
-      tip,
-      [...quests, { label: 'Mais uma dica', action: 'dica', primary: !quests.length }, { label: 'Tchau', action: 'sair' }],
-      (a) => (a === 'missoes' ? this.offerQuests('guia') : a === 'dica' ? this.talkToGuide(0) : this.closeMenu()),
+    this.say('guia', tip, [...quests, { label: 'Mais uma dica', action: 'dica', primary: !quests.length }, { label: 'Tchau', action: 'sair' }], (a) =>
+      a === 'missoes' ? this.offerQuests('guia') : a === 'dica' ? this.talkToGuide(0) : this.closeMenu(),
     );
   }
 
@@ -2814,7 +2939,11 @@ export class Game {
     this.say(
       'mercador',
       text,
-      [{ label: 'Ver mercadorias', action: 'loja', primary: true }, ...this.questOption('mercador').map((o) => ({ ...o, primary: false })), { label: 'Tchau', action: 'sair' }],
+      [
+        { label: 'Ver mercadorias', action: 'loja', primary: true },
+        ...this.questOption('mercador').map((o) => ({ ...o, primary: false })),
+        { label: 'Tchau', action: 'sair' },
+      ],
       (a) => {
         if (a === 'loja') this.openMenuScreen(this.shopScreen);
         else if (a === 'missoes') this.offerQuests('mercador');
@@ -2903,7 +3032,18 @@ export class Game {
   /** Golden sparks around a monster that went up a level. */
   private levelFx(h: Hero): void {
     const p = h.body;
-    this.combat.effects.particles.emit({ x: p.x, y: p.y + 0.1, z: p.z, color: 0xffe27a, count: 40, speed: 2.2, shape: 'espiral', radius: 0.9, life: [0.9, 1.4], size: [0.14, 0.26] });
+    this.combat.effects.particles.emit({
+      x: p.x,
+      y: p.y + 0.1,
+      z: p.z,
+      color: 0xffe27a,
+      count: 40,
+      speed: 2.2,
+      shape: 'espiral',
+      radius: 0.9,
+      life: [0.9, 1.4],
+      size: [0.14, 0.26],
+    });
     this.combat.effects.ring(p.x, p.y, p.z, 2.4, 0xffe27a, 0.6);
   }
 
@@ -2950,7 +3090,12 @@ export class Game {
         checkpoint(f, w);
         f.cd = 6;
       }
-      this.asFor(h, () => this.toast(`${this.who(h)}${m.name} desmaiou e acordou na beira da arena${lost ? ` (perdeu ${lost} Brilhos)` : ''}. ${BOSSES[f.boss].name} voltou ao início da fase ${f.phase + 1}.`, 'bad'));
+      this.asFor(h, () =>
+        this.toast(
+          `${this.who(h)}${m.name} desmaiou e acordou na beira da arena${lost ? ` (perdeu ${lost} Brilhos)` : ''}. ${BOSSES[f.boss].name} voltou ao início da fase ${f.phase + 1}.`,
+          'bad',
+        ),
+      );
       return;
     }
     this.toast(`${this.who(h)}${m.name} desmaiou e acordou na clareira${lost ? ` (perdeu ${lost} Brilhos)` : ''}.`, 'bad', h);
@@ -2979,11 +3124,17 @@ export class Game {
     if (!force && key === h.skillKey && this.actionBarReady) return;
     h.model.setGear(this.gearVisuals(h));
     h.skillKey = key;
-    const before = h.spells.filter(Boolean).map((x) => x!.id).join();
+    const before = h.spells
+      .filter(Boolean)
+      .map((x) => x!.id)
+      .join();
     ensureEquipped(m, aff);
     const next = equippedActives(m, aff);
     h.mods = addMods(skillMods(m, aff), gearOf(s).mods);
-    const after = next.filter(Boolean).map((x) => x!.id).join();
+    const after = next
+      .filter(Boolean)
+      .map((x) => x!.id)
+      .join();
     if (before && after !== before) {
       const added = next.filter((x) => x && !before.split(',').includes(x.id)).map((x) => x!.name);
       if (added.length) this.toast(`Na barra agora: ${added.join(' e ')}.`, 'good');
@@ -3086,7 +3237,13 @@ export class Game {
       const foe = this.duelFoe(h, range + 0.8);
       if (foe) {
         this.faceTo(h, foe.x, foe.z);
-        const hit = rollHit(meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)), this.duelDefense(foe.index), 1, critChance(stats) + (mods?.crit ?? 0), this.hitRng);
+        const hit = rollHit(
+          meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)),
+          this.duelDefense(foe.index),
+          1,
+          critChance(stats) + (mods?.crit ?? 0),
+          this.hitRng,
+        );
         this.duelDamage(foe.index, hit.amount);
       }
     }
@@ -3116,7 +3273,8 @@ export class Game {
       this.overlay.float(pair > 1 ? `${combo.name} em dupla!` : `${combo.name}!`, 'float-combo', w.x, y, w.z, 1.1);
       if (combo.effect) applyEffect(w, combo.effect, base * spell.power);
       if (combo.spread) {
-        for (const o of this.combat.inRadius(w.x, w.z, SPREAD_RADIUS)) if (o !== w) applyEffect(o, combo.spread, base * spell.power * (1 + (mods?.statusPower ?? 0)));
+        for (const o of this.combat.inRadius(w.x, w.z, SPREAD_RADIUS))
+          if (o !== w) applyEffect(o, combo.spread, base * spell.power * (1 + (mods?.statusPower ?? 0)));
       }
     }
     const hit = rollHit(base * spell.power, w.defense, mult, critChance(stats) + (mods?.crit ?? 0), this.hitRng);
@@ -3146,7 +3304,8 @@ export class Game {
     }
     const block = castBlock(s.energy, s.cooldowns[spell.id] ?? 0, spell);
     if (block) {
-      if (block === 'energia') this.toast(`Sem energia para ${spell.name}. Descanse (${primaryKey(this.settings.controls.bindings, 'descansar')}) ou espere.`, 'warn');
+      if (block === 'energia')
+        this.toast(`Sem energia para ${spell.name}. Descanse (${primaryKey(this.settings.controls.bindings, 'descansar')}) ou espere.`, 'warn');
       this.audio.denied();
       return;
     }
@@ -3318,7 +3477,13 @@ export class Game {
     const p = h.body;
     const stats = effectiveStats(s);
     for (const w of this.combat.inRadius(p.x, p.z, h.auraRadius)) {
-      const hit = rollHit(spellPower(stats, s.monster.level) * h.auraPower * (1 + (h.mods?.spell ?? 0)), w.defense, elementMultiplier('fogo', CREATURES[w.species].element), 0, this.hitRng);
+      const hit = rollHit(
+        spellPower(stats, s.monster.level) * h.auraPower * (1 + (h.mods?.spell ?? 0)),
+        w.defense,
+        elementMultiplier('fogo', CREATURES[w.species].element),
+        0,
+        this.hitRng,
+      );
       this.combat.hit(w, hit, { effect: 'queimar', power: hit.amount }, h.index);
     }
   }
@@ -3472,7 +3637,11 @@ export class Game {
       ? []
       : listSlots(this.store)
           .filter((x) => x.slot !== 'sandbox' && !inGame.has(x.slot))
-          .map((x) => ({ slot: x.slot as 1 | 2 | 3, label: x.summary ? `${x.summary.name} · Nv ${x.summary.level}` : 'vazio (monstro novo)', free: !x.summary }));
+          .map((x) => ({
+            slot: x.slot as 1 | 2 | 3,
+            label: x.summary ? `${x.summary.name} · Nv ${x.summary.level}` : 'vazio (monstro novo)',
+            free: !x.summary,
+          }));
     return {
       touch: this.device.touch,
       sandbox: this.sandbox,
@@ -3745,7 +3914,12 @@ export class Game {
 
   /** Every player close to a defeat gets their own rewards (loot is per player). */
   private onWildDefeated(w: WildState, by: number): void {
-    const share = lootShare(w.x, w.z, this.heroes.map((h) => ({ x: h.body.x, z: h.body.z, active: !!h.session })), by);
+    const share = lootShare(
+      w.x,
+      w.z,
+      this.heroes.map((h) => ({ x: h.body.x, z: h.body.z, active: !!h.session })),
+      by,
+    );
     for (const i of share.length ? share : [0]) this.asFor(this.heroes[i], () => this.onDefeated(this.heroes[i], w));
   }
 
@@ -3781,7 +3955,10 @@ export class Game {
       this.coopHud.clear();
       return;
     }
-    const rects = screens.length < 2 ? [{ x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }] : splitViewports(players.length, window.innerWidth, window.innerHeight);
+    const rects =
+      screens.length < 2
+        ? [{ x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }]
+        : splitViewports(players.length, window.innerWidth, window.innerHeight);
     const d = this.duel;
     const cards: CoopCardView[] = players.map((h, k) => {
       const s = h.requireSession();
@@ -4028,7 +4205,19 @@ export class Game {
               mhp: bw.maxHp,
               phase: f.phase,
               immune: bw.invulnT > 0,
-              tel: f.telegraphs.map((t) => ({ id: t.id, attack: t.attack, kind: t.kind, x: r2(t.x), z: r2(t.z), r: t.r, dx: r2(t.dx), dz: r2(t.dz), len: t.len, t: r2(t.t), total: t.total })),
+              tel: f.telegraphs.map((t) => ({
+                id: t.id,
+                attack: t.attack,
+                kind: t.kind,
+                x: r2(t.x),
+                z: r2(t.z),
+                r: t.r,
+                dx: r2(t.dx),
+                dz: r2(t.dz),
+                len: t.len,
+                t: r2(t.t),
+                total: t.total,
+              })),
               haz: f.hazards.map((z) => ({ id: z.id, kind: z.kind, x: r2(z.x), z: r2(z.z), r: z.r, ttl: r2(z.ttl) })),
             }
           : null,
@@ -4108,7 +4297,20 @@ export class Game {
           if (!unpackSignal(code)) return 'Esse código de sala não está completo. Copie de novo, inteiro.';
           this.leaveRoom(false);
           const peer = new LanPeer();
-          const net: NetClient = { peer, slot, index: 0, joined: false, warp: -1, sendT: 0, paused: false, others: new Map(), looks: new Map(), boss: null, music: '', lookKey: '' };
+          const net: NetClient = {
+            peer,
+            slot,
+            index: 0,
+            joined: false,
+            warp: -1,
+            sendT: 0,
+            paused: false,
+            others: new Map(),
+            looks: new Map(),
+            boss: null,
+            music: '',
+            lookKey: '',
+          };
           this.net = net;
           peer.onMessage = (raw) => this.onHostMessage(net, raw);
           peer.onOpen = () => {
@@ -4519,7 +4721,8 @@ export class Game {
     const def = BOSSES[id];
     if (this.sandbox) return null;
     if (s.monster.level < def.minLevel) return `${def.name} dorme aqui. Volte no nível ${def.minLevel}.`;
-    if (id === 'vazio' && !s.world.bossWins.vazio && s.world.quests.c3_vazio?.state !== 'ativa') return 'A Fenda está selada. Siga a campanha da guia para abri-la.';
+    if (id === 'vazio' && !s.world.bossWins.vazio && s.world.quests.c3_vazio?.state !== 'ativa')
+      return 'A Fenda está selada. Siga a campanha da guia para abri-la.';
     return null;
   }
 
@@ -4692,14 +4895,20 @@ export class Game {
     const cur = s.monster.parts[mu.slot];
     const text = `A essência de ${BOSSES[id].name} pulsa no altar. Trocar ${PARTS[cur.id].name} (${PART_SLOT_LABEL[mu.slot]}) por ${PARTS[mu.part].name}? ${PARTS[mu.part].description} Esta parte nunca aparece em fusões.`;
     this.openMenuScreen(this.dialog, () =>
-      this.dialog.open('Altar', BOSS_ARENAS[id].name, text, [
-        { label: 'Aceitar a mutação', action: 'sim', primary: true },
-        { label: 'Depois (fica no altar)', action: 'nao' },
-      ], (a) => {
-        this.closeMenu();
-        if (a === 'sim') this.applyMutation(id);
-        else this.toast('A mutação espera no altar da arena.', 'info');
-      }),
+      this.dialog.open(
+        'Altar',
+        BOSS_ARENAS[id].name,
+        text,
+        [
+          { label: 'Aceitar a mutação', action: 'sim', primary: true },
+          { label: 'Depois (fica no altar)', action: 'nao' },
+        ],
+        (a) => {
+          this.closeMenu();
+          if (a === 'sim') this.applyMutation(id);
+          else this.toast('A mutação espera no altar da arena.', 'info');
+        },
+      ),
     );
   }
 
@@ -4850,7 +5059,8 @@ export class Game {
     }
     const night = isNight(s.clock);
     this.combat.aggroMult = night ? 1.3 : 1;
-    if (this.nightShown !== null && night !== this.nightShown) this.toast(night ? '🌙 Anoiteceu: os selvagens ficam mais atentos e faz mais frio.' : '🌅 Amanheceu.', 'info');
+    if (this.nightShown !== null && night !== this.nightShown)
+      this.toast(night ? '🌙 Anoiteceu: os selvagens ficam mais atentos e faz mais frio.' : '🌅 Amanheceu.', 'info');
     this.nightShown = night;
     this.weather = this.weatherOverride ?? weatherAt(this.world.biomeAt(p.x, p.z), s.clock);
     if (this.weatherShown !== null && this.weather !== this.weatherShown) {
@@ -4874,8 +5084,18 @@ export class Game {
       return;
     }
     const y = Math.max(this.world.heightAt(e.x, e.z), this.world.waterLevel - 0.3);
-    this.pipo.position.set(e.x, y + Math.abs(Math.sin(this.time * 6)) * 0.08, e.z);
+    const step = this.pipoLast ? Math.hypot(e.x - this.pipoLast.x, e.z - this.pipoLast.z) : 0;
+    this.pipoLast = { x: e.x, z: e.z };
+    this.pipo.position.set(e.x, y, e.z);
     this.pipo.rotation.y = Math.atan2(px - e.x, pz - e.z);
+    this.pipoModel.animate(1 / 60, {
+      speedNorm: Math.min(2, (step * 60) / 3),
+      grounded: true,
+      swimming: false,
+      landed: false,
+      look: { x: px, y: y + 0.9, z: pz },
+      mood: 'neutro',
+    });
     if (!this.overlay.has('pipo')) this.overlay.set('pipo', el('div', { class: 'place-tag escort-tag' }, '🎒 Pipo'), 40);
     this.overlay.move('pipo', e.x, y + 1.6, e.z);
   }
@@ -5039,8 +5259,16 @@ export class Game {
       const g = this.npcModels.get(npc.id);
       if (!g) continue;
       const d = Math.hypot(p.x - npc.x, p.z - npc.z);
-      const yawTo = Math.atan2(p.x - npc.x, p.z - npc.z);
-      animateNpc(g, this.time, d < 10 && s ? wrapAngle(yawTo - npc.facing) : null);
+      const near = d < 10 && !!s;
+      this.npcCreatures.get(npc.id)?.animate(frozen ? 0 : dt, {
+        speedNorm: 0,
+        grounded: true,
+        swimming: false,
+        landed: false,
+        far: d > 45,
+        look: near ? { x: p.x, y: p.y + 0.9, z: p.z } : null,
+        mood: d < 4 && s ? 'feliz' : 'neutro',
+      });
     }
     this.campfire.animate(this.time);
     for (const t of this.totems.values()) t.animate(this.time);
@@ -5069,7 +5297,13 @@ export class Game {
     const inWorld = !!s && this.mode !== 'title' && this.mode !== 'creating';
     this.gfx.setSky(skyLook(inWorld ? s.clock : TITLE_CLOCK, inWorld ? this.weather : 'limpo'), damp(1.5, dt));
     this.gfx.setAtmosphere(this.world.biomeWeightsAt(p.x, p.z), damp(2, dt));
-    this.weatherFx.update(inWorld ? dt : 0, this.gfx.camera.position.x, this.gfx.camera.position.y, this.gfx.camera.position.z, this.settings.access.reduceMotion);
+    this.weatherFx.update(
+      inWorld ? dt : 0,
+      this.gfx.camera.position.x,
+      this.gfx.camera.position.y,
+      this.gfx.camera.position.z,
+      this.settings.access.reduceMotion,
+    );
     this.gfx.followFocus(p.x, p.y, p.z);
 
     this.hudTimer -= dt;
@@ -5236,7 +5470,18 @@ export class Game {
     h.warp++;
     const p = h.body;
     this.combat.effects.ring(p.x, p.y, p.z, 6, 0xffd36b, 0.9);
-    this.combat.effects.particles.emit({ x: p.x, y: p.y, z: p.z, color: 0xffd36b, count: 70, speed: 2.6, shape: 'espiral', radius: 1.5, life: [1.2, 1.8], size: [0.16, 0.3] });
+    this.combat.effects.particles.emit({
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      color: 0xffd36b,
+      count: 70,
+      speed: 2.6,
+      shape: 'espiral',
+      radius: 1.5,
+      life: [1.2, 1.8],
+      size: [0.16, 0.3],
+    });
     this.refreshQuestHud(h);
     this.toast(`Novo Jogo+ ${cycle}: o mundo ficou mais forte. Fale com o Velho Tomo para recomeçar a história.`, 'good', 'todos');
     this.saveNow();
@@ -5283,7 +5528,18 @@ export class Game {
       if (this.riftPuff <= 0 && Math.hypot(p.x - RIFT.x, p.z - RIFT.z) < 70) {
         this.riftPuff = this.rift ? 0.08 : 0.25;
         const y = this.world.heightAt(RIFT.x, RIFT.z);
-        this.combat.effects.particles.emit({ x: RIFT.x, y, z: RIFT.z, color: RIFT_COLOR, count: 3, speed: 1.6, shape: 'espiral', radius: 1.4, life: [1.2, 1.8], size: [0.12, 0.24] });
+        this.combat.effects.particles.emit({
+          x: RIFT.x,
+          y,
+          z: RIFT.z,
+          color: RIFT_COLOR,
+          count: 3,
+          speed: 1.6,
+          shape: 'espiral',
+          radius: 1.4,
+          life: [1.2, 1.8],
+          size: [0.12, 0.24],
+        });
       }
     }
     const r = this.rift;
@@ -5335,7 +5591,18 @@ export class Game {
       this.grantXp(h, r.plan.reward.xp);
       const p = h.body;
       this.combat.effects.ring(p.x, p.y, p.z, 5, RIFT_COLOR, 0.8);
-      this.combat.effects.particles.emit({ x: p.x, y: p.y + 1, z: p.z, color: RIFT_COLOR, count: 60, speed: 6, gravity: 3, drag: 1.2, life: [0.8, 1.3], size: [0.16, 0.3] });
+      this.combat.effects.particles.emit({
+        x: p.x,
+        y: p.y + 1,
+        z: p.z,
+        color: RIFT_COLOR,
+        count: 60,
+        speed: 6,
+        gravity: 3,
+        drag: 1.2,
+        life: [0.8, 1.3],
+        size: [0.16, 0.3],
+      });
       this.audio.defeat();
       this.toast(`Fenda ${r.plan.tier} vencida! +${r.plan.reward.xp} XP, +${r.plan.reward.brilhos} ✦. Próxima: Fenda ${r.plan.tier + 1}.`, 'good', 'todos');
     } else if (why) {

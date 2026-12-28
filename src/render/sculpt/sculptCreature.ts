@@ -15,7 +15,8 @@ import { gearPieces, gemMat, glowGeo, type AnchorId, type CreaturePose, type Gea
 import { emptyMesh, tube, type V3 } from './field';
 import { recipe, type BoneSpec, type SculptSpec } from './recipes';
 import { outlineMaterial, sculptRamp, skinMaterial, toGeometry } from './sculptModel';
-import { acquireNow, detailFor, isCached, prepare, release, type SculptDetail } from './sculptService';
+import { acquireNow, acquireSpecNow, detailFor, isCached, prepare, release, type SculptDetail } from './sculptService';
+import { villagerLook, type VillagerId } from './npcRecipes';
 import { eyeTexture, patternTexture } from './textures';
 
 export type Expression = 'neutro' | 'feliz' | 'bravo' | 'dor' | 'triste' | 'sono' | 'surpreso' | 'desmaio';
@@ -110,6 +111,9 @@ export class SculptCreature {
   private readonly outline: boolean;
   private readonly role: 'player' | 'wild' | 'boss';
   private readonly forced: SculptDetail | null;
+  /** Elites and bosses glow at the edges in their own colour. */
+  private readonly aura: number | null;
+  private readonly rimBase: number;
   private genome: Genome | null = null;
   private key = '';
   private spec: SculptSpec | null = null;
@@ -170,7 +174,9 @@ export class SculptCreature {
   private readonly tmpV2 = new THREE.Vector3();
   private readonly tmpQ = new THREE.Quaternion();
 
-  constructor(genome?: Genome, opts: { outline?: boolean; role?: 'player' | 'wild' | 'boss'; detail?: SculptDetail } = {}) {
+  constructor(genome?: Genome, opts: { outline?: boolean; role?: 'player' | 'wild' | 'boss'; detail?: SculptDetail; aura?: number } = {}) {
+    this.aura = opts.aura ?? null;
+    this.rimBase = opts.aura ? 0.75 : this.roleRim(opts.role ?? 'player');
     this.forced = opts.detail ?? null;
     this.outline = !!opts.outline;
     this.role = opts.role ?? 'player';
@@ -184,6 +190,10 @@ export class SculptCreature {
       pes: new THREE.Group(),
     };
     if (genome) this.setGenome(genome);
+  }
+
+  private roleRim(role: 'player' | 'wild' | 'boss'): number {
+    return role === 'player' ? 0.3 : 0.2;
   }
 
   get currentGenome(): Genome | null {
@@ -302,12 +312,24 @@ export class SculptCreature {
     this.restPos.clear();
   }
 
+  /** A villager (guide, merchant, smith, chiefs, Pipo) instead of a monster. */
+  setVillager(id: VillagerId): void {
+    const key = `npc:${id}`;
+    if (key === this.key) return;
+    this.key = key;
+    this.genome = null;
+    const look = villagerLook(id);
+    this.buildFrom(look.spec, look.palette, 3, null, key);
+  }
+
   private build(g: Genome): void {
+    this.buildFrom(recipe(g), g.palette, g.stage, g, this.key);
+  }
+
+  private buildFrom(spec: SculptSpec, pal: Genome['palette'], stage: number, g: Genome | null, key: string): void {
     this.clear();
-    const spec = recipe(g);
     this.spec = spec;
     this.detail = this.forced ?? detailFor(this.role);
-    const pal = g.palette;
     // Skin material (pattern tint leans to the accent, rim and glow from the core).
     const body = new THREE.Color(pal.body);
     const accent = new THREE.Color(pal.accent);
@@ -321,8 +343,8 @@ export class SculptCreature {
       patternTint: spec.pattern === 'nenhum' ? new THREE.Color(0.94, 0.94, 0.99) : tint,
       bump: spec.pattern === 'escamas' ? 0.22 : 0,
       mode: spec.pattern === 'listras' ? 1 : 0,
-      rim: new THREE.Color(pal.core).lerp(new THREE.Color(0xffffff), 0.55),
-      rimStrength: this.role === 'player' ? 0.3 : 0.2,
+      rim: this.aura !== null ? new THREE.Color(this.aura) : new THREE.Color(pal.core).lerp(new THREE.Color(0xffffff), 0.55),
+      rimStrength: this.rimBase,
       glow: new THREE.Color(pal.core),
     });
     // Skeleton (bind pose has no rotations: local offsets are position deltas).
@@ -338,9 +360,9 @@ export class SculptCreature {
       this.byRole.set(b.role, list);
     });
     // Geometry: cached detail now; otherwise a light one now and the real one when ready.
-    const ready = isCached(g, this.detail) || this.detail === 'longe';
+    const ready = !g || isCached(g, this.detail) || this.detail === 'longe';
     const first = ready ? this.detail : 'longe';
-    const got = acquireNow(g, first);
+    const got = g ? acquireNow(g, first) : acquireSpecNow(key, spec, first);
     this.geo = got.geo;
     this.tris = got.tris;
     this.shownDetail = first;
@@ -358,8 +380,8 @@ export class SculptCreature {
       this.outlineMesh.bind(this.mesh.skeleton, this.mesh.bindMatrix);
       this.body.add(this.outlineMesh);
     }
-    if (!ready) this.loadDetail(g);
-    this.buildFace(g, spec);
+    if (!ready && g) this.loadDetail(g);
+    this.buildFace(pal, stage, spec);
     this.buildRigs(spec);
     this.placeAnchors(spec);
   }
@@ -464,11 +486,10 @@ export class SculptCreature {
 
   // ---------- face ----------
 
-  private buildFace(g: Genome, spec: SculptSpec): void {
+  private buildFace(pal: Genome['palette'], stage: number, spec: SculptSpec): void {
     const head = this.bones[spec.face.head];
     const hc = spec.face.c;
     const r = spec.face.r;
-    const pal = g.palette;
     const lidMat = new THREE.MeshToonMaterial({ color: new THREE.Color(pal.body).multiplyScalar(0.92), gradientMap: sculptRamp() });
     const browMat = new THREE.MeshToonMaterial({ color: new THREE.Color(pal.accent).lerp(new THREE.Color(0x1a1420), 0.55), gradientMap: sculptRamp() });
     const eyeMat = new THREE.MeshToonMaterial({
@@ -522,7 +543,7 @@ export class SculptCreature {
     const group = new THREE.Object3D();
     group.position.set(0, spec.face.mouthY * r, spec.face.mouthZ * r - 0.06 * r);
     head.add(group);
-    const P = clamp((g.stage - 1) / 3, 0, 1);
+    const P = clamp((stage - 1) / 3, 0, 1);
     const darkMat = new THREE.MeshBasicMaterial({ color: 0x3a1622 });
     const tongueMat = new THREE.MeshToonMaterial({ color: 0xe0707e, gradientMap: sculptRamp() });
     const toothMat = new THREE.MeshToonMaterial({ color: 0xf7f2e6, gradientMap: sculptRamp() });
@@ -766,7 +787,7 @@ export class SculptCreature {
     const u = this.skin?.userData.uniforms as { uFlash: { value: number }; uRimStrength: { value: number } } | undefined;
     if (u) {
       u.uFlash.value = this.hitT < 0.3 ? 1 - this.hitT / 0.3 : 0;
-      u.uRimStrength.value = (this.role === 'player' ? 0.3 : 0.2) + this.pulse * 0.6;
+      u.uRimStrength.value = this.rimBase * (this.aura !== null ? 0.8 + Math.sin(this.time * 3) * 0.2 : 1) + this.pulse * 0.6;
     }
 
     // Arms: swing against the legs, three-beat attack, cheer, wave, dance.

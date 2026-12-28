@@ -212,7 +212,10 @@ export class CombatScene {
     // Bosses keep their designed colours; elites wear the rare palette; one in four common wilds
     // the variant one, so a herd is not all clones.
     const palette = w.boss ? 0 : w.elite ? 2 : w.id % 4 === 3 ? 1 : 0;
-    const model = new SculptCreature(designGenome(def.look, def.body.base, def.body.stage, def.body.parts, palette), { role: w.boss ? 'boss' : 'wild' });
+    const genome = designGenome(def.look, def.body.base, def.body.stage, def.body.parts, palette);
+    // Elites grow their parts a size up; bosses and elites glow at the edges.
+    if (w.elite) for (const slot of Object.keys(genome.parts) as Array<keyof typeof genome.parts>) genome.parts[slot] = { ...genome.parts[slot], tier: Math.min(4, genome.parts[slot].tier + 1) };
+    const model = new SculptCreature(genome, { role: w.boss ? 'boss' : 'wild', aura: w.boss ? 0xb48cff : w.elite ? 0xffc43d : undefined });
     model.root.name = w.boss ? `boss-${w.boss}` : `wild-${w.id}`;
     model.root.scale.setScalar(sizeOf(w));
     this.group.add(model.root);
