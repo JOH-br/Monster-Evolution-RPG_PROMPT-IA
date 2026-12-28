@@ -1,4 +1,5 @@
 import './styles/main.css';
+import './styles/v2.css';
 import { Game } from './game';
 import { loadSettings, type DeviceInfo } from './core/settings';
 import { browserStore } from './core/storage';
@@ -32,6 +33,8 @@ function boot(): void {
       xp: (n: number) => game.debugXp(n),
       patchMonster: (p: { affinity?: Record<string, number>; desmaios?: number; care?: Record<string, number> }) => game.debugPatchMonster(p),
       save: () => game.debugSave(),
+      importSave: (slot: 1 | 2 | 3 | 'sandbox', text: string) => game.debugImport(slot, text),
+      exportSave: (slot: 1 | 2 | 3 | 'sandbox') => game.debugExport(slot),
     };
   } catch (err) {
     console.error(err);

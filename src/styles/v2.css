@@ -1,0 +1,210 @@
+/* ---------- v2: text scale, reduce motion ---------- */
+html {
+  font-size: calc(16px * var(--ui-scale, 1));
+}
+
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+.btn-small {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  min-height: 34px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.hud-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffb347;
+  color: #1b1208;
+  font-weight: 900;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- Save slots ---------- */
+.slot-list {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.slot-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--panel-border);
+}
+
+.slot-card.empty {
+  border-style: dashed;
+}
+
+.slot-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+
+.slot-actions,
+.slot-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: center;
+}
+
+.slot-msg:empty {
+  display: none;
+}
+
+.slot-msg {
+  color: var(--accent);
+  margin: 6px 0 0;
+}
+
+/* ---------- Sandbox ---------- */
+.sb-panel {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+
+.sb-tag {
+  --tag: #ffb347;
+}
+
+.sb-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.sb-section {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--panel-border);
+}
+
+.sb-section h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.sb-field {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  margin: 5px 0;
+  font-size: 0.85rem;
+}
+
+.sb-field input[type='number'] {
+  width: 90px;
+}
+
+.sb-toggle {
+  grid-template-columns: auto 1fr;
+}
+
+.sb-range input {
+  width: 120px;
+}
+
+.sb-row,
+.sb-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+  align-items: center;
+}
+
+.sb-picker select {
+  max-width: 180px;
+}
+
+.sb-qty {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.8rem;
+}
+
+.sb-qty input {
+  width: 64px;
+}
+
+.sb-log {
+  min-height: 1.2em;
+  color: var(--accent);
+  margin: 4px 0 8px;
+}
+
+.sb-panel input[type='number'],
+.sb-panel select {
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font: inherit;
+}
+
+/* ---------- Settings: keys and pad ---------- */
+.key-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 4px 14px;
+  margin: 8px 0;
+}
+
+.key-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+
+.key-btn {
+  min-width: 96px;
+  font-variant-numeric: tabular-nums;
+}
+
+.key-btn.waiting {
+  outline: 2px solid var(--warm);
+}
+
+.pad-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 2px 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.pad-map b {
+  display: inline-block;
+  min-width: 44px;
+  color: var(--text);
+}
+
+.settings-screen .panel {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}

@@ -28,6 +28,7 @@ export interface CombatHooks {
 
 interface WildView {
   state: WildState;
+  hitbox: THREE.Mesh | null;
   model: MonsterModel;
   tag: HTMLElement;
   fill: HTMLElement;
@@ -65,7 +66,12 @@ export class CombatScene {
   private rng: Rng = mulberry32(1);
   private nextId = 1;
   private spawnTimer = 0;
+  private hitboxes = false;
+  private readonly hitboxGeo = new THREE.RingGeometry(0.95, 1, 32).rotateX(-Math.PI / 2);
+  private readonly hitboxMat = new THREE.MeshBasicMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.8, depthWrite: false });
   enabled = false;
+  /** Wild max HP multiplier (difficulty). Applies to wilds created from now on. */
+  wildHpMult = 1;
 
   constructor(
     private readonly ground: SpawnGround,
@@ -122,8 +128,29 @@ export class CombatScene {
     this.addView(spawnWildAt(this.nextId++, this.ground, p.x, p.z, this.safe.x, this.safe.z, this.rng));
   }
 
+  /** Sandbox: red rings showing how close an attack has to land. */
+  setHitboxes(on: boolean): void {
+    this.hitboxes = on;
+    for (const v of this.views.values()) this.syncHitbox(v);
+  }
+
+  private syncHitbox(v: WildView): void {
+    if (this.hitboxes && !v.hitbox) {
+      v.hitbox = new THREE.Mesh(this.hitboxGeo, this.hitboxMat);
+      v.hitbox.scale.setScalar(WILD_SPECIES[v.state.species].size * 0.7 + 0.6);
+      this.group.add(v.hitbox);
+    } else if (!this.hitboxes && v.hitbox) {
+      this.group.remove(v.hitbox);
+      v.hitbox = null;
+    }
+  }
+
   private addView(w: WildState): void {
     const def = WILD_SPECIES[w.species];
+    if (this.wildHpMult !== 1) {
+      w.maxHp = Math.max(1, Math.round(w.maxHp * this.wildHpMult));
+      w.hp = w.maxHp;
+    }
     const model = new MonsterModel(def.look);
     model.root.name = `wild-${w.id}`;
     model.root.scale.setScalar(def.size);
@@ -136,13 +163,16 @@ export class CombatScene {
       el('span', { class: 'wild-bar' }, fill),
     );
     this.overlay.set(`wild-${w.id}`, tag, 30);
-    this.views.set(w.id, { state: w, model, tag, fill, lastHp: w.hp });
+    const view: WildView = { state: w, hitbox: null, model, tag, fill, lastHp: w.hp };
+    this.views.set(w.id, view);
+    this.syncHitbox(view);
   }
 
   private removeWild(id: number): void {
     const v = this.views.get(id);
     if (!v) return;
     this.group.remove(v.model.root);
+    if (v.hitbox) this.group.remove(v.hitbox);
     disposeTree(v.model.root);
     this.overlay.remove(`wild-${id}`);
     this.views.delete(id);
@@ -265,6 +295,7 @@ export class CombatScene {
     const y = Math.max(this.ground.heightAt(w.x, w.z), this.ground.waterLevel - 0.3);
     v.model.root.position.set(w.x, y, w.z);
     v.model.root.rotation.y = w.facing;
+    v.hitbox?.position.set(w.x, y + 0.08, w.z);
     if (w.mode === 'morto') {
       const t = Math.min(1, w.deadT / FADE_TIME);
       v.model.root.scale.setScalar(def.size * (1 - t));

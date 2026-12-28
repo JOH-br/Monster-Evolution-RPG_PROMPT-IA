@@ -44,7 +44,7 @@ describe('settings', () => {
     );
     expect(s.audio).toEqual({ master: 1, music: 0, sfx: fallback.audio.sfx });
     expect(s.graphics).toEqual(fallback.graphics);
-    expect(s.controls).toEqual({ sensitivity: 3, invertY: false, touchControls: 'sempre' });
+    expect(s.controls).toMatchObject({ sensitivity: 3, invertY: false, touchControls: 'sempre' });
   });
 
   it('keeps missing sections from the fallback (older saves)', () => {

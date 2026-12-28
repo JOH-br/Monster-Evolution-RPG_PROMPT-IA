@@ -88,7 +88,10 @@ npm run preview    # serve o dist/
   - A árvore (T) mostra as formas já encontradas, dicas para as que faltam e as tendências do monstro em palavras (a afinidade em números fica escondida).
 - **Gráficos de radar:** a árvore mostra a afinidade (forma, sem números, com a linha tracejada da forma Elemental) e os status. Também mostra a tendência: o caminho que o monstro seguiria se evoluísse agora, e o medidor de cuidado com as marcas de Sombrio e Nobre. A bolsa mostra o radar de status.
 - **Loja:** toque vende 1 unidade; segurar o item (ou Shift+Enter) pede confirmação e vende a pilha inteira.
-- **Salvar:** o jogo salva sozinho a cada 20 s, ao pausar, ao trocar de aba, ao evoluir e ao sair. "Continuar" mostra o nome e o nível do monstro salvo. Um Novo Jogo pede confirmação antes de substituir o save, e o save antigo só é trocado quando o novo monstro nasce. Um save corrompido ou adulterado é corrigido ou ignorado, nunca trava o jogo.
+- **Salvar (v2):** 3 slots de save, cada um com um monstro. O jogo salva sozinho a cada 20 s, ao pausar, ao trocar de aba, ao evoluir e ao sair. "Continuar" abre o slot salvo por último; "Novo Jogo" usa o primeiro slot livre e, com os três ocupados, pergunta qual substituir. Cada slot pode ser exportado para um arquivo `.json` e importado de volta. O save da versão 1 vai sozinho para o slot 1 (fica uma cópia de segurança). Um save corrompido ou adulterado é corrigido ou ignorado, nunca trava o jogo.
+- **Sandbox:** botão na tela inicial, com save separado que nunca mexe nos slots. O painel (F1 ou Pausa › Painel do sandbox) muda nível, status, afinidades, cuidado, desmaios e Brilhos, dá qualquer item, cria qualquer selvagem no nível escolhido, teleporta, liga modo deus, congela a sobrevivência, mostra a área de acerto dos selvagens, muda a velocidade do tempo e força a evolução.
+- **Configurações (v2):** todas as teclas podem ser trocadas (uma tecla já usada troca de lugar com a outra ação). Também dá para escolher a dificuldade (Fácil, Normal ou Difícil, a qualquer hora), o modo assistido (metade do dano, mira mais ampla), o tamanho do texto, reduzir movimento, tremor de câmera, correr com um toque e brilho nas magias.
+- **Controle (gamepad):** analógico esquerdo move, direito gira a câmera, A pula, X ataca, LB/RB magias, B esquiva, Y interage, L3 corre, Start pausa. Nos menus, o direcional navega, A confirma e B volta.
 - **XP:** cada bioma novo descoberto dá 20 XP, e cada 100 m andados dão 2 XP. Ao subir de nível, os status crescem conforme a linhagem e a vida enche.
 
 ## Estrutura
@@ -117,3 +120,7 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 3. **Feita:** bolsa, Brilhos com compra e venda, guia e mercadora, fogueira e arbustos.
 4. **Feita:** combate, magias elementais, monstros selvagens, treino de status e descanso.
 5. **Feita:** árvore de evolução por linhagens (30 formas evoluídas) e Save/Load com validação.
+
+### Contrato 2 (v2)
+
+6. **Feita:** sandbox, entrada unificada (teclado, toque e gamepad, teclas remapeáveis), save v2 com 3 slots, migração e exportar/importar, dificuldade e acessibilidade.

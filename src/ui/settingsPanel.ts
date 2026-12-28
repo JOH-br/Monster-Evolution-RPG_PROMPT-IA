@@ -1,12 +1,17 @@
 import { QUALITY_LABEL } from '../core/quality';
 import {
+  DIFFICULTIES,
+  DIFFICULTY_LABEL,
   QUALITIES,
   SENSITIVITY_MAX,
   SENSITIVITY_MIN,
+  TEXT_SCALE_MAX,
+  TEXT_SCALE_MIN,
   TOUCH_MODES,
   type Settings,
   type TouchMode,
 } from '../core/settings';
+import { ACTION_IDS, ACTION_LABEL, DEFAULT_BINDINGS, GAMEPAD_BUTTONS, GAMEPAD_LABEL, keyName, rebind, type ActionId } from '../input/bindings';
 import { el, Screen } from './dom';
 
 const TOUCH_LABEL: Record<TouchMode, string> = { auto: 'Automático', sempre: 'Sempre', nunca: 'Nunca' };
@@ -22,6 +27,8 @@ export interface SettingsActions {
 /** Settings modal: audio, graphics and controls. Every change applies at once and is saved. */
 export class SettingsPanel extends Screen {
   private readonly body: HTMLElement;
+  /** Action waiting for its new key. */
+  private capturing: ActionId | null = null;
 
   constructor(private readonly actions: SettingsActions) {
     const body = el('div', { class: 'settings-body' });
@@ -41,6 +48,25 @@ export class SettingsPanel extends Screen {
       ),
     );
     this.body = body;
+    // Key capture for remapping runs before the game's own key handling.
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!this.capturing || !this.visible) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const action = this.capturing;
+        this.capturing = null;
+        if (e.code !== 'Escape') this.update((n) => (n.controls.bindings = rebind(n.controls.bindings, action, e.code)));
+        this.render();
+      },
+      true,
+    );
+  }
+
+  override hide(): void {
+    this.capturing = null;
+    super.hide();
   }
 
   override show(): void {
@@ -101,7 +127,87 @@ export class SettingsPanel extends Screen {
           s.controls.touchControls,
           (v) => this.update((n) => (n.controls.touchControls = v)),
         ),
-        el('p', { class: 'hint' }, 'Teclado: WASD move, mouse gira a câmera, Shift corre, Espaço pula, Esc pausa.'),
+        this.toggle('Correr com um toque (em vez de segurar)', 'correr-alternar', s.controls.sprintToggle, (v) => this.update((n) => (n.controls.sprintToggle = v))),
+      ),
+      el(
+        'section',
+        { class: 'settings-group' },
+        el('h3', {}, 'Jogo e acessibilidade'),
+        this.segmented(
+          'Dificuldade',
+          'dificuldade',
+          DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABEL[d] })),
+          s.game.difficulty,
+          (v) => this.update((n) => (n.game.difficulty = v)),
+        ),
+        el('p', { class: 'hint' }, 'Pode trocar a qualquer hora. Fácil: inimigos mais frágeis e menos dano recebido.'),
+        this.toggle('Modo assistido (metade do dano, mira mais ampla)', 'assistido', s.access.assist, (v) => this.update((n) => (n.access.assist = v))),
+        this.range(
+          'Tamanho do texto',
+          'tamanho-texto',
+          s.access.textScale,
+          TEXT_SCALE_MIN,
+          TEXT_SCALE_MAX,
+          0.05,
+          (v) => `${Math.round(v * 100)}%`,
+          (v) => this.update((n) => (n.access.textScale = v)),
+        ),
+        this.toggle('Reduzir movimento (sem giros e animações fortes)', 'reduzir-movimento', s.access.reduceMotion, (v) => this.update((n) => (n.access.reduceMotion = v))),
+        this.toggle('Tremor de câmera em impactos', 'tremor', s.access.screenShake, (v) => this.update((n) => (n.access.screenShake = v))),
+        this.toggle('Brilho nas magias (bloom)', 'bloom', s.graphics.bloom, (v) => this.update((n) => (n.graphics.bloom = v))),
+      ),
+      this.keysGroup(s),
+      el(
+        'section',
+        { class: 'settings-group' },
+        el('h3', {}, 'Controle (gamepad)'),
+        el('p', { class: 'hint' }, 'Analógico esquerdo move, direito gira a câmera. L3 alterna correr. Nos menus: direcional navega, A confirma, B volta.'),
+        el(
+          'ul',
+          { class: 'pad-map' },
+          ...Object.entries(GAMEPAD_BUTTONS).map(([i, a]) => el('li', {}, el('b', {}, GAMEPAD_LABEL[Number(i)]), ` ${ACTION_LABEL[a as ActionId]}`)),
+        ),
+      ),
+    );
+  }
+
+  /** Remapping: click an action, then press the new key. A key already in use swaps places. */
+  private keysGroup(s: Settings): HTMLElement {
+    const rows = ACTION_IDS.map((id) => {
+      const keys = s.controls.bindings[id];
+      const waiting = this.capturing === id;
+      return el(
+        'div',
+        { class: 'key-row' },
+        el('span', { class: 'field-label' }, ACTION_LABEL[id]),
+        el(
+          'button',
+          {
+            class: `btn btn-small key-btn ${waiting ? 'waiting' : ''}`,
+            type: 'button',
+            'data-key-action': id,
+            onclick: () => {
+              this.capturing = id;
+              this.render();
+            },
+          },
+          waiting ? 'Pressione uma tecla…' : keys.map(keyName).join(' / '),
+        ),
+      );
+    });
+    return el(
+      'section',
+      { class: 'settings-group' },
+      el('h3', {}, 'Teclas'),
+      el('p', { class: 'hint' }, 'Clique numa ação e aperte a nova tecla (Esc cancela). Esc sempre pausa.'),
+      el('div', { class: 'key-list' }, ...rows),
+      el(
+        'button',
+        { class: 'btn btn-small btn-ghost', type: 'button', 'data-action': 'teclas-padrao', onclick: () => {
+            this.update((n) => (n.controls.bindings = structuredClone(DEFAULT_BINDINGS)));
+            this.render();
+          } },
+        'Teclas padrão',
       ),
     );
   }

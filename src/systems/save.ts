@@ -14,10 +14,18 @@ import { MAX_LEVEL } from './progression';
 import type { Buff, Session } from './session';
 import { BODY_TEMP_NORMAL } from './survival';
 
-export const SAVE_KEY = 'mer.save.v1';
+export type SlotId = 1 | 2 | 3 | 'sandbox';
+export const SLOT_IDS: readonly SlotId[] = [1, 2, 3];
+export const slotKey = (slot: SlotId): string => (slot === 'sandbox' ? 'mer.save.v2.sandbox' : `mer.save.v2.slot${slot}`);
+/** The first slot (where the v1 save migrates to). */
+export const SAVE_KEY = slotKey(1);
+/** Phase 1-5 save. Moved to slot 1 on first boot of v2; a backup copy stays under LEGACY_BACKUP_KEY. */
+export const LEGACY_SAVE_KEY = 'mer.save.v1';
+export const LEGACY_BACKUP_KEY = 'mer.save.v1.bak';
+export const SAVE_VERSION = 2;
 
 export interface SaveData {
-  version: 1;
+  version: 2;
   /** Epoch milliseconds. */
   savedAt: number;
   player: { x: number; z: number; facing: number };
@@ -162,7 +170,7 @@ export function sanitizeSession(v: unknown): Session | null {
 }
 
 export function makeSave(session: Session, player: { x: number; z: number; facing: number }, now: number): SaveData {
-  return { version: 1, savedAt: now, player: { ...player }, session: structuredClone(session) };
+  return { version: 2, savedAt: now, player: { ...player }, session: structuredClone(session) };
 }
 
 export function parseSave(text: string | null): SaveData | null {
@@ -173,26 +181,74 @@ export function parseSave(text: string | null): SaveData | null {
   } catch {
     return null;
   }
-  if (!isObj(raw) || raw.version !== 1) return null;
+  // Version 1 saves (phases 1-5) go through the same sanitizer, which fills every new field.
+  if (!isObj(raw) || (raw.version !== 1 && raw.version !== SAVE_VERSION)) return null;
   const session = sanitizeSession(raw.session);
   if (!session) return null;
   const p = obj(raw.player);
   return {
-    version: 1,
+    version: 2,
     savedAt: num(raw.savedAt, 0, 1e15, 0),
     player: { x: num(p.x, -1e4, 1e4, 0), z: num(p.z, -1e4, 1e4, 4), facing: num(p.facing, -100, 100, Math.PI) },
     session,
   };
 }
 
-export function writeSave(store: KeyValueStore, data: SaveData): void {
-  store.set(SAVE_KEY, JSON.stringify(data));
+export function writeSave(store: KeyValueStore, data: SaveData, slot: SlotId = 1): void {
+  store.set(slotKey(slot), JSON.stringify(data));
 }
 
-export const readSave = (store: KeyValueStore): SaveData | null => parseSave(store.get(SAVE_KEY));
+export const readSave = (store: KeyValueStore, slot: SlotId = 1): SaveData | null => parseSave(store.get(slotKey(slot)));
 
-export function deleteSave(store: KeyValueStore): void {
-  store.remove(SAVE_KEY);
+export function deleteSave(store: KeyValueStore, slot: SlotId = 1): void {
+  store.remove(slotKey(slot));
+}
+
+/** Moves the v1 save into slot 1 (only when slot 1 is empty). Returns true when it migrated. */
+export function migrateLegacy(store: KeyValueStore): boolean {
+  const legacy = store.get(LEGACY_SAVE_KEY);
+  if (!legacy) return false;
+  const data = parseSave(legacy);
+  if (data && !store.get(slotKey(1))) {
+    writeSave(store, data, 1);
+    store.set(LEGACY_BACKUP_KEY, legacy);
+    store.remove(LEGACY_SAVE_KEY);
+    return true;
+  }
+  if (!data) store.remove(LEGACY_SAVE_KEY);
+  return false;
+}
+
+/** Summaries of the three normal slots (null = empty). */
+export function listSlots(store: KeyValueStore): Array<{ slot: SlotId; summary: SaveSummary | null }> {
+  return SLOT_IDS.map((slot) => ({ slot, summary: saveSummary(readSave(store, slot)) }));
+}
+
+/** The slot saved most recently (for "Continuar"). */
+export function latestSlot(store: KeyValueStore): SlotId | null {
+  let best: SlotId | null = null;
+  let at = -1;
+  for (const { slot, summary } of listSlots(store)) {
+    if (summary && summary.savedAt > at) {
+      at = summary.savedAt;
+      best = slot;
+    }
+  }
+  return best;
+}
+
+/** First empty normal slot, or null when all three are in use. */
+export function freeSlot(store: KeyValueStore): SlotId | null {
+  return listSlots(store).find((s) => !s.summary)?.slot ?? null;
+}
+
+/** Export: the same JSON that is stored, pretty enough to read. */
+export const exportSave = (data: SaveData): string => JSON.stringify({ game: 'monster-evolution', ...data });
+
+/** Import: any text; it goes through the same validation as a stored save. */
+export function importSave(text: string): SaveData | null {
+  if (text.length > 2_000_000) return null;
+  return parseSave(text);
 }
 
 export function saveSummary(data: SaveData | null): SaveSummary | null {

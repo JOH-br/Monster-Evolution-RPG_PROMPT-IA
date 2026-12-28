@@ -1,9 +1,4 @@
-const FORWARD = ['KeyW', 'ArrowUp'];
-const BACK = ['KeyS', 'ArrowDown'];
-const LEFT = ['KeyA', 'ArrowLeft'];
-const RIGHT = ['KeyD', 'ArrowRight'];
-const SPRINT = ['ShiftLeft', 'ShiftRight'];
-const JUMP = ['Space'];
+import { DEFAULT_BINDINGS, MOVE_ACTIONS, type Bindings } from './bindings';
 
 /** Radians of camera turn per pixel of mouse movement at sensitivity 1. */
 const MOUSE_RAD_PER_PX = 0.0024;
@@ -20,6 +15,13 @@ export class KeyboardMouse {
   private zoomDelta = 0;
   private jumpQueued = false;
   private dragging = false;
+  private sprintLatch = false;
+  /** Bindings in use (settings can change them at any time). */
+  bindings: Bindings = DEFAULT_BINDINGS;
+  /** Codes owned by a second player on the same keyboard: ignored here. */
+  ignored: ReadonlySet<string> = new Set();
+  /** Accessibility: tap Shift to toggle running instead of holding it. */
+  sprintToggle = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -78,27 +80,39 @@ export class KeyboardMouse {
 
   private onKey(e: KeyboardEvent, down: boolean): void {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+    if (this.ignored.has(e.code)) return;
+    const b = this.bindings;
     if (down) {
-      if (this.enabled && JUMP.includes(e.code) && !e.repeat) this.jumpQueued = true;
+      if (this.enabled && b.pular.includes(e.code) && !e.repeat) this.jumpQueued = true;
+      if (this.enabled && this.sprintToggle && b.correr.includes(e.code) && !e.repeat) this.sprintLatch = !this.sprintLatch;
       this.keys.add(e.code);
     } else {
       this.keys.delete(e.code);
     }
-    if (this.enabled && [...FORWARD, ...BACK, ...LEFT, ...RIGHT, ...JUMP].includes(e.code)) e.preventDefault();
+    if (this.enabled && MOVE_ACTIONS.some((a) => b[a].includes(e.code))) e.preventDefault();
   }
 
-  private any(codes: string[]): boolean {
-    return codes.some((c) => this.keys.has(c));
+  private any(codes: readonly string[]): boolean {
+    return codes.some((c) => this.keys.has(c) && !this.ignored.has(c));
+  }
+
+  /** Whether a held key belongs to an action (for hold-to-charge style checks). */
+  holding(codes: readonly string[]): boolean {
+    return this.any(codes);
   }
 
   read(sensitivity: number): { moveX: number; moveY: number; lookX: number; lookY: number; zoom: number; sprint: boolean; jump: boolean } {
+    const b = this.bindings;
+    const moveX = (this.any(b.direita) ? 1 : 0) - (this.any(b.esquerda) ? 1 : 0);
+    const moveY = (this.any(b.frente) ? 1 : 0) - (this.any(b.tras) ? 1 : 0);
+    if (this.sprintToggle && moveX === 0 && moveY === 0) this.sprintLatch = false;
     const out = {
-      moveX: (this.any(RIGHT) ? 1 : 0) - (this.any(LEFT) ? 1 : 0),
-      moveY: (this.any(FORWARD) ? 1 : 0) - (this.any(BACK) ? 1 : 0),
+      moveX,
+      moveY,
       lookX: this.lookX * MOUSE_RAD_PER_PX * sensitivity,
       lookY: this.lookY * MOUSE_RAD_PER_PX * sensitivity,
       zoom: this.zoomDelta,
-      sprint: this.any(SPRINT),
+      sprint: this.sprintToggle ? this.sprintLatch : this.any(b.correr),
       jump: this.jumpQueued,
     };
     this.lookX = this.lookY = this.zoomDelta = 0;
@@ -111,5 +125,6 @@ export class KeyboardMouse {
     this.lookX = this.lookY = this.zoomDelta = 0;
     this.jumpQueued = false;
     this.dragging = false;
+    this.sprintLatch = false;
   }
 }

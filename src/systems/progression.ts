@@ -17,7 +17,7 @@ export interface LevelUp {
 }
 
 /** Stat growth for reaching `level`: primary +2, secondary +1, plus one seeded random stat. */
-function growth(m: MonsterState, level: number): Partial<Record<StatId, number>> {
+export function growth(m: MonsterState, level: number): Partial<Record<StatId, number>> {
   const def = LINEAGES[m.lineage];
   const gains: Partial<Record<StatId, number>> = {};
   const add = (st: StatId, n: number) => (gains[st] = (gains[st] ?? 0) + n);

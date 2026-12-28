@@ -5,6 +5,7 @@ import { damp, smoothstep, wrapAngle } from './core/math';
 import { QUALITY_PRESETS } from './core/quality';
 import {
   defaultSettings,
+  DIFFICULTY_MODS,
   saveSettings,
   touchControlsVisible,
   type DeviceInfo,
@@ -12,8 +13,8 @@ import {
 } from './core/settings';
 import type { KeyValueStore } from './core/storage';
 import type { CoreId } from './data/cores';
-import { STAT_LABEL, type StatId } from './data/elements';
-import { BUFF_LABEL, isItemId, ITEMS } from './data/items';
+import { ELEMENT_IDS, ELEMENTS, STAT_IDS, STAT_LABEL, type StatId } from './data/elements';
+import { BUFF_LABEL, isItemId, ITEM_IDS, ITEMS } from './data/items';
 import { LINEAGES } from './data/lineages';
 import {
   CAMPFIRE,
@@ -24,13 +25,13 @@ import {
   NPCS,
   type NpcId,
 } from './data/npcs';
-import { CameraRig } from './entities/cameraRig';
-import { PlayerBody } from './entities/player';
 import { InputManager } from './input/input';
 import { KeyboardMouse } from './input/keyboardMouse';
 import { TouchControls } from './input/touchControls';
+import { actionForCode, primaryKey, type ActionId } from './input/bindings';
+import { GamepadSource } from './input/gamepad';
 import { GameRenderer } from './render/gameRenderer';
-import { MonsterModel, NEUTRAL_LOOK } from './render/monsterModel';
+import { NEUTRAL_LOOK } from './render/monsterModel';
 import { buildPropMeshes, DecorField } from './render/scenery';
 import { buildTerrainMesh, buildWaterMesh } from './render/terrainMesh';
 import { animateNpc, buildNpc, BushField, Campfire } from './render/villageModels';
@@ -93,20 +94,38 @@ import {
 } from './systems/combat';
 import type { WildState } from './systems/wild';
 import { ActionBar, type ActionSlot, type SlotState } from './ui/actionBar';
-import { evolutionPlan, evolve, formHint, type EvolutionPlan } from './systems/evolution';
-import { makeSave, readSave, saveSummary, writeSave } from './systems/save';
+import { evolutionPlan, evolve, formHint, STAGE_LEVEL, type EvolutionPlan } from './systems/evolution';
+import {
+  deleteSave,
+  exportSave,
+  freeSlot,
+  importSave,
+  latestSlot,
+  listSlots,
+  makeSave,
+  migrateLegacy,
+  readSave,
+  saveSummary,
+  writeSave,
+  type SlotId,
+} from './systems/save';
+import { defaultCheats, setAffinity, setCare, setLevel, setStat, type Cheats } from './systems/sandbox';
 import { EvolutionScreen } from './ui/evolutionScreen';
 import { TreeScreen } from './ui/treeScreen';
+import { SlotScreen } from './ui/slotScreen';
+import { SandboxPanel, sbButton, sbNumber, sbPicker, sbRange, sbRow, sbToggle, type SandboxSection } from './ui/sandboxPanel';
 import { generateBushes, type Bush } from './world/bushes';
 import { generateProps, PropGrid, type Prop } from './world/props';
 import { DEFAULT_WORLD, WorldField } from './world/worldField';
+import { Hero } from './hero';
+import { MAX_LEVEL } from './systems/progression';
 
 export type GameMode = 'title' | 'creating' | 'playing' | 'paused' | 'menu';
 
 const STEP_DISTANCE = 1.7;
 const AUTOSAVE_EVERY = 20;
 /** Model size per evolution stage. */
-const STAGE_SCALE = [1, 1.35, 1.75];
+const STAGE_SCALE = [1, 1.35, 1.75, 1.9, 2.05];
 const EVOLVE_REVEAL = 2.6;
 /** Speed used to turn movement into "exertion" for hunger and thirst. */
 const NOMINAL_WALK = 6;
@@ -115,6 +134,14 @@ const CAMPFIRE_MAX_C = 28;
 const BUSH_REACH = 2.4;
 /** Where the monster hatches and wakes after fainting: facing the campfire. */
 export const SPAWN = { x: 0, z: 4 };
+
+/** Places the sandbox can teleport to. */
+const SANDBOX_POINTS: Array<{ id: string; label: string; x: number; z: number }> = [
+  { id: 'clareira', label: 'Clareira (início)', x: SPAWN.x, z: SPAWN.z },
+  { id: 'campos', label: 'Campos de Verdelume', x: 60, z: 20 },
+  { id: 'gelido', label: 'Ermos Gélidos', x: 0, z: -150 },
+  { id: 'brasa', label: 'Dunas de Brasa', x: 0, z: 150 },
+];
 
 /** Message shown when a condition starts. */
 const CONDITION_TOAST: Partial<Record<Condition, [string, ToastKind]>> = {
@@ -143,27 +170,28 @@ export function airTemperature(ambientC: number, x: number, z: number): number {
   return warmth > 0 && ambientC < CAMPFIRE_MAX_C ? Math.min(CAMPFIRE_MAX_C, ambientC + warmth) : ambientC;
 }
 
-/** Wires world, player, camera, rendering, input, audio and menus together. */
+/** Wires world, heroes, camera, rendering, input, audio and menus together. */
 export class Game {
   mode: GameMode = 'title';
   private settings: Settings;
   private readonly world = new WorldField(DEFAULT_WORLD);
   private readonly grid: PropGrid;
-  private readonly player = new PlayerBody();
-  private readonly rig = new CameraRig();
+  /** Player 1 is heroes[0]; co-op adds more. */
+  private readonly heroes: Hero[] = [new Hero(0)];
   private readonly gfx: GameRenderer;
   private terrain: THREE.Mesh;
   private terrainSegments: number;
   private readonly decor: DecorField;
-  private readonly model = new MonsterModel();
   private readonly blobShadow: THREE.Mesh;
   private readonly bushes: Bush[];
   private readonly bushField: BushField;
   private readonly campfire = new Campfire();
   private readonly npcModels = new Map<NpcId, THREE.Group>();
   private readonly input: InputManager;
+  private readonly pads = new Map<number, GamepadSource>();
   private readonly audio = new AudioEngine();
   private readonly title: TitleScreen;
+  private readonly slotScreen: SlotScreen;
   private readonly coreSelect: CoreSelectScreen;
   private readonly hatchScreen: HatchScreen;
   private readonly pause: PauseMenu;
@@ -173,10 +201,10 @@ export class Game {
   private readonly dialog = new DialogBox();
   private readonly evolutionScreen: EvolutionScreen;
   private readonly treeScreen: TreeScreen;
+  private readonly sandboxPanel: SandboxPanel;
   private treeFrom: 'pause' | 'play' = 'play';
-  private evo: { t: number; plan: EvolutionPlan; revealed: boolean; pulse: number } | null = null;
+  private evo: { t: number; plan: EvolutionPlan; revealed: boolean; pulse: number; hero: Hero } | null = null;
   private saveTimer = 0;
-  private stageScale = 1;
   private readonly hud: Hud;
   private readonly overlay = new WorldOverlay();
   private readonly toasts = new Toasts();
@@ -184,22 +212,19 @@ export class Game {
   private readonly actionBar = new ActionBar((a) => this.onAction(a));
   private readonly touchButtons = new Map<string, HTMLButtonElement>();
   private hitRng: Rng = mulberry32(7);
-  private resting = false;
-  private spells: SpellDef[] = [];
   private readonly fps = new FpsMeter();
-  private session: Session | null = null;
   private openMenu: Screen | null = null;
   private interactTarget: Interactable | null = null;
   private newGameSeed = 0;
-  private conditions: Condition[] = [];
-  private settingsReturn: 'title' | 'pause' = 'title';
-  private stepDistance = 0;
+  /** Slot the next new game is created in. */
+  private pendingSlot: SlotId = 1;
+  private settingsReturn: 'title' | 'pause' | 'slots' = 'title';
   private hudTimer = 0;
   private bushTimer = 0;
   private time = 0;
-  private wasInWater = false;
   private everLocked = false;
   private pausedAt = 0;
+  private cheats: Cheats = defaultCheats();
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -210,6 +235,7 @@ export class Game {
   ) {
     this.settings = initialSettings;
     const preset = QUALITY_PRESETS[initialSettings.graphics.quality];
+    if (migrateLegacy(store)) console.info('Save da versão 1 movido para o slot 1.');
 
     this.gfx = new GameRenderer(canvas, preset);
     this.terrainSegments = preset.terrainSegments;
@@ -229,7 +255,7 @@ export class Game {
       buildPropMeshes(props),
       this.decor.group,
       this.bushField.group,
-      this.model.root,
+      this.p1.model.root,
       this.blobShadow,
     );
     this.buildVillage();
@@ -245,10 +271,10 @@ export class Game {
       this.overlay,
       { x: SPAWN.x, z: SPAWN.z },
       {
-        spellHit: (spell, w) => this.spellHit(spell, w),
-        bite: (w, raw) => this.onBite(w, raw),
+        spellHit: (spell, w) => this.spellHit(this.p1, spell, w),
+        bite: (w, raw) => this.onBite(this.p1, w, raw),
         windup: () => this.audio.growl(),
-        defeated: (w) => this.onDefeated(w),
+        defeated: (w) => this.onDefeated(this.p1, w),
         hitSound: (crit) => this.audio.hit(crit),
       },
     );
@@ -277,14 +303,43 @@ export class Game {
       onNewGame: () => this.newGame(),
       onContinue: () => this.continueGame(),
       onSettings: () => this.openSettings('title'),
+      onSlots: () => this.openSlots(),
+      onSandbox: () => this.openSandboxGame(),
     });
-    this.title.setContinue(saveSummary(readSave(store)));
+    this.slotScreen = new SlotScreen({
+      list: () => listSlots(this.store),
+      play: (slot) => {
+        this.slotScreen.hide();
+        this.continueGame(slot);
+      },
+      fresh: (slot) => {
+        this.slotScreen.hide();
+        this.startNewGame(slot);
+      },
+      remove: (slot) => {
+        deleteSave(this.store, slot);
+        this.refreshTitle();
+      },
+      exportSlot: (slot) => this.exportSlot(slot),
+      importInto: (slot, text) => {
+        const data = importSave(text);
+        if (!data) return false;
+        writeSave(this.store, data, slot);
+        this.refreshTitle();
+        return true;
+      },
+      back: () => {
+        this.slotScreen.hide();
+        this.title.show();
+      },
+    });
+    this.refreshTitle();
     this.coreSelect = new CoreSelectScreen({ onPick: (core) => this.pickCore(core), onBack: () => this.toTitle() });
     this.hatchScreen = new HatchScreen({
       onConfirm: (name) => this.beginAdventure(name),
       onBack: () => {
         this.hatchScreen.hide();
-        this.model.root.visible = false;
+        this.p1.model.root.visible = false;
         this.coreSelect.show();
       },
     });
@@ -294,6 +349,10 @@ export class Game {
         onSettings: () => this.openSettings('pause'),
         onTree: () => this.openTree('pause'),
         onQuit: () => this.toTitle(),
+        onSandbox: () => {
+          this.resume();
+          this.openSandboxPanel();
+        },
       },
       device.touch,
     );
@@ -307,21 +366,25 @@ export class Game {
       close: () => this.closeSettings(),
     });
     this.inventoryScreen = new InventoryScreen({
-      get: () => this.requireSession(),
-      use: (slot) => useSlot(this.requireSession(), slot),
+      get: () => this.p1.requireSession(),
+      use: (slot) => useSlot(this.p1.requireSession(), slot),
       changed: () => this.audio.click(),
       close: () => this.closeMenu(),
     });
     this.shopScreen = new ShopScreen({
-      get: () => this.requireSession(),
+      get: () => this.p1.requireSession(),
       changed: () => this.audio.click(),
       close: () => this.closeMenu(),
     });
     this.evolutionScreen = new EvolutionScreen(() => this.finishEvolution());
     this.treeScreen = new TreeScreen(
-      () => this.requireSession(),
+      () => this.p1.requireSession(),
       (sp) => formHint(sp),
       () => this.closeTree(),
+    );
+    this.sandboxPanel = new SandboxPanel(
+      () => this.sandboxSections(),
+      () => this.closeMenu(),
     );
     this.hud = new Hud(
       () => this.pauseGame(),
@@ -334,6 +397,7 @@ export class Game {
       this.actionBar.root,
       touch.root,
       this.title.root,
+      this.slotScreen.root,
       this.coreSelect.root,
       this.hatchScreen.root,
       this.dialog.root,
@@ -343,6 +407,7 @@ export class Game {
       this.settingsPanel.root,
       this.evolutionScreen.root,
       this.treeScreen.root,
+      this.sandboxPanel.root,
     );
 
     // Audio may only start after a user gesture.
@@ -358,6 +423,14 @@ export class Game {
 
     window.addEventListener('keydown', (e) => this.onGlobalKey(e));
     window.addEventListener('resize', () => this.gfx.resize());
+    window.addEventListener('gamepadconnected', (e) => {
+      this.pads.set(e.gamepad.index, this.pads.get(e.gamepad.index) ?? new GamepadSource(e.gamepad.index));
+      this.toast(`Controle ${e.gamepad.index + 1} conectado.`, 'info');
+    });
+    window.addEventListener('gamepaddisconnected', (e) => {
+      this.pads.delete(e.gamepad.index);
+      if (this.mode === 'playing') this.pauseGame();
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.mode === 'playing') this.pauseGame();
       if (document.hidden) this.saveNow();
@@ -370,13 +443,20 @@ export class Game {
     startLoop((dt, rawDt) => this.frame(dt, rawDt));
   }
 
-  private get monster(): MonsterState | null {
-    return this.session?.monster ?? null;
+  private get p1(): Hero {
+    return this.heroes[0];
   }
 
-  private requireSession(): Session {
-    if (!this.session) throw new Error('Sem partida em andamento');
-    return this.session;
+  private get session(): Session | null {
+    return this.p1.session;
+  }
+
+  private get monster(): MonsterState | null {
+    return this.p1.monster;
+  }
+
+  private get sandbox(): boolean {
+    return this.p1.slot === 'sandbox';
   }
 
   /** NPCs, the campfire and the bushes block movement like trees do. */
@@ -407,47 +487,53 @@ export class Game {
   // ---------- Debug hooks (automated checks) ----------
 
   debugState(): Record<string, unknown> {
-    const p = this.player;
-    const s = this.session;
+    const h = this.p1;
+    const p = h.body;
+    const s = h.session;
     return {
       mode: this.mode,
+      slot: h.slot,
+      sandbox: this.sandbox,
+      cheats: { ...this.cheats },
       player: { x: p.x, y: p.y, z: p.z, inWater: p.inWater, grounded: p.grounded, walkSpeed: p.walkSpeed },
-      camera: { yaw: this.rig.yaw, pitch: this.rig.pitch, distance: this.rig.distance },
+      camera: { yaw: h.rig.yaw, pitch: h.rig.pitch, distance: h.rig.distance },
       biome: this.world.biomeAt(p.x, p.z),
       temperature: this.world.temperatureAt(p.x, p.z),
       monster: s ? structuredClone(s.monster) : null,
       session: s ? structuredClone({ ...s, monster: undefined }) : null,
       wilds: this.combat.wilds.map((w) => ({ id: w.id, species: w.species, level: w.level, x: w.x, z: w.z, hp: w.hp, maxHp: w.maxHp, mode: w.mode })),
-      spells: this.spells.map((sp) => sp.element),
-      resting: this.resting,
+      spells: h.spells.map((sp) => sp.element),
+      resting: h.resting,
       interact: this.interactTarget ? (this.interactTarget.kind === 'npc' ? this.interactTarget.id : this.interactTarget.bush.id) : null,
-      conditions: [...this.conditions],
+      conditions: [...h.conditions],
       fps: this.fps.value,
       settings: this.settings,
+      pads: [...this.pads.keys()],
+      heroes: this.heroes.length,
       calls: this.gfx.renderer.info.render.calls,
       triangles: this.gfx.renderer.info.render.triangles,
     };
   }
 
   debugTeleport(x: number, z: number): void {
-    this.player.placeAt(this.world.clampToBounds(x), this.world.clampToBounds(z), this.world, this.player.facing);
-    this.rig.snapBehind(this.player.facing);
+    const p = this.p1.body;
+    p.placeAt(this.world.clampToBounds(x), this.world.clampToBounds(z), this.world, p.facing);
+    this.p1.rig.snapBehind(p.facing);
   }
 
   /** Runs survival for `seconds` of standing still where the player is. */
   debugSimulate(seconds: number): void {
-    for (let t = 0; t < seconds; t += 0.25) this.updateMonster(0.25, 0);
+    for (let t = 0; t < seconds; t += 0.25) this.updateMonster(this.p1, 0.25, 0);
   }
 
   debugSetSurvival(patch: Partial<MonsterState['survival']>): void {
     if (this.monster) Object.assign(this.monster.survival, patch);
   }
 
-  /** Adds an item (or Brilhos with id 'brilhos') to the bag. Returns how many fit. */
   /** Puts a wild monster `dist` metres in front of the player. */
   debugSpawnWild(species: string, level: number, dist = 4): number | null {
     if (!WILD_IDS.includes(species as WildSpeciesId)) return null;
-    const p = this.player;
+    const p = this.p1.body;
     const x = p.x + Math.sin(p.facing) * dist;
     const z = p.z + Math.cos(p.facing) * dist;
     return this.combat.spawn(species as WildSpeciesId, level, x, z).id;
@@ -483,6 +569,7 @@ export class Game {
     this.combat.enabled = enabled;
   }
 
+  /** Adds an item (or Brilhos with id 'brilhos') to the bag. Returns how many fit. */
   debugGive(id: string, qty: number): number {
     const s = this.session;
     if (!s) return 0;
@@ -506,178 +593,235 @@ export class Game {
     return null;
   }
 
+  /** Imports save text into the slot screen's chosen slot (no file dialog in tests). */
+  debugImport(slot: SlotId, text: string): boolean {
+    this.slotScreen.setImportTarget(slot);
+    this.slotScreen.finishImport(text);
+    return !!readSave(this.store, slot);
+  }
+
+  debugExport(slot: SlotId): string | null {
+    const data = readSave(this.store, slot);
+    return data ? exportSave(data) : null;
+  }
+
   // ---------- Flow ----------
 
-  private showTitleScene(): void {
-    this.player.placeAt(SPAWN.x, SPAWN.z, this.world);
-    this.model.setLook(NEUTRAL_LOOK);
-    this.model.root.scale.setScalar(1);
-    this.stageScale = 1;
-    this.rig.minDistance = 3.5;
-    this.rig.maxDistance = 14;
-    this.model.root.visible = true;
-    this.rig.pitch = 0.22;
-    this.rig.distance = 9;
-    this.rig.targetHeight = 1.3;
+  private refreshTitle(): void {
+    const latest = latestSlot(this.store);
+    this.title.setContinue(latest ? saveSummary(readSave(this.store, latest)) : null);
   }
 
-  /** Novo Jogo: asks first when there is a saved monster, since it will be replaced. */
+  private showTitleScene(): void {
+    const h = this.p1;
+    h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
+    h.model.setLook(NEUTRAL_LOOK);
+    h.model.root.scale.setScalar(1);
+    h.stageScale = 1;
+    h.rig.minDistance = 3.5;
+    h.rig.maxDistance = 14;
+    h.model.root.visible = true;
+    h.rig.pitch = 0.22;
+    h.rig.distance = 9;
+    h.rig.targetHeight = 1.3;
+  }
+
+  /** Novo Jogo: the first empty slot; with all three in use, the slot screen asks which one to replace. */
   newGame(): void {
-    const saved = saveSummary(readSave(this.store));
-    if (saved) {
-      this.title.ask(
-        `Já existe um monstro salvo: ${saved.name}, nível ${saved.level}. Um jogo novo vai substituir esse progresso quando o novo monstro nascer.`,
-        'Começar de novo',
-        () => this.startNewGame(),
-      );
+    const slot = freeSlot(this.store);
+    if (slot === null) {
+      this.openSlots();
+      this.slotScreen.setMessage('Os três slots estão em uso. Escolha qual substituir com "Novo jogo".');
       return;
     }
-    this.startNewGame();
+    this.startNewGame(slot);
   }
 
-  private startNewGame(): void {
+  private openSlots(): void {
+    this.title.hide();
+    this.slotScreen.setMessage('');
+    this.slotScreen.show();
+  }
+
+  /** Sandbox: continues the sandbox monster, or hatches one. */
+  private openSandboxGame(): void {
+    if (readSave(this.store, 'sandbox')) this.continueGame('sandbox');
+    else this.startNewGame('sandbox');
+  }
+
+  private startNewGame(slot: SlotId): void {
     this.audio.unlock();
+    this.pendingSlot = slot;
     this.newGameSeed = randomSeed();
     this.mode = 'creating';
     this.title.hide();
-    this.model.root.visible = false;
-    this.player.placeAt(SPAWN.x, SPAWN.z, this.world);
+    const h = this.p1;
+    h.model.root.visible = false;
+    h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
     // Portrait phones: the name panel covers the bottom half, so frame the monster in the top half.
     const portrait = window.innerHeight > window.innerWidth;
-    this.rig.pitch = portrait ? 0.05 : 0.12;
-    this.rig.distance = portrait ? 6.2 : 4.6;
-    this.rig.targetHeight = portrait ? -0.9 : 0.8;
+    h.rig.pitch = portrait ? 0.05 : 0.12;
+    h.rig.distance = portrait ? 6.2 : 4.6;
+    h.rig.targetHeight = portrait ? -0.9 : 0.8;
     this.coreSelect.show();
   }
 
   /** Same seed for the whole new game: going back and picking the same core hatches the same monster. */
   private pickCore(core: CoreId): void {
+    const h = this.p1;
     const m = hatch(core, this.newGameSeed);
-    this.session = createSession(m);
-    this.model.setLook(speciesOf(m).look);
-    this.model.root.scale.setScalar(1);
-    this.stageScale = 1;
-    this.model.root.visible = true;
-    this.model.celebrate();
+    h.session = createSession(m);
+    h.slot = this.pendingSlot;
+    h.model.setLook(speciesOf(m).look);
+    h.model.root.scale.setScalar(1);
+    h.stageScale = 1;
+    h.model.root.visible = true;
+    h.model.celebrate();
     this.audio.jump();
     this.coreSelect.hide();
     this.hatchScreen.present(m);
   }
 
   private beginAdventure(name: string): void {
-    const m = this.monster;
+    const h = this.p1;
+    const m = h.monster;
     if (!m) return;
     m.name = name;
     trackExploration(m, this.world.biomeAt(SPAWN.x, SPAWN.z), 0, true);
     this.hatchScreen.hide();
-    this.player.placeAt(SPAWN.x, SPAWN.z, this.world);
+    h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
     this.enterWorld(m.seed);
     const lineage = LINEAGES[m.lineage].name;
     this.toast(`${m.name} chegou ao mundo. Linhagem ${lineage}.`, 'good');
-    this.toast('Fale com o Velho Tomo, à direita da fogueira.', 'info');
+    if (this.sandbox) this.toast('Sandbox: aperte F1 (ou Pausa › Painel) para mudar qualquer coisa.', 'info');
+    else this.toast('Fale com o Velho Tomo, à direita da fogueira.', 'info');
     this.saveNow();
   }
 
   /** Shared by a new adventure and Continuar: camera, wilds, spells, then play. */
   private enterWorld(seed: number): void {
-    const s = this.requireSession();
-    this.rig.pitch = 0.32;
-    this.rig.distance = 7.5;
-    this.applyStageScale();
-    this.rig.snapBehind(this.player.facing);
-    this.conditions = [];
+    const h = this.p1;
+    const s = h.requireSession();
+    h.rig.pitch = 0.32;
+    h.rig.distance = 7.5;
+    this.applyStageScale(h);
+    h.rig.snapBehind(h.body.facing);
+    h.conditions = [];
     if (this.device.touch) document.documentElement.requestFullscreen?.().catch(() => undefined);
-    this.combat.start(seed, this.player.x, this.player.z);
+    this.combat.start(seed, h.body.x, h.body.z);
     this.hitRng = mulberry32(seed ^ 0xbeef);
-    this.resting = false;
+    h.resting = false;
     this.evo = null;
     this.saveTimer = 0;
-    this.spells = [];
-    this.refreshSpells();
+    h.spells = [];
+    this.cheats = defaultCheats();
+    this.combat.setHitboxes(false);
+    this.pause.setSandbox(this.sandbox);
+    this.hud.setBadge(this.sandbox ? 'SANDBOX' : null);
+    this.refreshSpells(h);
     this.bushField.setReady((id) => bushReady(s, id));
     this.startPlaying();
   }
 
-  /** Continuar: loads the save (already validated by systems/save). */
-  private continueGame(): void {
-    const data = readSave(this.store);
-    if (!data) {
-      this.title.setContinue(null);
+  /** Continuar: loads a slot (the most recent one by default). */
+  private continueGame(slot: SlotId | null = latestSlot(this.store)): void {
+    const data = slot === null ? null : readSave(this.store, slot);
+    if (!data || slot === null) {
+      this.refreshTitle();
       return;
     }
     this.audio.unlock();
-    this.session = data.session;
+    const h = this.p1;
+    h.session = data.session;
+    h.slot = slot;
     const m = data.session.monster;
     this.title.hide();
-    this.model.setLook(speciesOf(m).look);
-    this.model.root.visible = true;
-    this.player.placeAt(this.world.clampToBounds(data.player.x), this.world.clampToBounds(data.player.z), this.world, data.player.facing);
+    h.model.setLook(speciesOf(m).look);
+    h.model.root.visible = true;
+    h.body.placeAt(this.world.clampToBounds(data.player.x), this.world.clampToBounds(data.player.z), this.world, data.player.facing);
     this.enterWorld((m.seed ^ Math.floor(data.session.clock)) >>> 0);
     this.toast(`Bem-vindo de volta, ${m.name}!`, 'good');
   }
 
   /** Writes the save. Safe to call any time: it only saves a monster that is out in the world. */
   saveNow(): void {
-    const s = this.session;
-    if (!s || this.mode === 'title' || this.mode === 'creating') return;
-    const p = this.player;
-    writeSave(this.store, makeSave(s, { x: p.x, z: p.z, facing: p.facing }, Date.now()));
+    if (this.mode === 'title' || this.mode === 'creating') return;
+    for (const h of this.heroes) {
+      const s = h.session;
+      if (!s) continue;
+      const p = h.body;
+      writeSave(this.store, makeSave(s, { x: p.x, z: p.z, facing: p.facing }, Date.now()), h.slot);
+    }
     this.saveTimer = 0;
   }
 
+  private exportSlot(slot: SlotId): void {
+    const data = readSave(this.store, slot);
+    if (!data) return;
+    const blob = new Blob([exportSave(data)], { type: 'application/json' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: `monster-evolution-slot${slot}.json` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    this.slotScreen.setMessage(`Slot ${slot} exportado.`);
+  }
+
   /** Bigger body for later stages; the camera looks a bit higher. */
-  private applyStageScale(): void {
-    const stage = this.session ? speciesOf(this.session.monster).stage : 1;
-    this.stageScale = STAGE_SCALE[stage - 1];
-    this.model.root.scale.setScalar(this.stageScale);
-    this.rig.targetHeight = 1.3 * this.stageScale;
+  private applyStageScale(h: Hero): void {
+    const stage = h.session ? speciesOf(h.session.monster).stage : 1;
+    h.stageScale = STAGE_SCALE[stage - 1];
+    h.model.root.scale.setScalar(h.stageScale);
+    h.rig.targetHeight = 1.3 * h.stageScale;
     // Pull the camera back for bigger forms (zoom limits grow too).
-    this.rig.minDistance = 3.5 * this.stageScale;
-    this.rig.maxDistance = 14 + 4 * (this.stageScale - 1);
-    this.rig.distance = Math.max(this.rig.distance, 7.5 * this.stageScale * 0.85);
+    h.rig.minDistance = 3.5 * h.stageScale;
+    h.rig.maxDistance = 14 + 4 * (h.stageScale - 1);
+    h.rig.distance = Math.max(h.rig.distance, 7.5 * h.stageScale * 0.85);
   }
 
   // ---------- Evolution ----------
 
-  private startEvolution(plan: EvolutionPlan): void {
-    const m = this.requireSession().monster;
-    this.resting = false;
-    this.evo = { t: 0, plan, revealed: false, pulse: 0 };
+  private startEvolution(h: Hero, plan: EvolutionPlan): void {
+    const m = h.requireSession().monster;
+    h.resting = false;
+    this.evo = { t: 0, plan, revealed: false, pulse: 0, hero: h };
     this.openMenuScreen(this.evolutionScreen, () => this.evolutionScreen.begin(m.name));
     this.audio.cast('luz');
   }
 
   private updateEvolution(dt: number): void {
     const e = this.evo;
-    const s = this.session;
-    if (!e || !s) return;
+    if (!e) return;
+    const h = e.hero;
+    const s = h.session;
+    if (!s) return;
     e.t += dt;
-    this.rig.rotate(dt * 0.9, 0);
+    if (!this.settings.access.reduceMotion) h.rig.rotate(dt * 0.9, 0);
     if (e.revealed) return;
     e.pulse -= dt;
     if (e.pulse <= 0) {
       e.pulse = 0.55;
-      this.model.celebrate();
+      h.model.celebrate();
     }
     const wobble = 1 + Math.sin(e.t * 14) * 0.06 * Math.min(1, e.t);
-    this.model.root.scale.setScalar(this.stageScale * wobble);
+    h.model.root.scale.setScalar(h.stageScale * wobble);
     if (e.t >= EVOLVE_REVEAL) {
       e.revealed = true;
       const result = evolve(s.monster, e.plan);
       if (!s.codex.includes(result.to.id)) s.codex.push(result.to.id);
-      this.model.setLook(result.to.look);
-      this.applyStageScale();
-      this.model.celebrate();
+      h.model.setLook(result.to.look);
+      this.applyStageScale(h);
+      h.model.celebrate();
       this.audio.defeat();
       this.evolutionScreen.reveal(result, e.plan.reasons);
-      this.refreshSpells();
+      this.refreshSpells(h);
       this.saveNow();
     }
   }
 
   private finishEvolution(): void {
     if (!this.evo?.revealed) return;
-    const name = this.requireSession().monster.name;
+    const name = this.evo.hero.requireSession().monster.name;
     this.evo = null;
     this.closeMenu();
     this.toast(`${name} está mais forte. Veja a árvore de evolução (T).`, 'good');
@@ -704,6 +848,170 @@ export class Game {
       this.closeMenu();
     }
   }
+
+  // ---------- Sandbox ----------
+
+  private openSandboxPanel(): void {
+    if (!this.sandbox || !this.session) return;
+    this.openMenuScreen(this.sandboxPanel);
+  }
+
+  /** Every control of the sandbox panel. Later phases add their own sections here. */
+  private sandboxSections(): SandboxSection[] {
+    const h = this.p1;
+    const s = h.requireSession();
+    const m = s.monster;
+    const note = (t: string) => {
+      this.sandboxPanel.note(t);
+      this.saveNow();
+    };
+    const redraw = (t: string) => {
+      note(t);
+      this.applyStageScale(h);
+      this.refreshSpells(h);
+      this.sandboxPanel.render();
+    };
+    return [
+      {
+        title: 'Monstro',
+        rows: [
+          sbNumber('Nível', 'nivel', m.level, 1, MAX_LEVEL, (v) => {
+            setLevel(m, v);
+            redraw(`Nível ${m.level} aplicado (stats recalculados).`);
+          }),
+          ...STAT_IDS.map((st) =>
+            sbNumber(STAT_LABEL[st], `stat-${st}`, m.stats[st], 1, 999, (v) => {
+              setStat(m, st, v);
+              redraw(`${STAT_LABEL[st]} = ${m.stats[st]}.`);
+            }),
+          ),
+          sbRow(
+            sbButton('Curar tudo', 'curar', () => {
+              m.hp = m.maxHp;
+              m.survival = { fome: 100, sede: 100, temperatura: 37 };
+              s.energy = maxEnergyFor(effectiveStats(s));
+              note('Vida, energia, fome, sede e temperatura cheias.');
+            }),
+            sbButton('Forçar evolução agora', 'forcar-evolucao', () => this.sandboxForceEvolution(), true),
+          ),
+        ],
+      },
+      {
+        title: 'Afinidade elemental',
+        rows: ELEMENT_IDS.map((e) =>
+          sbRange(ELEMENTS[e].name, `afin-${e}`, Math.round(m.affinity[e]), 0, 100, 1, (v) => String(v), (v) => {
+            setAffinity(m, e, v);
+            this.refreshSpells(h);
+          }),
+        ),
+      },
+      {
+        title: 'Cuidado e desmaios',
+        rows: [
+          sbRange('Cuidado', 'cuidado', Math.round(careRatio(m) * 100), 0, 100, 1, (v) => `${v}%`, (v) => setCare(m, v / 100)),
+          sbNumber('Desmaios', 'desmaios', m.care.desmaios, 0, 99, (v) => {
+            m.care.desmaios = Math.round(v);
+            note(`Desmaios = ${m.care.desmaios}.`);
+          }),
+        ],
+      },
+      {
+        title: 'Itens e Brilhos',
+        rows: [
+          sbNumber('Brilhos', 'brilhos', s.wallet, 0, 9_999_999, (v) => {
+            s.wallet = Math.round(v);
+            note(`Brilhos = ${s.wallet}.`);
+          }),
+          sbPicker(
+            'dar-item',
+            ITEM_IDS.map((id) => ({ value: id, label: `${ITEMS[id].icon} ${ITEMS[id].name}` })),
+            'Qtd.',
+            5,
+            99,
+            'Dar',
+            (id, qty) => {
+              const got = isItemId(id) ? addItem(s.inventory, id, qty) : 0;
+              note(got ? `+${got}× ${ITEMS[id as keyof typeof ITEMS].name}.` : 'A bolsa está cheia.');
+            },
+          ),
+        ],
+      },
+      {
+        title: 'Monstros selvagens',
+        rows: [
+          sbPicker(
+            'criar-selvagem',
+            WILD_IDS.map((id) => ({ value: id, label: WILD_SPECIES[id].name })),
+            'Nível',
+            Math.max(1, m.level),
+            30,
+            'Criar na frente',
+            (id, level) => {
+              this.debugSpawnWild(id, level, 6);
+              note(`${WILD_SPECIES[id as WildSpeciesId].name} nível ${level} criado.`);
+            },
+          ),
+          sbRow(
+            sbButton('Remover todos', 'limpar-selvagens', () => {
+              this.debugClearWilds();
+              note('Selvagens removidos.');
+            }),
+          ),
+        ],
+      },
+      {
+        title: 'Mundo e trapaças',
+        rows: [
+          sbRow(
+            ...SANDBOX_POINTS.map((pt) =>
+              sbButton(pt.label, `ir-${pt.id}`, () => {
+                this.debugTeleport(pt.x, pt.z);
+                note(`Teleportado: ${pt.label}.`);
+              }),
+            ),
+          ),
+          sbToggle('Modo deus (não toma dano)', 'deus', this.cheats.god, (v) => (this.cheats.god = v)),
+          sbToggle('Congelar fome, sede e temperatura', 'congelar', this.cheats.freezeSurvival, (v) => (this.cheats.freezeSurvival = v)),
+          sbToggle('Mostrar área de acerto dos selvagens', 'hitbox', this.cheats.hitboxes, (v) => {
+            this.cheats.hitboxes = v;
+            this.combat.setHitboxes(v);
+          }),
+          sbToggle('Mostrar FPS', 'fps', this.settings.graphics.showFps, (v) => this.applySettings({ ...this.settings, graphics: { ...this.settings.graphics, showFps: v } })),
+          sbRange('Velocidade do tempo', 'tempo', this.cheats.timeScale, 0.25, 4, 0.25, (v) => `${v}×`, (v) => (this.cheats.timeScale = v)),
+        ],
+      },
+      {
+        title: 'Sandbox',
+        rows: [
+          sbRow(
+            sbButton('Recomeçar sandbox (novo monstro)', 'recomecar-sandbox', () => {
+              deleteSave(this.store, 'sandbox');
+              this.openMenu?.hide();
+              this.openMenu = null;
+              this.toTitle(false);
+              this.startNewGame('sandbox');
+            }),
+          ),
+        ],
+      },
+    ];
+  }
+
+  /** Jumps to the next evolution level, which starts the evolution on the next HUD tick. */
+  private sandboxForceEvolution(): void {
+    const m = this.monster;
+    if (!m) return;
+    const stage = speciesOf(m).stage;
+    if (stage >= 3) {
+      this.sandboxPanel.note('Forma final: não evolui mais.');
+      return;
+    }
+    const target = STAGE_LEVEL[stage === 1 ? 2 : 3];
+    if (m.level < target) setLevel(m, target);
+    this.closeMenu();
+  }
+
+  // ---------- Modes ----------
 
   private startPlaying(): void {
     this.mode = 'playing';
@@ -754,18 +1062,22 @@ export class Game {
     this.startPlaying();
   }
 
-  toTitle(): void {
+  toTitle(showTitle = true): void {
     this.saveNow();
     this.evo = null;
     this.mode = 'title';
-    this.session = null;
-    this.conditions = [];
+    for (const h of this.heroes) {
+      h.session = null;
+      h.conditions = [];
+      h.resting = false;
+    }
     this.openMenu = null;
     this.input.setEnabled(false);
     this.input.keyboardMouse.releaseLock();
     for (const s of [
       this.pause,
       this.settingsPanel,
+      this.slotScreen,
       this.coreSelect,
       this.hatchScreen,
       this.dialog,
@@ -773,18 +1085,20 @@ export class Game {
       this.shopScreen,
       this.evolutionScreen,
       this.treeScreen,
+      this.sandboxPanel,
     ])
       s.hide();
     this.hud.setVisible(false);
     this.hud.setPrompt(null);
     this.toasts.clear();
     this.combat.clear();
-    this.resting = false;
+    this.cheats = defaultCheats();
+    this.combat.setHitboxes(false);
     this.refreshTouchVisibility();
     this.bushField.setReady(() => true);
     this.showTitleScene();
-    this.title.setContinue(saveSummary(readSave(this.store)));
-    this.title.show();
+    this.refreshTitle();
+    if (showTitle) this.title.show();
   }
 
   private openSettings(from: 'title' | 'pause'): void {
@@ -795,7 +1109,7 @@ export class Game {
 
   private closeSettings(): void {
     this.settingsPanel.hide();
-    (this.settingsReturn === 'title' ? this.title : this.pause).show();
+    (this.settingsReturn === 'pause' ? this.pause : this.title).show();
   }
 
   applySettings(next: Settings): void {
@@ -804,6 +1118,12 @@ export class Game {
     saveSettings(this.store, next);
     this.audio.setVolumes(next.audio);
     this.input.sensitivity = next.controls.sensitivity;
+    this.input.keyboardMouse.bindings = next.controls.bindings;
+    this.input.keyboardMouse.sprintToggle = next.controls.sprintToggle;
+    const root = document.documentElement;
+    root.style.setProperty('--ui-scale', String(next.access.textScale));
+    root.classList.toggle('reduce-motion', next.access.reduceMotion);
+    this.combat.wildHpMult = DIFFICULTY_MODS[next.game.difficulty].wildHp;
     const preset = QUALITY_PRESETS[next.graphics.quality];
     if (next.graphics.quality !== prevQuality || preset.terrainSegments !== this.terrainSegments) {
       this.gfx.applyQuality(preset);
@@ -819,6 +1139,7 @@ export class Game {
     }
     if (!next.graphics.showFps) this.hud.setFps(null);
     this.refreshTouchVisibility();
+    if (this.session) this.refreshSpells(this.p1, true);
   }
 
   private refreshTouchVisibility(): void {
@@ -835,13 +1156,35 @@ export class Game {
   }
 
   private updateHint(): void {
-    const needsClick = this.mode === 'playing' && !this.device.touch && !this.input.keyboardMouse.locked;
+    const padInUse = this.pads.size > 0;
+    const needsClick = this.mode === 'playing' && !this.device.touch && !padInUse && !this.input.keyboardMouse.locked;
     this.hud.setHint(needsClick ? 'Clique na tela para controlar a câmera' : null);
   }
 
+  /** Esc / back button: closes the top menu, or pauses / resumes. */
+  private back(): void {
+    if (this.mode === 'menu') {
+      if (this.openMenu === this.evolutionScreen) {
+        if (this.evo?.revealed) this.finishEvolution();
+        return;
+      }
+      this.closeMenu();
+      return;
+    }
+    if (this.settingsPanel.visible) this.closeSettings();
+    else if (this.slotScreen.visible) {
+      this.slotScreen.hide();
+      this.title.show();
+    } else if (this.mode === 'paused' && this.treeScreen.visible) this.closeTree();
+    else if (this.mode === 'playing') this.pauseGame();
+    // The same Esc that released the pointer lock (and paused) must not resume right away.
+    else if (this.mode === 'paused' && this.pause.visible && performance.now() - this.pausedAt > 400) this.resume();
+  }
+
   private onGlobalKey(e: KeyboardEvent): void {
-    if (e.target instanceof HTMLInputElement) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     const code = e.code;
+    const action = actionForCode(this.settings.controls.bindings, code);
     if (this.mode === 'menu') {
       if (this.openMenu === this.evolutionScreen) {
         if ((code === 'Escape' || code === 'Enter' || code === 'Space') && this.evo?.revealed) {
@@ -850,7 +1193,11 @@ export class Game {
         }
         return;
       }
-      if (code === 'Escape' || (code === 'KeyI' && this.openMenu === this.inventoryScreen) || (code === 'KeyT' && this.openMenu === this.treeScreen) || code === 'Tab') {
+      const closesOwn =
+        (action === 'bolsa' && this.openMenu === this.inventoryScreen) ||
+        (action === 'arvore' && this.openMenu === this.treeScreen) ||
+        (action === 'sandbox' && this.openMenu === this.sandboxPanel);
+      if (code === 'Escape' || closesOwn) {
         e.preventDefault();
         this.closeMenu();
       } else if (this.openMenu === this.dialog && /^Digit[1-9]$/.test(code)) {
@@ -858,39 +1205,59 @@ export class Game {
       }
       return;
     }
-    if (this.mode === 'playing') {
-      const map: Record<string, string> = {
-        KeyE: 'interagir',
-        KeyI: 'bolsa',
-        Tab: 'bolsa',
-        KeyF: 'comer',
-        KeyG: 'beber',
-        Digit1: 'atacar',
-        Digit2: 'magia1',
-        Digit3: 'magia2',
-        KeyR: 'descansar',
-        KeyT: 'arvore',
-      };
-      const action = map[code];
-      if (action) {
-        e.preventDefault();
-        if (!e.repeat) this.onAction(action);
-        return;
-      }
+    if (this.mode === 'playing' && action && action !== 'pausar') {
+      e.preventDefault();
+      if (!e.repeat) this.onAction(action);
+      return;
     }
-    if (code !== 'Escape' && code !== 'KeyP') return;
-    if (this.settingsPanel.visible && code === 'Escape') this.closeSettings();
-    else if (this.mode === 'paused' && this.treeScreen.visible && code === 'Escape') this.closeTree();
-    else if (this.mode === 'playing') this.pauseGame();
-    // The same Esc that released the pointer lock (and paused) must not resume right away.
-    else if (this.mode === 'paused' && this.pause.visible && performance.now() - this.pausedAt > 400) this.resume();
+    if (code === 'Escape' || action === 'pausar') this.back();
   }
 
-  /** Actions from keys, touch buttons and the HUD. */
-  private onAction(action: string): void {
-    const s = this.session;
+  /** Gamepads: P1 uses every pad not taken by another player. Menus get d-pad navigation. */
+  private pollPads(dt: number): { moveX: number; moveY: number; lookX: number; lookY: number; sprint: boolean; jump: boolean } | null {
+    for (const i of GamepadSource.connected()) if (!this.pads.has(i)) this.pads.set(i, new GamepadSource(i));
+    let out: ReturnType<Game['pollPads']> = null;
+    for (const pad of this.pads.values()) {
+      const f = pad.poll(dt, this.settings.controls.sensitivity);
+      if (this.mode === 'playing') {
+        for (const a of f.pressed) this.onAction(a);
+        if (f.moveX || f.moveY || f.lookX || f.lookY || f.jump) out = f;
+        else out ??= f;
+      } else {
+        for (const b of f.buttons) this.menuButton(b);
+      }
+    }
+    return out;
+  }
+
+  /** D-pad moves the focus, A presses, B goes back, Start pauses or resumes. */
+  private menuButton(button: number): void {
+    const screens = [...document.querySelectorAll<HTMLElement>('#ui .screen:not(.hidden)')];
+    const top = screens[screens.length - 1];
+    if (button === 1 || button === 9) {
+      this.back();
+      return;
+    }
+    if (!top) return;
+    const items = [...top.querySelectorAll<HTMLElement>('button:not([disabled]), input, select')].filter((n) => n.offsetParent !== null);
+    if (!items.length) return;
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    if (button === 0) {
+      (document.activeElement && i >= 0 ? (document.activeElement as HTMLElement) : items[0]).click();
+      return;
+    }
+    const step = button === 12 || button === 14 ? -1 : button === 13 || button === 15 ? 1 : 0;
+    if (!step) return;
+    const next = items[(Math.max(0, i) + step + items.length) % items.length];
+    next.focus();
+    next.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Actions from keys, gamepads, touch buttons and the HUD. */
+  private onAction(action: string, h: Hero = this.p1): void {
+    const s = h.session;
     if (!s || this.mode !== 'playing') return;
-    switch (action) {
+    switch (action as ActionId) {
       case 'interagir':
         this.interact();
         break;
@@ -898,17 +1265,23 @@ export class Game {
         this.openMenuScreen(this.inventoryScreen);
         break;
       case 'atacar':
-        this.melee();
+        this.melee(h);
         break;
       case 'magia1':
       case 'magia2':
-        this.cast(action === 'magia1' ? 0 : 1);
+        this.cast(h, action === 'magia1' ? 0 : 1);
         break;
       case 'descansar':
-        this.toggleRest();
+        this.toggleRest(h);
         break;
       case 'arvore':
         this.openTree('play');
+        break;
+      case 'sandbox':
+        if (this.sandbox) this.openSandboxPanel();
+        break;
+      case 'pausar':
+        this.pauseGame();
         break;
       case 'comer':
       case 'beber': {
@@ -923,6 +1296,8 @@ export class Game {
         if (r.ok) this.audio.click();
         break;
       }
+      default:
+        break;
     }
   }
 
@@ -932,10 +1307,10 @@ export class Game {
 
   // ---------- Interaction ----------
 
-  private findInteractable(): Interactable | null {
-    const s = this.session;
+  private findInteractable(h: Hero): Interactable | null {
+    const s = h.session;
     if (!s) return null;
-    const p = this.player;
+    const p = h.body;
     let best: Interactable | null = null;
     let bestD = Infinity;
     for (const npc of Object.values(NPCS)) {
@@ -957,8 +1332,9 @@ export class Game {
   }
 
   private interactLabel(t: Interactable): { desktop: string; touch: string } {
-    if (t.kind === 'npc') return { desktop: `E · Falar com ${NPCS[t.id].name}`, touch: 'Falar' };
-    return { desktop: 'E · Colher frutas', touch: 'Colher' };
+    const key = primaryKey(this.settings.controls.bindings, 'interagir');
+    if (t.kind === 'npc') return { desktop: `${key} · Falar com ${NPCS[t.id].name}`, touch: 'Falar' };
+    return { desktop: `${key} · Colher frutas`, touch: 'Colher' };
   }
 
   private interact(): void {
@@ -987,7 +1363,7 @@ export class Game {
   }
 
   private talkToGuide(step: number): void {
-    const s = this.requireSession();
+    const s = this.p1.requireSession();
     if (!s.flags.guideGift) {
       const last = step >= GUIDE_INTRO.length - 1;
       this.say('guia', GUIDE_INTRO[step], [{ label: last ? 'Obrigado!' : 'Continuar', action: 'next', primary: true }], () => {
@@ -1017,7 +1393,7 @@ export class Game {
   }
 
   private talkToMerchant(): void {
-    const s = this.requireSession();
+    const s = this.p1.requireSession();
     const text = MERCHANT_GREETING[s.flags.metMerchant ? 1 : 0];
     s.flags.metMerchant = true;
     this.say(
@@ -1037,11 +1413,11 @@ export class Game {
   // ---------- Simulation ----------
 
   /** Survival, exploration XP and fainting for one step. `metres` is the distance walked in it. */
-  private updateMonster(dt: number, metres: number): void {
-    const s = this.session;
+  private updateMonster(h: Hero, dt: number, metres: number): void {
+    const s = h.session;
     if (!s) return;
     const m = s.monster;
-    const p = this.player;
+    const p = h.body;
     s.clock += dt;
     for (const id of tickBuffs(s, dt)) this.toast(`${BUFF_LABEL[id]}: o efeito acabou.`, 'info');
 
@@ -1052,150 +1428,163 @@ export class Game {
       drinking: wading,
       exertion: p.speed / NOMINAL_WALK,
     };
+    const frozenSurvival = this.sandbox && this.cheats.freezeSurvival ? { ...m.survival } : null;
     const tick = stepSurvival(m, env, dt, {
       affinity: effectiveAffinity(s),
       mods: toleranceMods(s),
-      restRegen: this.resting ? REST.regen : 1,
-      restDrain: this.resting ? REST.drain : 1,
+      restRegen: h.resting ? REST.regen : 1,
+      restDrain: h.resting ? REST.drain : 1,
     });
+    if (frozenSurvival) m.survival = frozenSurvival;
     const maxEnergy = maxEnergyFor(effectiveStats(s));
-    s.energy = Math.min(maxEnergy, s.energy + ENERGY_REGEN * (this.resting ? REST.energy : 1) * dt);
+    s.energy = Math.min(maxEnergy, s.energy + ENERGY_REGEN * (h.resting ? REST.energy : 1) * dt);
     for (const k of Object.keys(s.cooldowns)) {
       s.cooldowns[k] -= dt;
       if (s.cooldowns[k] <= 0) delete s.cooldowns[k];
     }
+    h.invuln = Math.max(0, h.invuln - dt);
 
     for (const c of tick.conditions) {
-      if (this.conditions.includes(c)) continue;
+      if (h.conditions.includes(c)) continue;
       const msg = CONDITION_TOAST[c];
       if (msg) this.toast(msg[0], msg[1]);
     }
-    this.conditions = tick.conditions;
+    h.conditions = tick.conditions;
 
-    if (tick.fainted) {
-      this.faint();
+    if (tick.fainted && !(this.sandbox && this.cheats.god)) {
+      this.faint(h);
       return;
     }
+    if (tick.fainted) m.hp = Math.max(1, m.hp);
 
     const biome = this.world.biomeAt(p.x, p.z);
     const explore = trackExploration(m, biome, metres);
     if (explore.newBiome) this.toast(`Descobriu: ${BIOMES[explore.newBiome].name} (+${explore.xp} XP)`, 'good');
-    for (const up of addXp(m, explore.xp)) {
-      this.model.celebrate();
+    this.grantXp(h, explore.xp);
+  }
+
+  private grantXp(h: Hero, xp: number): void {
+    const m = h.monster;
+    if (!m || xp <= 0) return;
+    for (const up of addXp(m, xp)) {
+      h.model.celebrate();
       this.audio.jump();
       this.toast(`${m.name} chegou ao nível ${up.level}!`, 'good');
     }
   }
 
-  private faint(): void {
-    const s = this.session;
+  private faint(h: Hero): void {
+    const s = h.session;
     if (!s) return;
     const m = s.monster;
     reviveAfterFaint(m);
     const lost = Math.floor(s.wallet * 0.1);
     s.wallet -= lost;
-    this.player.placeAt(SPAWN.x, SPAWN.z, this.world);
-    this.rig.snapBehind(this.player.facing);
-    this.conditions = [];
-    this.resting = false;
+    h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
+    h.rig.snapBehind(h.body.facing);
+    h.conditions = [];
+    h.resting = false;
     this.combat.calmAll();
     this.toast(`${m.name} desmaiou e acordou na clareira${lost ? ` (perdeu ${lost} Brilhos)` : ''}.`, 'bad');
   }
 
   // ---------- Combat ----------
 
-  private refreshSpells(): void {
-    const s = this.session;
+  /** Spells known now; the action bar and touch icons follow P1's. */
+  private refreshSpells(h: Hero, force = false): void {
+    const s = h.session;
     if (!s) return;
     const next = knownSpells(effectiveAffinity(s));
-    const changed = next.map((x) => x.element).join() !== this.spells.map((x) => x.element).join();
-    if (changed && this.spells.length) this.toast(`Magias agora: ${next.map((x) => x.name).join(' e ')}.`, 'good');
-    this.spells = next;
+    const changed = next.map((x) => x.element).join() !== h.spells.map((x) => x.element).join();
+    if (changed && h.spells.length) this.toast(`Magias agora: ${next.map((x) => x.name).join(' e ')}.`, 'good');
+    h.spells = next;
+    if (h !== this.p1 || (!changed && !force && this.actionBarReady)) return;
+    this.actionBarReady = true;
+    const b = this.settings.controls.bindings;
+    const k = (a: ActionId) => primaryKey(b, a);
     const slots: ActionSlot[] = [
-      { action: 'atacar', key: '1', icon: INVESTIDA.icon, label: INVESTIDA.name },
-      ...next.map((sp, i) => ({ action: `magia${i + 1}`, key: String(i + 2), icon: sp.icon, label: sp.name, cost: sp.cost })),
-      { action: 'descansar', key: 'R', icon: '💤', label: 'Descansar' },
-      { action: 'comer', key: 'F', icon: '🍑', label: 'Comer' },
-      { action: 'beber', key: 'G', icon: '💧', label: 'Beber' },
-      { action: 'interagir', key: 'E', icon: '💬', label: 'Interagir' },
+      { action: 'atacar', key: k('atacar'), icon: INVESTIDA.icon, label: INVESTIDA.name },
+      ...next.map((sp, i) => ({ action: `magia${i + 1}`, key: k(i === 0 ? 'magia1' : 'magia2'), icon: sp.icon, label: sp.name, cost: sp.cost })),
+      { action: 'descansar', key: k('descansar'), icon: '💤', label: 'Descansar' },
+      { action: 'comer', key: k('comer'), icon: '🍑', label: 'Comer' },
+      { action: 'beber', key: k('beber'), icon: '💧', label: 'Beber' },
+      { action: 'interagir', key: k('interagir'), icon: '💬', label: 'Interagir' },
     ];
     this.actionBar.setSlots(slots);
     next.forEach((sp, i) => {
-      const b = this.touchButtons.get(`magia${i + 1}`);
-      if (b && b.textContent !== sp.icon) b.textContent = sp.icon;
+      const btn = this.touchButtons.get(`magia${i + 1}`);
+      if (btn && btn.textContent !== sp.icon) btn.textContent = sp.icon;
     });
   }
 
-  private stopResting(): void {
-    if (this.resting) this.resting = false;
-  }
+  private actionBarReady = false;
 
-  private toggleRest(): void {
-    if (this.resting) {
-      this.resting = false;
+  private toggleRest(h: Hero): void {
+    if (h.resting) {
+      h.resting = false;
       this.toast('Parou de descansar.', 'info');
       return;
     }
-    if (this.combat.threatNear(this.player.x, this.player.z, 18)) {
+    if (this.combat.threatNear(h.body.x, h.body.z, 18)) {
       this.toast('Não dá para descansar com um monstro por perto.', 'warn');
       this.audio.denied();
       return;
     }
-    this.resting = true;
+    h.resting = true;
     this.toast('Descansando: cura 3x mais rápido. Mexa-se para parar.', 'info');
   }
 
-  private trainStat(stat: StatId, amount: number): void {
-    const s = this.session;
-    if (!s) return;
-    const ups = train(s.monster, stat, amount);
+  private trainStat(h: Hero, stat: StatId, amount: number): void {
+    const m = h.monster;
+    if (!m) return;
+    const ups = train(m, stat, amount);
     if (ups) this.toast(`Treino: ${STAT_LABEL[stat]} +${ups}`, 'good');
   }
 
   /** Turns the monster toward a point (attacks aim where they hit). */
-  private faceTo(x: number, z: number): void {
-    const p = this.player;
+  private faceTo(h: Hero, x: number, z: number): void {
+    const p = h.body;
     p.facing = Math.atan2(x - p.x, z - p.z);
   }
 
-  private melee(): void {
-    const s = this.session;
+  private melee(h: Hero): void {
+    const s = h.session;
     if (!s || (s.cooldowns.investida ?? 0) > 0) return;
-    this.stopResting();
+    h.resting = false;
     s.cooldowns.investida = INVESTIDA.cooldown;
-    const p = this.player;
+    const p = h.body;
     // Auto-turn toward the nearest wild in reach, so it works without precise aiming.
     const near = this.combat.inCone(p.x, p.z, p.facing, INVESTIDA.range, Math.PI)[0];
-    if (near) this.faceTo(near.x, near.z);
-    this.model.attack();
+    if (near) this.faceTo(h, near.x, near.z);
+    h.model.attack();
     this.audio.swing();
     const stats = effectiveStats(s);
     const targets = this.combat.inCone(p.x, p.z, p.facing, INVESTIDA.range, INVESTIDA.arc);
     for (const w of targets) {
       const hit = rollHit(meleePower(stats, s.monster.level), w.defense, 1, critChance(stats), this.hitRng);
       this.combat.hit(w, hit, { fromX: p.x, fromZ: p.z, knock: 3 });
-      this.trainStat('forca', TRAINING.meleeHit);
+      this.trainStat(h, 'forca', TRAINING.meleeHit);
     }
   }
 
-  private spellHit(spell: SpellDef, w: WildState): ReturnType<typeof rollHit> {
-    const s = this.requireSession();
+  private spellHit(h: Hero, spell: SpellDef, w: WildState): ReturnType<typeof rollHit> {
+    const s = h.requireSession();
     const stats = effectiveStats(s);
     const mult = elementMultiplier(spell.element, WILD_SPECIES[w.species].element);
     return rollHit(spellPower(stats, s.monster.level) * spell.power, w.defense, mult, critChance(stats), this.hitRng);
   }
 
-  private cast(index: number): void {
-    const s = this.session;
-    const spell = this.spells[index];
+  private cast(h: Hero, index: number): void {
+    const s = h.session;
+    const spell = h.spells[index];
     if (!s || !spell) return;
     const block = castBlock(s.energy, s.cooldowns[spell.id] ?? 0, spell);
     if (block) {
-      if (block === 'energia') this.toast(`Sem energia para ${spell.name}. Descanse (R) ou espere.`, 'warn');
+      if (block === 'energia') this.toast(`Sem energia para ${spell.name}. Descanse (${primaryKey(this.settings.controls.bindings, 'descansar')}) ou espere.`, 'warn');
       this.audio.denied();
       return;
     }
-    const p = this.player;
+    const p = h.body;
     const y = p.y + 0.8;
     if (spell.kind === 'dreno') {
       const target = this.combat.inCone(p.x, p.z, p.facing, spell.range, Math.PI)[0];
@@ -1204,62 +1593,75 @@ export class Game {
         this.audio.denied();
         return;
       }
-      this.faceTo(target.x, target.z);
-      const hit = this.spellHit(spell, target);
+      this.faceTo(h, target.x, target.z);
+      const hit = this.spellHit(h, spell, target);
       this.combat.hit(target, hit);
       this.combat.burst(spell, target.x, y, target.z);
-      this.heal(hit.amount * (spell.heal ?? 0));
+      this.heal(h, hit.amount * (spell.heal ?? 0));
     } else if (spell.kind === 'projetil') {
-      // Soft aim: the nearest wild within 35° of the camera, else straight ahead of the camera.
-      const camYaw = this.rig.yaw + Math.PI;
-      const target = this.combat.inCone(p.x, p.z, camYaw, spell.range, 0.6)[0];
+      // Soft aim: the nearest wild within 35° of the camera (wider in assist mode), else straight ahead.
+      const camYaw = h.rig.yaw + Math.PI;
+      const target = this.combat.inCone(p.x, p.z, camYaw, spell.range, this.settings.access.assist ? 1.1 : 0.6)[0];
       const yaw = target ? Math.atan2(target.x - p.x, target.z - p.z) : camYaw;
       p.facing = yaw;
       this.combat.launch(spell, p.x + Math.sin(yaw) * 0.8, y, p.z + Math.cos(yaw) * 0.8, yaw);
     } else {
       this.combat.ring(spell, p.x, p.y, p.z, spell.radius);
       for (const w of this.combat.inRadius(p.x, p.z, spell.radius)) {
-        this.combat.hit(w, this.spellHit(spell, w), { effect: spell.effect, fromX: p.x, fromZ: p.z });
+        this.combat.hit(w, this.spellHit(h, spell, w), { effect: spell.effect, fromX: p.x, fromZ: p.z });
       }
-      if (spell.kind === 'cura') this.heal(s.monster.maxHp * (spell.heal ?? 0));
+      if (spell.kind === 'cura') this.heal(h, s.monster.maxHp * (spell.heal ?? 0));
     }
-    this.stopResting();
+    h.resting = false;
     s.energy -= spell.cost;
     s.cooldowns[spell.id] = spell.cooldown;
     growAffinity(s.monster, spell.element);
-    this.trainStat('mente', TRAINING.spellCast);
-    this.model.attack();
+    this.trainStat(h, 'mente', TRAINING.spellCast);
+    h.model.attack();
     this.audio.cast(spell.element);
-    this.refreshSpells();
+    this.refreshSpells(h);
   }
 
-  private heal(amount: number): void {
-    const m = this.monster;
+  private heal(h: Hero, amount: number): void {
+    const m = h.monster;
     if (!m || amount <= 0) return;
     const before = m.hp;
     m.hp = Math.min(m.maxHp, m.hp + amount);
     const got = Math.round(m.hp - before);
-    if (got > 0) this.overlay.float(`+${got}`, 'float-heal', this.player.x, this.player.y + 1.8, this.player.z);
+    if (got > 0) this.overlay.float(`+${got}`, 'float-heal', h.body.x, h.body.y + 1.8, h.body.z);
   }
 
-  private onBite(w: WildState, raw: number): void {
-    const s = this.session;
+  /** Damage multiplier the player takes: difficulty and assist mode. */
+  private damageTakenMult(): number {
+    return DIFFICULTY_MODS[this.settings.game.difficulty].damageTaken * (this.settings.access.assist ? 0.5 : 1);
+  }
+
+  private onBite(h: Hero, w: WildState, raw: number): void {
+    const s = h.session;
     if (!s || this.mode !== 'playing') return;
+    if (h.invuln > 0) {
+      this.overlay.float('Esquivou!', 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
+      return;
+    }
     const m = s.monster;
     const stats = effectiveStats(s);
-    const mult = elementMultiplier(WILD_SPECIES[w.species].element, speciesOf(m).element);
+    const mult = elementMultiplier(WILD_SPECIES[w.species].element, speciesOf(m).element) * this.damageTakenMult();
     const hit = rollHit(raw, stats.defesa, mult, 0.05, this.hitRng);
-    m.hp = Math.max(0, m.hp - hit.amount);
-    this.stopResting();
-    this.model.hurt();
+    h.resting = false;
+    h.model.hurt();
     this.audio.hurt();
-    this.overlay.float(`-${hit.amount}`, 'float-bad', this.player.x, this.player.y + 1.8, this.player.z);
-    this.trainStat('defesa', hit.amount * TRAINING.hurtPerHp);
-    if (m.hp <= 0) this.faint();
+    if (this.sandbox && this.cheats.god) {
+      this.overlay.float('0', 'float-bad', h.body.x, h.body.y + 1.8, h.body.z);
+      return;
+    }
+    m.hp = Math.max(0, m.hp - hit.amount);
+    this.overlay.float(`-${hit.amount}`, 'float-bad', h.body.x, h.body.y + 1.8, h.body.z);
+    this.trainStat(h, 'defesa', hit.amount * TRAINING.hurtPerHp);
+    if (m.hp <= 0) this.faint(h);
   }
 
-  private onDefeated(w: WildState): void {
-    const s = this.session;
+  private onDefeated(h: Hero, w: WildState): void {
+    const s = h.session;
     if (!s) return;
     const def = WILD_SPECIES[w.species];
     const r = rollRewards(def, w.level, s.monster.level, this.hitRng);
@@ -1275,24 +1677,21 @@ export class Game {
     this.audio.defeat();
     this.toast(`${def.name} Nv ${w.level} derrotado: ${got.join(', ')}${full ? ' (bolsa cheia)' : ''}`, 'good');
     this.overlay.float(`+${r.xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 1.6, w.z, 1.4);
-    for (const up of addXp(s.monster, r.xp)) {
-      this.model.celebrate();
-      this.audio.jump();
-      this.toast(`${s.monster.name} chegou ao nível ${up.level}!`, 'good');
-    }
+    this.grantXp(h, r.xp);
   }
 
   private updateActionStates(): void {
-    const s = this.session;
+    const h = this.p1;
+    const s = h.session;
     if (!s) return;
     const states: Record<string, SlotState> = {
       atacar: { cooldown: (s.cooldowns.investida ?? 0) / INVESTIDA.cooldown },
-      descansar: { cooldown: 0, active: this.resting },
+      descansar: { cooldown: 0, active: h.resting },
       comer: { cooldown: 0, disabled: !bestConsumable(s, 'fome') },
       beber: { cooldown: 0, disabled: !bestConsumable(s, 'sede') },
       interagir: { cooldown: 0, disabled: !this.interactTarget },
     };
-    this.spells.forEach((sp, i) => {
+    h.spells.forEach((sp, i) => {
       states[`magia${i + 1}`] = { cooldown: (s.cooldowns[sp.id] ?? 0) / sp.cooldown, disabled: s.energy < sp.cost };
     });
     this.actionBar.update(states);
@@ -1305,33 +1704,47 @@ export class Game {
     }
   }
 
+  // ---------- Frame ----------
+
   private frame(dt: number, rawDt: number): void {
     this.fps.tick(rawDt);
     this.time += dt;
-    const p = this.player;
-    const s = this.session;
+    const h = this.p1;
+    const p = h.body;
+    const s = h.session;
+    const pad = this.pollPads(dt);
+    // Sandbox time scale speeds up or slows down the simulation (not the camera).
+    const simDt = this.sandbox && this.mode === 'playing' ? dt * this.cheats.timeScale : dt;
 
     if (this.mode === 'playing' && s) {
       const inp = this.input.read();
+      if (pad) {
+        inp.moveX = inp.moveX || pad.moveX;
+        inp.moveY = inp.moveY || pad.moveY;
+        inp.lookX += pad.lookX;
+        inp.lookY += pad.lookY;
+        inp.sprint ||= pad.sprint;
+        inp.jump ||= pad.jump;
+      }
       const invert = this.settings.controls.invertY ? -1 : 1;
-      this.rig.rotate(inp.lookX, inp.lookY * invert);
-      this.rig.zoom(inp.zoom);
+      h.rig.rotate(inp.lookX, inp.lookY * invert);
+      h.rig.zoom(inp.zoom);
       p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival);
       const x0 = p.x;
       const z0 = p.z;
-      p.update(dt, { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump }, this.rig.yaw, this.world, (x, z, r) =>
+      p.update(simDt, { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump }, h.rig.yaw, this.world, (x, z, r) =>
         this.grid.resolve(x, z, r),
       );
       const metres = Math.hypot(p.x - x0, p.z - z0);
-      if (this.resting && (metres > 0.02 || inp.jump)) {
-        this.resting = false;
+      if (h.resting && (metres > 0.02 || inp.jump)) {
+        h.resting = false;
         this.toast('Parou de descansar.', 'info');
       }
-      if (inp.sprint && metres > 0) this.trainStat('velocidade', metres * TRAINING.sprintPerMetre);
-      this.updateMonster(dt, metres);
-      this.playMovementSounds(dt);
+      if (inp.sprint && metres > 0) this.trainStat(h, 'velocidade', metres * TRAINING.sprintPerMetre);
+      this.updateMonster(h, simDt, metres);
+      this.playMovementSounds(h, simDt);
 
-      this.interactTarget = this.findInteractable();
+      this.interactTarget = this.findInteractable(h);
       const label = this.interactTarget ? this.interactLabel(this.interactTarget) : null;
       this.hud.setPrompt(label && !this.device.touch ? label.desktop : null);
       this.input.touch.setInteract(label ? label.touch : null);
@@ -1345,18 +1758,18 @@ export class Game {
         this.bushField.setReady((id) => bushReady(s, id));
       }
     } else if (this.mode === 'title' || this.mode === 'creating') {
-      this.rig.rotate(dt * (this.mode === 'title' ? 0.12 : 0.25), 0);
+      if (!this.settings.access.reduceMotion || this.mode === 'creating') h.rig.rotate(dt * (this.mode === 'title' ? 0.12 : 0.25), 0);
     }
     if (this.evo) this.updateEvolution(dt);
 
-    this.rig.update(dt, p.x, p.y, p.z, (x, z) => this.world.heightAt(x, z), this.world.waterLevel);
-    this.gfx.camera.position.set(this.rig.position.x, this.rig.position.y, this.rig.position.z);
-    this.gfx.camera.lookAt(this.rig.target.x, this.rig.target.y, this.rig.target.z);
+    h.rig.update(dt, p.x, p.y, p.z, (x, z) => this.world.heightAt(x, z), this.world.waterLevel);
+    this.gfx.camera.position.set(h.rig.position.x, h.rig.position.y, h.rig.position.z);
+    this.gfx.camera.lookAt(h.rig.target.x, h.rig.target.y, h.rig.target.z);
 
-    this.model.root.position.set(p.x, p.y, p.z);
-    this.model.root.rotation.y = p.facing;
+    h.model.root.position.set(p.x, p.y, p.z);
+    h.model.root.rotation.y = p.facing;
     const frozen = (this.mode === 'paused' || this.mode === 'menu') && !this.evo;
-    this.model.animate(frozen ? 0 : dt, {
+    h.model.animate(frozen ? 0 : simDt, {
       speedNorm: p.speed / p.walkSpeed,
       grounded: p.grounded,
       swimming: p.inWater,
@@ -1368,16 +1781,16 @@ export class Game {
       if (!g) continue;
       const d = Math.hypot(p.x - npc.x, p.z - npc.z);
       const yawTo = Math.atan2(p.x - npc.x, p.z - npc.z);
-      animateNpc(g, this.time, d < 10 && this.session ? wrapAngle(yawTo - npc.facing) : null);
+      animateNpc(g, this.time, d < 10 && s ? wrapAngle(yawTo - npc.facing) : null);
     }
     this.campfire.animate(this.time);
-    this.combat.update(dt, p.x, p.z, this.mode === 'playing', this.mode !== 'playing');
+    this.combat.update(simDt, p.x, p.z, this.mode === 'playing', this.mode !== 'playing');
 
     const ground = Math.max(this.world.heightAt(p.x, p.z), this.world.waterLevel);
-    this.blobShadow.visible = !this.gfx.shadowsEnabled && this.model.root.visible;
+    this.blobShadow.visible = !this.gfx.shadowsEnabled && h.model.root.visible;
     this.blobShadow.position.set(p.x, ground + 0.06, p.z);
     const lift = Math.min(1, Math.max(0, p.y - ground) / 4);
-    this.blobShadow.scale.setScalar((1 - lift * 0.5) * this.stageScale);
+    this.blobShadow.scale.setScalar((1 - lift * 0.5) * h.stageScale);
 
     this.decor.update(p.x, p.z);
     this.gfx.setAtmosphere(this.world.biomeWeightsAt(p.x, p.z), damp(2, dt));
@@ -1390,17 +1803,17 @@ export class Game {
       this.hud.setLocation(biome.name, biome.uiColor, airTemperature(this.world.temperatureAt(p.x, p.z), p.x, p.z));
       this.hud.setMonster(
         s.monster,
-        this.conditions,
+        h.conditions,
         s.buffs.map((b) => ({ label: BUFF_LABEL[b.id], seconds: b.remaining })),
       );
       this.hud.setWallet(s.wallet);
       this.hud.setEnergy(s.energy, maxEnergyFor(effectiveStats(s)));
-      this.refreshSpells();
+      this.refreshSpells(h);
       this.updateActionStates();
       this.hud.setFps(this.settings.graphics.showFps ? this.fps.value : null);
       if (this.mode === 'playing' && !this.evo) {
         const plan = evolutionPlan(s.monster);
-        if (plan) this.startEvolution(plan);
+        if (plan) this.startEvolution(h, plan);
       }
     }
 
@@ -1410,18 +1823,26 @@ export class Game {
     this.overlay.update(this.gfx.camera, dt);
   }
 
-  private playMovementSounds(dt: number): void {
-    const p = this.player;
+  private playMovementSounds(h: Hero, dt: number): void {
+    const p = h.body;
     if (p.jumped) this.audio.jump();
     if (p.landed) this.audio.land();
-    if (p.inWater && !this.wasInWater) this.audio.splash();
-    this.wasInWater = p.inWater;
+    if (p.inWater && !h.wasInWater) this.audio.splash();
+    h.wasInWater = p.inWater;
     if (p.grounded && !p.inWater && p.speed > 0.5) {
-      this.stepDistance += p.speed * dt;
-      if (this.stepDistance >= STEP_DISTANCE) {
-        this.stepDistance = 0;
+      h.stepDistance += p.speed * dt;
+      if (h.stepDistance >= STEP_DISTANCE) {
+        h.stepDistance = 0;
         this.audio.step();
       }
     }
   }
+}
+
+/** Same as the care score, but over any amount of history (the sandbox slider shows it). */
+function careRatio(m: MonsterState): number {
+  const c = m.care.seconds;
+  const bad = c.faminto + c.sedento + c.frio + c.calor;
+  const total = c.bemCuidado + bad;
+  return total > 0 ? c.bemCuidado / total : 1;
 }

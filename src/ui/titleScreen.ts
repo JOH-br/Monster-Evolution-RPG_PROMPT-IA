@@ -4,9 +4,11 @@ export interface TitleActions {
   onNewGame: () => void;
   onContinue: () => void;
   onSettings: () => void;
+  onSlots: () => void;
+  onSandbox: () => void;
 }
 
-export const GAME_VERSION = 'v1.1';
+export const GAME_VERSION = 'v2.0';
 
 export class TitleScreen extends Screen {
   private readonly continueBtn: HTMLButtonElement;
@@ -37,6 +39,8 @@ export class TitleScreen extends Screen {
           { class: 'title-menu' },
           el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'novo-jogo', onclick: () => actions.onNewGame() }, 'Novo Jogo'),
           continueBtn,
+          el('button', { class: 'btn', type: 'button', 'data-action': 'slots', onclick: () => actions.onSlots() }, 'Slots de save'),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'sandbox', onclick: () => actions.onSandbox() }, 'Sandbox', el('small', { class: 'continue-info' }, 'Teste tudo sem mexer no seu save')),
           el('button', { class: 'btn', type: 'button', 'data-action': 'configuracoes', onclick: () => actions.onSettings() }, 'Configurações'),
         ),
       ),

@@ -60,6 +60,7 @@ export class Hud {
   private readonly hint: HTMLElement;
   private readonly wallet: HTMLElement;
   private readonly prompt: HTMLElement;
+  private readonly badge: HTMLElement;
   private lastConditions = '';
 
   constructor(onPause: () => void, onBag: () => void = () => undefined) {
@@ -77,6 +78,7 @@ export class Hud {
     this.hint = el('div', { class: 'hud-hint hidden' });
     this.wallet = el('span', { class: 'hud-wallet', title: 'Brilhos' });
     this.prompt = el('div', { class: 'hud-prompt hidden' });
+    this.badge = el('span', { class: 'hud-badge hidden' });
     this.root = el(
       'div',
       { class: 'hud hidden' },
@@ -97,6 +99,7 @@ export class Hud {
       el(
         'div',
         { class: 'hud-top-right' },
+        this.badge,
         this.fps,
         this.wallet,
         el('button', { class: 'hud-icon-btn hud-bag', type: 'button', 'aria-label': 'Bolsa', title: 'Bolsa (I)', 'data-action': 'bolsa', onclick: () => onBag() }, '🎒'),
@@ -111,6 +114,12 @@ export class Hud {
   setPrompt(text: string | null): void {
     this.prompt.classList.toggle('hidden', !text);
     if (text && this.prompt.textContent !== text) this.prompt.textContent = text;
+  }
+
+  /** Small label like "SANDBOX" next to the wallet. */
+  setBadge(text: string | null): void {
+    this.badge.classList.toggle('hidden', !text);
+    this.badge.textContent = text ?? '';
   }
 
   setWallet(brilhos: number): void {

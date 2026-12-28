@@ -1,0 +1,41 @@
+import type { SpellDef } from './data/spells';
+import { CameraRig } from './entities/cameraRig';
+import { PlayerBody } from './entities/player';
+import { MonsterModel } from './render/monsterModel';
+import type { SlotId } from './systems/save';
+import type { Session } from './systems/session';
+import type { Condition } from './systems/survival';
+
+/**
+ * One player in the world: its monster (session), body, camera, model and combat state.
+ * Player 1 always exists; player 2 joins in local co-op.
+ */
+export class Hero {
+  readonly body = new PlayerBody();
+  readonly rig = new CameraRig();
+  readonly model = new MonsterModel();
+  session: Session | null = null;
+  /** Save slot this monster came from (and goes back to). */
+  slot: SlotId = 1;
+  spells: SpellDef[] = [];
+  resting = false;
+  conditions: Condition[] = [];
+  stageScale = 1;
+  stepDistance = 0;
+  wasInWater = false;
+  /** Seconds of invulnerability left (dodge, revive). */
+  invuln = 0;
+
+  constructor(readonly index: number) {
+    this.model.root.name = index === 0 ? 'player-monster' : `player-monster-${index + 1}`;
+  }
+
+  get monster() {
+    return this.session?.monster ?? null;
+  }
+
+  requireSession(): Session {
+    if (!this.session) throw new Error('Sem partida em andamento');
+    return this.session;
+  }
+}

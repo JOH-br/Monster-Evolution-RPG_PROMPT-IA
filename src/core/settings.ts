@@ -1,16 +1,38 @@
+import { DEFAULT_BINDINGS, sanitizeBindings, type Bindings } from '../input/bindings';
 import { clamp } from './math';
 import type { KeyValueStore } from './storage';
 
 export type Quality = 'baixa' | 'media' | 'alta';
 export type TouchMode = 'auto' | 'sempre' | 'nunca';
+export type Difficulty = 'facil' | 'normal' | 'dificil';
+export const DIFFICULTIES: readonly Difficulty[] = ['facil', 'normal', 'dificil'];
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' };
+/** Damage the player takes and wild HP, per difficulty. */
+export const DIFFICULTY_MODS: Record<Difficulty, { damageTaken: number; wildHp: number }> = {
+  facil: { damageTaken: 0.6, wildHp: 0.85 },
+  normal: { damageTaken: 1, wildHp: 1 },
+  dificil: { damageTaken: 1.4, wildHp: 1.25 },
+};
+export const TEXT_SCALE_MIN = 0.85;
+export const TEXT_SCALE_MAX = 1.5;
 
 export const QUALITIES: readonly Quality[] = ['baixa', 'media', 'alta'];
 export const TOUCH_MODES: readonly TouchMode[] = ['auto', 'sempre', 'nunca'];
 
 export interface Settings {
   audio: { master: number; music: number; sfx: number };
-  graphics: { quality: Quality; showFps: boolean };
-  controls: { sensitivity: number; invertY: boolean; touchControls: TouchMode };
+  graphics: { quality: Quality; showFps: boolean; bloom: boolean };
+  controls: { sensitivity: number; invertY: boolean; touchControls: TouchMode; sprintToggle: boolean; bindings: Bindings };
+  access: {
+    /** Size of the interface text (1 = normal). */
+    textScale: number;
+    /** Fewer animations, no camera spin or shake. */
+    reduceMotion: boolean;
+    screenShake: boolean;
+    /** Assist mode: half the damage taken and wider auto-aim. */
+    assist: boolean;
+  };
+  game: { difficulty: Difficulty };
 }
 
 export const SETTINGS_KEY = 'mer.settings.v1';
@@ -24,8 +46,10 @@ export interface DeviceInfo {
 export function defaultSettings(device: DeviceInfo): Settings {
   return {
     audio: { master: 0.8, music: 0.5, sfx: 0.8 },
-    graphics: { quality: device.touch ? 'baixa' : 'media', showFps: false },
-    controls: { sensitivity: 1, invertY: false, touchControls: 'auto' },
+    graphics: { quality: device.touch ? 'baixa' : 'media', showFps: false, bloom: !device.touch },
+    controls: { sensitivity: 1, invertY: false, touchControls: 'auto', sprintToggle: false, bindings: structuredClone(DEFAULT_BINDINGS) },
+    access: { textScale: 1, reduceMotion: false, screenShake: true, assist: false },
+    game: { difficulty: 'normal' },
   };
 }
 
@@ -47,6 +71,8 @@ export function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
   const a = isRecord(r.audio) ? r.audio : {};
   const g = isRecord(r.graphics) ? r.graphics : {};
   const c = isRecord(r.controls) ? r.controls : {};
+  const ac = isRecord(r.access) ? r.access : {};
+  const gm = isRecord(r.game) ? r.game : {};
   const sens =
     typeof c.sensitivity === 'number' && Number.isFinite(c.sensitivity)
       ? Math.round(clamp(c.sensitivity, SENSITIVITY_MIN, SENSITIVITY_MAX) * 20) / 20
@@ -60,12 +86,25 @@ export function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
     graphics: {
       quality: oneOf(g.quality, QUALITIES, fallback.graphics.quality),
       showFps: bool(g.showFps, fallback.graphics.showFps),
+      bloom: bool(g.bloom, fallback.graphics.bloom),
     },
     controls: {
       sensitivity: sens,
       invertY: bool(c.invertY, fallback.controls.invertY),
       touchControls: oneOf(c.touchControls, TOUCH_MODES, fallback.controls.touchControls),
+      sprintToggle: bool(c.sprintToggle, fallback.controls.sprintToggle),
+      bindings: c.bindings === undefined ? structuredClone(fallback.controls.bindings) : sanitizeBindings(c.bindings),
     },
+    access: {
+      textScale:
+        typeof ac.textScale === 'number' && Number.isFinite(ac.textScale)
+          ? Math.round(clamp(ac.textScale, TEXT_SCALE_MIN, TEXT_SCALE_MAX) * 20) / 20
+          : fallback.access.textScale,
+      reduceMotion: bool(ac.reduceMotion, fallback.access.reduceMotion),
+      screenShake: bool(ac.screenShake, fallback.access.screenShake),
+      assist: bool(ac.assist, fallback.access.assist),
+    },
+    game: { difficulty: oneOf(gm.difficulty, DIFFICULTIES, fallback.game.difficulty) },
   };
 }
 
