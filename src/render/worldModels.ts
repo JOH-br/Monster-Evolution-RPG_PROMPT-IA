@@ -215,20 +215,27 @@ export function buildVillageUpgrade(id: string, v: VillageDef, spot: { dx: numbe
     });
     const centre = new THREE.Vector3(v.x, heightAt(v.x, v.z) + 4.2, v.z);
     g.add(mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.3, 6), wood, v.x, heightAt(v.x, v.z) + 2.15, v.z));
+    // One instanced mesh for every flag (phase 23: 66 meshes were 66 draw calls).
     const flagGeo = new THREE.ConeGeometry(0.16, 0.36, 3).rotateX(Math.PI);
-    const flags: THREE.Mesh[] = [];
-    let k = 0;
-    for (const p of ring) {
+    const spots: THREE.Vector3[] = [];
+    for (const p of ring)
       for (let i = 1; i < 12; i++) {
         const t = i / 12;
         const q = new THREE.Vector3().lerpVectors(centre, p, t);
-        q.y -= Math.sin(t * Math.PI) * 0.6;
-        const f = mesh(flagGeo, lambert(colors[k++ % colors.length]), q.x, q.y - 0.2, q.z);
-        f.castShadow = false;
-        g.add(f);
-        flags.push(f);
+        q.y -= Math.sin(t * Math.PI) * 0.6 + 0.2;
+        spots.push(q);
       }
-    }
+    const flags = new THREE.InstancedMesh(flagGeo, new THREE.MeshLambertMaterial({ flatShading: true }), spots.length);
+    const m4 = new THREE.Matrix4();
+    const rot = new THREE.Quaternion();
+    const axis = new THREE.Vector3(0, 0, 1);
+    const one = new THREE.Vector3(1, 1, 1);
+    const color = new THREE.Color();
+    spots.forEach((q, i) => {
+      flags.setMatrixAt(i, m4.compose(q, rot.identity(), one));
+      flags.setColorAt(i, color.setHex(colors[i % colors.length]));
+    });
+    g.add(flags);
     const lantern = lambert(0xffb347, 0xff8a3a);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
@@ -236,7 +243,10 @@ export function buildVillageUpgrade(id: string, v: VillageDef, spot: { dx: numbe
       const lz = v.z + Math.sin(a) * 4;
       g.add(mesh(new THREE.SphereGeometry(0.22, 8, 6).scale(1, 1.3, 1), lantern, lx, heightAt(lx, lz) + 3.0, lz));
     }
-    animate = (t) => flags.forEach((f, i) => (f.rotation.z = Math.sin(t * 3 + i * 0.7) * 0.25));
+    animate = (t) => {
+      spots.forEach((q, i) => flags.setMatrixAt(i, m4.compose(q, rot.setFromAxisAngle(axis, Math.sin(t * 3 + i * 0.7) * 0.25), one)));
+      flags.instanceMatrix.needsUpdate = true;
+    };
   }
   return { group: g, colliders, animate };
 }

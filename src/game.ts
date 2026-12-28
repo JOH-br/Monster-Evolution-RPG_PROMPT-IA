@@ -1477,6 +1477,16 @@ export class Game {
     this.tipCheck = 0;
   }
 
+  /** Phase 23: sets what each village has built (perf and look checks). */
+  debugVillage(patch: { builds?: Partial<Record<VillageId, string[]>> }): boolean {
+    const s = this.session;
+    if (!s) return false;
+    if (patch.builds)
+      for (const v of VILLAGE_IDS) s.world.builds[v] = (patch.builds[v] ?? s.world.builds[v] ?? []).filter((b) => VILLAGE_BUILDS[v].includes(b));
+    this.syncUpgrades(s);
+    return true;
+  }
+
   debugEmote(id: string): void {
     this.playEmote(this.p1, id as EmoteId);
   }
@@ -2318,6 +2328,7 @@ export class Game {
   private openMenuScreen(screen: Screen, show: () => void = () => screen.show()): void {
     if (this.mode !== 'playing' && this.mode !== 'menu') return;
     if (this.openMenu && this.openMenu !== screen) this.openMenu.hide();
+    if (!this.openMenu) this.audio.open();
     this.mode = 'menu';
     this.openMenu = screen;
     this.input.setEnabled(false);
@@ -2709,7 +2720,7 @@ export class Game {
         }
         const r = consume(s, id);
         this.toast(r.message, r.ok ? 'good' : 'info');
-        if (r.ok) this.audio.click();
+        if (r.ok) this.audio.gulp();
         if (r.ok && h === this.p1) this.count(action === 'comer' ? 'comidas' : 'bebidas');
         break;
       }
@@ -3051,7 +3062,8 @@ export class Game {
     }
     this.syncUpgrades(s);
     this.grantXp(h, r.xp ?? 0);
-    this.audio.defeat();
+    if (d.objective.type === 'construir') this.audio.build();
+    else this.audio.fanfare();
     this.refreshSpells(h, true);
     this.toast(`Missão entregue: ${d.title}. +${r.xp} XP, +${r.rewards?.brilhos ?? 0} ✦${r.notes?.length ? `, ${r.notes.join(', ')}` : ''}.`, 'good');
     this.saveNow();
@@ -3293,7 +3305,7 @@ export class Game {
     for (const up of addXp(m, xp)) {
       h.model.celebrate();
       this.levelFx(h);
-      this.audio.jump();
+      this.audio.levelUp();
       this.toast(`${m.name} chegou ao nível ${up.level}!`, 'good');
     }
   }
@@ -4180,8 +4192,7 @@ export class Game {
     const got = checkAchievements(s, this.prof);
     for (const a of got) {
       this.toast(`${a.icon} Conquista ${TIER_LABEL[a.tier]}: ${a.name}!${a.reward ? ' 🎁 Recompensa nova em Conquistas.' : ''}`, 'good');
-      if (a.tier === 'ouro') this.audio.defeat();
-      else this.audio.jump();
+      this.audio.achievement(a.tier);
     }
     if (got.length || this.profileDirty) this.storeProfile();
   }
@@ -5497,7 +5508,7 @@ export class Game {
       if (!here) return;
       this.wave = { village: here.village, quest: here.quest, n: here.done, ids: [], pause: 3 };
       this.toast(`⚔️ Selvagens à vista! Defenda ${VILLAGES[here.village].name}: ${here.waves} ondas.`, 'warn');
-      this.audio.denied();
+      this.audio.horn();
       return;
     }
     const wv = this.wave;
@@ -5525,10 +5536,12 @@ export class Game {
       this.questEvents({ type: 'wave', village: wv.village });
       if (wv.n >= total) {
         this.toast(`🛡️ ${v.name} está a salvo! Fale com quem pediu ajuda.`, 'good');
+        this.audio.fanfare();
         this.restoreZones();
         this.wave = null;
       } else {
         this.toast(`Onda ${wv.n} de ${total} vencida! Outra vem aí…`, 'good');
+        this.audio.defeat();
         wv.pause = 5;
       }
     }
@@ -6041,7 +6054,7 @@ export class Game {
     if (!s || !canStartNgPlus(s)) return;
     this.confirmBox.ask(
       `Novo Jogo+ (ciclo ${s.world.ng + 1})`,
-      `As missões, a reputação e os chefes recomeçam, com selvagens ${ngLevelBonus(s.world.ng + 1)} níveis acima e mais vida. ${s.monster.name} mantém nível, corpo, habilidades, equipamento, bolsa e Brilhos; o mapa, os totens, o bestiário, as conquistas e o recorde das Fendas ficam.`,
+      `As missões, a reputação e os chefes recomeçam, com selvagens ${ngLevelBonus(s.world.ng + 1)} níveis acima e mais vida. ${s.monster.name} mantém nível, corpo, habilidades, equipamento, bolsa e Brilhos; o mapa, os totens, o bestiário, as conquistas, o recorde das Fendas e as obras das aldeias ficam.`,
       'Começar o Novo Jogo+',
       () => this.beginNgPlus(),
     );
@@ -6056,6 +6069,8 @@ export class Game {
     this.endFight(false);
     this.endRift(false, null);
     const cycle = startNgPlus(s);
+    this.cancelWave(null);
+    this.syncUpgrades(s);
     this.debugClearWilds();
     h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
     h.warp++;

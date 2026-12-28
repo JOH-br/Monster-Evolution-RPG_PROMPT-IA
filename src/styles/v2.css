@@ -1615,3 +1615,7 @@ html[data-input='controle'] #ui :focus {
   .ach-total { min-width: 52px; padding: 0.2rem 0.4rem; }
   .ach-body { max-height: 50vh; }
 }
+@media (max-width: 480px) {
+  .achievements-screen .forge-tabs .tab { padding: 0.45rem 0.7rem; font-size: 0.86rem; }
+  .ach-total small { font-size: 0.66rem; }
+}

@@ -22,7 +22,7 @@ export function canStartNgPlus(s: Session): boolean {
 
 /**
  * Starts the next cycle: quests, reputation and bosses start over; the monster, its gear, bag and Brilhos,
- * the map, totems, bestiary, achievements and the Fenda record stay. Returns the new cycle.
+ * the map, totems, bestiary, achievements, the Fenda record and what the villages built stay. Returns the new cycle.
  */
 export function startNgPlus(s: Session): number {
   const old = s.world;
@@ -35,6 +35,10 @@ export function startNgPlus(s: Session): number {
   w.villages = [...old.villages];
   w.achievements = [...old.achievements];
   w.stats = { ...old.stats, bosses: [...old.stats.bosses] };
+  // Phase 23: the villages keep their buildings (their quest lines can be played again).
+  w.builds = Object.fromEntries(Object.entries(old.builds).map(([v, list]) => [v, [...(list ?? [])]]));
+  w.defended = [...old.defended];
+  w.gifts = { ...old.gifts };
   s.world = w;
   return w.ng;
 }

@@ -222,6 +222,64 @@ export class AudioEngine {
     this.tone(160, 0.12, 'square', 0.06, 140);
   }
 
+  // ---------- Phase 23: cues of their own for the big moments ----------
+
+  private later(ms: number, fn: () => void): void {
+    if (this.ctx) window.setTimeout(fn, ms);
+  }
+
+  /** A new level: a rising arpeggio. */
+  levelUp(): void {
+    [523, 659, 784, 1047].forEach((f, i) => this.later(i * 70, () => this.tone(f, 0.22, 'triangle', 0.13, f)));
+  }
+
+  /** An achievement: two notes for bronze, three for silver, four and a sparkle for gold. */
+  achievement(tier: 'bronze' | 'prata' | 'ouro'): void {
+    const notes = tier === 'ouro' ? [784, 988, 1175, 1568] : tier === 'prata' ? [659, 880, 1109] : [587, 880];
+    notes.forEach((f, i) =>
+      this.later(i * 90, () => {
+        this.tone(f, 0.3, 'sine', 0.12, f);
+        this.tone(f * 2, 0.18, 'triangle', 0.035, f * 2);
+      }),
+    );
+    if (tier === 'ouro') this.later(380, () => this.burst(0.5, 6000, 'highpass', 0.12));
+  }
+
+  /** A quest handed in: a short fanfare ending on a chord. */
+  fanfare(): void {
+    [392, 523, 659].forEach((f, i) => this.later(i * 100, () => this.tone(f, 0.14, 'triangle', 0.12, f)));
+    this.later(320, () => {
+      for (const f of [523, 659, 784]) this.tone(f, 0.45, 'triangle', 0.07, f);
+    });
+  }
+
+  /** A village under attack: a low horn. */
+  horn(): void {
+    this.tone(146, 0.9, 'sawtooth', 0.07, 138);
+    this.tone(220, 0.9, 'triangle', 0.06, 207);
+  }
+
+  /** A building done: three hammer knocks and a bright end. */
+  build(): void {
+    for (let i = 0; i < 3; i++)
+      this.later(i * 160, () => {
+        this.burst(0.07, 900, 'bandpass', 0.5);
+        this.tone(240, 0.06, 'square', 0.05, 180);
+      });
+    this.later(520, () => this.defeat());
+  }
+
+  /** Eating or drinking. */
+  gulp(): void {
+    this.tone(300, 0.08, 'sine', 0.14, 520);
+    this.later(110, () => this.tone(340, 0.08, 'sine', 0.12, 600));
+  }
+
+  /** A menu or a conversation opens. */
+  open(): void {
+    this.tone(440, 0.09, 'sine', 0.07, 660);
+  }
+
   private playChord(): void {
     const ctx = this.ctx;
     if (!ctx || !this.music || this.battleRoot !== null) return;

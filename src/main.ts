@@ -38,6 +38,7 @@ function boot(): void {
       endgame: (patch: { ng?: number; best?: number; bosses?: boolean; oneBoss?: boolean; level?: number }) => game.debugEndgame(patch),
       faint: () => game.debugFaint(),
       emote: (id: string) => game.debugEmote(id),
+      village: (patch: Parameters<typeof game.debugVillage>[0]) => game.debugVillage(patch),
       inputDevice: (d: string) => game.debugInputDevice(d),
       playSeconds: (s: number) => game.debugPlaySeconds(s),
       clearWilds: () => game.debugClearWilds(),

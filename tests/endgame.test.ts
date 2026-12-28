@@ -41,6 +41,8 @@ describe('Novo Jogo+', () => {
     s.world.achievements = ['primeira'];
     s.world.totems.push('x' as never);
     s.world.rift = { best: 4, runs: 9 };
+    s.world.builds = { vale: ['celeiro'] };
+    s.world.defended = ['vale'];
     s.wallet = 500;
     s.monster.level = 22;
     expect(startNgPlus(s)).toBe(1);
@@ -50,6 +52,8 @@ describe('Novo Jogo+', () => {
     expect(s.world.achievements).toEqual(['primeira']);
     expect(s.world.totems).toContain('x');
     expect(s.world.rift).toEqual({ best: 4, runs: 9 });
+    expect(s.world.builds).toEqual({ vale: ['celeiro'] });
+    expect(s.world.defended).toEqual(['vale']);
     expect(s.wallet).toBe(500);
     expect(s.monster.level).toBe(22);
     expect(startNgPlus(s)).toBe(2);
