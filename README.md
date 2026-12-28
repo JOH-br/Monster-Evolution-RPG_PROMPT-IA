@@ -27,7 +27,7 @@ npm run preview    # serve o dist/
 | Investida (ataque) | 1 ou clique esquerdo | Botão 💥 |
 | Magias | 2 e 3 (clique direito = a do 2) | Botões de magia (ícone do elemento) |
 | Descansar | R | Botão 💤 |
-| Árvore de evolução | T | Pausa → Árvore de evolução |
+| Genealogia | T | Pausa → Genealogia |
 | Falar / colher | E | Botão que aparece perto do NPC ou arbusto |
 | Bolsa | I ou Tab | Botão 🎒 |
 | Comer / beber rápido | F / G | Pela bolsa |
@@ -84,19 +84,17 @@ npm run preview    # serve o dist/
   - Escaldante (Dunas de Brasa, Fogo): agressivo.
   - Os agressivos avisam antes de morder: dá para sair do alcance.
   - Derrotados dão XP, Brilhos e materiais para vender.
-- **Evolução:** acontece sozinha no nível 5 (estágio 2) e no nível 9 (estágio 3). A tela mostra no que o monstro virou e por quê.
-  - Estágio 2, um de três caminhos:
-    - **Sombrio**: quem passou muito tempo com fome, sede, frio ou calor, ou desmaiou 3 vezes ou mais.
-    - **Elemental**: afinidade alta (40+) com o elemento principal da linhagem.
-    - **Natural**: o caminho padrão da linhagem.
-  - Se a afinidade mais forte (45+) for o elemento principal de outra linhagem, o monstro muda de linhagem e vira a forma Elemental dela.
-  - Estágio 3: **Nobre** para quem foi bem cuidado e desmaiou no máximo 1 vez; **Bravio** para os outros.
-  - São 42 formas no total: 12 filhotes e 30 evoluções. Elas ficam maiores a cada estágio e ganham status.
-  - A árvore (T) mostra as formas já encontradas, dicas para as que faltam e as tendências do monstro em palavras (a afinidade em números fica escondida).
-- **Gráficos de radar:** a árvore mostra a afinidade (forma, sem números, com a linha tracejada da forma Elemental) e os status. Também mostra a tendência: o caminho que o monstro seguiria se evoluísse agora, e o medidor de cuidado com as marcas de Sombrio e Nobre. A bolsa mostra o radar de status.
+- **Evolução por mesclagem (v2):** o nível máximo é 30, com 4 mesclagens: níveis 5, 9, 15 e 22.
+  - Em cada mesclagem o jogo oferece 3 mutações de partes do corpo. As "Sugeridas" vêm uma de cada parte; os botões de parte (Cabeça, Chifres, Orelhas, Braços, Costas, Cauda) mostram até 3 opções só daquela parte. O jogador escolhe a parte e a mutação.
+  - As ofertas dependem da afinidade (partes do elemento forte), dos status (partes que combinam com o status em destaque), do cuidado (Nobre puxa coroa, asas, carapaça; Bravio puxa espinhos, lâminas, ferrão), da linhagem e das essências guardadas. Uma afinidade forte ou uma essência pode tingir a parte com outro elemento.
+  - Cada mutação dá um bônus pequeno de status e abre um ramo de habilidade (usado pela árvore de habilidades). A parte escolhida entra no nível da mesclagem; as outras crescem um nível.
+  - As 30 formas antigas viraram arquétipos: as mesclagens 1 e 2 ainda mudam o arquétipo pelas mesmas regras (Sombrio, Elemental, Natural, troca de linhagem; depois Nobre ou Bravio). As mesclagens 3 e 4 dão os títulos Desperto e Ancestral.
+  - A seed do monstro muda um pouco as proporções (cabeça, membros, cauda). Num teste com 1000 monstros simulados, pelo menos 99% saem diferentes.
+  - Saves antigos ganham as partes com que já eram desenhados e uma mesclagem por estágio.
+- **Genealogia (T):** a linha da eclosão às 4 mesclagens, o corpo parte por parte (nível, elemento, ramo), os radares de afinidade e status, as ofertas prováveis da próxima mesclagem com a chance de cada uma e o medidor de cuidado. Embaixo, os arquétipos já descobertos e dicas dos que faltam. A bolsa mostra o radar de status.
 - **Loja:** toque vende 1 unidade; segurar o item (ou Shift+Enter) pede confirmação e vende a pilha inteira.
 - **Salvar (v2):** 3 slots de save, cada um com um monstro. O jogo salva sozinho a cada 20 s, ao pausar, ao trocar de aba, ao evoluir e ao sair. "Continuar" abre o slot salvo por último; "Novo Jogo" usa o primeiro slot livre e, com os três ocupados, pergunta qual substituir. Cada slot pode ser exportado para um arquivo `.json` e importado de volta. O save da versão 1 vai sozinho para o slot 1 (fica uma cópia de segurança). Um save corrompido ou adulterado é corrigido ou ignorado, nunca trava o jogo.
-- **Sandbox:** botão na tela inicial, com save separado que nunca mexe nos slots. O painel (F1 ou Pausa › Painel do sandbox) muda nível, status, afinidades, cuidado, desmaios e Brilhos, dá qualquer item, cria qualquer selvagem no nível escolhido, teleporta, liga modo deus, congela a sobrevivência, mostra a área de acerto dos selvagens, muda a velocidade do tempo e força a evolução.
+- **Sandbox:** botão na tela inicial, com save separado que nunca mexe nos slots. O painel (F1 ou Pausa › Painel do sandbox) muda nível, status, afinidades, cuidado, desmaios e Brilhos, dá qualquer item, dá essências, cria qualquer selvagem no nível escolhido, teleporta, liga modo deus, congela a sobrevivência, mostra a área de acerto dos selvagens, muda a velocidade do tempo e força a evolução.
 - **Configurações (v2):** todas as teclas podem ser trocadas (uma tecla já usada troca de lugar com a outra ação). Também dá para escolher a dificuldade (Fácil, Normal ou Difícil, a qualquer hora), o modo assistido (metade do dano, mira mais ampla), o tamanho do texto, reduzir movimento, tremor de câmera, correr com um toque e brilho nas magias.
 - **Controle (gamepad):** analógico esquerdo move, direito gira a câmera, A pula, X ataca, LB/RB magias, B esquiva, Y interage, L3 corre, Start pausa. Nos menus, o direcional navega, A confirma e B volta.
 - **XP:** cada bioma novo descoberto dá 20 XP, e cada 100 m andados dão 2 XP. Ao subir de nível, os status crescem conforme a linhagem e a vida enche.
@@ -132,3 +130,4 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 
 6. **Feita:** sandbox, entrada unificada (teclado, toque e gamepad, teclas remapeáveis), save v2 com 3 slots, migração e exportar/importar, dificuldade e acessibilidade.
 7. **Feita:** corpo modular com 5 bases (Bípede, Quadrúpede, Cauda, Nuvem, Lesma), animação procedural com IK, toon shading em 3 faixas, contorno só no jogador, escolha de base e paleta na eclosão e traços de cada base no jogo.
+8. **Feita:** evolução por mesclagem (nível 30, mesclagens nos níveis 5, 9, 15 e 22, 3 ofertas por mesclagem) e genealogia com radares e ofertas prováveis.

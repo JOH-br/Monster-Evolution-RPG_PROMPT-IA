@@ -215,6 +215,27 @@ export const PARTS: Record<PartId, PartDef> = {
 };
 
 export const PART_IDS = Object.keys(PARTS) as PartId[];
+
+/** Parts that mean "nothing grown here yet": never offered as a mutation. */
+export const EMPTY_PARTS: readonly PartId[] = ['semChifre', 'semBraco', 'lisa'];
+
+/** Skill branches opened by parts (the skill tree of phase 9 grows from them). */
+export const BRANCH_LABEL: Record<string, string> = {
+  mordida: 'Mordida',
+  bicada: 'Bicada',
+  cabecada: 'Cabeçada',
+  investida: 'Investida',
+  faisca: 'Faísca',
+  garra: 'Garra',
+  soco: 'Soco',
+  chicote: 'Chicote',
+  voo: 'Voo',
+  espinho: 'Espinho',
+  escudo: 'Escudo',
+  aura: 'Aura',
+  rabada: 'Rabada',
+  veneno: 'Veneno',
+};
 export const isPartId = (v: unknown): v is PartId => typeof v === 'string' && v in PARTS;
 export const partsOfSlot = (slot: PartSlot): PartDef[] => PART_IDS.map((id) => PARTS[id]).filter((p) => p.slot === slot);
 
@@ -246,6 +267,8 @@ export interface Genome {
   bulk: number;
   /** Hue of the elemental glow (sRGB hex). */
   glow: number;
+  /** Small proportions from the monster's seed (each around 1): no two look exactly alike. */
+  shape?: { head: number; limbs: number; tail: number };
 }
 
 export const gene = (id: PartId, tier = 1, element: ElementId | null = null): PartGene => ({ id, tier, element });

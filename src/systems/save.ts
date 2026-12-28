@@ -1,8 +1,9 @@
-import { isBaseId, LEGACY_BASE } from '../data/body';
+import { isBaseId, isPartId, LEGACY_BASE, PART_SLOTS, PARTS, type BodyParts, type PartGene } from '../data/body';
+import { defaultParts } from './body';
 import { clamp } from '../core/math';
 import type { KeyValueStore } from '../core/storage';
 import { CORE_IDS, type CoreId } from '../data/cores';
-import { ELEMENT_IDS, STAT_IDS, type Affinity, type Stats } from '../data/elements';
+import { ELEMENT_IDS, STAT_IDS, type Affinity, type ElementId, type Stats } from '../data/elements';
 import { BUFF_LABEL, isItemId, ITEMS, type BuffId } from '../data/items';
 import { LINEAGE_IDS, type LineageId } from '../data/lineages';
 import { isSpeciesId, SPECIES, type SpeciesId } from '../data/species';
@@ -10,7 +11,7 @@ import { WILD_IDS, type WildSpeciesId } from '../data/wild';
 import { BIOMES, type BiomeId } from '../world/biomes';
 import { maxEnergyFor } from './combat';
 import { INVENTORY_SLOTS, RUNE_SLOTS, type Inventory, type Stack } from './inventory';
-import { maxHpFor, NAME_MAX, sanitizeName, type CareKey, type MonsterState } from './monster';
+import { maxHpFor, NAME_MAX, sanitizeName, type CareKey, type MergeRecord, type MonsterState } from './monster';
 import { MAX_LEVEL } from './progression';
 import type { Buff, Session } from './session';
 import { BODY_TEMP_NORMAL } from './survival';
@@ -64,6 +65,42 @@ function affinity(v: unknown): Affinity {
   return out;
 }
 
+const element = (v: unknown): ElementId | null => (ELEMENT_IDS.includes(v as ElementId) ? (v as ElementId) : null);
+
+/** Parts slot by slot; a missing or wrong one falls back to what the monster had before merges existed. */
+function bodyParts(v: unknown, fallback: BodyParts): BodyParts {
+  const o = obj(v);
+  const out = { ...fallback };
+  for (const slot of PART_SLOTS) {
+    const g = obj(o[slot]);
+    if (!isPartId(g.id) || PARTS[g.id].slot !== slot) continue;
+    const gene: PartGene = { id: g.id, tier: int(g.tier, 1, 4, 1), element: element(g.element) };
+    out[slot] = gene;
+  }
+  return out;
+}
+
+function mergeHistory(v: unknown): MergeRecord[] {
+  if (!Array.isArray(v)) return [];
+  const out: MergeRecord[] = [];
+  for (const r of v.slice(0, 4)) {
+    const o = obj(r);
+    if (!isPartId(o.part) || !PART_SLOTS.includes(o.slot as never) || PARTS[o.part].slot !== o.slot || !isSpeciesId(o.archetype)) continue;
+    out.push({ level: int(o.level, 1, MAX_LEVEL, 1), slot: PARTS[o.part].slot, part: o.part, element: element(o.element), archetype: o.archetype });
+  }
+  return out;
+}
+
+function essences(v: unknown): Partial<Record<ElementId, number>> {
+  const o = obj(v);
+  const out: Partial<Record<ElementId, number>> = {};
+  for (const e of ELEMENT_IDS) {
+    const n = int(o[e], 0, 99, 0);
+    if (n > 0) out[e] = n;
+  }
+  return out;
+}
+
 const BIOME_IDS = Object.keys(BIOMES) as BiomeId[];
 const CARE_KEYS: CareKey[] = ['bemCuidado', 'faminto', 'sedento', 'frio', 'calor'];
 
@@ -109,6 +146,12 @@ function monster(v: unknown): MonsterState | null {
     // Saves from before phase 7 get the base that matches their lineage.
     base: isBaseId(v.base) ? v.base : LEGACY_BASE[oneOf<LineageId>(v.lineage, LINEAGE_IDS, sp.lineage)],
     palette: int(v.palette, 0, 2, 0),
+    // Saves from before phase 8: the parts they were drawn with, and one merge per stage reached.
+    parts: bodyParts(v.parts, defaultParts(sp.look, oneOf<LineageId>(v.lineage, LINEAGE_IDS, sp.lineage), sp.stage)),
+    // Merges 1 and 2 change the archetype (stages 2 and 3); merges 3 and 4 happen on a stage 3 archetype.
+    merges: sp.stage < 3 ? sp.stage - 1 : int(v.merges, 2, 4, 2),
+    history: mergeHistory(v.history),
+    essences: essences(v.essences),
   };
 }
 

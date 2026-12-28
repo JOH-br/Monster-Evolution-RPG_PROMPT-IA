@@ -14,6 +14,7 @@ import {
   tendency,
 } from '../src/systems/evolution';
 import { addItem } from '../src/systems/inventory';
+import { MAX_LEVEL } from '../src/systems/progression';
 import { hatch, type MonsterState } from '../src/systems/monster';
 import { readSave, makeSave, parseSave, sanitizeSession, SAVE_KEY, saveSummary, writeSave } from '../src/systems/save';
 import { createSession } from '../src/systems/session';
@@ -181,7 +182,7 @@ describe('save / load', () => {
     raw.inventory.equipped[0] = 'cantil';
     const clean = sanitizeSession(raw)!;
     expect(clean.wallet).toBe(0);
-    expect(clean.monster.level).toBe(50);
+    expect(clean.monster.level).toBe(MAX_LEVEL);
     expect(clean.monster.hp).toBe(clean.monster.maxHp);
     expect(clean.monster.affinity.fogo).toBe(100);
     expect(clean.monster.name).toBe(SPECIES[clean.monster.speciesId].name);

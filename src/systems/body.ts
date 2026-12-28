@@ -72,7 +72,7 @@ const HORN_PART: Record<HornStyle, PartId> = {
 
 const EAR_PART: Record<EarStyle, PartId> = { orelha: 'orelha', barbatana: 'barbatana', asa: 'asinha' };
 
-const LINEAGE_LOOK: Record<LineageId, { head: PartId; arms: PartId; back: PartId; tail: PartId }> = {
+export const LINEAGE_LOOK: Record<LineageId, { head: PartId; arms: PartId; back: PartId; tail: PartId }> = {
   fera: { head: 'focinho', arms: 'garras', back: 'chamas', tail: 'tocha' },
   aurora: { head: 'redonda', arms: 'patinhas', back: 'asas', tail: 'leque' },
   mare: { head: 'redonda', arms: 'tentaculos', back: 'nadadeira', tail: 'leque' },

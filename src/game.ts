@@ -35,7 +35,7 @@ import { buildPropMeshes, DecorField } from './render/scenery';
 import { buildTerrainMesh, buildWaterMesh } from './render/terrainMesh';
 import { animateNpc, buildNpc, BushField, Campfire } from './render/villageModels';
 import { addItem } from './systems/inventory';
-import { genomeOf, hatch, speciesOf, walkSpeedFor, type MonsterState } from './systems/monster';
+import { bodyStage, genomeOf, hatch, speciesOf, walkSpeedFor, type MonsterState } from './systems/monster';
 import { baseMods, neutralGenome } from './systems/body';
 import { addXp, trackExploration } from './systems/progression';
 import {
@@ -94,7 +94,9 @@ import {
 } from './systems/combat';
 import type { WildState } from './systems/wild';
 import { ActionBar, type ActionSlot, type SlotState } from './ui/actionBar';
-import { evolutionPlan, evolve, formHint, STAGE_LEVEL, type EvolutionPlan } from './systems/evolution';
+import { formHint } from './systems/evolution';
+import { applyArchetype, applyMerge, MAX_MERGES, MERGE_LEVELS, mergePlan, offersFor, type MergeOffer, type MergePlan } from './systems/merge';
+import type { PartSlot } from './data/body';
 import {
   deleteSave,
   exportSave,
@@ -203,7 +205,21 @@ export class Game {
   private readonly treeScreen: TreeScreen;
   private readonly sandboxPanel: SandboxPanel;
   private treeFrom: 'pause' | 'play' = 'play';
-  private evo: { t: number; plan: EvolutionPlan; revealed: boolean; pulse: number; hero: Hero } | null = null;
+  /**
+   * Merge in progress. revealed: the cutscene ended and the offers are up; done: a mutation was picked.
+   * The offers come from a probe copy that already has the new archetype: the real monster changes only on the pick.
+   */
+  private evo: {
+    t: number;
+    plan: MergePlan;
+    revealed: boolean;
+    done: boolean;
+    pulse: number;
+    hero: Hero;
+    probe: MonsterState | null;
+    slot: PartSlot | null;
+    offers: MergeOffer[];
+  } | null = null;
   private saveTimer = 0;
   private readonly hud: Hud;
   private readonly overlay = new WorldOverlay();
@@ -780,7 +796,7 @@ export class Game {
 
   /** Bigger body for later stages; the camera looks a bit higher. */
   private applyStageScale(h: Hero): void {
-    const stage = h.session ? speciesOf(h.session.monster).stage : 1;
+    const stage = h.session ? bodyStage(h.session.monster) : 1;
     h.stageScale = STAGE_SCALE[stage - 1];
     h.model.root.scale.setScalar(h.stageScale);
     h.rig.targetHeight = 1.3 * h.stageScale;
@@ -792,10 +808,10 @@ export class Game {
 
   // ---------- Evolution ----------
 
-  private startEvolution(h: Hero, plan: EvolutionPlan): void {
+  private startEvolution(h: Hero, plan: MergePlan): void {
     const m = h.requireSession().monster;
     h.resting = false;
-    this.evo = { t: 0, plan, revealed: false, pulse: 0, hero: h };
+    this.evo = { t: 0, plan, revealed: false, done: false, pulse: 0, hero: h, probe: null, slot: null, offers: [] };
     this.openMenuScreen(this.evolutionScreen, () => this.evolutionScreen.begin(m.name));
     this.audio.cast('luz');
   }
@@ -818,24 +834,67 @@ export class Game {
     h.model.root.scale.setScalar(h.stageScale * wobble);
     if (e.t >= EVOLVE_REVEAL) {
       e.revealed = true;
-      const result = evolve(s.monster, e.plan);
-      if (!s.codex.includes(result.to.id)) s.codex.push(result.to.id);
-      h.model.setGenome(genomeOf(s.monster));
-      this.applyStageScale(h);
-      h.model.celebrate();
-      this.audio.defeat();
-      this.evolutionScreen.reveal(result, e.plan.reasons);
-      this.refreshSpells(h);
-      this.saveNow();
+      h.model.root.scale.setScalar(h.stageScale);
+      const probe = structuredClone(s.monster);
+      applyArchetype(probe, e.plan);
+      e.probe = probe;
+      this.showOffers(null);
     }
   }
 
+  /** The offers of the merge in progress, for the suggested mix (null) or one slot. */
+  private showOffers(slot: PartSlot | null): void {
+    const e = this.evo;
+    if (!e?.probe || e.done) return;
+    const m = e.hero.requireSession().monster;
+    e.slot = slot;
+    e.offers = offersFor(e.probe, slot ?? undefined);
+    const sp = e.plan.species;
+    const becomes = sp ? speciesOf(e.probe).name : null;
+    this.evolutionScreen.choose({
+      name: m.name,
+      index: e.plan.index,
+      level: e.plan.level,
+      becomes,
+      lineageChange: sp && sp.lineage !== m.lineage ? `Muda para a linhagem ${LINEAGES[sp.lineage].name}.` : null,
+      reasons: sp?.reasons ?? [],
+      monster: e.probe,
+      slot,
+      offers: e.offers,
+      onSlot: (next) => {
+        this.audio.click();
+        this.showOffers(next);
+      },
+      onPick: (i) => this.pickMutation(i),
+    });
+  }
+
+  private pickMutation(i: number): void {
+    const e = this.evo;
+    if (!e?.revealed || e.done) return;
+    const offer = e.offers[i];
+    if (!offer) return;
+    const h = e.hero;
+    const s = h.requireSession();
+    const evolution = applyArchetype(s.monster, e.plan);
+    if (evolution && !s.codex.includes(evolution.to.id)) s.codex.push(evolution.to.id);
+    const result = applyMerge(s.monster, e.plan, offer, evolution);
+    e.done = true;
+    h.model.setGenome(genomeOf(s.monster));
+    this.applyStageScale(h);
+    h.model.celebrate();
+    this.audio.defeat();
+    this.evolutionScreen.reveal(result, s.monster.name, offer.reasons);
+    this.refreshSpells(h);
+    this.saveNow();
+  }
+
   private finishEvolution(): void {
-    if (!this.evo?.revealed) return;
+    if (!this.evo?.done) return;
     const name = this.evo.hero.requireSession().monster.name;
     this.evo = null;
     this.closeMenu();
-    this.toast(`${name} está mais forte. Veja a árvore de evolução (T).`, 'good');
+    this.toast(`${name} está mais forte. Veja a genealogia (T).`, 'good');
   }
 
   // ---------- Evolution tree ----------
@@ -913,6 +972,17 @@ export class Game {
           sbRange(ELEMENTS[e].name, `afin-${e}`, Math.round(m.affinity[e]), 0, 100, 1, (v) => String(v), (v) => {
             setAffinity(m, e, v);
             this.refreshSpells(h);
+          }),
+        ),
+      },
+      {
+        title: 'Essências (para a próxima mesclagem)',
+        rows: ELEMENT_IDS.map((e) =>
+          sbNumber(ELEMENTS[e].name, `essencia-${e}`, m.essences[e] ?? 0, 0, 9, (v) => {
+            const n = Math.round(v);
+            if (n > 0) m.essences[e] = n;
+            else delete m.essences[e];
+            note(`Essência de ${ELEMENTS[e].name} = ${n}.`);
           }),
         ),
       },
@@ -1012,12 +1082,11 @@ export class Game {
   private sandboxForceEvolution(): void {
     const m = this.monster;
     if (!m) return;
-    const stage = speciesOf(m).stage;
-    if (stage >= 3) {
-      this.sandboxPanel.note('Forma final: não evolui mais.');
+    if (m.merges >= MAX_MERGES) {
+      this.sandboxPanel.note('Já fez as 4 mesclagens.');
       return;
     }
-    const target = STAGE_LEVEL[stage === 1 ? 2 : 3];
+    const target = MERGE_LEVELS[m.merges];
     if (m.level < target) setLevel(m, target);
     this.closeMenu();
   }
@@ -1176,7 +1245,7 @@ export class Game {
   private back(): void {
     if (this.mode === 'menu') {
       if (this.openMenu === this.evolutionScreen) {
-        if (this.evo?.revealed) this.finishEvolution();
+        if (this.evo?.done) this.finishEvolution();
         return;
       }
       this.closeMenu();
@@ -1198,7 +1267,7 @@ export class Game {
     const action = actionForCode(this.settings.controls.bindings, code);
     if (this.mode === 'menu') {
       if (this.openMenu === this.evolutionScreen) {
-        if ((code === 'Escape' || code === 'Enter' || code === 'Space') && this.evo?.revealed) {
+        if ((code === 'Escape' || code === 'Enter' || code === 'Space') && this.evo?.done) {
           e.preventDefault();
           this.finishEvolution();
         }
@@ -1828,7 +1897,7 @@ export class Game {
       this.updateActionStates();
       this.hud.setFps(this.settings.graphics.showFps ? this.fps.value : null);
       if (this.mode === 'playing' && !this.evo) {
-        const plan = evolutionPlan(s.monster);
+        const plan = mergePlan(s.monster);
         if (plan) this.startEvolution(h, plan);
       }
     }

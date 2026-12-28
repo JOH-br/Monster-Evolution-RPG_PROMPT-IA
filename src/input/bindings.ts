@@ -52,7 +52,7 @@ export const ACTION_LABEL: Record<ActionId, string> = {
   bolsa: 'Bolsa',
   equipamento: 'Equipamento',
   habilidades: 'Árvore de habilidades',
-  arvore: 'Árvore de evolução',
+  arvore: 'Genealogia',
   mapa: 'Mapa',
   diario: 'Diário de quests',
   codex: 'Bestiário e conquistas',

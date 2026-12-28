@@ -4,7 +4,8 @@ import { LINEAGES } from '../data/lineages';
 import type { BiomeId } from '../world/biomes';
 import { maxHpFor, type MonsterState } from './monster';
 
-export const MAX_LEVEL = 50;
+/** Contract 2: level 30 is the top, with merges at 5, 9, 15 and 22. */
+export const MAX_LEVEL = 30;
 export const XP_NEW_BIOME = 20;
 export const XP_PER_100M = 2;
 

@@ -1,5 +1,6 @@
 import { xpToNext } from '../systems/progression';
-import { speciesOf, type MonsterState } from '../systems/monster';
+import type { MonsterState } from '../systems/monster';
+import { archetypeName } from '../systems/merge';
 import {
   BAD_CONDITIONS,
   CONDITION_LABEL,
@@ -146,7 +147,7 @@ export class Hud {
   setMonster(m: MonsterState, conditions: Condition[], buffs: Array<{ label: string; seconds: number }> = []): void {
     if (this.name.textContent !== m.name) this.name.textContent = m.name;
     this.level.textContent = `Nv ${m.level}`;
-    const species = speciesOf(m).name;
+    const species = archetypeName(m);
     this.species.textContent = species;
     this.species.classList.toggle('hidden', species === m.name);
     this.setBar(this.hp, m.hp / m.maxHp, `${Math.ceil(m.hp)}/${m.maxHp}`);

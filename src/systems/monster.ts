@@ -4,9 +4,11 @@ import { CORES, type CoreDef, type CoreId } from '../data/cores';
 import { ELEMENT_IDS, emptyAffinity, STAT_IDS, type Affinity, type Stats } from '../data/elements';
 import { LINEAGE_IDS, LINEAGES, type LineageId } from '../data/lineages';
 import { SPECIES, speciesOfLineage, type SpeciesId } from '../data/species';
-import { LEGACY_BASE, type BaseId, type Genome } from '../data/body';
+import { LEGACY_BASE, type BaseId, type BodyParts, type Genome, type PartId, type PartSlot } from '../data/body';
+import type { ElementId } from '../data/elements';
 import type { BiomeId } from '../world/biomes';
-import { makeGenome } from './body';
+import { defaultParts, makeGenome } from './body';
+import { hashCell } from '../core/rng';
 
 export interface SurvivalState {
   /** 100 = full, 0 = starving. */
@@ -50,6 +52,23 @@ export interface MonsterState {
   base: BaseId;
   /** Colour variant chosen at creation: 0 natural, 1 variant, 2 rare. */
   palette: number;
+  /** The body, part by part (phase 8: each merge mutates one slot). */
+  parts: BodyParts;
+  /** Merges done (0..4). Body stage = merges + 1. */
+  merges: number;
+  /** Genealogy: one entry per merge. */
+  history: MergeRecord[];
+  /** Elemental essences kept for the next merge (from elites, phase 12). */
+  essences: Partial<Record<ElementId, number>>;
+}
+
+export interface MergeRecord {
+  level: number;
+  slot: PartSlot;
+  part: PartId;
+  element: ElementId | null;
+  /** Archetype (species) right after this merge. */
+  archetype: SpeciesId;
 }
 
 export const NAME_MAX = 16;
@@ -113,6 +132,10 @@ export function hatch(coreId: CoreId, seed: number, base?: BaseId, palette = 0):
     training: { forca: 0, velocidade: 0, defesa: 0, mente: 0 },
     base: base ?? LEGACY_BASE[lineage],
     palette: Math.max(0, Math.min(2, Math.round(palette))),
+    parts: defaultParts(species.look, lineage, 1),
+    merges: 0,
+    history: [],
+    essences: {},
   };
 }
 
@@ -121,8 +144,15 @@ export const speciesOf = (m: MonsterState) => SPECIES[m.speciesId];
 /** Body to draw for a monster: its species, base and palette. */
 export function genomeOf(m: MonsterState): Genome {
   const sp = speciesOf(m);
-  return makeGenome(sp.look, m.lineage, m.base, sp.stage, m.palette);
+  const g = makeGenome(sp.look, m.lineage, m.base, bodyStage(m), m.palette, m.parts);
+  const h = hashCell(m.seed, 31, 977);
+  const v = (shift: number) => 0.92 + (((h >>> shift) & 255) / 255) * 0.16;
+  g.shape = { head: v(0), limbs: v(8), tail: v(16) };
+  return g;
 }
+
+/** 1 (hatchling) .. 5 (after the fourth merge). */
+export const bodyStage = (m: MonsterState): number => 1 + m.merges;
 
 const NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} '-]*$/u;
 

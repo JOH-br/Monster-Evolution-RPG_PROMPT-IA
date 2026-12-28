@@ -145,6 +145,8 @@ export class CreatureModel {
   private head = new THREE.Group();
   private trunk = new THREE.Group();
   private hover = 0;
+  private limbScale = 1;
+  private tailScale = 1;
   private phase = 0;
   private time = 0;
   private squash = 0;
@@ -244,8 +246,11 @@ export class CreatureModel {
     const P = postureOf(g.stage);
     const pal = g.palette;
     const bulk = g.bulk;
+    const shape = g.shape ?? { head: 1, limbs: 1, tail: 1 };
     const torsoR = 0.36 * bulk + 0.04 * P;
-    const headR = 0.4 - 0.1 * P;
+    const headR = (0.4 - 0.1 * P) * shape.head;
+    this.limbScale = shape.limbs;
+    this.tailScale = shape.tail;
     this.hover = 0;
 
     let trunkY: number;
@@ -254,14 +259,14 @@ export class CreatureModel {
 
     switch (g.base) {
       case 'bipede': {
-        const legLen = 0.32 + 0.5 * P;
+        const legLen = (0.32 + 0.5 * P) * this.limbScale;
         trunkY = legLen * 0.92 + 0.06;
         this.buildLegs([[-1, 0, 0], [1, 0, Math.PI]], torsoR * 0.55, legLen, 0.095 + 0.03 * P, true, pal, g.parts.bracos, trunkY);
         break;
       }
       case 'quadrupede': {
         upright = false;
-        const legLen = 0.34 + 0.36 * P;
+        const legLen = (0.34 + 0.36 * P) * this.limbScale;
         const half = 0.28 + 0.3 * P;
         trunkY = legLen * 0.92 + 0.08;
         this.buildLegs(
@@ -524,7 +529,7 @@ export class CreatureModel {
       }
       return;
     }
-    const len = (0.28 + 0.38 * P) * tierScale(gene);
+    const len = (0.28 + 0.38 * P) * tierScale(gene) * this.limbScale;
     const r = 0.07 + 0.035 * P;
     const accent = tint(pal.accent, gene);
     for (const k of [-1, 1]) {
@@ -632,7 +637,7 @@ export class CreatureModel {
     const s = tierScale(gene);
     const segs = gene.id === 'curta' ? 2 : 3;
     let parent: THREE.Object3D = root;
-    const segLen = torsoR * 0.55 * s;
+    const segLen = torsoR * 0.55 * s * this.tailScale;
     for (let i = 0; i < segs; i++) {
       const seg = new THREE.Group();
       seg.position.set(0, i === 0 ? 0 : segLen * 0.3, i === 0 ? 0 : -segLen);
