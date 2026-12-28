@@ -13,7 +13,7 @@ import {
 } from './core/settings';
 import type { KeyValueStore } from './core/storage';
 import type { CoreId } from './data/cores';
-import { ELEMENT_IDS, ELEMENTS, STAT_IDS, STAT_LABEL, type StatId } from './data/elements';
+import { ELEMENT_IDS, ELEMENTS, STAT_IDS, STAT_LABEL, type ElementId, type StatId } from './data/elements';
 import { BUFF_LABEL, isItemId, ITEM_IDS, ITEMS } from './data/items';
 import { LINEAGES } from './data/lineages';
 import {
@@ -35,7 +35,7 @@ import { buildPropMeshes, DecorField } from './render/scenery';
 import { buildTerrainMesh, buildWaterMesh } from './render/terrainMesh';
 import { animateNpc, buildNpc, BushField, Campfire } from './render/villageModels';
 import { addItem } from './systems/inventory';
-import { bodyStage, genomeOf, hatch, speciesOf, walkSpeedFor, type MonsterState } from './systems/monster';
+import { bodyStage, genomeOf, hatch, maxHpFor, speciesOf, walkSpeedFor, type MonsterState } from './systems/monster';
 import { baseMods, neutralGenome } from './systems/body';
 import { addXp, trackExploration } from './systems/progression';
 import {
@@ -82,7 +82,6 @@ import {
   elementMultiplier,
   ENERGY_REGEN,
   growAffinity,
-  knownSpells,
   maxEnergyFor,
   meleePower,
   REST,
@@ -92,8 +91,14 @@ import {
   train,
   TRAINING,
 } from './systems/combat';
-import type { WildState } from './systems/wild';
+import { applyEffect, type WildState } from './systems/wild';
+import { elementCombo, SPREAD_RADIUS } from './systems/status';
+import { ensureEquipped, equippedActives, pruneSkills, skillMods } from './systems/skills';
 import { ActionBar, type ActionSlot, type SlotState } from './ui/actionBar';
+import { TrainingField } from './trainingField';
+import { GROUNDS, MEDAL_ICON, MEDAL_LABEL, rewardRun, runSeed, runsToday, type GroundId } from './systems/training';
+import { equip as equipSkill, learn as learnSkill, respec as respecSkills, respecCost } from './systems/skills';
+import { SkillScreen } from './ui/skillScreen';
 import { formHint } from './systems/evolution';
 import { applyArchetype, applyMerge, MAX_MERGES, MERGE_LEVELS, mergePlan, offersFor, type MergeOffer, type MergePlan } from './systems/merge';
 import type { PartSlot } from './data/body';
@@ -129,6 +134,9 @@ const AUTOSAVE_EVERY = 20;
 /** Model size per evolution stage. */
 const STAGE_SCALE = [1, 1.35, 1.75, 1.9, 2.05];
 const EVOLVE_REVEAL = 2.6;
+/** Dodge: metres, seconds of dash, seconds of invulnerability, cooldown. */
+const DODGE = { distance: 4.6, time: 0.22, iframes: 0.36, cooldown: 1.1 };
+const LOCK_RANGE = 26;
 /** Speed used to turn movement into "exertion" for hunger and thirst. */
 const NOMINAL_WALK = 6;
 const NPC_REACH = 3.2;
@@ -157,7 +165,7 @@ const CONDITION_TOAST: Partial<Record<Condition, [string, ToastKind]>> = {
   hipertermia: ['Superaquecido! Procure água ou um lugar fresco.', 'bad'],
 };
 
-type Interactable = { kind: 'npc'; id: NpcId } | { kind: 'bush'; bush: Bush };
+type Interactable = { kind: 'npc'; id: NpcId } | { kind: 'bush'; bush: Bush } | { kind: 'ground'; id: GroundId };
 
 const randomSeed = (): number => {
   const a = new Uint32Array(1);
@@ -203,6 +211,8 @@ export class Game {
   private readonly dialog = new DialogBox();
   private readonly evolutionScreen: EvolutionScreen;
   private readonly treeScreen: TreeScreen;
+  private readonly skillScreen: SkillScreen;
+  private training: TrainingField | null = null;
   private readonly sandboxPanel: SandboxPanel;
   private treeFrom: 'pause' | 'play' = 'play';
   /**
@@ -301,6 +311,9 @@ export class Game {
       ['tc-attack', '💥', 'atacar'],
       ['tc-spell1', '✦', 'magia1'],
       ['tc-spell2', '✦', 'magia2'],
+      ['tc-skill1', '✦', 'habilidade1'],
+      ['tc-skill2', '✦', 'habilidade2'],
+      ['tc-dodge', '💨', 'esquivar'],
       ['tc-rest', '💤', 'descansar'],
     ] as const) {
       this.touchButtons.set(action, touch.addButton(cls, label, action));
@@ -372,6 +385,7 @@ export class Game {
         onResume: () => this.resume(),
         onSettings: () => this.openSettings('pause'),
         onTree: () => this.openTree('pause'),
+        onSkills: () => this.openSkills('pause'),
         onQuit: () => this.toTitle(),
         onSandbox: () => {
           this.resume();
@@ -406,6 +420,44 @@ export class Game {
       (sp) => formHint(sp),
       () => this.closeTree(),
     );
+    this.skillScreen = new SkillScreen({
+      get: () => {
+        const s = this.p1.requireSession();
+        return { monster: s.monster, affinity: effectiveAffinity(s), free: this.sandbox, wallet: s.wallet };
+      },
+      keys: () => (['magia1', 'magia2', 'habilidade1', 'habilidade2'] as ActionId[]).map((a) => primaryKey(this.settings.controls.bindings, a)),
+      learn: (id) => {
+        const s = this.p1.requireSession();
+        if (learnSkill(s.monster, id, effectiveAffinity(s))) {
+          this.audio.click();
+          this.refreshSpells(this.p1, true);
+          this.skillScreen.render();
+          this.skillScreen.note('Aprendido.');
+          this.saveNow();
+        }
+      },
+      equip: (id, slot) => {
+        const s = this.p1.requireSession();
+        if (equipSkill(s.monster, id, slot, effectiveAffinity(s))) {
+          this.audio.click();
+          this.refreshSpells(this.p1, true);
+          this.skillScreen.render();
+        }
+      },
+      respec: () => {
+        const s = this.p1.requireSession();
+        const cost = this.sandbox ? 0 : respecCost(s.monster);
+        if (s.wallet < cost) return;
+        s.wallet -= cost;
+        const back = respecSkills(s.monster, effectiveAffinity(s));
+        this.refreshSpells(this.p1, true);
+        this.skillScreen.render();
+        this.skillScreen.note(`${back} ponto(s) devolvido(s)${cost ? ` por ${cost} Brilhos` : ''}.`);
+        this.audio.click();
+        this.saveNow();
+      },
+      close: () => this.closeSkills(),
+    });
     this.sandboxPanel = new SandboxPanel(
       () => this.sandboxSections(),
       () => this.closeMenu(),
@@ -431,8 +483,20 @@ export class Game {
       this.settingsPanel.root,
       this.evolutionScreen.root,
       this.treeScreen.root,
+      this.skillScreen.root,
       this.sandboxPanel.root,
     );
+    this.training = new TrainingField(
+      {
+        heightAt: (x, z) => this.world.heightAt(x, z),
+        overlay: this.overlay,
+        sound: (k) => (k === 'good' ? this.audio.click() : k === 'bad' ? this.audio.denied() : k === 'start' ? this.audio.jump() : this.audio.step()),
+        finish: (id, score, element) => this.finishTraining(id, score, element),
+      },
+      uiRoot,
+      (k) => this.training?.pressRune(k),
+    );
+    this.gfx.scene.add(this.training.group);
 
     // Audio may only start after a user gesture.
     const unlock = () => {
@@ -527,9 +591,12 @@ export class Game {
       body: { base: this.p1.model.currentGenome?.base ?? null, waterWalk: this.p1.body.waterWalk, maxSlope: this.p1.body.maxSlope, sprint: this.p1.body.sprintMultiplier },
       session: s ? structuredClone({ ...s, monster: undefined }) : null,
       wilds: this.combat.wilds.map((w) => ({ id: w.id, species: w.species, level: w.level, x: w.x, z: w.z, hp: w.hp, maxHp: w.maxHp, mode: w.mode })),
-      spells: h.spells.map((sp) => sp.element),
+      spells: h.spells.filter((sp) => sp).map((sp) => sp!.element),
+      actives: h.spells.map((sp) => sp?.id ?? null),
+      combat: { dodgeCd: h.dodgeCd, invuln: h.invuln, lock: h.lock?.id ?? null, casco: h.casco, aura: h.aura, dashing: h.body.dashing },
+      training: this.training?.debug() ?? null,
       resting: h.resting,
-      interact: this.interactTarget ? (this.interactTarget.kind === 'npc' ? this.interactTarget.id : this.interactTarget.bush.id) : null,
+      interact: this.interactTarget ? (this.interactTarget.kind === 'bush' ? this.interactTarget.bush.id : this.interactTarget.id) : null,
       conditions: [...h.conditions],
       fps: this.fps.value,
       settings: this.settings,
@@ -880,6 +947,9 @@ export class Game {
     if (evolution && !s.codex.includes(evolution.to.id)) s.codex.push(evolution.to.id);
     const result = applyMerge(s.monster, e.plan, offer, evolution);
     e.done = true;
+    // A replaced part may close a skill branch: its points come back.
+    const pruned = pruneSkills(s.monster, effectiveAffinity(s));
+    if (pruned.refund > 0) this.toast(`Ramo ${pruned.closed.join(', ')} fechou: ${pruned.refund} ponto(s) de volta.`, 'info');
     h.model.setGenome(genomeOf(s.monster));
     this.applyStageScale(h);
     h.model.celebrate();
@@ -895,6 +965,51 @@ export class Game {
     this.evo = null;
     this.closeMenu();
     this.toast(`${name} está mais forte. Veja a genealogia (T).`, 'good');
+  }
+
+  // ---------- Skills (K) ----------
+
+  private skillsFrom: 'pause' | 'play' = 'play';
+
+  private openSkills(from: 'pause' | 'play' = 'play'): void {
+    if (!this.session) return;
+    this.skillsFrom = from;
+    this.refreshSpells(this.p1, true);
+    if (from === 'pause') {
+      this.pause.hide();
+      this.skillScreen.show();
+    } else {
+      this.openMenuScreen(this.skillScreen);
+    }
+  }
+
+  private closeSkills(): void {
+    if (this.skillsFrom === 'pause' && this.mode === 'paused') {
+      this.skillScreen.hide();
+      this.pause.show();
+    } else {
+      this.closeMenu();
+    }
+  }
+
+  // ---------- Training grounds ----------
+
+  private finishTraining(id: GroundId, score: number, element: ElementId | null): void {
+    const h = this.p1;
+    const s = h.session;
+    if (!s) return;
+    const r = rewardRun(s.monster, id, score, s.clock, element);
+    const ups = Object.entries(r.ups).map(([st, n]) => `+${n} ${STAT_LABEL[st as StatId]}`);
+    const aff = r.affinity ? ` · afinidade com ${ELEMENTS[r.affinity.element].name} +${r.affinity.amount.toFixed(1)}` : '';
+    const g = GROUNDS[id];
+    this.toast(
+      `${MEDAL_ICON[r.medal]} ${MEDAL_LABEL[r.medal]} em ${g.name}: ${Math.floor(score)} ${g.unit}. ${ups.join(', ') || 'Treino guardado'}${aff} · +${r.xp} XP${r.mult < 1 ? ` (${Math.round(r.mult * 100)}% hoje)` : ''}.`,
+      r.medal ? 'good' : 'info',
+    );
+    if (r.xp) this.grantXp(h, r.xp);
+    this.audio.defeat();
+    this.refreshSpells(h, true);
+    this.saveNow();
   }
 
   // ---------- Evolution tree ----------
@@ -1104,6 +1219,10 @@ export class Game {
 
   pauseGame(): void {
     if (this.mode !== 'playing') return;
+    if (this.training?.active) {
+      this.training.cancel();
+      this.toast('Treino cancelado.', 'info');
+    }
     this.saveNow();
     this.mode = 'paused';
     this.pausedAt = performance.now();
@@ -1165,9 +1284,11 @@ export class Game {
       this.shopScreen,
       this.evolutionScreen,
       this.treeScreen,
+      this.skillScreen,
       this.sandboxPanel,
     ])
       s.hide();
+    this.training?.cancel();
     this.hud.setVisible(false);
     this.hud.setPrompt(null);
     this.toasts.clear();
@@ -1264,6 +1385,13 @@ export class Game {
   private onGlobalKey(e: KeyboardEvent): void {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     const code = e.code;
+    // Rune minigame: 1-4 are runes, not skills.
+    if (this.mode === 'playing' && this.training?.active === 'mente' && /^(Digit|Numpad)[1-4]$/.test(code)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.training.pressRune(Number(code.slice(-1)) - 1);
+      return;
+    }
     const action = actionForCode(this.settings.controls.bindings, code);
     if (this.mode === 'menu') {
       if (this.openMenu === this.evolutionScreen) {
@@ -1276,6 +1404,7 @@ export class Game {
       const closesOwn =
         (action === 'bolsa' && this.openMenu === this.inventoryScreen) ||
         (action === 'arvore' && this.openMenu === this.treeScreen) ||
+        (action === 'habilidades' && this.openMenu === this.skillScreen) ||
         (action === 'sandbox' && this.openMenu === this.sandboxPanel);
       if (code === 'Escape' || closesOwn) {
         e.preventDefault();
@@ -1349,7 +1478,18 @@ export class Game {
         break;
       case 'magia1':
       case 'magia2':
-        this.cast(h, action === 'magia1' ? 0 : 1);
+      case 'habilidade1':
+      case 'habilidade2':
+        this.cast(h, ['magia1', 'magia2', 'habilidade1', 'habilidade2'].indexOf(action));
+        break;
+      case 'esquivar':
+        this.dodge(h);
+        break;
+      case 'travarAlvo':
+        this.toggleLock(h);
+        break;
+      case 'habilidades':
+        this.openSkills();
         break;
       case 'descansar':
         this.toggleRest(h);
@@ -1401,6 +1541,8 @@ export class Game {
       }
     }
     if (best) return best;
+    const ground = this.training?.nearGround(p.x, p.z);
+    if (ground) return { kind: 'ground', id: ground };
     for (const b of this.bushes) {
       const d = Math.hypot(b.x - p.x, b.z - p.z);
       if (d < BUSH_REACH && d < bestD && bushReady(s, b.id)) {
@@ -1414,6 +1556,10 @@ export class Game {
   private interactLabel(t: Interactable): { desktop: string; touch: string } {
     const key = primaryKey(this.settings.controls.bindings, 'interagir');
     if (t.kind === 'npc') return { desktop: `${key} · Falar com ${NPCS[t.id].name}`, touch: 'Falar' };
+    if (t.kind === 'ground') {
+      const g = GROUNDS[t.id];
+      return this.training?.active ? { desktop: `${key} · Parar o treino`, touch: 'Parar' } : { desktop: `${key} · Treino: ${g.name} (${g.trains})`, touch: 'Treinar' };
+    }
     return { desktop: `${key} · Colher frutas`, touch: 'Colher' };
   }
 
@@ -1421,6 +1567,17 @@ export class Game {
     const t = this.interactTarget;
     const s = this.session;
     if (!t || !s) return;
+    if (t.kind === 'ground') {
+      if (this.training?.active) {
+        this.training.cancel();
+        this.toast('Treino cancelado.', 'info');
+        return;
+      }
+      const runs = runsToday(s.monster, t.id, s.clock);
+      this.training?.start(t.id, runSeed(s.monster, t.id, runs + (s.monster.trainingLog.best[t.id] ?? 0) * 7));
+      if (runs > 0) this.toast(`${runs + 1}ª vez hoje neste treino: rende menos. Amanhã volta ao normal.`, 'info');
+      return;
+    }
     if (t.kind === 'bush') {
       const got = harvestBush(s, t.bush.id);
       if (got > 0) {
@@ -1517,12 +1674,15 @@ export class Game {
     });
     if (frozenSurvival) m.survival = frozenSurvival;
     const maxEnergy = maxEnergyFor(effectiveStats(s));
-    s.energy = Math.min(maxEnergy, s.energy + ENERGY_REGEN * (h.resting ? REST.energy : 1) * dt);
+    const regen = Math.max(0.2, 1 + (h.mods?.energyRegen ?? 0));
+    s.energy = Math.min(maxEnergy, s.energy + ENERGY_REGEN * regen * (h.resting ? REST.energy : 1) * dt);
     for (const k of Object.keys(s.cooldowns)) {
       s.cooldowns[k] -= dt;
       if (s.cooldowns[k] <= 0) delete s.cooldowns[k];
     }
     h.invuln = Math.max(0, h.invuln - dt);
+    this.updateBuffs(h, dt);
+    this.updateLock(h, dt);
 
     for (const c of tick.conditions) {
       if (h.conditions.includes(c)) continue;
@@ -1564,6 +1724,9 @@ export class Game {
     h.rig.snapBehind(h.body.facing);
     h.conditions = [];
     h.resting = false;
+    h.lock = null;
+    this.overlay.remove('lock-on');
+    this.training?.cancel();
     this.combat.calmAll();
     this.toast(`${m.name} desmaiou e acordou na clareira${lost ? ` (perdeu ${lost} Brilhos)` : ''}.`, 'bad');
   }
@@ -1571,20 +1734,39 @@ export class Game {
   // ---------- Combat ----------
 
   /** Spells known now; the action bar and touch icons follow P1's. */
+  /** Action bar actives and skill mods. Cheap: rebuilt only when something that shapes them changed. */
   private refreshSpells(h: Hero, force = false): void {
     const s = h.session;
     if (!s) return;
-    const next = knownSpells(effectiveAffinity(s));
-    const changed = next.map((x) => x.element).join() !== h.spells.map((x) => x.element).join();
-    if (changed && h.spells.length) this.toast(`Magias agora: ${next.map((x) => x.name).join(' e ')}.`, 'good');
+    const m = s.monster;
+    const aff = effectiveAffinity(s);
+    const key = JSON.stringify([m.skills, m.parts, m.level, Object.values(aff).map((v) => Math.round(v))]);
+    if (!force && key === h.skillKey && this.actionBarReady) return;
+    h.skillKey = key;
+    const before = h.spells.filter(Boolean).map((x) => x!.id).join();
+    ensureEquipped(m, aff);
+    const next = equippedActives(m, aff);
+    h.mods = skillMods(m, aff);
+    const after = next.filter(Boolean).map((x) => x!.id).join();
+    if (before && after !== before) {
+      const added = next.filter((x) => x && !before.split(',').includes(x.id)).map((x) => x!.name);
+      if (added.length) this.toast(`Na barra agora: ${added.join(' e ')}.`, 'good');
+    }
     h.spells = next;
-    if (h !== this.p1 || (!changed && !force && this.actionBarReady)) return;
+    this.applyHpMod(h);
+    if (h !== this.p1) return;
     this.actionBarReady = true;
     const b = this.settings.controls.bindings;
     const k = (a: ActionId) => primaryKey(b, a);
+    const slotAction: ActionId[] = ['magia1', 'magia2', 'habilidade1', 'habilidade2'];
     const slots: ActionSlot[] = [
       { action: 'atacar', key: k('atacar'), icon: INVESTIDA.icon, label: INVESTIDA.name },
-      ...next.map((sp, i) => ({ action: `magia${i + 1}`, key: k(i === 0 ? 'magia1' : 'magia2'), icon: sp.icon, label: sp.name, cost: sp.cost })),
+      ...next.map((sp, i) =>
+        sp
+          ? { action: slotAction[i], key: k(slotAction[i]), icon: sp.icon, label: sp.name, cost: sp.cost }
+          : { action: slotAction[i], key: k(slotAction[i]), icon: '·', label: 'Vazio' },
+      ),
+      { action: 'esquivar', key: k('esquivar'), icon: '💨', label: 'Esquivar' },
       { action: 'descansar', key: k('descansar'), icon: '💤', label: 'Descansar' },
       { action: 'comer', key: k('comer'), icon: '🍑', label: 'Comer' },
       { action: 'beber', key: k('beber'), icon: '💧', label: 'Beber' },
@@ -1592,9 +1774,23 @@ export class Game {
     ];
     this.actionBar.setSlots(slots);
     next.forEach((sp, i) => {
-      const btn = this.touchButtons.get(`magia${i + 1}`);
-      if (btn && btn.textContent !== sp.icon) btn.textContent = sp.icon;
+      const btn = this.touchButtons.get(slotAction[i]);
+      if (!btn) return;
+      const icon = sp?.icon ?? '·';
+      if (btn.textContent !== icon) btn.textContent = icon;
+      btn.classList.toggle('empty', !sp);
     });
+  }
+
+  /** Max HP with passives and keystones (Vidro Arcano lowers it). */
+  private applyHpMod(h: Hero): void {
+    const m = h.monster;
+    if (!m) return;
+    const want = Math.max(1, Math.round(maxHpFor(m.stats, m.level) * (1 + (h.mods?.maxHp ?? 0))));
+    if (want === m.maxHp) return;
+    if (want > m.maxHp) m.hp += want - m.maxHp;
+    m.maxHp = want;
+    m.hp = Math.min(m.hp, m.maxHp);
   }
 
   private actionBarReady = false;
@@ -1636,30 +1832,70 @@ export class Game {
     // Auto-turn toward the nearest wild in reach, so it works without precise aiming.
     // Cauda bodies whip from further away.
     const range = INVESTIDA.range + baseMods(s.monster.base).reach;
-    const near = this.combat.inCone(p.x, p.z, p.facing, range, Math.PI)[0];
+    const near = this.lockTarget(h, range + 1) ?? this.combat.inCone(p.x, p.z, p.facing, range, Math.PI)[0];
     if (near) this.faceTo(h, near.x, near.z);
     h.model.attack();
     this.audio.swing();
     const stats = effectiveStats(s);
+    const mods = h.mods;
     const targets = this.combat.inCone(p.x, p.z, p.facing, range, INVESTIDA.arc);
     for (const w of targets) {
-      const hit = rollHit(meleePower(stats, s.monster.level), w.defense, 1, critChance(stats), this.hitRng);
+      const hit = rollHit(meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)), w.defense, 1, critChance(stats) + (mods?.crit ?? 0), this.hitRng);
       this.combat.hit(w, hit, { fromX: p.x, fromZ: p.z, knock: 3 });
+      this.lifesteal(h, hit.amount);
       this.trainStat(h, 'forca', TRAINING.meleeHit);
     }
+    this.training?.onAction(h, 'atacar');
   }
 
+  /**
+   * Damage of an active on a wild: Força or Mente by the skill, element chart, passives,
+   * and elemental combos (read before the hit lands, so the hit itself can trigger one).
+   */
   private spellHit(h: Hero, spell: SpellDef, w: WildState): ReturnType<typeof rollHit> {
     const s = h.requireSession();
     const stats = effectiveStats(s);
-    const mult = elementMultiplier(spell.element, WILD_SPECIES[w.species].element);
-    return rollHit(spellPower(stats, s.monster.level) * spell.power, w.defense, mult, critChance(stats), this.hitRng);
+    const mods = h.mods;
+    const level = s.monster.level;
+    const physical = spell.uses === 'forca';
+    const base = physical ? meleePower(stats, level) * (1 + (mods?.melee ?? 0)) : spellPower(stats, level) * (1 + (mods?.spell ?? 0));
+    const elBonus = spell.element ? (mods?.element[spell.element] ?? 0) : 0;
+    let mult = elementMultiplier(spell.element, WILD_SPECIES[w.species].element) * (1 + elBonus);
+    const combo = elementCombo(w, spell.element);
+    if (combo) {
+      mult *= combo.mult;
+      const y = this.world.heightAt(w.x, w.z) + 2.4 * WILD_SPECIES[w.species].size;
+      this.overlay.float(`${combo.name}!`, 'float-combo', w.x, y, w.z, 1.1);
+      if (combo.effect) applyEffect(w, combo.effect, base * spell.power);
+      if (combo.spread) {
+        for (const o of this.combat.inRadius(w.x, w.z, SPREAD_RADIUS)) if (o !== w) applyEffect(o, combo.spread, base * spell.power * (1 + (mods?.statusPower ?? 0)));
+      }
+    }
+    const hit = rollHit(base * spell.power, w.defense, mult, critChance(stats) + (mods?.crit ?? 0), this.hitRng);
+    this.lifesteal(h, hit.amount);
+    return hit;
   }
 
+  private lifesteal(h: Hero, dealt: number): void {
+    const ls = h.mods?.lifesteal ?? 0;
+    if (ls > 0 && dealt > 0) this.heal(h, dealt * ls);
+  }
+
+  /** Effect power of a skill (status passives make burns and poisons hit harder). */
+  private effectPower(h: Hero, spell: SpellDef): number {
+    return spell.power * 20 * (1 + (h.mods?.statusPower ?? 0));
+  }
+
+  /** Uses the active in action slot `index` (0..3). */
   private cast(h: Hero, index: number): void {
     const s = h.session;
     const spell = h.spells[index];
-    if (!s || !spell) return;
+    if (!s) return;
+    if (!spell) {
+      this.toast(`Slot vazio. Aprenda habilidades em ${primaryKey(this.settings.controls.bindings, 'habilidades')}.`, 'info');
+      this.audio.denied();
+      return;
+    }
     const block = castBlock(s.energy, s.cooldowns[spell.id] ?? 0, spell);
     if (block) {
       if (block === 'energia') this.toast(`Sem energia para ${spell.name}. Descanse (${primaryKey(this.settings.controls.bindings, 'descansar')}) ou espere.`, 'warn');
@@ -1668,40 +1904,174 @@ export class Game {
     }
     const p = h.body;
     const y = p.y + 0.8;
-    if (spell.kind === 'dreno') {
-      const target = this.combat.inCone(p.x, p.z, p.facing, spell.range, Math.PI)[0];
-      if (!target) {
-        this.toast('Nenhum alvo perto para morder.', 'info');
-        this.audio.denied();
-        return;
+    const fx = { effect: spell.effect, power: this.effectPower(h, spell), fromX: p.x, fromZ: p.z, knock: spell.knock };
+    const lock = this.lockTarget(h, (spell.range || spell.radius) + 2);
+    switch (spell.kind) {
+      case 'dreno': {
+        const target = lock ?? this.combat.inCone(p.x, p.z, p.facing, spell.range, Math.PI)[0];
+        if (!target) {
+          this.toast('Nenhum alvo perto para morder.', 'info');
+          this.audio.denied();
+          return;
+        }
+        this.faceTo(h, target.x, target.z);
+        const hit = this.spellHit(h, spell, target);
+        this.combat.hit(target, hit, fx);
+        this.combat.burst(spell, target.x, y, target.z);
+        this.heal(h, hit.amount * (spell.heal ?? 0));
+        break;
       }
-      this.faceTo(h, target.x, target.z);
-      const hit = this.spellHit(h, spell, target);
-      this.combat.hit(target, hit);
-      this.combat.burst(spell, target.x, y, target.z);
-      this.heal(h, hit.amount * (spell.heal ?? 0));
-    } else if (spell.kind === 'projetil') {
-      // Soft aim: the nearest wild within 35° of the camera (wider in assist mode), else straight ahead.
-      const camYaw = h.rig.yaw + Math.PI;
-      const target = this.combat.inCone(p.x, p.z, camYaw, spell.range, this.settings.access.assist ? 1.1 : 0.6)[0];
-      const yaw = target ? Math.atan2(target.x - p.x, target.z - p.z) : camYaw;
-      p.facing = yaw;
-      this.combat.launch(spell, p.x + Math.sin(yaw) * 0.8, y, p.z + Math.cos(yaw) * 0.8, yaw);
-    } else {
-      this.combat.ring(spell, p.x, p.y, p.z, spell.radius);
-      for (const w of this.combat.inRadius(p.x, p.z, spell.radius)) {
-        this.combat.hit(w, this.spellHit(h, spell, w), { effect: spell.effect, fromX: p.x, fromZ: p.z });
+      case 'projetil': {
+        // Soft aim: the lock target, else the nearest wild within 35° of the camera (wider in assist mode), else straight ahead.
+        const camYaw = h.rig.yaw + Math.PI;
+        const target = lock ?? this.combat.inCone(p.x, p.z, camYaw, spell.range, this.settings.access.assist ? 1.1 : 0.6)[0];
+        const yaw = target ? Math.atan2(target.x - p.x, target.z - p.z) : camYaw;
+        p.facing = yaw;
+        this.combat.launch(spell, p.x + Math.sin(yaw) * 0.8, y, p.z + Math.cos(yaw) * 0.8, yaw);
+        this.training?.onSpell(h, spell, yaw);
+        break;
       }
-      if (spell.kind === 'cura') this.heal(h, s.monster.maxHp * (spell.heal ?? 0));
+      case 'golpe': {
+        const near = lock ?? this.combat.inCone(p.x, p.z, p.facing, spell.range + 1, Math.PI)[0];
+        if (near) this.faceTo(h, near.x, near.z);
+        const targets = this.combat.inCone(p.x, p.z, p.facing, spell.range + baseMods(s.monster.base).reach, spell.arc ?? 0.9);
+        for (let i = 0; i < (spell.hits ?? 1); i++) {
+          for (const w of targets) this.combat.hit(w, this.spellHit(h, spell, w), fx);
+        }
+        this.combat.burst(spell, p.x + Math.sin(p.facing) * 1.6, y, p.z + Math.cos(p.facing) * 1.6);
+        break;
+      }
+      case 'investida': {
+        const yaw = lock ? Math.atan2(lock.x - p.x, lock.z - p.z) : p.facing;
+        p.facing = yaw;
+        const time = 0.24;
+        p.dash(Math.sin(yaw), Math.cos(yaw), spell.range / time, time);
+        h.invuln = Math.max(h.invuln, time);
+        // Hit along the path: everything in a long, narrow cone (or around the landing spot for Rasante).
+        const hitArc = spell.arc ?? 0.8;
+        const cx = spell.radius ? p.x + Math.sin(yaw) * spell.range : p.x;
+        const cz = spell.radius ? p.z + Math.cos(yaw) * spell.range : p.z;
+        const targets = spell.radius ? this.combat.inRadius(cx, cz, spell.radius) : this.combat.inCone(p.x, p.z, yaw, spell.range + 1.5, Math.min(hitArc, 0.6));
+        for (const w of targets) this.combat.hit(w, this.spellHit(h, spell, w), { ...fx, fromX: p.x, fromZ: p.z });
+        if (spell.radius) this.combat.ring(spell, cx, p.y, cz, spell.radius);
+        break;
+      }
+      case 'buff': {
+        if (spell.buff === 'casco') h.casco = spell.buffTime ?? 5;
+        if (spell.buff === 'aura') {
+          h.aura = spell.buffTime ?? 6;
+          h.auraPower = spell.power;
+          h.auraRadius = spell.radius || 3;
+          h.auraTick = 0;
+        }
+        this.combat.ring(spell, p.x, p.y, p.z, spell.radius || 2);
+        this.toast(`${spell.name} por ${Math.round(spell.buffTime ?? 5)} s.`, 'good');
+        break;
+      }
+      default: {
+        // area / cura
+        this.combat.ring(spell, p.x, p.y, p.z, spell.radius);
+        for (const w of this.combat.inRadius(p.x, p.z, spell.radius)) this.combat.hit(w, this.spellHit(h, spell, w), fx);
+        if (spell.kind === 'cura') this.heal(h, s.monster.maxHp * (spell.heal ?? 0));
+      }
     }
     h.resting = false;
     s.energy -= spell.cost;
     s.cooldowns[spell.id] = spell.cooldown;
-    growAffinity(s.monster, spell.element);
-    this.trainStat(h, 'mente', TRAINING.spellCast);
+    if (spell.element) growAffinity(s.monster, spell.element);
+    this.trainStat(h, spell.uses === 'forca' ? 'forca' : 'mente', TRAINING.spellCast);
     h.model.attack();
-    this.audio.cast(spell.element);
+    this.audio.cast(spell.element ?? 'terra');
+    this.training?.onAction(h, 'ativa');
     this.refreshSpells(h);
+  }
+
+  /** Dodge: a quick dash with a short invulnerability window. */
+  private dodge(h: Hero): void {
+    if (h.dodgeCd > 0 || h.body.dashing) return;
+    const p = h.body;
+    const inp = this.input.read();
+    let dx: number;
+    let dz: number;
+    if (Math.hypot(inp.moveX, inp.moveY) > 0.2) {
+      const sin = Math.sin(h.rig.yaw);
+      const cos = Math.cos(h.rig.yaw);
+      dx = -sin * inp.moveY + cos * inp.moveX;
+      dz = -cos * inp.moveY - sin * inp.moveX;
+    } else {
+      // No direction held: hop backwards.
+      dx = -Math.sin(p.facing);
+      dz = -Math.cos(p.facing);
+    }
+    p.dash(dx, dz, DODGE.distance / DODGE.time, DODGE.time);
+    h.invuln = Math.max(h.invuln, DODGE.iframes);
+    h.dodgeCd = DODGE.cooldown * (1 - (h.mods?.dodgeCd ?? 0));
+    h.resting = false;
+    h.model.attack();
+    this.audio.jump();
+    this.training?.onAction(h, 'esquivar');
+  }
+
+  /** The lock-on target if it is alive and within `range` (else null). */
+  private lockTarget(h: Hero, range: number): WildState | null {
+    const w = h.lock;
+    if (!w || w.mode === 'morto') return null;
+    return Math.hypot(w.x - h.body.x, w.z - h.body.z) <= range ? w : null;
+  }
+
+  /** Q / R3: lock the nearest wild in front of the camera, or let go. */
+  private toggleLock(h: Hero): void {
+    if (h.lock) {
+      h.lock = null;
+      this.overlay.remove('lock-on');
+      return;
+    }
+    const p = h.body;
+    const camYaw = h.rig.yaw + Math.PI;
+    const w = this.combat.inCone(p.x, p.z, camYaw, LOCK_RANGE, 0.9)[0] ?? this.combat.inRadius(p.x, p.z, 12)[0];
+    if (!w) {
+      this.toast('Nenhum selvagem por perto para travar.', 'info');
+      return;
+    }
+    h.lock = w;
+    this.overlay.set('lock-on', el('div', { class: 'lock-mark', 'aria-hidden': 'true' }, '◎'), 40);
+    this.audio.click();
+  }
+
+  /** Keeps the camera on the locked wild; lets go when it faints or runs too far. */
+  private updateLock(h: Hero, dt: number): void {
+    const w = h.lock;
+    if (!w) return;
+    const p = h.body;
+    const d = Math.hypot(w.x - p.x, w.z - p.z);
+    if (w.mode === 'morto' || d > LOCK_RANGE + 8) {
+      h.lock = null;
+      this.overlay.remove('lock-on');
+      return;
+    }
+    const want = Math.atan2(-(w.x - p.x), -(w.z - p.z));
+    h.rig.yaw += wrapAngle(want - h.rig.yaw) * Math.min(1, dt * 6);
+    const y = this.world.heightAt(w.x, w.z) + 2.2 * WILD_SPECIES[w.species].size;
+    this.overlay.move('lock-on', w.x, y, w.z);
+  }
+
+  /** Casco halves damage; Aura Ardente burns what is close every half second. */
+  private updateBuffs(h: Hero, dt: number): void {
+    h.dodgeCd = Math.max(0, h.dodgeCd - dt);
+    h.casco = Math.max(0, h.casco - dt);
+    if (h.aura <= 0) return;
+    h.aura -= dt;
+    h.auraTick -= dt;
+    if (h.auraTick > 0) return;
+    h.auraTick = 0.5;
+    const s = h.session;
+    if (!s) return;
+    const p = h.body;
+    const stats = effectiveStats(s);
+    for (const w of this.combat.inRadius(p.x, p.z, h.auraRadius)) {
+      const hit = rollHit(spellPower(stats, s.monster.level) * h.auraPower * (1 + (h.mods?.spell ?? 0)), w.defense, elementMultiplier('fogo', WILD_SPECIES[w.species].element), 0, this.hitRng);
+      this.combat.hit(w, hit, { effect: 'queimar', power: hit.amount });
+    }
   }
 
   private heal(h: Hero, amount: number): void {
@@ -1729,7 +2099,8 @@ export class Game {
     const stats = effectiveStats(s);
     const mult = elementMultiplier(WILD_SPECIES[w.species].element, speciesOf(m).element) * this.damageTakenMult();
     // Lesma bodies are tougher (+defense from the base).
-    const hit = rollHit(raw, stats.defesa * (1 + baseMods(m.base).defense), mult, 0.05, this.hitRng);
+    const def = stats.defesa * (1 + baseMods(m.base).defense + (h.mods?.defense ?? 0));
+    const hit = rollHit(raw * (h.casco > 0 ? 0.5 : 1), def, mult, 0.05, this.hitRng);
     h.resting = false;
     h.model.hurt();
     this.audio.hurt();
@@ -1774,9 +2145,11 @@ export class Game {
       beber: { cooldown: 0, disabled: !bestConsumable(s, 'sede') },
       interagir: { cooldown: 0, disabled: !this.interactTarget },
     };
+    const slotAction = ['magia1', 'magia2', 'habilidade1', 'habilidade2'];
     h.spells.forEach((sp, i) => {
-      states[`magia${i + 1}`] = { cooldown: (s.cooldowns[sp.id] ?? 0) / sp.cooldown, disabled: s.energy < sp.cost };
+      states[slotAction[i]] = sp ? { cooldown: (s.cooldowns[sp.id] ?? 0) / sp.cooldown, disabled: s.energy < sp.cost } : { cooldown: 0, disabled: true };
     });
+    states.esquivar = { cooldown: h.dodgeCd / DODGE.cooldown };
     this.actionBar.update(states);
     for (const [action, b] of this.touchButtons) {
       const st = states[action];
@@ -1814,7 +2187,7 @@ export class Game {
       h.rig.zoom(inp.zoom);
       const bm = baseMods(s.monster.base);
       p.applyBase(bm);
-      p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival) * bm.speed;
+      p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival) * bm.speed * Math.max(0.5, 1 + (h.mods?.speed ?? 0));
       const x0 = p.x;
       const z0 = p.z;
       p.update(simDt, { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump }, h.rig.yaw, this.world, (x, z, r) =>
@@ -1870,6 +2243,10 @@ export class Game {
     }
     this.campfire.animate(this.time);
     this.combat.update(simDt, p.x, p.z, this.mode === 'playing', this.mode !== 'playing');
+    if (this.training && s) {
+      if (this.mode === 'playing') this.training.update(simDt, h);
+      this.training.updateLabels(p.x, p.z);
+    }
 
     const ground = Math.max(this.world.heightAt(p.x, p.z), this.world.waterLevel);
     this.blobShadow.visible = !this.gfx.shadowsEnabled && h.model.root.visible;

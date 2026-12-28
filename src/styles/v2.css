@@ -465,3 +465,282 @@ html.reduce-motion *::after {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Phase 9: skills, dodge, lock-on, training ---------- */
+.float-combo {
+  color: #ffd678;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.lock-mark {
+  color: #ff7a7a;
+  font-size: 1.6rem;
+  line-height: 1;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
+  animation: lock-spin 2.4s linear infinite;
+}
+@keyframes lock-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ab-slot .ab-icon:only-child,
+.ab-slot:has(.ab-label:empty) {
+  opacity: 0.6;
+}
+.skill-screen .panel {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+.skill-points {
+  margin: 0 0 0.5rem;
+}
+.skill-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+.skill-slot {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.85rem;
+  position: relative;
+}
+.skill-slot.empty {
+  opacity: 0.55;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+}
+.skill-slot .ab-key {
+  position: static;
+}
+.skill-slot-icon {
+  font-size: 1.2rem;
+}
+.skill-note {
+  min-height: 1.3em;
+  margin: 0.2rem 0 0.5rem;
+  color: #ffd678;
+  font-size: 0.88rem;
+}
+.skill-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.6rem;
+}
+.skill-group {
+  padding: 0.55rem 0.6rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.skill-group h3 {
+  margin: 0 0 0.15rem;
+  font-size: 0.95rem;
+}
+.skill-group.keystones {
+  border: 1px solid rgba(255, 138, 122, 0.35);
+}
+.skill-node-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.skill-node {
+  display: grid;
+  grid-template-columns: 1.8rem 1fr auto;
+  gap: 0.4rem;
+  align-items: start;
+  text-align: left;
+  padding: 0.45rem 0.5rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.skill-node:hover,
+.skill-node:focus-visible {
+  border-color: #ffd678;
+  outline: none;
+}
+.skill-node.known {
+  border-color: rgba(111, 199, 187, 0.65);
+  background: rgba(111, 199, 187, 0.1);
+}
+.skill-node.locked {
+  opacity: 0.55;
+}
+.skill-icon {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.skill-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  font-size: 0.82rem;
+}
+.skill-text small {
+  opacity: 0.8;
+}
+.skill-kind {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.66rem;
+  color: #9fd6ff;
+}
+.skill-drawback {
+  color: #ff9d8f;
+}
+.skill-pips {
+  color: #ffd678;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+}
+.skill-equip {
+  display: flex;
+  gap: 0.25rem;
+  padding-left: 2.2rem;
+}
+.equip-btn {
+  min-width: 2rem;
+  min-height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.equip-btn.on {
+  background: rgba(111, 199, 187, 0.3);
+  border-color: #6fc7bb;
+}
+.respec-box {
+  margin-top: 0.7rem;
+}
+.respec-preview {
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(255, 138, 122, 0.08);
+  border: 1px solid rgba(255, 138, 122, 0.35);
+}
+.respec-preview ul {
+  margin: 0.2rem 0 0.4rem;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+}
+.training-hud {
+  position: absolute;
+  top: calc(64px + var(--safe-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+  max-width: min(640px, 94vw);
+  padding: 0.5rem 0.9rem;
+  border-radius: 14px;
+  background: rgba(8, 12, 22, 0.78);
+  border: 1px solid rgba(255, 214, 120, 0.4);
+  font-size: 0.9rem;
+  pointer-events: none;
+  z-index: 5;
+}
+.training-hud .tr-how {
+  flex-basis: 100%;
+  text-align: center;
+  opacity: 0.75;
+}
+.training-hud .tr-count {
+  color: #ffd678;
+  font-weight: 700;
+}
+.tr-combo,
+.tr-runes {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 1rem;
+}
+.tr-combo b {
+  margin: 0 0.25rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.tr-combo b.done {
+  background: rgba(111, 199, 187, 0.45);
+}
+.tr-runes {
+  font-size: 1.3rem;
+  letter-spacing: 0.1em;
+}
+.rune-pad {
+  position: absolute;
+  bottom: calc(110px + var(--safe-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.6rem;
+  pointer-events: auto;
+  z-index: 6;
+}
+.rune-btn {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  border: 1px solid rgba(159, 214, 255, 0.55);
+  background: rgba(8, 12, 22, 0.8);
+  color: #9fd6ff;
+  font-size: 1.8rem;
+  cursor: pointer;
+}
+.rune-btn .ab-key {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  font-size: 0.65rem;
+}
+.ground-tag strong {
+  display: block;
+}
+/* Touch: two more skills and the dodge */
+.tc-skill1 {
+  right: calc(196px + var(--safe-right));
+  bottom: calc(160px + var(--safe-bottom));
+  width: 56px;
+  height: 56px;
+  font-size: 1.35rem;
+  border-color: rgba(159, 214, 255, 0.7);
+}
+.tc-skill2 {
+  right: calc(30px + var(--safe-right));
+  bottom: calc(206px + var(--safe-bottom));
+  width: 56px;
+  height: 56px;
+  font-size: 1.35rem;
+  border-color: rgba(159, 214, 255, 0.7);
+}
+.tc-dodge {
+  right: calc(268px + var(--safe-right));
+  bottom: calc(40px + var(--safe-bottom));
+  width: 54px;
+  height: 54px;
+  font-size: 1.3rem;
+}
+.tc-btn.empty {
+  opacity: 0.35;
+}

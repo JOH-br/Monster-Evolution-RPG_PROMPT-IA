@@ -24,14 +24,18 @@ npm run preview    # serve o dist/
 | Câmera | Mouse (clique para capturar) · roda = zoom | Arrastar na metade direita |
 | Correr | Shift | Botão Correr (liga/desliga) |
 | Pular | Espaço | Botão Pular |
-| Investida (ataque) | 1 ou clique esquerdo | Botão 💥 |
-| Magias | 2 e 3 (clique direito = a do 2) | Botões de magia (ícone do elemento) |
+| Ataque básico | 1 ou clique esquerdo | Botão 💥 |
+| Habilidades ativas (4 na barra) | 2, 3, 4 e 5 (clique direito = a do 2) | Botões de magia e ✦ |
+| Esquivar (com invulnerabilidade) | C | Botão 💨 |
+| Travar alvo | Q | (mira automática) |
+| Habilidades | K | Pausa → Habilidades |
 | Descansar | R | Botão 💤 |
 | Genealogia | T | Pausa → Genealogia |
-| Falar / colher | E | Botão que aparece perto do NPC ou arbusto |
+| Falar / colher / treinar | E | Botão que aparece perto do NPC, arbusto ou campo de treino |
 | Bolsa | I ou Tab | Botão 🎒 |
 | Comer / beber rápido | F / G | Pela bolsa |
 | Opções de diálogo | 1, 2, 3 | Toque na opção |
+| Runas do treino de Mente | 1, 2, 3, 4 | Botões de runa |
 | Pausar | Esc ou P | Botão ⏸ |
 
 ## Como funciona o monstro
@@ -57,7 +61,7 @@ npm run preview    # serve o dist/
   - A temperatura do corpo segue a do ar, conforme a tolerância do monstro.
   - Frio, calor, fome e sede cortam a regeneração. Nos extremos, tiram vida. Com a vida em 0 (pelo clima ou em combate), o monstro desmaia, perde 10% dos Brilhos e acorda na clareira.
   - O tempo passado em cada condição fica registrado e pesa na evolução.
-- **Clareira:** o monstro nasce perto de uma fogueira que aquece o ar até 28 °C. Ali vivem:
+- **Clareira:** mais larga desde a v2, para caber os campos de treino. O monstro nasce perto de uma fogueira que aquece o ar até 28 °C. Ali vivem:
   - **Velho Tomo**, o guia: na primeira conversa dá comida, cantis, uma erva e 40 Brilhos; depois dá dicas.
   - **Dona Fivela**, a mercadora: vende comida, bebida e runas, e compra qualquer item por 40% do valor.
 - **Bolsa:** 24 espaços e 2 encaixes de runa.
@@ -66,8 +70,8 @@ npm run preview    # serve o dist/
   - Runas ficam equipadas: dão status, tolerância ao frio/calor e afinidade.
 - **Arbustos:** dão Fruta-doce e voltam a frutificar em 90 s.
 - **Combate:**
-  - Investida: ataque corpo a corpo que vira sozinho para o monstro mais perto.
-  - Magias: o monstro conhece as magias dos 2 elementos com maior afinidade. Cada uma gasta Energia (máximo = 30 + Mente × 2).
+  - Ataque básico: corpo a corpo, vira sozinho para o alvo travado ou para o monstro mais perto.
+  - Magias: o monstro conhece de graça (inatas) as magias dos 2 elementos com maior afinidade. Cada uma gasta Energia (máximo = 30 + Mente × 2).
     - Fogo: Bola de Fogo (queima).
     - Água: Jato d'Água (deixa lento).
     - Vento: Lâmina de Vento (rápida e barata).
@@ -76,7 +80,31 @@ npm run preview    # serve o dist/
     - Sombra: Mordida Sombria (rouba vida).
   - Cada magia lançada aumenta a afinidade com o elemento, então as magias conhecidas podem mudar.
   - Elementos: Fogo > Vento > Terra > Água > Fogo (1,5× e 0,67×). Luz e Sombra são fortes uma contra a outra.
-  - Treino: bater treina Força, lançar magias treina Mente, apanhar treina Defesa e correr treina Velocidade. A cada 100 pontos de treino, o status ganha +1.
+  - Treino no uso: bater treina Força, lançar magias treina Mente, apanhar treina Defesa e correr treina Velocidade. A cada 100 pontos de treino, o status ganha +1.
+  - Esquiva (C): um impulso de uns 4 m com 0,36 s de invulnerabilidade e 1,1 s de recarga.
+  - Travar alvo (Q): a câmera acompanha o selvagem marcado; Q de novo solta.
+- **Efeitos e combos (v2):** Queimando, Encharcado (lento), Congelado, Atordoado, Cego (erra 60% das mordidas) e Envenenado. Congelado e atordoado param o selvagem e cancelam a mordida que ele preparava. Combos elementais:
+  - Fogo em alvo encharcado: Vapor (×1,5).
+  - Água em alvo encharcado: congela.
+  - Terra em alvo congelado: Estilhaçar (×2).
+  - Vento em alvo queimando: Redemoinho de Fogo (×1,3, espalha a queimadura em volta).
+  - Sombra em alvo cego: Emboscada (×1,6).
+  - Luz em alvo envenenado: Purificação (×1,8).
+- **Habilidades (K, v2):** a árvore nasce do corpo. Cada elemento da afinidade e das partes abre um grupo, e cada parte com ramo (mordida, garra, soco, chicote, voo, espinho, escudo, aura, veneno etc.) abre outro, então a árvore muda a cada mesclagem.
+  - Pontos: 1 por nível, mais bônus de missões e chefes.
+  - Em cada grupo: uma ativa, uma melhoria de 3 níveis (+15% de dano e −8% de recarga por nível) e uma passiva.
+  - 4 chaves (Fúria, Vidro Arcano, Casca Dura, Sanguessuga) liberam depois de 5 pontos gastos. Cada uma tem um custo, como menos defesa ou menos vida.
+  - A barra tem 4 ativas, e qualquer ativa conhecida vai para qualquer espaço. As ativas de ramo podem ser golpe, investida, área, projétil ou buff (Casco reduz o dano pela metade, Aura queima em volta).
+  - Redistribuir mostra antes o que vai ser esquecido. É grátis no sandbox e custa 40 + 20 × nível Brilhos no jogo normal.
+  - Se uma mesclagem troca uma parte, os pontos do ramo que fechou voltam.
+- **Campos de treino (v2):** 6 campos em volta da clareira, cada um com placa e anel no chão. Chegue perto e aperte E:
+  - Pedreira (Força): quebrar rochas com ataques.
+  - Cachoeira (Defesa): ficar no círculo enquanto as ondas empurram.
+  - Argolas (Velocidade): passar pelas argolas antes do tempo.
+  - Runas (Mente): repetir a sequência que acende.
+  - Alvos elementais (Mente): acertar alvos de elementos com a magia forte contra eles. Também dá afinidade com o elemento usado.
+  - Bonecos (Força e Velocidade): seguir a sequência de golpes, magias e esquivas.
+  - Cada campo dá medalha de bronze, prata ou ouro, com status e XP. O mesmo campo rende menos a cada vez no mesmo dia do jogo (20 min) e volta ao normal no dia seguinte. Afastar-se ou apertar E de novo cancela.
   - Descansar (R) cura 3× mais rápido e gasta menos fome e sede. Não funciona com um monstro atrás de você.
 - **Monstros selvagens:** um por bioma. Ficam mais fortes longe da clareira, que é segura (eles não entram).
   - Rasteiro (Campos, Terra): passivo, só revida.
@@ -96,7 +124,7 @@ npm run preview    # serve o dist/
 - **Salvar (v2):** 3 slots de save, cada um com um monstro. O jogo salva sozinho a cada 20 s, ao pausar, ao trocar de aba, ao evoluir e ao sair. "Continuar" abre o slot salvo por último; "Novo Jogo" usa o primeiro slot livre e, com os três ocupados, pergunta qual substituir. Cada slot pode ser exportado para um arquivo `.json` e importado de volta. O save da versão 1 vai sozinho para o slot 1 (fica uma cópia de segurança). Um save corrompido ou adulterado é corrigido ou ignorado, nunca trava o jogo.
 - **Sandbox:** botão na tela inicial, com save separado que nunca mexe nos slots. O painel (F1 ou Pausa › Painel do sandbox) muda nível, status, afinidades, cuidado, desmaios e Brilhos, dá qualquer item, dá essências, cria qualquer selvagem no nível escolhido, teleporta, liga modo deus, congela a sobrevivência, mostra a área de acerto dos selvagens, muda a velocidade do tempo e força a evolução.
 - **Configurações (v2):** todas as teclas podem ser trocadas (uma tecla já usada troca de lugar com a outra ação). Também dá para escolher a dificuldade (Fácil, Normal ou Difícil, a qualquer hora), o modo assistido (metade do dano, mira mais ampla), o tamanho do texto, reduzir movimento, tremor de câmera, correr com um toque e brilho nas magias.
-- **Controle (gamepad):** analógico esquerdo move, direito gira a câmera, A pula, X ataca, LB/RB magias, B esquiva, Y interage, L3 corre, Start pausa. Nos menus, o direcional navega, A confirma e B volta.
+- **Controle (gamepad):** analógico esquerdo move, direito gira a câmera, A pula, X ataca, LB/RB/LT/RT as 4 ativas, B esquiva, R3 trava o alvo, Y interage, L3 corre, Start pausa. Nos menus, o direcional navega, A confirma e B volta.
 - **XP:** cada bioma novo descoberto dá 20 XP, e cada 100 m andados dão 2 XP. Ao subir de nível, os status crescem conforme a linhagem e a vida enche.
 
 ## Estrutura
@@ -111,7 +139,8 @@ src/
   input/     teclado/mouse, controles de toque e o mesclador
   render/    renderer, céu/névoa, terreno, cenário instanciado, criatura modular (partes + IK + toon), NPCs e fogueira
   audio/     áudio procedural (Web Audio)
-  ui/        título, configurações, pausa, HUD, barra de ações, diálogo, bolsa, loja, evolução, árvore, textos presos ao 3D
+  ui/        título, configurações, pausa, HUD, barra de ações, diálogo, bolsa, loja, evolução, árvore, habilidades, textos presos ao 3D
+  trainingField.ts  campos de treino (a regra fica em systems/training)
   combatScene.ts  monstros selvagens, projéteis e efeitos (a regra fica em systems/combat e systems/wild)
 tests/       Vitest, só a lógica (nada importa Three.js)
 ```
@@ -131,3 +160,4 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 6. **Feita:** sandbox, entrada unificada (teclado, toque e gamepad, teclas remapeáveis), save v2 com 3 slots, migração e exportar/importar, dificuldade e acessibilidade.
 7. **Feita:** corpo modular com 5 bases (Bípede, Quadrúpede, Cauda, Nuvem, Lesma), animação procedural com IK, toon shading em 3 faixas, contorno só no jogador, escolha de base e paleta na eclosão e traços de cada base no jogo.
 8. **Feita:** evolução por mesclagem (nível 30, mesclagens nos níveis 5, 9, 15 e 22, 3 ofertas por mesclagem) e genealogia com radares e ofertas prováveis.
+9. **Feita:** árvore de habilidades pelo corpo e pela afinidade (ativas, melhorias, passivas e chaves), redistribuição com prévia, barra com 4 ativas, esquiva com invulnerabilidade, travar alvo, 6 efeitos com combos elementais e 6 campos de treino com medalhas e rendimento que cai no mesmo dia.

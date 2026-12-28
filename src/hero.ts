@@ -1,4 +1,6 @@
 import type { SpellDef } from './data/spells';
+import type { SkillMods } from './systems/skills';
+import type { WildState } from './systems/wild';
 import { CameraRig } from './entities/cameraRig';
 import { PlayerBody } from './entities/player';
 import { CreatureModel } from './render/creatureModel';
@@ -17,7 +19,22 @@ export class Hero {
   session: Session | null = null;
   /** Save slot this monster came from (and goes back to). */
   slot: SlotId = 1;
-  spells: SpellDef[] = [];
+  /** The four actives on the action bar (null = empty slot). */
+  spells: Array<SpellDef | null> = [];
+  /** Passives and keystones, refreshed with the action bar. */
+  mods: SkillMods | null = null;
+  /** Cache key of the action bar (skills, parts, affinity). */
+  skillKey = '';
+  /** Dodge cooldown left (s). */
+  dodgeCd = 0;
+  /** Lock-on target. */
+  lock: WildState | null = null;
+  /** Self buffs from skills (seconds left) and the aura's damage tick. */
+  casco = 0;
+  aura = 0;
+  auraTick = 0;
+  auraPower = 0;
+  auraRadius = 0;
   resting = false;
   conditions: Condition[] = [];
   stageScale = 1;

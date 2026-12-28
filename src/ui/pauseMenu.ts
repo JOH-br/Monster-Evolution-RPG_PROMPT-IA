@@ -4,6 +4,7 @@ export interface PauseActions {
   onResume: () => void;
   onSettings: () => void;
   onTree: () => void;
+  onSkills: () => void;
   onQuit: () => void;
   onSandbox: () => void;
 }
@@ -13,12 +14,12 @@ export class PauseMenu extends Screen {
 
   constructor(actions: PauseActions, touch: boolean) {
     const help = touch
-      ? ['Polegar esquerdo: mover', 'Arraste à direita: câmera', '💥 atacar · ícones: magias · 💤 descansar', '🎒 bolsa · o jogo salva sozinho']
+      ? ['Polegar esquerdo: mover', 'Arraste à direita: câmera', '💥 atacar · ícones: habilidades · 💨 esquivar · 💤 descansar', '🎒 bolsa · o jogo salva sozinho']
       : [
           'WASD / setas: mover · Shift: correr · Espaço: pular',
           'Mouse: câmera · roda: zoom',
-          '1 ou clique: Investida · 2 e 3: magias · R: descansar',
-          'E: falar/colher · I: bolsa · F/G: comer/beber · T: árvore',
+          '1 ou clique: Investida · 2 a 5: habilidades · R: descansar',
+          'E: falar/colher/treinar · I: bolsa · F/G: comer/beber · K: habilidades · T: genealogia',
           'C: esquivar · Q: travar alvo · Esc: pausar · o jogo salva sozinho',
           'Controle: analógicos movem e giram · A pula · X ataca · LB/RB magias · Start pausa',
         ];
@@ -34,6 +35,7 @@ export class PauseMenu extends Screen {
           { class: 'menu-col' },
           el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'retomar', onclick: () => actions.onResume() }, 'Retomar'),
           sandboxBtn,
+          el('button', { class: 'btn', type: 'button', 'data-action': 'habilidades', onclick: () => actions.onSkills() }, 'Habilidades'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'arvore', onclick: () => actions.onTree() }, 'Genealogia'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'configuracoes', onclick: () => actions.onSettings() }, 'Configurações'),
           el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'sair', onclick: () => actions.onQuit() }, 'Salvar e sair'),

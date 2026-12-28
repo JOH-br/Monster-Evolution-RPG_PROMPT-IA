@@ -26,8 +26,8 @@ const SCALE_RANGE: Record<PropKind, [number, number]> = {
   rochaNeve: [0.6, 1.4],
 };
 
-/** Clear radius around the spawn point. */
-export const SPAWN_CLEAR_RADIUS = 14;
+/** Clear radius around the spawn point (phase 9: wider, room for the training grounds). */
+export const SPAWN_CLEAR_RADIUS = 20;
 const PROP_CELL = 9;
 /** Border mountains start at this fraction of the half-size: keep their walls clean. */
 const EDGE_START = 0.8;

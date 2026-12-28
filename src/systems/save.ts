@@ -11,7 +11,8 @@ import { WILD_IDS, type WildSpeciesId } from '../data/wild';
 import { BIOMES, type BiomeId } from '../world/biomes';
 import { maxEnergyFor } from './combat';
 import { INVENTORY_SLOTS, RUNE_SLOTS, type Inventory, type Stack } from './inventory';
-import { maxHpFor, NAME_MAX, sanitizeName, type CareKey, type MergeRecord, type MonsterState } from './monster';
+import { maxHpFor, NAME_MAX, sanitizeName, type CareKey, type MergeRecord, type MonsterState, type TrainingLog } from './monster';
+import type { SkillState } from './skills';
 import { MAX_LEVEL } from './progression';
 import type { Buff, Session } from './session';
 import { BODY_TEMP_NORMAL } from './survival';
@@ -101,6 +102,32 @@ function essences(v: unknown): Partial<Record<ElementId, number>> {
   return out;
 }
 
+function skillState(v: unknown): SkillState {
+  const o = obj(v);
+  const ranks: Record<string, number> = {};
+  for (const [k, n] of Object.entries(obj(o.ranks)).slice(0, 200)) {
+    if (/^[a-z]:[A-Za-z]+(:(up|pas))?$/.test(k)) {
+      const r = int(n, 0, 3, 0);
+      if (r > 0) ranks[k] = r;
+    }
+  }
+  const eq = Array.isArray(o.equipped) ? o.equipped.slice(0, 4) : [];
+  const equipped = [0, 1, 2, 3].map((i) => (typeof eq[i] === 'string' && /^[a-z]:[A-Za-z]+$/.test(eq[i] as string) ? (eq[i] as string) : null));
+  return { ranks, equipped, bonus: int(o.bonus, 0, 999, 0) };
+}
+
+function trainingLog(v: unknown): TrainingLog {
+  const o = obj(v);
+  const map = (x: unknown, max: number) =>
+    Object.fromEntries(
+      Object.entries(obj(x))
+        .filter(([k]) => /^[a-z]+$/.test(k))
+        .slice(0, 12)
+        .map(([k, n]) => [k, int(n, 0, max, 0)]),
+    );
+  return { day: int(o.day, 0, 1e6, 0), runs: map(o.runs, 999), best: map(o.best, 3) };
+}
+
 const BIOME_IDS = Object.keys(BIOMES) as BiomeId[];
 const CARE_KEYS: CareKey[] = ['bemCuidado', 'faminto', 'sedento', 'frio', 'calor'];
 
@@ -152,6 +179,8 @@ function monster(v: unknown): MonsterState | null {
     merges: sp.stage < 3 ? sp.stage - 1 : int(v.merges, 2, 4, 2),
     history: mergeHistory(v.history),
     essences: essences(v.essences),
+    skills: skillState(v.skills),
+    trainingLog: trainingLog(v.trainingLog),
   };
 }
 

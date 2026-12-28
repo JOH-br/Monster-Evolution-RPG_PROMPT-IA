@@ -31,9 +31,19 @@ export interface WildState {
   windup: number;
   /** Passive species fight back for this long after being hit. */
   angry: number;
+  /** Queimando: damage over time. */
   burnT: number;
   burnDps: number;
+  /** Encharcado: half speed (and a second water hit freezes). */
   slowT: number;
+  /** Congelado / atordoado: cannot move or bite. */
+  freezeT: number;
+  stunT: number;
+  /** Cego: most bites miss. */
+  blindT: number;
+  /** Envenenado: damage over time that stacks with a burn. */
+  poisonT: number;
+  poisonDps: number;
   knockX: number;
   knockZ: number;
   /** Speed this frame (for the walk animation). */
@@ -81,6 +91,7 @@ export const BITE_RANGE = 2.3;
 export const BITE_COOLDOWN = 1.6;
 export const WINDUP = 0.55;
 export const BODY_RADIUS = 0.7;
+export const BLIND_MISS = 0.6;
 
 export function createWild(id: number, species: WildSpeciesId, level: number, x: number, z: number, rng: Rng): WildState {
   const st = wildStats(WILD_SPECIES[species], level);
@@ -107,6 +118,11 @@ export function createWild(id: number, species: WildSpeciesId, level: number, x:
     burnT: 0,
     burnDps: 0,
     slowT: 0,
+    freezeT: 0,
+    stunT: 0,
+    blindT: 0,
+    poisonT: 0,
+    poisonDps: 0,
     knockX: 0,
     knockZ: 0,
     moved: 0,
@@ -125,12 +141,7 @@ export function damageWild(
   if (!alive(w)) return false;
   w.hp = Math.max(0, w.hp - amount);
   w.angry = 10;
-  if (opts.effect === 'queimar') {
-    w.burnT = 3;
-    w.burnDps = Math.max(1, (opts.power ?? amount) * 0.12);
-  } else if (opts.effect === 'lento') {
-    w.slowT = 3;
-  }
+  applyEffect(w, opts.effect, opts.power ?? amount);
   const knock = opts.knock ?? (opts.effect === 'empurrar' ? 9 : 0);
   if (knock > 0 && opts.fromX !== undefined && opts.fromZ !== undefined) {
     const dx = w.x - opts.fromX;
@@ -146,6 +157,44 @@ export function damageWild(
     return true;
   }
   return false;
+}
+
+/** Seconds each effect lasts. */
+export const EFFECT_TIME = { queimar: 3, lento: 3, congelar: 1.6, atordoar: 1.2, cegar: 3, envenenar: 6 } as const;
+
+/** Puts a status effect on a wild (no damage). */
+export function applyEffect(w: WildState, effect: SpellEffect | undefined, power: number): void {
+  if (!effect || !alive(w)) return;
+  switch (effect) {
+    case 'queimar':
+      w.burnT = EFFECT_TIME.queimar;
+      w.burnDps = Math.max(1, power * 0.12);
+      break;
+    case 'lento':
+      w.slowT = EFFECT_TIME.lento;
+      break;
+    case 'congelar':
+      w.freezeT = EFFECT_TIME.congelar;
+      w.slowT = 0;
+      break;
+    case 'atordoar':
+      w.stunT = EFFECT_TIME.atordoar;
+      break;
+    case 'cegar':
+      w.blindT = EFFECT_TIME.cegar;
+      break;
+    case 'envenenar':
+      w.poisonT = EFFECT_TIME.envenenar;
+      w.poisonDps = Math.max(1, power * 0.08);
+      break;
+    default:
+      break;
+  }
+  // Frozen or stunned: the bite being wound up is lost.
+  if ((w.freezeT > 0 || w.stunT > 0) && w.mode === 'preparar') {
+    w.mode = 'perseguir';
+    w.attackCd = Math.max(w.attackCd, 0.6);
+  }
 }
 
 /** Moves toward a point, avoiding water, the clearing and props. Returns metres moved. */
@@ -189,9 +238,11 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
   const def = WILD_SPECIES[w.species];
 
   // Status effects
-  if (w.burnT > 0) {
-    w.burnT -= dt;
-    w.hp = Math.max(0, w.hp - w.burnDps * dt);
+  const dot = (w.burnT > 0 ? w.burnDps : 0) + (w.poisonT > 0 ? w.poisonDps : 0);
+  w.burnT = Math.max(0, w.burnT - dt);
+  w.poisonT = Math.max(0, w.poisonT - dt);
+  if (dot > 0) {
+    w.hp = Math.max(0, w.hp - dot * dt);
     if (w.hp <= 0) {
       w.mode = 'morto';
       w.deadT = 0;
@@ -200,6 +251,14 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
     }
   }
   w.slowT = Math.max(0, w.slowT - dt);
+  w.blindT = Math.max(0, w.blindT - dt);
+  if (w.freezeT > 0 || w.stunT > 0) {
+    w.freezeT = Math.max(0, w.freezeT - dt);
+    w.stunT = Math.max(0, w.stunT - dt);
+    w.attackCd = Math.max(0, w.attackCd - dt);
+    w.moved = 0;
+    return out;
+  }
   w.attackCd = Math.max(0, w.attackCd - dt);
   w.angry = Math.max(0, w.angry - dt);
   if (w.knockX || w.knockZ) {
@@ -261,7 +320,8 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
       face(w, ctx.px, ctx.pz, dt);
       w.windup -= dt;
       if (w.windup <= 0) {
-        if (canTarget && dp < BITE_RANGE + 0.4) out.bite = w.attack;
+        // A blind wild misses most bites.
+        if (canTarget && dp < BITE_RANGE + 0.4 && !(w.blindT > 0 && ctx.rng() < BLIND_MISS)) out.bite = w.attack;
         w.attackCd = BITE_COOLDOWN;
         w.mode = 'perseguir';
       }

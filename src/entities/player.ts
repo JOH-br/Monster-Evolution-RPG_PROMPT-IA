@@ -53,6 +53,22 @@ export class PlayerBody {
   maxSlope = MAX_SLOPE;
   /** Nuvem floats over water instead of swimming. */
   waterWalk = false;
+  /** Dodge dash: a fixed velocity for a short time (phase 9). */
+  private dashT = 0;
+  private dashX = 0;
+  private dashZ = 0;
+
+  /** Starts a dash along (dx, dz) at `speed` for `time` seconds. */
+  dash(dx: number, dz: number, speed: number, time: number): void {
+    const d = Math.hypot(dx, dz) || 1;
+    this.dashX = (dx / d) * speed;
+    this.dashZ = (dz / d) * speed;
+    this.dashT = time;
+  }
+
+  get dashing(): boolean {
+    return this.dashT > 0;
+  }
 
   /** Movement traits of the monster's base (phase 7). The base walk speed is set by the game. */
   applyBase(mods: BaseMods): void {
@@ -95,9 +111,15 @@ export class PlayerBody {
 
     const speed =
       this.walkSpeed * (input.sprint ? this.sprintMultiplier : 1) * (this.inWater ? this.swimMultiplier : 1);
-    const k = damp(this.grounded || this.inWater ? 12 : 3, dt);
-    this.vx += (dirX * speed - this.vx) * k;
-    this.vz += (dirZ * speed - this.vz) * k;
+    if (this.dashT > 0) {
+      this.dashT -= dt;
+      this.vx = this.dashX;
+      this.vz = this.dashZ;
+    } else {
+      const k = damp(this.grounded || this.inWater ? 12 : 3, dt);
+      this.vx += (dirX * speed - this.vx) * k;
+      this.vz += (dirZ * speed - this.vz) * k;
+    }
 
     this.moveHorizontally(dt, ground, collide);
 

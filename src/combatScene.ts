@@ -59,7 +59,8 @@ function disposeTree(root: THREE.Object3D): void {
 /** Past this distance a wild skips IK and limb motion (only the body bobs). */
 const LOD_DISTANCE = 40;
 
-const colorOf = (spell: SpellDef) => new THREE.Color(ELEMENTS[spell.element].color).getHex();
+/** Physical skills (no element) flash a warm white. */
+const colorOf = (spell: SpellDef) => (spell.element ? new THREE.Color(ELEMENTS[spell.element].color).getHex() : 0xfff1d6);
 
 /** Wild monsters, projectiles and spell effects: AI from systems/wild, visuals here. */
 export class CombatScene {
@@ -282,7 +283,7 @@ export class CombatScene {
         (w) => w.mode !== 'morto' && Math.hypot(w.x - p.x, w.z - p.z) < p.spell.radius + WILD_SPECIES[w.species].size * 0.7,
       );
       if (target) {
-        this.hit(target, this.hooks.spellHit(p.spell, target), { effect: p.spell.effect, power: p.spell.power * 20 });
+        this.hit(target, this.hooks.spellHit(p.spell, target), { effect: p.spell.effect, power: p.spell.power * 20, knock: p.spell.knock, fromX: p.x - p.dx, fromZ: p.z - p.dz });
         this.effects.burst(p.x, p.y, p.z, colorOf(p.spell), 0.8);
       }
       if (target || p.travelled > p.spell.range || groundY > p.y + 0.3) {

@@ -9,6 +9,7 @@ import type { ElementId } from '../data/elements';
 import type { BiomeId } from '../world/biomes';
 import { defaultParts, makeGenome } from './body';
 import { hashCell } from '../core/rng';
+import type { SkillState } from './skills';
 
 export interface SurvivalState {
   /** 100 = full, 0 = starving. */
@@ -60,6 +61,16 @@ export interface MonsterState {
   history: MergeRecord[];
   /** Elemental essences kept for the next merge (from elites, phase 12). */
   essences: Partial<Record<ElementId, number>>;
+  /** Skill tree ranks, action bar and bonus points (phase 9). */
+  skills: SkillState;
+  /** Training grounds: runs per ground on the current in-game day, and best medals (phase 9). */
+  trainingLog: TrainingLog;
+}
+
+export interface TrainingLog {
+  day: number;
+  runs: Record<string, number>;
+  best: Record<string, number>;
 }
 
 export interface MergeRecord {
@@ -136,6 +147,8 @@ export function hatch(coreId: CoreId, seed: number, base?: BaseId, palette = 0):
     merges: 0,
     history: [],
     essences: {},
+    skills: { ranks: {}, equipped: [null, null, null, null], bonus: 0 },
+    trainingLog: { day: 0, runs: {}, best: {} },
   };
 }
 
