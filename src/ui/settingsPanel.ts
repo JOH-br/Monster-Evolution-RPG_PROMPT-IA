@@ -128,6 +128,8 @@ export class SettingsPanel extends Screen {
           (v) => this.update((n) => (n.controls.touchControls = v)),
         ),
         this.toggle('Correr com um toque (em vez de segurar)', 'correr-alternar', s.controls.sprintToggle, (v) => this.update((n) => (n.controls.sprintToggle = v))),
+        this.toggle('Travar alvo só enquanto segura a tecla', 'travar-segurando', s.controls.lockHold, (v) => this.update((n) => (n.controls.lockHold = v))),
+        this.toggle('Segurar ataque ou ativa repete o golpe', 'segurar-repete', s.controls.holdRepeat, (v) => this.update((n) => (n.controls.holdRepeat = v))),
       ),
       el(
         'section',
@@ -141,7 +143,8 @@ export class SettingsPanel extends Screen {
           (v) => this.update((n) => (n.game.difficulty = v)),
         ),
         el('p', { class: 'hint' }, 'Pode trocar a qualquer hora. Fácil: inimigos mais frágeis e menos dano recebido.'),
-        this.toggle('Modo assistido (metade do dano, mira mais ampla)', 'assistido', s.access.assist, (v) => this.update((n) => (n.access.assist = v))),
+        this.toggle('Alto contraste (painéis escuros e bordas brancas)', 'alto-contraste', s.access.highContrast, (v) => this.update((n) => (n.access.highContrast = v))),
+        this.toggle('Modo assistido (metade do dano e da fome e sede, mira mais ampla)', 'assistido', s.access.assist, (v) => this.update((n) => (n.access.assist = v))),
         this.range(
           'Tamanho do texto',
           'tamanho-texto',

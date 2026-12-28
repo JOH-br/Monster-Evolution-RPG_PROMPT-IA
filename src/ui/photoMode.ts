@@ -1,0 +1,244 @@
+import type { CardInfo } from '../systems/card';
+import { el, Screen } from './dom';
+
+/** Photo filters (phase 15): CSS on the screen, the same filter on the saved PNG. */
+export const PHOTO_FILTERS: Record<string, { label: string; css: string }> = {
+  normal: { label: 'Normal', css: 'none' },
+  quente: { label: 'Quente', css: 'sepia(0.25) saturate(1.3) hue-rotate(-8deg)' },
+  frio: { label: 'Frio', css: 'saturate(0.9) hue-rotate(14deg) brightness(1.05)' },
+  pb: { label: 'Preto e branco', css: 'grayscale(1) contrast(1.1)' },
+  sepia: { label: 'Sépia', css: 'sepia(0.85) contrast(1.05)' },
+  vivido: { label: 'Vívido', css: 'saturate(1.6) contrast(1.1)' },
+};
+
+export interface PhotoActions {
+  /** Saves the current view as a PNG with the filter. */
+  photo: (filter: string) => void;
+  /** Builds the monster card from the current view. */
+  card: (filter: string) => void;
+  pose: () => void;
+  rotate: (dx: number, dy: number) => void;
+  zoom: (delta: number) => void;
+  close: () => void;
+}
+
+/** Photo mode: no HUD, the world frozen, drag to turn the camera, wheel to zoom. */
+export class PhotoMode extends Screen {
+  filter = 'normal';
+  private drag: { id: number; x: number; y: number } | null = null;
+  private readonly preview: HTMLElement;
+  private readonly previewImg: HTMLImageElement;
+  private readonly previewLink: HTMLAnchorElement;
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly actions: PhotoActions,
+  ) {
+    super('photo-screen');
+    const filters = el(
+      'div',
+      { class: 'photo-filters', role: 'group', 'aria-label': 'Filtro' },
+      ...Object.entries(PHOTO_FILTERS).map(([id, f]) =>
+        el(
+          'button',
+          { class: 'btn btn-small', type: 'button', 'data-filter': id, 'aria-pressed': String(id === 'normal'), onclick: () => this.setFilter(id) },
+          f.label,
+        ),
+      ),
+    );
+    this.previewImg = el('img', { class: 'photo-preview-img', alt: 'Prévia da imagem salva' }) as HTMLImageElement;
+    this.previewLink = el('a', { class: 'btn btn-primary', 'data-action': 'baixar-imagem' }, 'Baixar PNG') as HTMLAnchorElement;
+    this.preview = el(
+      'div',
+      { class: 'photo-preview hidden' },
+      this.previewImg,
+      el(
+        'div',
+        { class: 'photo-row' },
+        this.previewLink,
+        el('button', { class: 'btn', type: 'button', 'data-action': 'fechar-previa', onclick: () => this.preview.classList.add('hidden') }, 'Fechar'),
+      ),
+    );
+    this.root.append(
+      el(
+        'div',
+        { class: 'photo-panel' },
+        el('p', { class: 'photo-hint' }, 'Arraste para girar a câmera, role para aproximar. Esc sai.'),
+        filters,
+        el(
+          'div',
+          { class: 'photo-row' },
+          el('button', { class: 'btn', type: 'button', 'data-action': 'pose', onclick: () => this.actions.pose() }, 'Pose'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'salvar-foto', onclick: () => this.actions.photo(this.filter) },
+            'Salvar foto',
+          ),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'cartao', onclick: () => this.actions.card(this.filter) },
+            'Cartão do monstro',
+          ),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'sair-foto', onclick: () => this.actions.close() }, 'Sair'),
+        ),
+      ),
+      this.preview,
+    );
+    canvas.addEventListener('pointerdown', (e) => {
+      if (this.root.classList.contains('hidden')) return;
+      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!this.drag || e.pointerId !== this.drag.id) return;
+      this.actions.rotate((e.clientX - this.drag.x) * 0.006, (e.clientY - this.drag.y) * 0.004);
+      this.drag.x = e.clientX;
+      this.drag.y = e.clientY;
+    });
+    window.addEventListener('pointerup', () => (this.drag = null));
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        if (this.root.classList.contains('hidden')) return;
+        this.actions.zoom(Math.sign(e.deltaY));
+      },
+      { passive: true },
+    );
+  }
+
+  setFilter(id: string): void {
+    if (!PHOTO_FILTERS[id]) return;
+    this.filter = id;
+    this.canvas.style.filter = PHOTO_FILTERS[id].css === 'none' ? '' : PHOTO_FILTERS[id].css;
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-filter]')) b.setAttribute('aria-pressed', String(b.dataset.filter === id));
+  }
+
+  /** Shows the saved picture with a download button (also where a download is not allowed). */
+  showPreview(url: string, fileName: string): void {
+    this.previewImg.src = url;
+    this.previewLink.href = url;
+    this.previewLink.download = fileName;
+    this.preview.classList.remove('hidden');
+  }
+
+  show(): void {
+    super.show();
+    document.body.classList.add('photo-mode');
+    this.preview.classList.add('hidden');
+    this.setFilter(this.filter);
+  }
+
+  hide(): void {
+    super.hide();
+    document.body.classList.remove('photo-mode');
+    this.canvas.style.filter = '';
+    this.drag = null;
+  }
+}
+
+const CARD_W = 720;
+const CARD_H = 1000;
+
+/** Draws the monster card: portrait from the game view, then the save's numbers. */
+export function drawCard(info: CardInfo, portrait: CanvasImageSource | null, filterCss: string): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = CARD_W;
+  c.height = CARD_H;
+  const g = c.getContext('2d')!;
+  const bg = g.createLinearGradient(0, 0, 0, CARD_H);
+  bg.addColorStop(0, info.color);
+  bg.addColorStop(1, '#141a2b');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, CARD_W, CARD_H);
+  g.fillStyle = '#0d1220';
+  roundRect(g, 24, 24, CARD_W - 48, CARD_H - 48, 28);
+  g.fill();
+  // Portrait.
+  const px = 48;
+  const py = 120;
+  const ps = CARD_W - 96;
+  const ph = 470;
+  g.save();
+  roundRect(g, px, py, ps, ph, 18);
+  g.clip();
+  g.fillStyle = '#26314a';
+  g.fillRect(px, py, ps, ph);
+  if (portrait) {
+    const w = (portrait as HTMLCanvasElement).width;
+    const h = (portrait as HTMLCanvasElement).height;
+    const scale = Math.max(ps / w, ph / h);
+    if (filterCss !== 'none') g.filter = filterCss;
+    g.drawImage(portrait, px + (ps - w * scale) / 2, py + (ph - h * scale) / 2, w * scale, h * scale);
+    g.filter = 'none';
+  }
+  g.restore();
+  g.strokeStyle = info.color;
+  g.lineWidth = 4;
+  roundRect(g, px, py, ps, ph, 18);
+  g.stroke();
+  // Header.
+  g.fillStyle = '#ffffff';
+  g.font = 'bold 44px system-ui, sans-serif';
+  g.fillText(info.name, 48, 84, 470);
+  g.textAlign = 'right';
+  g.fillStyle = '#ffd36b';
+  g.font = 'bold 36px system-ui, sans-serif';
+  g.fillText(`Nv ${info.level}`, CARD_W - 48, 84);
+  g.textAlign = 'left';
+  // Identity line.
+  g.fillStyle = '#cfd8ea';
+  g.font = '24px system-ui, sans-serif';
+  g.fillText(`${info.title} · ${info.lineage} · ${info.base} · ${info.elementName}`, 48, 630, CARD_W - 96);
+  // Stats.
+  let y = 680;
+  g.font = '22px system-ui, sans-serif';
+  for (const s of info.stats) {
+    g.fillStyle = '#cfd8ea';
+    g.fillText(s.label, 48, y + 18);
+    g.fillStyle = '#26314a';
+    roundRect(g, 200, y, 380, 22, 11);
+    g.fill();
+    g.fillStyle = info.color;
+    roundRect(g, 200, y, Math.max(22, 380 * s.share), 22, 11);
+    g.fill();
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'right';
+    g.fillText(String(s.value), CARD_W - 48, y + 18);
+    g.textAlign = 'left';
+    y += 40;
+  }
+  // Affinities.
+  y += 10;
+  let x = 48;
+  g.font = 'bold 20px system-ui, sans-serif';
+  for (const a of info.affinity) {
+    const label = `${a.name} ${a.value}`;
+    const w = g.measureText(label).width + 28;
+    g.fillStyle = a.color;
+    roundRect(g, x, y, w, 34, 17);
+    g.fill();
+    g.fillStyle = '#0d1220';
+    g.fillText(label, x + 14, y + 24);
+    x += w + 10;
+  }
+  // Record.
+  const record = [`${info.merges} mesclagens`, `${info.kills} vitórias`, `${info.bosses} chefes`, `${info.achievements} conquistas`];
+  if (info.cycle > 0) record.push(`NG+${info.cycle}`);
+  if (info.rift > 0) record.push(`Fenda ${info.rift}`);
+  g.fillStyle = '#9fb0cf';
+  g.font = '20px system-ui, sans-serif';
+  g.fillText(record.join(' · '), 48, CARD_H - 70, CARD_W - 96);
+  g.fillStyle = '#5d6b88';
+  g.font = '16px system-ui, sans-serif';
+  g.fillText('Monster Evolution', 48, CARD_H - 42);
+  return c;
+}
+
+function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}

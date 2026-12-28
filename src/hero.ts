@@ -31,6 +31,8 @@ export class Hero {
   dodgeCd = 0;
   /** Camera shake left (0..1), phase 15. */
   shake = 0;
+  /** The lock came from a held key (hold-to-lock option). */
+  lockHeld = false;
   /** Lock-on target. */
   lock: WildState | null = null;
   /** Self buffs from skills (seconds left) and the aura's damage tick. */

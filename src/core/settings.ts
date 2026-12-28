@@ -14,7 +14,7 @@ export const DIFFICULTY_MODS: Record<Difficulty, { damageTaken: number; wildHp: 
   dificil: { damageTaken: 1.4, wildHp: 1.25 },
 };
 export const TEXT_SCALE_MIN = 0.85;
-export const TEXT_SCALE_MAX = 1.5;
+export const TEXT_SCALE_MAX = 1.75;
 
 export const QUALITIES: readonly Quality[] = ['baixa', 'media', 'alta'];
 export const TOUCH_MODES: readonly TouchMode[] = ['auto', 'sempre', 'nunca'];
@@ -22,7 +22,17 @@ export const TOUCH_MODES: readonly TouchMode[] = ['auto', 'sempre', 'nunca'];
 export interface Settings {
   audio: { master: number; music: number; sfx: number };
   graphics: { quality: Quality; showFps: boolean; bloom: boolean; autoQuality: boolean };
-  controls: { sensitivity: number; invertY: boolean; touchControls: TouchMode; sprintToggle: boolean; bindings: Bindings };
+  controls: {
+    sensitivity: number;
+    invertY: boolean;
+    touchControls: TouchMode;
+    sprintToggle: boolean;
+    /** Lock-on lasts only while the key is held (phase 15). */
+    lockHold: boolean;
+    /** Holding attack or an active repeats it. */
+    holdRepeat: boolean;
+    bindings: Bindings;
+  };
   access: {
     /** Size of the interface text (1 = normal). */
     textScale: number;
@@ -31,6 +41,8 @@ export interface Settings {
     screenShake: boolean;
     /** Assist mode: half the damage taken and wider auto-aim. */
     assist: boolean;
+    /** Solid dark panels, white borders (phase 15). */
+    highContrast: boolean;
   };
   game: { difficulty: Difficulty };
 }
@@ -47,8 +59,8 @@ export function defaultSettings(device: DeviceInfo): Settings {
   return {
     audio: { master: 0.8, music: 0.5, sfx: 0.8 },
     graphics: { quality: device.touch ? 'baixa' : 'media', showFps: false, bloom: !device.touch, autoQuality: device.touch },
-    controls: { sensitivity: 1, invertY: false, touchControls: 'auto', sprintToggle: false, bindings: structuredClone(DEFAULT_BINDINGS) },
-    access: { textScale: 1, reduceMotion: false, screenShake: true, assist: false },
+    controls: { sensitivity: 1, invertY: false, touchControls: 'auto', sprintToggle: false, lockHold: false, holdRepeat: false, bindings: structuredClone(DEFAULT_BINDINGS) },
+    access: { textScale: 1, reduceMotion: false, screenShake: true, assist: false, highContrast: false },
     game: { difficulty: 'normal' },
   };
 }
@@ -94,6 +106,8 @@ export function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
       invertY: bool(c.invertY, fallback.controls.invertY),
       touchControls: oneOf(c.touchControls, TOUCH_MODES, fallback.controls.touchControls),
       sprintToggle: bool(c.sprintToggle, fallback.controls.sprintToggle),
+      lockHold: bool(c.lockHold, fallback.controls.lockHold),
+      holdRepeat: bool(c.holdRepeat, fallback.controls.holdRepeat),
       bindings: c.bindings === undefined ? structuredClone(fallback.controls.bindings) : sanitizeBindings(c.bindings),
     },
     access: {
@@ -104,6 +118,7 @@ export function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
       reduceMotion: bool(ac.reduceMotion, fallback.access.reduceMotion),
       screenShake: bool(ac.screenShake, fallback.access.screenShake),
       assist: bool(ac.assist, fallback.access.assist),
+      highContrast: bool(ac.highContrast, fallback.access.highContrast),
     },
     game: { difficulty: oneOf(gm.difficulty, DIFFICULTIES, fallback.game.difficulty) },
   };

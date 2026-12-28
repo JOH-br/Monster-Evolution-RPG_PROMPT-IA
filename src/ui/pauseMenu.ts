@@ -8,6 +8,7 @@ export interface PauseActions {
   onEquip: () => void;
   onJournal: () => void;
   onMap: () => void;
+  onPhoto: () => void;
   onCoop: () => void;
   onQuit: () => void;
   onSandbox: () => void;
@@ -47,6 +48,7 @@ export class PauseMenu extends Screen {
           el('button', { class: 'btn', type: 'button', 'data-action': 'mapa', onclick: () => actions.onMap() }, 'Mapa (M)'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'coop', onclick: () => actions.onCoop() }, 'Co-op local'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'arvore', onclick: () => actions.onTree() }, 'Genealogia'),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'foto', onclick: () => actions.onPhoto() }, 'Modo foto (F2)'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'configuracoes', onclick: () => actions.onSettings() }, 'Configurações'),
           el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'sair', onclick: () => actions.onQuit() }, 'Salvar e sair'),
           el('p', { class: 'muted net-note hidden' }, 'Na sala de outra pessoa o jogo não para: os menus do monstro ficam para quando você jogar o seu save.'),

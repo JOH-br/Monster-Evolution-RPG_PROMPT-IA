@@ -60,7 +60,7 @@ describe('key bindings', () => {
       fallback,
     );
     expect(s.controls.bindings.pular).toEqual(['KeyZ']);
-    expect(s.access.textScale).toBe(1.5);
+    expect(s.access.textScale).toBe(1.75);
     expect(s.access.reduceMotion).toBe(true);
     expect(s.game.difficulty).toBe('dificil');
     expect(sanitizeSettings({ game: { difficulty: 'impossivel' } }, fallback).game.difficulty).toBe('normal');

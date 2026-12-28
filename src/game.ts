@@ -5,6 +5,8 @@ import { damp, smoothstep, wrapAngle } from './core/math';
 import { AutoQuality, QUALITY_LABEL, QUALITY_PRESETS } from './core/quality';
 import { glow } from './render/effects';
 import { ambienceFor, MoodTracker, threatCount } from './systems/music';
+import { cardInfo, pictureName } from './systems/card';
+import { drawCard, PHOTO_FILTERS, PhotoMode } from './ui/photoMode';
 import {
   defaultSettings,
   DIFFICULTY_MODS,
@@ -353,6 +355,10 @@ export class Game {
   private padKey = '';
   /** Phase 14, LAN: as host, the open invitation and the remote players; as remote, the link to the host. */
   private readonly lanScreen = new LanScreen();
+  private readonly photoMode: PhotoMode;
+  /** Last picture saved (for tests): kind, size and file name. */
+  private lastPicture: { kind: string; width: number; height: number; name: string } | null = null;
+  private repeatT = 0;
   private lanInvite: LanPeer | null = null;
   private readonly remoteLinks = new Map<Hero, RemoteLink>();
   private lanSnapT = 0;
@@ -461,6 +467,14 @@ export class Game {
     if (migrateLegacy(store)) console.info('Save da versão 1 movido para o slot 1.');
 
     this.gfx = new GameRenderer(canvas, preset);
+    this.photoMode = new PhotoMode(canvas, {
+      photo: (f) => this.savePhoto(f),
+      card: (f) => this.saveCard(f),
+      pose: () => this.p1.model.celebrate(),
+      rotate: (dx, dy) => this.p1.rig.rotate(dx, dy),
+      zoom: (d) => this.p1.rig.zoom(d),
+      close: () => this.closeMenu(),
+    });
     this.terrainSegments = preset.terrainSegments;
     this.terrain = buildTerrainMesh(this.world, this.terrainSegments);
     // Trees and rocks give way to the villages, the totems and the board.
@@ -601,6 +615,7 @@ export class Game {
         onEquip: () => this.openEquip('pause'),
         onJournal: () => this.openFromPause(this.journal),
         onMap: () => this.openFromPause(this.mapScreen),
+        onPhoto: () => this.openFromPause(this.photoMode),
         onCoop: () => this.openFromPause(this.coopScreen),
         onQuit: () => this.toTitle(),
         onSandbox: () => {
@@ -745,6 +760,7 @@ export class Game {
       this.coopHud.root,
       this.toasts.root,
       this.lanScreen.root,
+      this.photoMode.root,
       this.actionBar.root,
       touch.root,
       this.title.root,
@@ -919,6 +935,7 @@ export class Game {
       },
       music: { mood: this.moodTracker.mood, ambience: this.audio.ambienceKey, combat: this.audio.combatOn },
       shake: this.p1.shake,
+      photo: { open: this.openMenu === this.photoMode, filter: this.photoMode.filter, last: this.lastPicture },
       player: { x: p.x, y: p.y, z: p.z, inWater: p.inWater, grounded: p.grounded, walkSpeed: p.walkSpeed },
       camera: { yaw: h.rig.yaw, pitch: h.rig.pitch, distance: h.rig.distance },
       biome: this.world.biomeAt(p.x, p.z),
@@ -2055,6 +2072,7 @@ export class Game {
     const root = document.documentElement;
     root.style.setProperty('--ui-scale', String(next.access.textScale));
     root.classList.toggle('reduce-motion', next.access.reduceMotion);
+    root.classList.toggle('high-contrast', next.access.highContrast);
     this.combat.wildHpMult = DIFFICULTY_MODS[next.game.difficulty].wildHp;
     const preset = QUALITY_PRESETS[next.graphics.quality];
     this.propField.setRange(preset.propDetail, preset.viewDistance);
@@ -2154,7 +2172,8 @@ export class Game {
         (action === 'equipamento' && this.openMenu === this.equipScreen) ||
         (action === 'diario' && this.openMenu === this.journal) ||
         (action === 'mapa' && this.openMenu === this.mapScreen) ||
-        (action === 'sandbox' && this.openMenu === this.sandboxPanel);
+        (action === 'sandbox' && this.openMenu === this.sandboxPanel) ||
+        (action === 'foto' && this.openMenu === this.photoMode);
       if (code === 'Escape' || closesOwn) {
         e.preventDefault();
         this.closeMenu();
@@ -2263,6 +2282,10 @@ export class Game {
         break;
       case 'travarAlvo':
         this.toggleLock(h);
+        h.lockHeld = !!h.lock && h === this.p1 && this.input.keyboardMouse.holding(this.settings.controls.bindings.travarAlvo);
+        break;
+      case 'foto':
+        if (h === this.p1) this.openMenuScreen(this.photoMode);
         break;
       case 'habilidades':
         this.openSkills();
@@ -2752,12 +2775,19 @@ export class Game {
       exertion: p.speed / NOMINAL_WALK,
     };
     const frozenSurvival = this.sandbox && this.cheats.freezeSurvival ? { ...m.survival } : null;
+    const hungerBefore = m.survival.fome;
+    const thirstBefore = m.survival.sede;
     const tick = stepSurvival(m, env, dt, {
       affinity: effectiveAffinity(s),
       mods: toleranceMods(s),
       restRegen: h.resting ? REST.regen : 1,
       restDrain: h.resting ? REST.drain : 1,
     });
+    if (this.settings.access.assist) {
+      // Assist mode: hunger and thirst drop at half the speed.
+      if (m.survival.fome < hungerBefore) m.survival.fome += (hungerBefore - m.survival.fome) / 2;
+      if (m.survival.sede < thirstBefore) m.survival.sede += (thirstBefore - m.survival.sede) / 2;
+    }
     // Rain refills thirst a little.
     const rain = WEATHER[this.weather].thirst;
     if (rain > 0) m.survival.sede = Math.min(100, m.survival.sede + rain * dt);
@@ -4908,6 +4938,7 @@ export class Game {
     if (s && this.mode === 'playing') this.refreshQuestHud(h, true);
     this.combat.update(simDt, this.coopTargets(), this.mode !== 'playing');
     this.updateMusic(dt);
+    this.updateHolds(dt);
     this.updateAutoQuality(dt);
     this.updateBossView(dt);
     if (this.training && s) {
@@ -4988,6 +5019,77 @@ export class Game {
     const players = this.screens.map((x) => ({ x: x.body.x, z: x.body.z }));
     const mood = this.moodTracker.update(dt, { boss, threats: threatCount(this.combat.wilds, players) });
     this.audio.setCombat(mood === 'combate');
+  }
+
+  /** Accessibility (phase 15): hold-to-lock releases with the key; holding an attack repeats it. */
+  private updateHolds(dt: number): void {
+    const h = this.p1;
+    const c = this.settings.controls;
+    const kb = this.input.keyboardMouse;
+    if (h.lockHeld && (!c.lockHold || !h.lock || !kb.holding(c.bindings.travarAlvo))) {
+      h.lockHeld = false;
+      if (c.lockHold && h.lock) this.toggleLock(h);
+    }
+    if (!c.holdRepeat || this.mode !== 'playing' || !h.session) return;
+    const held = (['atacar', 'magia1', 'magia2', 'habilidade1', 'habilidade2'] as const).find((a) => kb.holding(c.bindings[a]));
+    if (!held) {
+      this.repeatT = 0.4;
+      return;
+    }
+    this.repeatT -= dt;
+    if (this.repeatT <= 0) {
+      this.repeatT = 0.4;
+      this.onAction(held);
+    }
+  }
+
+  /** The current view as a plain 2D canvas (read right after drawing, in the same task). */
+  private grabView(): HTMLCanvasElement {
+    this.gfx.render();
+    const src = this.gfx.renderer.domElement;
+    const c = document.createElement('canvas');
+    c.width = src.width;
+    c.height = src.height;
+    c.getContext('2d')!.drawImage(src, 0, 0);
+    return c;
+  }
+
+  private savePhoto(filter: string): void {
+    const shot = this.grabView();
+    const css = PHOTO_FILTERS[filter]?.css ?? 'none';
+    const out = document.createElement('canvas');
+    out.width = shot.width;
+    out.height = shot.height;
+    const g = out.getContext('2d')!;
+    if (css !== 'none') g.filter = css;
+    g.drawImage(shot, 0, 0);
+    this.offerPicture(out, 'foto');
+  }
+
+  private saveCard(filter: string): void {
+    const s = this.p1.session;
+    if (!s) return;
+    const shot = this.grabView();
+    // The middle of the view: the monster is there in third person.
+    const side = Math.round(Math.min(shot.width, shot.height) * 0.8);
+    const portrait = document.createElement('canvas');
+    portrait.width = Math.round(side * 1.3);
+    portrait.height = side;
+    portrait.getContext('2d')!.drawImage(shot, (shot.width - portrait.width) / 2, (shot.height - side) / 2, portrait.width, side, 0, 0, portrait.width, side);
+    const card = drawCard(cardInfo(s, this.cardExtra(s)), portrait, PHOTO_FILTERS[filter]?.css ?? 'none');
+    this.offerPicture(card, 'cartao');
+  }
+
+  /** NG+ cycle and best Fenda for the card (phase 15.3 fills them in). */
+  private cardExtra(_s: Session): { cycle?: number; rift?: number } {
+    return {};
+  }
+
+  private offerPicture(canvas: HTMLCanvasElement, kind: 'foto' | 'cartao'): void {
+    const name = pictureName(kind, this.p1.requireSession().monster.name, new Date());
+    this.lastPicture = { kind, width: canvas.width, height: canvas.height, name };
+    this.photoMode.showPreview(canvas.toDataURL('image/png'), name);
+    this.audio.click();
   }
 
   /** Steps the quality down when the game keeps running slow (if the player allowed it). */
