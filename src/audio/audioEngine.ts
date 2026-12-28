@@ -1,15 +1,9 @@
 import type { Settings } from '../core/settings';
+import { ambienceFor, type Ambience } from '../systems/music';
 
 type Volumes = Settings['audio'];
+type Bus = 'sfx' | 'music' | 'combat';
 
-/** Calm ambient progression (Am, F, C, G), frequencies in Hz. */
-const CHORDS: number[][] = [
-  [220.0, 261.63, 329.63],
-  [174.61, 220.0, 261.63],
-  [196.0, 261.63, 329.63],
-  [196.0, 246.94, 293.66],
-];
-const CHORD_SECONDS = 8;
 /** Boss bass line: multiples of the root per sixteenth (0 = rest). Natural minor, original pattern. */
 const BATTLE_BASS = [1, 0, 1, 1.2, 0, 1, 1.5, 0, 1, 0, 1, 1.33, 0, 1.2, 0.9, 0];
 
@@ -29,6 +23,13 @@ export class AudioEngine {
   private battleRoot: number | null = null;
   private battleTimer: number | null = null;
   private battleBeat = 0;
+  /** Dynamic music (phase 15): the biome's chords, and a combat layer over them. */
+  private ambience: Ambience = ambienceFor('verdejante', false);
+  private lowpass: BiquadFilterNode | null = null;
+  private combatBus: GainNode | null = null;
+  private combatTimer: number | null = null;
+  private combatBeat = 0;
+  private combatWanted = false;
 
   unlock(): void {
     if (!this.ctx) {
@@ -43,6 +44,11 @@ export class AudioEngine {
       lowpass.type = 'lowpass';
       lowpass.frequency.value = 1600;
       this.music.connect(lowpass).connect(this.master);
+      this.lowpass = lowpass;
+      // The combat layer skips the lowpass (it should cut through), but follows the music volume.
+      this.combatBus = ctx.createGain();
+      this.combatBus.gain.value = 0;
+      this.combatBus.connect(this.master);
       this.sfx.connect(this.master);
       this.master.connect(ctx.destination);
       this.noise = this.makeNoise(ctx);
@@ -58,18 +64,73 @@ export class AudioEngine {
     this.master.gain.setTargetAtTime(v.master, t, 0.05);
     this.music.gain.setTargetAtTime(v.music, t, 0.05);
     this.sfx.gain.setTargetAtTime(v.sfx, t, 0.05);
+    if (this.combatBus && this.combatWanted) this.combatBus.gain.setTargetAtTime(v.music, t, 0.3);
+  }
+
+  /** The exploration chords and colour for where the player is (biome, day or night). */
+  setAmbience(a: Ambience): void {
+    this.ambience = a;
+    if (this.ctx && this.lowpass) this.lowpass.frequency.setTargetAtTime(a.cutoff, this.ctx.currentTime, 1.5);
+  }
+
+  get ambienceKey(): string {
+    return this.ambience.key;
+  }
+
+  /** Combat layer: a pulse and an arpeggio of the current chord, faded in and out. */
+  setCombat(on: boolean): void {
+    if (on === this.combatWanted) return;
+    this.combatWanted = on;
+    const ctx = this.ctx;
+    if (!ctx || !this.combatBus) return;
+    const t = ctx.currentTime;
+    this.combatBus.gain.cancelScheduledValues(t);
+    this.combatBus.gain.setTargetAtTime(on ? this.volumes.music : 0, t, on ? 0.35 : 1.2);
+    if (on && this.combatTimer === null) {
+      this.combatBeat = 0;
+      this.combatTimer = window.setInterval(() => this.combatStep(), this.ambience.pulse * 1000);
+    }
+    if (!on && this.combatTimer !== null) {
+      const id = this.combatTimer;
+      this.combatTimer = null;
+      // Let the fade finish before the notes stop.
+      window.setTimeout(() => window.clearInterval(id), 4000);
+    }
+  }
+
+  get combatOn(): boolean {
+    return this.combatWanted;
+  }
+
+  private combatStep(): void {
+    if (!this.ctx || this.battleRoot !== null) return;
+    const b = this.combatBeat++ % 16;
+    const chords = this.ambience.chords;
+    const chord = chords[(this.chordIndex + chords.length - 1) % chords.length];
+    if (b % 4 === 0) this.burst(0.12, 160, 'lowpass', 0.4, 'combat');
+    if (b % 2 === 1) this.burst(0.04, 6000, 'highpass', 0.08, 'combat');
+    const arp = [0, 1, 2, 1, 0, 2, 1, 2];
+    if (b % 2 === 0) {
+      const f = chord[arp[(b / 2) % arp.length]] * 2;
+      this.tone(f, 0.16, 'square', 0.025, f, 'combat');
+    }
+    if (b === 0 || b === 8) this.tone(chord[0] / 2, 0.5, 'sawtooth', 0.04, chord[0] / 2, 'combat');
   }
 
   startMusic(): void {
     if (!this.ctx || this.musicTimer !== null) return;
-    this.playChord();
-    this.musicTimer = window.setInterval(() => this.playChord(), (CHORD_SECONDS - 1) * 1000);
+    const next = () => {
+      this.playChord();
+      this.musicTimer = window.setTimeout(next, (this.ambience.seconds - 1) * 1000);
+    };
+    next();
   }
 
   stopMusic(): void {
-    if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
+    if (this.musicTimer !== null) window.clearTimeout(this.musicTimer);
     this.musicTimer = null;
     this.setBattle(null);
+    this.setCombat(false);
   }
 
   /** Boss theme (phase 12): a driving minor pattern on the boss's root note; null goes back to the calm music. */
@@ -164,7 +225,8 @@ export class AudioEngine {
   private playChord(): void {
     const ctx = this.ctx;
     if (!ctx || !this.music || this.battleRoot !== null) return;
-    const chord = CHORDS[this.chordIndex % CHORDS.length];
+    const CHORD_SECONDS = this.ambience.seconds;
+    const chord = this.ambience.chords[this.chordIndex % this.ambience.chords.length];
     this.chordIndex++;
     const t0 = ctx.currentTime + 0.05;
     const notes = [chord[0] / 2, ...chord];
@@ -187,9 +249,9 @@ export class AudioEngine {
     }
   }
 
-  private tone(freq: number, dur: number, type: OscillatorType, gain: number, endFreq = freq, bus: 'sfx' | 'music' = 'sfx'): void {
+  private tone(freq: number, dur: number, type: OscillatorType, gain: number, endFreq = freq, bus: Bus = 'sfx'): void {
     const ctx = this.ctx;
-    const out = bus === 'music' ? this.music : this.sfx;
+    const out = this.bus(bus);
     if (!ctx || !out) return;
     const t = ctx.currentTime;
     const osc = ctx.createOscillator();
@@ -204,9 +266,13 @@ export class AudioEngine {
     osc.stop(t + dur + 0.02);
   }
 
-  private burst(dur: number, freq: number, type: BiquadFilterType, gain: number, bus: 'sfx' | 'music' = 'sfx'): void {
+  private bus(b: Bus): GainNode | null {
+    return b === 'music' ? this.music : b === 'combat' ? this.combatBus : this.sfx;
+  }
+
+  private burst(dur: number, freq: number, type: BiquadFilterType, gain: number, bus: Bus = 'sfx'): void {
     const ctx = this.ctx;
-    const out = bus === 'music' ? this.music : this.sfx;
+    const out = this.bus(bus);
     if (!ctx || !out || !this.noise) return;
     const t = ctx.currentTime;
     const src = ctx.createBufferSource();

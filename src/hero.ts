@@ -29,6 +29,8 @@ export class Hero {
   skillKey = '';
   /** Dodge cooldown left (s). */
   dodgeCd = 0;
+  /** Camera shake left (0..1), phase 15. */
+  shake = 0;
   /** Lock-on target. */
   lock: WildState | null = null;
   /** Self buffs from skills (seconds left) and the aura's damage tick. */

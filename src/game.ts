@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { AudioEngine } from './audio/audioEngine';
 import { FpsMeter, startLoop } from './core/loop';
 import { damp, smoothstep, wrapAngle } from './core/math';
-import { QUALITY_PRESETS } from './core/quality';
+import { AutoQuality, QUALITY_LABEL, QUALITY_PRESETS } from './core/quality';
+import { glow } from './render/effects';
+import { ambienceFor, MoodTracker, threatCount } from './systems/music';
 import {
   defaultSettings,
   DIFFICULTY_MODS,
@@ -35,7 +37,7 @@ import { TouchControls } from './input/touchControls';
 import { actionForCode, primaryKey, type ActionId } from './input/bindings';
 import { GamepadSource } from './input/gamepad';
 import { GameRenderer } from './render/gameRenderer';
-import { buildPropMeshes, DecorField } from './render/scenery';
+import { DecorField, PropField } from './render/scenery';
 import { buildTerrainMesh, buildWaterMesh } from './render/terrainMesh';
 import { animateNpc, buildForge, buildNpc, BushField, Campfire, VeinField } from './render/villageModels';
 import { addItem } from './systems/inventory';
@@ -430,6 +432,10 @@ export class Game {
   private readonly touchButtons = new Map<string, HTMLButtonElement>();
   private hitRng: Rng = mulberry32(7);
   private readonly fps = new FpsMeter();
+  /** Phase 15: props with level of detail, music mood, automatic quality. */
+  private readonly propField: PropField;
+  private readonly moodTracker = new MoodTracker();
+  private readonly autoQuality = new AutoQuality();
   private openMenu: Screen | null = null;
   private interactTarget: Interactable | null = null;
   private newGameSeed = 0;
@@ -466,6 +472,7 @@ export class Game {
     this.veinField = new VeinField(this.veins);
     this.grid = new PropGrid([...props, ...this.villageColliders()]);
     this.decor = new DecorField(this.world, preset.decorRadiusCells);
+    this.propField = new PropField(props, preset.propDetail, preset.viewDistance);
     this.blobShadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.75, 20).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }),
@@ -473,7 +480,7 @@ export class Game {
     this.gfx.scene.add(
       this.terrain,
       buildWaterMesh(this.world),
-      buildPropMeshes(props),
+      this.propField.group,
       this.decor.group,
       this.bushField.group,
       this.veinField.group,
@@ -901,6 +908,17 @@ export class Game {
       slot: h.slot,
       sandbox: this.sandbox,
       cheats: { ...this.cheats },
+      perf: {
+        quality: this.settings.graphics.quality,
+        bloom: this.gfx.bloom,
+        glow: glow.boost,
+        particles: this.combat.effects.particles.count,
+        props: { ...this.propField.counts },
+        fps: this.fps.value,
+        ...this.gfx.stats,
+      },
+      music: { mood: this.moodTracker.mood, ambience: this.audio.ambienceKey, combat: this.audio.combatOn },
+      shake: this.p1.shake,
       player: { x: p.x, y: p.y, z: p.z, inWater: p.inWater, grounded: p.grounded, walkSpeed: p.walkSpeed },
       camera: { yaw: h.rig.yaw, pitch: h.rig.pitch, distance: h.rig.distance },
       biome: this.world.biomeAt(p.x, p.z),
@@ -1065,9 +1083,7 @@ export class Game {
 
   /** Adds XP through the normal level-up path. */
   debugXp(amount: number): void {
-    const m = this.monster;
-    if (!m) return;
-    for (const up of addXp(m, amount)) this.toast(`${m.name} chegou ao nível ${up.level}!`, 'good');
+    if (this.monster) this.grantXp(this.p1, amount);
   }
 
   debugPatchMonster(patch: { affinity?: Record<string, number>; desmaios?: number; care?: Record<string, number> }): void {
@@ -1428,6 +1444,8 @@ export class Game {
     if (e.pulse <= 0) {
       e.pulse = 0.55;
       h.model.celebrate();
+      const p = h.body;
+      this.combat.effects.particles.emit({ x: p.x, y: p.y, z: p.z, color: this.elementColor(h), count: 26, speed: 1.8 + e.t, shape: 'espiral', radius: 1.3 * h.stageScale, life: [1, 1.6], size: [0.14, 0.3] });
     }
     const wobble = 1 + Math.sin(e.t * 14) * 0.06 * Math.min(1, e.t);
     h.model.root.scale.setScalar(h.stageScale * wobble);
@@ -1486,6 +1504,15 @@ export class Game {
     this.applyStageScale(h);
     h.model.celebrate();
     this.audio.defeat();
+    // The transformation: a flash, a shock ring and a burst of sparks in the new colour.
+    const p = h.body;
+    const c = this.elementColor(h);
+    const fx = this.combat.effects;
+    fx.burst(p.x, p.y + 1, p.z, 0xffffff, 2.6);
+    fx.ring(p.x, p.y, p.z, 5, c, 0.8);
+    fx.particles.emit({ x: p.x, y: p.y + 1, z: p.z, color: c, count: 90, speed: 7, gravity: 3, drag: 1.2, life: [0.8, 1.4], size: [0.16, 0.34] });
+    fx.particles.emit({ x: p.x, y: p.y + 1, z: p.z, color: 0xffffff, count: 30, speed: 4, life: [0.5, 0.9], size: [0.2, 0.3] });
+    h.shake = Math.max(h.shake, 0.5);
     this.evolutionScreen.reveal(result, s.monster.name, offer.reasons);
     this.refreshSpells(h);
     this.saveNow();
@@ -2030,6 +2057,16 @@ export class Game {
     root.classList.toggle('reduce-motion', next.access.reduceMotion);
     this.combat.wildHpMult = DIFFICULTY_MODS[next.game.difficulty].wildHp;
     const preset = QUALITY_PRESETS[next.graphics.quality];
+    this.propField.setRange(preset.propDetail, preset.viewDistance);
+    // Bloom: magic is drawn brighter than white so it alone crosses the threshold.
+    const bloom = next.graphics.bloom;
+    this.gfx.setBloom(bloom);
+    glow.boost = bloom ? 2.4 : 1;
+    const parts = this.combat.effects.particles;
+    parts.setCapacity(preset.particles);
+    parts.setBoost(bloom ? 2.4 : 1);
+    parts.density = next.access.reduceMotion ? 0.5 : 1;
+    if (!next.graphics.autoQuality) this.autoQuality.reset();
     if (next.graphics.quality !== prevQuality || preset.terrainSegments !== this.terrainSegments) {
       this.gfx.applyQuality(preset);
       this.decor.setRadius(preset.decorRadiusCells);
@@ -2760,9 +2797,23 @@ export class Game {
     if (!m || xp <= 0) return;
     for (const up of addXp(m, xp)) {
       h.model.celebrate();
+      this.levelFx(h);
       this.audio.jump();
       this.toast(`${m.name} chegou ao nível ${up.level}!`, 'good');
     }
+  }
+
+  /** Golden sparks around a monster that went up a level. */
+  private levelFx(h: Hero): void {
+    const p = h.body;
+    this.combat.effects.particles.emit({ x: p.x, y: p.y + 0.1, z: p.z, color: 0xffe27a, count: 40, speed: 2.2, shape: 'espiral', radius: 0.9, life: [0.9, 1.4], size: [0.14, 0.26] });
+    this.combat.effects.ring(p.x, p.y, p.z, 2.4, 0xffe27a, 0.6);
+  }
+
+  /** The colour of a monster's element, for its effects. */
+  private elementColor(h: Hero): number {
+    const el = speciesOf(h.requireSession().monster).element;
+    return new THREE.Color(ELEMENTS[el].color).getHex();
   }
 
   private faint(h: Hero): void {
@@ -3205,6 +3256,7 @@ export class Game {
     h.resting = false;
     h.model.hurt();
     this.audio.hurt();
+    h.shake = Math.min(1, h.shake + 0.45);
     if (this.sandbox && this.cheats.god) {
       this.overlay.float('0', 'float-bad', h.body.x, h.body.y + 1.8, h.body.z);
       return;
@@ -3525,6 +3577,17 @@ export class Game {
     if (cam) {
       cam.position.set(h.rig.position.x, h.rig.position.y, h.rig.position.z);
       cam.lookAt(h.rig.target.x, h.rig.target.y, h.rig.target.z);
+      if (h.shake > 0) {
+        h.shake = Math.max(0, h.shake - dt * 1.8);
+        const a = this.settings.access;
+        if (a.screenShake && !a.reduceMotion) {
+          const k = h.shake * h.shake * 0.45;
+          const t = this.time * 38;
+          cam.position.x += Math.sin(t * 1.3) * k;
+          cam.position.y += Math.sin(t * 1.7 + 1) * k;
+          cam.position.z += Math.sin(t * 1.1 + 2) * k;
+        }
+      }
     }
     h.model.root.position.set(p.x, p.y, p.z);
     h.model.root.rotation.y = p.facing;
@@ -4844,6 +4907,8 @@ export class Game {
     this.updateEscortModel(s, p.x, p.z);
     if (s && this.mode === 'playing') this.refreshQuestHud(h, true);
     this.combat.update(simDt, this.coopTargets(), this.mode !== 'playing');
+    this.updateMusic(dt);
+    this.updateAutoQuality(dt);
     this.updateBossView(dt);
     if (this.training && s) {
       if (this.mode === 'playing') this.training.update(simDt, h);
@@ -4857,6 +4922,7 @@ export class Game {
     this.blobShadow.scale.setScalar((1 - lift * 0.5) * h.stageScale);
 
     this.decor.update(p.x, p.z);
+    this.propField.update(p.x, p.z);
     const inWorld = !!s && this.mode !== 'title' && this.mode !== 'creating';
     this.gfx.setSky(skyLook(inWorld ? s.clock : TITLE_CLOCK, inWorld ? this.weather : 'limpo'), damp(1.5, dt));
     this.gfx.setAtmosphere(this.world.biomeWeightsAt(p.x, p.z), damp(2, dt));
@@ -4906,6 +4972,31 @@ export class Game {
     const panelOpen = this.mode === 'paused' || (this.mode === 'menu' && this.openMenu !== this.dialog && this.openMenu !== this.evolutionScreen);
     this.overlay.root.classList.toggle('hidden', this.mode === 'title' || this.mode === 'creating' || panelOpen);
     this.overlay.update(this.gfx.camera, dt, views ? views[0] : undefined);
+  }
+
+  /** Music follows the game (phase 15): biome and night pick the chords, hunting wilds bring the combat layer. */
+  private updateMusic(dt: number): void {
+    const h = this.p1;
+    const s = h.session;
+    if (!s || this.mode === 'title' || this.mode === 'creating') {
+      this.audio.setCombat(false);
+      return;
+    }
+    const amb = ambienceFor(this.world.biomeAt(h.body.x, h.body.z), isNight(s.clock));
+    if (amb.key !== this.audio.ambienceKey) this.audio.setAmbience(amb);
+    const boss = this.net?.joined ? !!this.net.boss : !!this.fight;
+    const players = this.screens.map((x) => ({ x: x.body.x, z: x.body.z }));
+    const mood = this.moodTracker.update(dt, { boss, threats: threatCount(this.combat.wilds, players) });
+    this.audio.setCombat(mood === 'combate');
+  }
+
+  /** Steps the quality down when the game keeps running slow (if the player allowed it). */
+  private updateAutoQuality(dt: number): void {
+    if (!this.settings.graphics.autoQuality || this.mode !== 'playing') return;
+    const lower = this.autoQuality.update(dt, this.fps.value, this.settings.graphics.quality);
+    if (!lower) return;
+    this.applySettings({ ...this.settings, graphics: { ...this.settings.graphics, quality: lower } });
+    this.toast(`O jogo estava lento: qualidade ajustada para ${QUALITY_LABEL[lower]}.`, 'info');
   }
 
   private playMovementSounds(h: Hero, dt: number): void {

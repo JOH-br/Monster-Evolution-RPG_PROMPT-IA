@@ -21,7 +21,7 @@ export const TOUCH_MODES: readonly TouchMode[] = ['auto', 'sempre', 'nunca'];
 
 export interface Settings {
   audio: { master: number; music: number; sfx: number };
-  graphics: { quality: Quality; showFps: boolean; bloom: boolean };
+  graphics: { quality: Quality; showFps: boolean; bloom: boolean; autoQuality: boolean };
   controls: { sensitivity: number; invertY: boolean; touchControls: TouchMode; sprintToggle: boolean; bindings: Bindings };
   access: {
     /** Size of the interface text (1 = normal). */
@@ -46,7 +46,7 @@ export interface DeviceInfo {
 export function defaultSettings(device: DeviceInfo): Settings {
   return {
     audio: { master: 0.8, music: 0.5, sfx: 0.8 },
-    graphics: { quality: device.touch ? 'baixa' : 'media', showFps: false, bloom: !device.touch },
+    graphics: { quality: device.touch ? 'baixa' : 'media', showFps: false, bloom: !device.touch, autoQuality: device.touch },
     controls: { sensitivity: 1, invertY: false, touchControls: 'auto', sprintToggle: false, bindings: structuredClone(DEFAULT_BINDINGS) },
     access: { textScale: 1, reduceMotion: false, screenShake: true, assist: false },
     game: { difficulty: 'normal' },
@@ -87,6 +87,7 @@ export function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
       quality: oneOf(g.quality, QUALITIES, fallback.graphics.quality),
       showFps: bool(g.showFps, fallback.graphics.showFps),
       bloom: bool(g.bloom, fallback.graphics.bloom),
+      autoQuality: bool(g.autoQuality, fallback.graphics.autoQuality),
     },
     controls: {
       sensitivity: sens,

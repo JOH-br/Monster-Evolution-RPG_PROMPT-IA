@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { DECOR_CELL, DECOR_KINDS, decorAt, PROP_KINDS, type DecorKind, type Prop, type PropKind } from '../world/props';
+import { DECOR_CELL, DECOR_KINDS, decorAt, PROP_KINDS, splitProps, type DecorKind, type Prop, type PropKind } from '../world/props';
 import type { WorldField } from '../world/worldField';
 
 /** Gives a geometry a flat vertex colour and makes it non-indexed so parts can be merged. */
@@ -67,35 +67,104 @@ function propGeometry(kind: PropKind): THREE.BufferGeometry {
 
 const material = (): THREE.MeshLambertMaterial => new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 
-/** One instanced mesh per prop kind; every prop of the map in a handful of draw calls. */
-export function buildPropMeshes(props: readonly Prop[]): THREE.Group {
-  const group = new THREE.Group();
-  group.name = 'props';
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const s = new THREE.Vector3();
-  const p = new THREE.Vector3();
-  const up = new THREE.Vector3(0, 1, 0);
-  const tint = new THREE.Color();
-  for (const kind of PROP_KINDS) {
-    const list = props.filter((pr) => pr.kind === kind);
-    if (list.length === 0) continue;
-    const mesh = new THREE.InstancedMesh(propGeometry(kind), material(), list.length);
-    list.forEach((pr, i) => {
-      q.setFromAxisAngle(up, pr.rotation);
-      s.setScalar(pr.scale);
-      p.set(pr.x, pr.y - 0.15 * pr.scale, pr.z);
-      mesh.setMatrixAt(i, m.compose(p, q, s));
-      const v = 0.88 + ((i * 7919) % 100) / 400;
-      mesh.setColorAt(i, tint.setRGB(v, v, v));
-    });
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.computeBoundingSphere();
-    mesh.name = `props-${kind}`;
-    group.add(mesh);
+/** The shape a prop takes far away (phase 15): one or two pieces instead of three or four. */
+function farGeometry(kind: PropKind): THREE.BufferGeometry {
+  switch (kind) {
+    case 'arvore':
+      return merge([
+        part(new THREE.CylinderGeometry(0.16, 0.24, 1.4, 4), 0x7a5332, (g) => g.translate(0, 0.7, 0)),
+        part(new THREE.IcosahedronGeometry(1.35, 0), 0x55963f, (g) => g.translate(0, 2.4, 0)),
+      ]);
+    case 'pinheiro':
+      return merge([part(new THREE.ConeGeometry(1.0, 3.6, 5), 0x33664b, (g) => g.translate(0, 1.8, 0))]);
+    case 'cacto':
+      return merge([part(new THREE.CylinderGeometry(0.3, 0.34, 2.3, 5), 0x5f9a4a, (g) => g.translate(0, 1.15, 0))]);
+    default:
+      return propGeometry(kind);
   }
-  return group;
+}
+
+/**
+ * Every prop of the map with a level of detail (phase 15): near ones in full and casting shadows,
+ * farther ones as a simple shape without shadows, beyond the view not at all.
+ * Two instanced meshes per kind, so the draw calls stay fixed; refilled when the player moves.
+ */
+export class PropField {
+  readonly group = new THREE.Group();
+  readonly counts = { near: 0, far: 0 };
+  private readonly kinds: { list: Prop[]; near: THREE.InstancedMesh; far: THREE.InstancedMesh; matrices: THREE.Matrix4[]; tints: THREE.Color[] }[] = [];
+  private lastX = Number.NaN;
+  private lastZ = Number.NaN;
+
+  constructor(
+    props: readonly Prop[],
+    private detail: number,
+    private view: number,
+  ) {
+    this.group.name = 'props';
+    const q = new THREE.Quaternion();
+    const s = new THREE.Vector3();
+    const p = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const kind of PROP_KINDS) {
+      const list = props.filter((pr) => pr.kind === kind);
+      if (list.length === 0) continue;
+      const near = new THREE.InstancedMesh(propGeometry(kind), material(), list.length);
+      const far = new THREE.InstancedMesh(farGeometry(kind), material(), list.length);
+      near.castShadow = true;
+      near.receiveShadow = true;
+      far.receiveShadow = true;
+      for (const m of [near, far]) {
+        m.frustumCulled = false;
+        m.count = 0;
+      }
+      near.name = `props-${kind}`;
+      far.name = `props-${kind}-longe`;
+      const matrices = list.map((pr) => {
+        q.setFromAxisAngle(up, pr.rotation);
+        s.setScalar(pr.scale);
+        p.set(pr.x, pr.y - 0.15 * pr.scale, pr.z);
+        return new THREE.Matrix4().compose(p, q, s);
+      });
+      const tints = list.map((_, i) => {
+        const v = 0.88 + ((i * 7919) % 100) / 400;
+        return new THREE.Color(v, v, v);
+      });
+      this.kinds.push({ list, near, far, matrices, tints });
+      this.group.add(near, far);
+    }
+  }
+
+  setRange(detail: number, view: number): void {
+    this.detail = detail;
+    this.view = view;
+    this.lastX = Number.NaN;
+  }
+
+  update(px: number, pz: number): void {
+    if (Math.hypot(px - this.lastX, pz - this.lastZ) < 6) return;
+    this.lastX = px;
+    this.lastZ = pz;
+    this.counts.near = 0;
+    this.counts.far = 0;
+    for (const k of this.kinds) {
+      const split = splitProps(k.list, px, pz, this.detail, this.view + 20);
+      for (const [mesh, ids] of [
+        [k.near, split.near],
+        [k.far, split.far],
+      ] as const) {
+        ids.forEach((id, slot) => {
+          mesh.setMatrixAt(slot, k.matrices[id]);
+          mesh.setColorAt(slot, k.tints[id]);
+        });
+        mesh.count = ids.length;
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
+      this.counts.near += split.near.length;
+      this.counts.far += split.far.length;
+    }
+  }
 }
 
 function decorGeometry(kind: DecorKind): THREE.BufferGeometry {

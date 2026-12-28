@@ -82,7 +82,7 @@ const colorOf = (spell: SpellDef) => (spell.element ? new THREE.Color(ELEMENTS[s
 /** Wild monsters, projectiles and spell effects: AI from systems/wild, visuals here. */
 export class CombatScene {
   readonly group = new THREE.Group();
-  private readonly effects = new Effects();
+  readonly effects = new Effects();
   private readonly views = new Map<number, WildView>();
   private readonly projectiles: Projectile[] = [];
   /** Co-op: who hit each wild last (gets the defeat), and who put its status on (pair combos). */
@@ -123,6 +123,7 @@ export class CombatScene {
     for (const id of [...this.views.keys()]) this.removeWild(id);
     for (const p of this.projectiles) this.group.remove(p.mesh);
     this.projectiles.length = 0;
+    this.effects.particles.clear();
     this.enabled = false;
   }
 

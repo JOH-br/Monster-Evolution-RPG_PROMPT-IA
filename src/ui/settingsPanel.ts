@@ -155,6 +155,7 @@ export class SettingsPanel extends Screen {
         this.toggle('Reduzir movimento (sem giros e animações fortes)', 'reduzir-movimento', s.access.reduceMotion, (v) => this.update((n) => (n.access.reduceMotion = v))),
         this.toggle('Tremor de câmera em impactos', 'tremor', s.access.screenShake, (v) => this.update((n) => (n.access.screenShake = v))),
         this.toggle('Brilho nas magias (bloom)', 'bloom', s.graphics.bloom, (v) => this.update((n) => (n.graphics.bloom = v))),
+        this.toggle('Qualidade automática (baixa sozinha se o jogo ficar lento)', 'qualidade-auto', s.graphics.autoQuality, (v) => this.update((n) => (n.graphics.autoQuality = v))),
       ),
       this.keysGroup(s),
       el(

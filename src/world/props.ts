@@ -47,6 +47,25 @@ function propFor(biome: BiomeId, roll: number, roll2: number): PropKind | null {
 }
 
 /** Deterministic scenery for the whole map (one jittered sample per 9 m cell). */
+/**
+ * Level of detail for the props (phase 15): near ones keep full detail and cast shadows,
+ * farther ones within view use a simple shape, the rest are not drawn at all.
+ */
+export function splitProps(props: readonly Prop[], px: number, pz: number, detail: number, view: number): { near: number[]; far: number[] } {
+  const near: number[] = [];
+  const far: number[] = [];
+  const d2 = detail * detail;
+  const v2 = view * view;
+  props.forEach((p, i) => {
+    const dx = p.x - px;
+    const dz = p.z - pz;
+    const d = dx * dx + dz * dz;
+    if (d <= d2) near.push(i);
+    else if (d <= v2) far.push(i);
+  });
+  return { near, far };
+}
+
 export function generateProps(world: WorldField, seed = world.config.seed): Prop[] {
   const rng = mulberry32((seed ^ 0x51ed27) >>> 0);
   const props: Prop[] = [];

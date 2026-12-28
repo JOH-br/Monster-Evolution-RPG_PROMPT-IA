@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { QualityPreset } from '../core/quality';
 import { BIOMES, BIOME_IDS, type BiomeWeights } from '../world/biomes';
 
@@ -31,6 +35,11 @@ export class GameRenderer {
   private readonly sky: THREE.Mesh;
   private readonly skyUniforms: { topColor: { value: THREE.Color }; horizonColor: { value: THREE.Color } };
   private preset: QualityPreset;
+  /** Bloom (phase 15): only colours brighter than white glow, i.e. magic boosted above 1. */
+  private composer: EffectComposer | null = null;
+  private bloomOn = false;
+  /** Brightness a colour needs to glow. */
+  readonly bloomThreshold = 1.05;
   private readonly tmpTop = new THREE.Color();
   /** Day/night and weather (phase 11). */
   private look = { tint: new THREE.Color(1, 1, 1), sunDir: new THREE.Vector3(30, 55, 18).normalize(), fog: 1 };
@@ -45,6 +54,8 @@ export class GameRenderer {
     this.preset = preset;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: preset.antialias, powerPreference: 'high-performance' });
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    // Counted per frame (bloom renders in several passes).
+    this.renderer.info.autoReset = false;
 
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, preset.viewDistance + 40);
 
@@ -112,6 +123,27 @@ export class GameRenderer {
     this.resize();
   }
 
+  setBloom(on: boolean): void {
+    this.bloomOn = on;
+    if (on && !this.composer) {
+      const c = new EffectComposer(this.renderer);
+      c.addPass(new RenderPass(this.scene, this.camera));
+      c.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.85, 0.45, this.bloomThreshold));
+      c.addPass(new OutputPass());
+      this.composer = c;
+    }
+    this.resize();
+  }
+
+  get bloom(): boolean {
+    return this.bloomOn && !!this.composer;
+  }
+
+  /** Draw calls and triangles of the last frame (phase 15, for the FPS panel and tests). */
+  get stats(): { calls: number; triangles: number } {
+    return { calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles };
+  }
+
   get shadowsEnabled(): boolean {
     return this.preset.shadows;
   }
@@ -120,6 +152,10 @@ export class GameRenderer {
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.renderer.setSize(w, h, false);
+    if (this.composer) {
+      this.composer.setPixelRatio(this.renderer.getPixelRatio());
+      this.composer.setSize(w, h);
+    }
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
   }
@@ -168,7 +204,9 @@ export class GameRenderer {
 
   render(): void {
     this.sky.position.copy(this.camera.position);
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.info.reset();
+    if (this.bloomOn && this.composer) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
   }
 
   /**
@@ -177,6 +215,7 @@ export class GameRenderer {
    */
   renderViews(views: ReadonlyArray<{ camera: THREE.PerspectiveCamera; rect: { x: number; y: number; w: number; h: number } }>): void {
     const H = window.innerHeight;
+    this.renderer.info.reset();
     this.renderer.setScissorTest(true);
     for (const v of views) {
       const y = H - v.rect.y - v.rect.h;
