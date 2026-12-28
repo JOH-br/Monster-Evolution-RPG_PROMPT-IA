@@ -300,6 +300,156 @@ export function villagerLook(id: VillagerId): VillagerLook {
       }
       return finish(B, v, o, { body: c.body, belly: c.belly, accent: c.accent, core: c.core });
     }
+    case 'moleiro': {
+      // Grão, the miller: a stout mole in a flour-white apron and a flat cap, a sack on his back.
+      const c = { body: 0x6b5a52, belly: 0xf2ece0, accent: 0x8a6a3a, dark: 0x3a2a22, core: 0xffd27a, light: 0xe8dcc0 };
+      const B = new Builder(colors(c));
+      const o: Body = { hip: 0.4, r: 0.6, len: 0.5, head: 0.36, arm: 0.55, ears: 'redonda' };
+      const v = villager(B, o);
+      B.ball(v.chest, [0, 0.72, 0.3], 0.55, REGION.belly, 0.06, [1, 1.1, 0.5], 0);
+      B.ball(v.head, v.at(0, 0.62, 0.05), v.r * 1.1, REGION.accent, 0.04, [1, 0.32, 1.12], 0);
+      B.ball(v.head, v.at(0, 0.55, 0.75), v.r * 0.5, REGION.accent, 0.03, [1.1, 0.12, 0.6], 0);
+      B.ball(v.head, v.at(0, -0.1, 1.02), v.r * 0.18, REGION.core, 0.04, [1.3, 0.9, 1]);
+      B.ball(v.chest, [0, 1.05, -0.62], 0.42, REGION.light, 0.12, [1, 1.15, 0.75], 0);
+      B.ball(v.chest, [0, 1.48, -0.6], 0.16, REGION.light, 0.1, [1.2, 0.6, 1], 0);
+      return finish(B, v, o, { body: c.body, belly: c.belly, accent: c.accent, core: c.core });
+    }
+    case 'colmeia': {
+      // Tita Colmeia: a round beekeeper with a striped body, a veiled wide hat, antennae and little wings.
+      const c = { body: 0xf2c14a, belly: 0xfff0b8, accent: 0xf4f1e6, dark: 0x3a2a14, core: 0xffb347, light: 0xdff2ff };
+      const B = new Builder(colors(c));
+      const o: Body = { hip: 0.42, r: 0.5, len: 0.55, head: 0.36, arm: 0.5 };
+      const v = villager(B, o);
+      for (let i = 0; i < 3; i++)
+        B.tube(
+          v.chest,
+          Array.from({ length: 13 }, (_, k) => [Math.sin((k / 12) * Math.PI * 2) * 0.5, 0.62 + i * 0.2, Math.cos((k / 12) * Math.PI * 2) * 0.49] as V3),
+          new Array(13).fill(0.05),
+          hexLinear(c.dark),
+          { sides: 5 },
+        );
+      for (const sd of [1, -1]) {
+        B.ball(v.chest, [sd * 0.35, 1.05, -0.5], 0.3, REGION.light, 0.05, [0.35, 1, 0.75], 0);
+        B.tube(v.head, [v.at(sd * 0.25, 0.8, 0.2), v.at(sd * 0.45, 1.45, 0.35)], [0.03, 0.025], hexLinear(c.dark), { sides: 4 });
+        B.ball(v.head, v.at(sd * 0.46, 1.5, 0.36), v.r * 0.13, REGION.dark, 0.02);
+      }
+      B.ball(v.head, v.at(0, 0.6, 0), v.r * 1.7, REGION.accent, 0.03, [1, 0.08, 1], 0);
+      B.ball(v.head, v.at(0, 0.82, 0), v.r * 0.7, REGION.accent, 0.05, [1, 0.6, 1], 0);
+      const h = v.hands[1];
+      B.ball(h.bone, add(h.at, [0, -0.05, 0.1]), 0.16, REGION.core, 0.06, [1, 1.2, 1]);
+      return finish(B, v, o, { body: c.body, belly: c.belly, accent: c.accent, core: c.core });
+    }
+    case 'bruma': {
+      // Bruma, the ice fisher: a grey-blue seal in a red knit cap with a pompom, holding a rod.
+      const c = { body: 0x8aa0b4, belly: 0xdfe8ee, accent: 0xc0443a, dark: 0x3c4c5c, core: 0x9fe8ff, light: 0xffffff };
+      const B = new Builder(colors(c));
+      const o: Body = { hip: 0.38, r: 0.58, len: 0.6, head: 0.38, arm: 0.5 };
+      const v = villager(B, o);
+      B.ball(v.head, v.at(0, 0.55, -0.05), v.r * 1.05, REGION.accent, 0.05, [1, 0.62, 1], 0);
+      B.tube(
+        v.head,
+        Array.from({ length: 13 }, (_, k) => v.at(Math.sin((k / 12) * Math.PI * 2) * 0.98, 0.3, -0.05 + Math.cos((k / 12) * Math.PI * 2) * 0.98)),
+        new Array(13).fill(v.r * 0.12),
+        hexLinear(c.light),
+        { sides: 5 },
+      );
+      B.ball(v.head, v.at(0, 1.25, -0.1), v.r * 0.32, REGION.light, 0.12);
+      for (const sd of [1, -1]) B.tube(v.head, [v.at(sd * 0.3, -0.35, 0.95), v.at(sd * 0.85, -0.45, 1.05)], [0.012, 0.006], hexLinear(c.light), { sides: 3 });
+      const h = v.hands[1];
+      B.tube(h.bone, [add(h.at, [0, -0.2, 0]), add(h.at, [0, 0.6, 0.4]), add(h.at, [0, 1.1, 1.0])], [0.03, 0.025, 0.015], hexLinear(0x7a5332), { sides: 5 });
+      return finish(B, v, o, { body: c.body, belly: c.belly, accent: c.accent, core: c.core });
+    }
+    case 'tecela': {
+      // Vovó Lã, the weaver: an old sheep with fluffy wool, a shawl and a ball of yarn.
+      const c = { body: 0x5a4a44, belly: 0xc9b8a8, accent: 0x8a4ab0, dark: 0x2e2420, core: 0xff8fb0, light: 0xf6f1ea };
+      const B = new Builder(colors(c));
+      const o: Body = { hip: 0.4, r: 0.5, len: 0.5, head: 0.32, lean: 0.12, arm: 0.5, robe: true, ears: 'redonda' };
+      const v = villager(B, o);
+      B.limb(v.hips, [0, 0.1, 0], [0, 0.85, 0], 0.6, 0.45, REGION.accent, 0.08, 0);
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        B.ball(v.chest, [Math.sin(a) * 0.48, 0.95 + (i % 3) * 0.12, Math.cos(a) * 0.46], 0.26, REGION.light, 0.14, [1, 0.9, 1], 0);
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        B.ball(v.head, v.at(Math.sin(a) * 0.55, 0.62 + (i % 2) * 0.12, Math.cos(a) * 0.4 - 0.1), v.r * 0.42, REGION.light, 0.14, [1, 0.9, 1], 0);
+      }
+      for (const sd of [1, -1])
+        B.tube(
+          v.head,
+          [v.at(sd * 0.7, 0.3, -0.1), v.at(sd * 1.0, -0.05, 0.2), v.at(sd * 0.85, -0.4, 0.3)],
+          [v.r * 0.16, v.r * 0.14, v.r * 0.08],
+          hexLinear(0xc9a25a),
+          {
+            sides: 6,
+          },
+        );
+      const h = v.hands[1];
+      B.ball(h.bone, add(h.at, [0, 0, 0.1]), 0.17, REGION.core, 0.1);
+      return finish(B, v, o, { body: c.body, belly: c.belly, accent: c.accent, core: c.core });
+    }
+    case 'duna': {
+      // Duna, the caravan guide: a slim fennec with huge ears, a scarf and goggles on the forehead.
+      const c = { body: 0xe8c08a, belly: 0xfff0d8, accent: 0x2f8a8a, dark: 0x6a4a2a, core: 0x9fe8ff, light: 0xf3e3c0 };
+      const B = new Builder(colors(c));
+      const o: Body = { hip: 0.55, r: 0.36, len: 0.55, head: 0.32, arm: 0.6 };
+      const v = villager(B, o);
+      for (const sd of [1, -1]) {
+        B.limb(v.head, v.at(sd * 0.45, 0.6, -0.05), v.at(sd * 1.15, 1.75, -0.1), v.r * 0.45, v.r * 0.1, REGION.body, 0.05);
+        B.limb(v.head, v.at(sd * 0.5, 0.75, 0.04), v.at(sd * 1.05, 1.55, 0.0), v.r * 0.28, v.r * 0.05, REGION.belly, 0.03, 0);
+        B.ball(v.head, v.at(sd * 0.36, 0.62, 0.72), v.r * 0.22, REGION.core, 0.03, [1, 1, 0.5]);
+      }
+      B.tube(v.head, [v.at(-0.62, 0.62, 0.45), v.at(0, 0.7, 0.8), v.at(0.62, 0.62, 0.45)], [0.025, 0.025, 0.025], hexLinear(c.dark), { sides: 4 });
+      B.tube(
+        v.chest,
+        Array.from({ length: 13 }, (_, k) => [Math.sin((k / 12) * Math.PI * 2) * 0.32, v.top - 0.04, 0.02 + Math.cos((k / 12) * Math.PI * 2) * 0.3] as V3),
+        new Array(13).fill(0.1),
+        hexLinear(c.accent),
+        { sides: 6 },
+      );
+      B.tube(
+        v.chest,
+        [
+          [0.18, v.top - 0.05, 0.3],
+          [0.32, v.top - 0.55, 0.12],
+          [0.36, v.top - 0.8, -0.05],
+        ],
+        [0.1, 0.08, 0.05],
+        hexLinear(c.accent),
+        { sides: 6 },
+      );
+      let prev = v.hips;
+      let last: V3 = [0, 0.55, -0.25];
+      for (let i = 1; i <= 3; i++) {
+        const p: V3 = [0, 0.55 - i * 0.12, -0.25 - i * 0.22];
+        const b = B.bone('tail', prev, last, 0, i);
+        B.limb(b, last, p, 0.14 + i * 0.03, 0.16 + i * 0.03, i === 3 ? REGION.belly : REGION.body, 0.06);
+        prev = b;
+        last = p;
+      }
+      return finish(B, v, o, { body: c.body, belly: c.belly, accent: c.accent, core: c.core });
+    }
+    case 'ferrolho': {
+      // Ferrolho, the tinkerer: an armadillo with banded plates on the back, a tool belt and a big wrench.
+      const c = { body: 0xb08a6a, belly: 0xe8d4b8, accent: 0x7a6a5a, dark: 0x4a3a2a, core: 0xffc94d, light: 0xc8ccd2 };
+      const B = new Builder(colors(c));
+      const o: Body = { hip: 0.4, r: 0.55, len: 0.55, head: 0.33, arm: 0.55, ears: 'redonda' };
+      const v = villager(B, o);
+      for (let i = 0; i < 5; i++) B.ball(v.chest, [0, 0.55 + i * 0.17, -0.3], 0.56 - Math.abs(i - 2) * 0.04, REGION.accent, 0.03, [1.05, 0.28, 0.85], 0);
+      B.tube(
+        v.hips,
+        Array.from({ length: 13 }, (_, k) => [Math.sin((k / 12) * Math.PI * 2) * 0.57, 0.5, Math.cos((k / 12) * Math.PI * 2) * 0.56] as V3),
+        new Array(13).fill(0.07),
+        hexLinear(c.dark),
+        { sides: 5 },
+      );
+      B.ball(v.hips, [0.42, 0.42, 0.35], 0.1, REGION.light, 0.04, [1, 1.3, 0.6]);
+      B.ball(v.hips, [-0.4, 0.42, 0.38], 0.09, REGION.core, 0.04, [1, 1.3, 0.6]);
+      const h = v.hands[1];
+      B.tube(h.bone, [add(h.at, [0, -0.1, 0.02]), add(h.at, [0, 0.55, 0.05])], [0.04, 0.04], hexLinear(c.light), { sides: 5 });
+      B.ball(h.bone, add(h.at, [0, 0.62, 0.05]), 0.1, REGION.light, 0.03, [1.4, 0.6, 0.6]);
+      return finish(B, v, o, { body: c.body, belly: c.belly, accent: c.accent, core: c.core });
+    }
     case 'pipo':
     default: {
       // Pipo: the small lost peddler with a pointy purple hat and a backpack.

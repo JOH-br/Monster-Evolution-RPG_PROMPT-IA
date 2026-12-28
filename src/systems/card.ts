@@ -24,9 +24,11 @@ export interface CardInfo {
   /** Novo Jogo+ cycle and best Fenda (0 when not reached). */
   cycle: number;
   rift: number;
+  /** Phase 22: the title chosen among the achievement rewards (empty for none). */
+  honor: string;
 }
 
-export function cardInfo(s: Session, extra: { cycle?: number; rift?: number } = {}): CardInfo {
+export function cardInfo(s: Session, extra: { cycle?: number; rift?: number; honor?: string } = {}): CardInfo {
   const m = s.monster;
   const sp = speciesOf(m);
   const stats = effectiveStats(s);
@@ -52,6 +54,7 @@ export function cardInfo(s: Session, extra: { cycle?: number; rift?: number } = 
     achievements: s.world.achievements.length,
     cycle: extra.cycle ?? 0,
     rift: extra.rift ?? 0,
+    honor: extra.honor ?? '',
   };
 }
 

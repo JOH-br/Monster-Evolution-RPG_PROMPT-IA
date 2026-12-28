@@ -13,11 +13,24 @@ import { maxEnergyFor } from './combat';
 import { INVENTORY_SLOTS, RUNE_SLOTS, type Inventory, type Stack } from './inventory';
 import { maxHpFor, NAME_MAX, sanitizeName, type CareKey, type MergeRecord, type MonsterState, type TrainingLog } from './monster';
 import type { SkillState } from './skills';
-import { GEAR_BAG, GEAR_SLOTS, isAffixId, isGearBaseId, RARITY_IDS, slotsFor, GEAR_BASES, STARTER_RECIPES, type GearBaseId, type GearSlot, type Rarity } from '../data/gear';
+import {
+  GEAR_BAG,
+  GEAR_SLOTS,
+  isAffixId,
+  isGearBaseId,
+  RARITY_IDS,
+  slotsFor,
+  GEAR_BASES,
+  STARTER_RECIPES,
+  type GearBaseId,
+  type GearSlot,
+  type Rarity,
+} from '../data/gear';
 import type { Affix, GearItem, GearState } from './gear';
 import { emptyWorldLog, FOG_N, questDef, type QuestState, type WorldLog } from './quests';
 import { TOTEM_IDS, VILLAGE_IDS, REP_MAX, type TotemId, type VillageId } from '../data/places';
 import { ACHIEVEMENTS } from '../data/achievements';
+import { VILLAGE_BUILDS } from '../data/villageLife';
 import { BOSS_IDS, isBossId } from '../data/bosses';
 import { MAX_LEVEL } from './progression';
 import type { Buff, Session } from './session';
@@ -52,8 +65,7 @@ export interface SaveSummary {
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
-const num = (v: unknown, min: number, max: number, def: number): number =>
-  typeof v === 'number' && Number.isFinite(v) ? clamp(v, min, max) : def;
+const num = (v: unknown, min: number, max: number, def: number): number => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, min, max) : def);
 const int = (v: unknown, min: number, max: number, def: number): number => Math.round(num(v, min, max, def));
 const oneOf = <T extends string>(v: unknown, list: readonly T[], def: T): T => (list.includes(v as T) ? (v as T) : def);
 const obj = (v: unknown): Obj => (isObj(v) ? v : {});
@@ -263,7 +275,9 @@ function worldLog(v: unknown, x: number, z: number): WorldLog {
   if (typeof o.explored === 'string' && o.explored.length === hexLen && /^[0-9a-f]+$/.test(o.explored)) w.explored = o.explored;
   w.totems = [...new Set<TotemId>(['clareira', ...(Array.isArray(o.totems) ? o.totems : []).filter((t): t is TotemId => TOTEM_IDS.includes(t as TotemId))])];
   w.villages = [...new Set((Array.isArray(o.villages) ? o.villages : []).filter((t): t is VillageId => VILLAGE_IDS.includes(t as VillageId)))];
-  w.achievements = [...new Set((Array.isArray(o.achievements) ? o.achievements : []).filter((a): a is string => typeof a === 'string' && ACHIEVEMENTS.some((d) => d.id === a)))];
+  w.achievements = [
+    ...new Set((Array.isArray(o.achievements) ? o.achievements : []).filter((a): a is string => typeof a === 'string' && ACHIEVEMENTS.some((d) => d.id === a))),
+  ];
   const st = obj(o.stats);
   w.stats = {
     forged: int(st.forged, 0, 1e7, 0),
@@ -284,6 +298,19 @@ function worldLog(v: unknown, x: number, z: number): WorldLog {
   w.ng = int(o.ng, 0, 99, 0);
   const rift = obj(o.rift);
   w.rift = { best: int(rift.best, 0, 999, 0), runs: int(rift.runs, 0, 1e7, 0) };
+  // Phase 22: village upgrades, defenses, dialogue choices and gifts.
+  const builds = obj(o.builds);
+  for (const vid of VILLAGE_IDS) {
+    const list = Array.isArray(builds[vid]) ? (builds[vid] as unknown[]) : [];
+    const ok = [...new Set(list.filter((b): b is string => typeof b === 'string' && (VILLAGE_BUILDS[vid] as readonly string[]).includes(b)))];
+    if (ok.length) w.builds[vid] = ok;
+  }
+  w.defended = [...new Set((Array.isArray(o.defended) ? o.defended : []).filter((t): t is VillageId => VILLAGE_IDS.includes(t as VillageId)))];
+  for (const [id, n] of Object.entries(obj(o.choices))) if (questDef(id) && typeof n === 'number') w.choices[id] = int(n, 0, 5, 0);
+  for (const vid of VILLAGE_IDS) {
+    const d = obj(o.gifts)[vid];
+    if (typeof d === 'number') w.gifts[vid] = int(d, 0, 1e7, 0);
+  }
   return w;
 }
 

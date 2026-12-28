@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { emptyProfile } from '../src/systems/profile';
 import { ACHIEVEMENTS } from '../src/data/achievements';
 import { GEAR_BASE_IDS } from '../src/data/gear';
 import { ITEMS } from '../src/data/items';
@@ -349,12 +350,13 @@ describe('escort', () => {
 describe('achievements', () => {
   it('unlock once', () => {
     const s = fresh();
-    expect(checkAchievements(s).map((a) => a.id)).toEqual([]);
+    const prof = emptyProfile();
+    expect(checkAchievements(s, prof).map((a) => a.id)).toEqual([]);
     s.kills.rasteiro = 1;
-    expect(checkAchievements(s).map((a) => a.id)).toEqual(['primeiraCaca']);
-    expect(checkAchievements(s)).toEqual([]);
+    expect(checkAchievements(s, prof).map((a) => a.id)).toEqual(['primeiraCaca']);
+    expect(checkAchievements(s, prof)).toEqual([]);
     s.world.totems = [...TOTEM_IDS];
-    expect(checkAchievements(s).map((a) => a.id)).toEqual(['totens']);
+    expect(checkAchievements(s, prof).map((a) => a.id)).toEqual(['totens']);
   });
 });
 

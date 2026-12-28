@@ -7,6 +7,7 @@ export interface PauseActions {
   onSkills: () => void;
   onEquip: () => void;
   onJournal: () => void;
+  onAchievements: () => void;
   onMap: () => void;
   onPhoto: () => void;
   onNgPlus: () => void;
@@ -43,6 +44,7 @@ export class PauseMenu extends Screen {
           el('button', { class: 'btn', type: 'button', 'data-action': 'habilidades', onclick: () => actions.onSkills() }, 'Habilidades'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'equipamento', onclick: () => actions.onEquip() }, 'Equipamento'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'diario', onclick: () => actions.onJournal() }, 'Diário'),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'conquistas', onclick: () => actions.onAchievements() }, 'Conquistas'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'mapa', onclick: () => actions.onMap() }, 'Mapa'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'coop', onclick: () => actions.onCoop() }, 'Co-op local'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'arvore', onclick: () => actions.onTree() }, 'Genealogia'),
@@ -59,7 +61,9 @@ export class PauseMenu extends Screen {
     );
     this.sandboxBtn = sandboxBtn;
     this.quitBtn = this.root.querySelector<HTMLButtonElement>('[data-action=sair]')!;
-    this.ownOnly = ['habilidades', 'equipamento', 'diario', 'mapa', 'coop', 'arvore'].map((a) => this.root.querySelector<HTMLElement>(`[data-action=${a}]`)!);
+    this.ownOnly = ['habilidades', 'equipamento', 'diario', 'conquistas', 'mapa', 'coop', 'arvore'].map((a) =>
+      this.root.querySelector<HTMLElement>(`[data-action=${a}]`)!,
+    );
   }
 
   /** LAN remote (phase 14): only resume, settings and leaving the room. */

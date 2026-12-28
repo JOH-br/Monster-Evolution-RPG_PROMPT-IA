@@ -99,7 +99,10 @@ export function generateProps(world: WorldField, seed = world.config.seed): Prop
 export class PropGrid {
   private readonly cells = new Map<number, Prop[]>();
 
-  constructor(props: readonly Prop[], private readonly cellSize = 8) {
+  constructor(
+    props: readonly Prop[],
+    private readonly cellSize = 8,
+  ) {
     for (const p of props) {
       const key = this.key(Math.floor(p.x / cellSize), Math.floor(p.z / cellSize));
       const list = this.cells.get(key);
@@ -110,6 +113,20 @@ export class PropGrid {
 
   private key(ix: number, iz: number): number {
     return (ix + 4096) * 8192 + (iz + 4096);
+  }
+
+  /** Phase 22: things built later (village upgrades) join the grid. */
+  add(p: Prop): void {
+    const key = this.key(Math.floor(p.x / this.cellSize), Math.floor(p.z / this.cellSize));
+    const list = this.cells.get(key);
+    if (list) list.push(p);
+    else this.cells.set(key, [p]);
+  }
+
+  remove(p: Prop): void {
+    const list = this.cells.get(this.key(Math.floor(p.x / this.cellSize), Math.floor(p.z / this.cellSize)));
+    const i = list?.indexOf(p) ?? -1;
+    if (list && i >= 0) list.splice(i, 1);
   }
 
   /** Pushes a circle of radius r at (x, z) out of every overlapping prop. */

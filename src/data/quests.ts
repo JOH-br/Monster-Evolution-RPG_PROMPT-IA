@@ -5,10 +5,11 @@ import type { NpcId } from './npcs';
 import type { TotemId, VillageId } from './places';
 import type { WildSpeciesId } from './wild';
 import type { GroundId } from '../systems/training';
+import { VILLAGE_QUESTS, type VillageBoardId } from './villageLife';
 
 export type QuestKind = 'campanha' | 'lateral' | 'diaria';
 /** Who gives or receives a quest: an NPC or the board in the clearing. */
-export type QuestGiver = NpcId | 'quadro';
+export type QuestGiver = NpcId | 'quadro' | VillageBoardId;
 
 export type Objective =
   | { type: 'cacar'; species?: WildSpeciesId; biome?: BiomeId; count: number; minLevel?: number }
@@ -22,7 +23,11 @@ export type Objective =
   | { type: 'minerar'; count: number }
   | { type: 'falar'; npc: NpcId }
   | { type: 'chefe'; boss: string }
-  | { type: 'nivel'; level: number };
+  | { type: 'nivel'; level: number }
+  /** Phase 22: hold the village through waves of wilds. */
+  | { type: 'defender'; village: VillageId; waves: number }
+  /** Phase 22: bring the materials; on turn-in the village builds it. */
+  | { type: 'construir'; village: VillageId; build: string; items: Array<[ItemId, number]> };
 
 export interface QuestRewards {
   xp: number;
@@ -52,6 +57,10 @@ export interface QuestDef {
   requires?: string[];
   minLevel?: number;
   minRep?: [VillageId, number];
+  /** Phase 22: the village whose quest line this belongs to. */
+  village?: VillageId;
+  /** Phase 22: a choice on turn-in; the chosen option's rewards come on top. */
+  choice?: { prompt: string; options: Array<{ label: string; reply: string; rewards: QuestRewards }> };
 }
 
 const q = (d: QuestDef): QuestDef => d;
@@ -385,6 +394,7 @@ export const QUESTS: QuestDef[] = [
     rewards: { xp: 100, brilhos: 90, items: [['runaBrasa2', 1]], rep: { oasis: 10 } },
     requires: ['c2_oasis'],
   }),
+  ...VILLAGE_QUESTS,
 ];
 
 export const QUEST_MAP = new Map(QUESTS.map((d) => [d.id, d]));

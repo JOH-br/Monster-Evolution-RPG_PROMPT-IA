@@ -21,7 +21,7 @@ import {
   type RiftPlan,
 } from './systems/endgame';
 import { ConfirmBox } from './ui/confirmBox';
-import { drawCard, PHOTO_FILTERS, PhotoMode } from './ui/photoMode';
+import { drawCard, drawFrame, PHOTO_FILTERS, PhotoMode } from './ui/photoMode';
 import { EmoteBar } from './ui/emoteBar';
 import type { EmoteId } from './render/sculpt/sculptCreature';
 import { defaultSettings, DIFFICULTY_MODS, saveSettings, touchControlsVisible, type DeviceInfo, type Settings } from './core/settings';
@@ -41,7 +41,9 @@ import {
   FORGE,
   SMITH_GREETING,
   SMITH_TIPS,
+  isVillager,
   type NpcId,
+  type VillagerId,
 } from './data/npcs';
 import { InputManager } from './input/input';
 import { KeyboardMouse } from './input/keyboardMouse';
@@ -258,7 +260,26 @@ import {
   turnInQuest,
   type QuestEvent,
 } from './systems/quests';
-import { checkAchievements } from './systems/achievements';
+import { checkAchievements, earnedRewards, hasReward, profileSummary, timeline } from './systems/achievements';
+import { addToSet, bump, emptyProfile, importLegacy, loadProfile, saveProfile, type Profile } from './systems/profile';
+import { TIER_LABEL } from './data/achievements';
+import { COSMETIC_PALETTES, FRAMES, TITLES } from './data/cosmetics';
+import {
+  BOARD_OF,
+  BOARD_SPOT,
+  BUILD_INFO,
+  BUILD_SPOT,
+  routineAt,
+  VILLAGE_BUILDS,
+  VILLAGE_OF_BOARD,
+  VILLAGER_HOME,
+  VILLAGER_LINES,
+  isVillageBoard,
+  type RoutineAct,
+  type VillageBoardId,
+} from './data/villageLife';
+import { AchievementsScreen, type ChoosableKind } from './ui/achievementsScreen';
+import { buildVillageBoard, buildVillageUpgrade, type VillageUpgrade } from './render/worldModels';
 import { clockText, hourOf, isNight, nightChill, skyLook, START_HOUR, WEATHER, weatherAt, type WeatherId } from './systems/worldtime';
 import { buildBoard, buildVillage as buildVillageModel, Totem, WeatherFx } from './render/worldModels';
 import { QuestHud, type CompassMarker } from './ui/questHud';
@@ -340,6 +361,7 @@ type Interactable =
   | { kind: 'vein'; vein: Vein }
   | { kind: 'forge'; id: 'forja' }
   | { kind: 'board'; id: 'quadro' }
+  | { kind: 'vboard'; id: VillageBoardId }
   | { kind: 'totem'; id: TotemId }
   | { kind: 'altar'; id: BossId }
   | { kind: 'duelo'; id: 'ringue' }
@@ -451,6 +473,22 @@ export class Game {
   private readonly forgeModel = buildForge();
   private readonly campfire = new Campfire();
   private readonly npcModels = new Map<NpcId, THREE.Group>();
+  /** Phase 22: where each NPC stands now (villagers walk their routine). */
+  private readonly npcSpot = new Map<NpcId, { x: number; z: number; facing: number; act: RoutineAct | null; walking: boolean }>();
+  private readonly npcMarks = new Map<NpcId, HTMLElement>();
+  private readonly villageBoards = new Map<VillageId, THREE.Group>();
+  private readonly boardMarks = new Map<VillageId, HTMLElement>();
+  /** Village upgrades on screen, keyed "village:build". */
+  private readonly upgrades = new Map<string, VillageUpgrade>();
+  private readonly upgradeColliders = new Map<string, Prop[]>();
+  /** The achievement profile (phase 22): kept across every save of this device. */
+  private profile: Profile;
+  /** The sandbox counts in a throwaway profile. */
+  private readonly sandboxProfile = emptyProfile();
+  private readonly achievementsScreen: AchievementsScreen;
+  /** A village defense in progress. */
+  private wave: { village: VillageId; quest: string; n: number; ids: number[]; pause: number } | null = null;
+  private profileDirty = false;
   private readonly input: InputManager;
   private readonly pads = new Map<number, GamepadSource>();
   private readonly audio = new AudioEngine();
@@ -526,6 +564,7 @@ export class Game {
     this.inputDevice = device.touch ? 'toque' : 'teclado';
     document.documentElement.dataset.input = this.inputDevice;
     this.tipsSeen = parseSeen(store.get(TIPS_KEY));
+    this.profile = loadProfile(store);
     const preset = QUALITY_PRESETS[initialSettings.graphics.quality];
     if (migrateLegacy(store)) console.info('Save da versão 1 movido para o slot 1.');
 
@@ -670,7 +709,7 @@ export class Game {
         const h = this.p1;
         const m = h.monster;
         if (!m) return;
-        h.model.setGenome(genomeOf(m));
+        h.model.setGenome(this.heroGenome(h, m));
         h.body.applyBase(baseMods(m.base));
         h.model.celebrate();
       },
@@ -687,6 +726,7 @@ export class Game {
       onSkills: () => this.openSkills('pause'),
       onEquip: () => this.openEquip('pause'),
       onJournal: () => this.openFromPause(this.journal),
+      onAchievements: () => this.openFromPause(this.achievementsScreen),
       onMap: () => this.openFromPause(this.mapScreen),
       onPhoto: () => this.openFromPause(this.photoMode),
       onNgPlus: () => this.askNgPlus(),
@@ -819,6 +859,20 @@ export class Game {
           this.saveNow();
         }
       },
+      openAchievements: () => this.openMenuScreen(this.achievementsScreen),
+      recent: () => {
+        const sum = profileSummary(this.prof);
+        const last = timeline(this.prof)
+          .slice(-5)
+          .reverse()
+          .map((e) => ({ icon: e.def.icon, name: e.def.name }));
+        return { count: sum.count, total: sum.total, points: sum.points, last };
+      },
+      close: () => this.closeMenu(),
+    });
+    this.achievementsScreen = new AchievementsScreen({
+      get: () => ({ s: this.p1.session, p: this.prof }),
+      choose: (kind, id) => this.chooseCosmetic(kind, id),
       close: () => this.closeMenu(),
     });
     this.coopScreen = new CoopScreen({
@@ -876,6 +930,7 @@ export class Game {
       this.equipScreen.root,
       this.forgeScreen.root,
       this.journal.root,
+      this.achievementsScreen.root,
       this.mapScreen.root,
       this.coopScreen.root,
       this.sandboxPanel.root,
@@ -958,7 +1013,10 @@ export class Game {
   private villageColliders(): Prop[] {
     const c = (x: number, z: number, radius: number): Prop => ({ kind: 'rocha', x, y: 0, z, scale: 1, rotation: 0, radius });
     return [
-      ...Object.values(NPCS).map((n) => c(n.x, n.z, 0.9)),
+      ...Object.values(NPCS)
+        .filter((n) => !isVillager(n.id))
+        .map((n) => c(n.x, n.z, 0.9)),
+      ...VILLAGE_IDS.map((v) => c(BOARD_SPOT[v].x, BOARD_SPOT[v].z, 0.8)),
       c(CAMPFIRE.x, CAMPFIRE.z, 0.8),
       c(FORGE.x, FORGE.z, 0.7),
       ...this.bushes.map((b) => c(b.x, b.z, 0.7)),
@@ -979,8 +1037,11 @@ export class Game {
       g.position.set(npc.x, this.world.heightAt(npc.x, npc.z), npc.z);
       g.rotation.y = npc.facing;
       this.npcModels.set(npc.id, g);
+      this.npcSpot.set(npc.id, { x: npc.x, z: npc.z, facing: npc.facing, act: null, walking: false });
       this.gfx.scene.add(g);
-      this.overlay.set(`npc-${npc.id}`, el('div', { class: 'npc-tag' }, npc.name, el('small', {}, npc.role)), 32);
+      const mark = el('span', { class: 'npc-mark', 'aria-hidden': 'true' });
+      this.npcMarks.set(npc.id, mark);
+      this.overlay.set(`npc-${npc.id}`, el('div', { class: 'npc-tag' }, mark, npc.name, el('small', {}, npc.role)), 32);
       this.overlay.move(`npc-${npc.id}`, npc.x, g.position.y + 2.5, npc.z);
     }
     this.campfire.group.position.set(CAMPFIRE.x, this.world.heightAt(CAMPFIRE.x, CAMPFIRE.z), CAMPFIRE.z);
@@ -1009,6 +1070,18 @@ export class Game {
     this.boardModel.rotation.y = Math.atan2(SPAWN.x - BOARD.x, SPAWN.z - BOARD.z);
     this.overlay.set('quadro', el('div', { class: 'place-tag' }, '📜 Quadro de avisos'), 24);
     this.overlay.move('quadro', BOARD.x, this.boardModel.position.y + 2.8, BOARD.z);
+    for (const v of VILLAGE_IDS) {
+      const b = buildVillageBoard(VILLAGES[v].roof);
+      const at = BOARD_SPOT[v];
+      b.position.set(at.x, this.world.heightAt(at.x, at.z), at.z);
+      b.rotation.y = Math.atan2(VILLAGES[v].x - at.x, VILLAGES[v].z - at.z) + Math.PI * 0.15;
+      this.villageBoards.set(v, b);
+      this.gfx.scene.add(b);
+      const mark = el('span', { class: 'npc-mark', 'aria-hidden': 'true' });
+      this.boardMarks.set(v, mark);
+      this.overlay.set(`vboard-${v}`, el('div', { class: 'place-tag' }, mark, '📋 Pedidos'), 22);
+      this.overlay.move(`vboard-${v}`, at.x, b.position.y + 2.4, at.z);
+    }
     this.pipo.visible = false;
     this.pipo.name = 'pipo';
     this.pipoModel.setVillager('pipo');
@@ -1049,6 +1122,29 @@ export class Game {
       },
       villagers: [...this.npcCreatures.entries()].map(([id, c]) => ({ id, tris: c.debugInfo().tris, bones: c.debugInfo().bones })),
       pipoModel: { tris: this.pipoModel.debugInfo().tris, bones: this.pipoModel.debugInfo().bones },
+      npcSpots: Object.fromEntries(
+        [...this.npcSpot.entries()].map(([id, n]) => [id, { x: +n.x.toFixed(2), z: +n.z.toFixed(2), act: n.act, walking: n.walking }]),
+      ),
+      profile: {
+        unlocked: Object.keys(this.prof.unlocked).length,
+        counters: { ...this.prof.counters },
+        sets: { ...this.prof.sets },
+        title: this.prof.title,
+        frame: this.prof.frame,
+        palette: this.prof.palette,
+        emotes: this.unlockedEmotes(),
+      },
+      village: s
+        ? {
+            builds: JSON.parse(JSON.stringify(s.world.builds)),
+            defended: [...s.world.defended],
+            choices: { ...s.world.choices },
+            upgrades: [...this.upgrades.keys()],
+            wave: this.wave ? { village: this.wave.village, n: this.wave.n, alive: this.waveAlive().length, pause: this.wave.pause } : null,
+            marks: Object.fromEntries([...this.npcMarks.entries()].filter(([, m]) => m.textContent).map(([id, m]) => [id, m.textContent])),
+            boardMarks: Object.fromEntries([...this.boardMarks.entries()].map(([id, m]) => [id, m.textContent])),
+          }
+        : null,
       sandbox: this.sandbox,
       cheats: { ...this.cheats },
       perf: {
@@ -1502,7 +1598,7 @@ export class Game {
     const m = hatch(core, this.newGameSeed);
     h.session = createSession(m);
     h.slot = this.pendingSlot;
-    h.model.setGenome(genomeOf(m));
+    h.model.setGenome(this.heroGenome(h, m));
     h.model.root.scale.setScalar(1);
     h.stageScale = 1;
     h.model.root.visible = true;
@@ -1518,6 +1614,12 @@ export class Game {
     if (!m) return;
     m.name = name;
     trackExploration(m, this.world.biomeAt(SPAWN.x, SPAWN.z), 0, true);
+    if (!this.sandbox) {
+      this.count('chocados');
+      addToSet(this.prof, 'nucleos', m.coreId);
+      addToSet(this.prof, 'bases', m.base);
+      this.storeProfile();
+    }
     this.hatchScreen.hide();
     h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
     this.enterWorld(m.seed);
@@ -1560,6 +1662,9 @@ export class Game {
   /** Resets the phase 11 trackers for the session that just entered. */
   private enterLivingWorld(s: Session): void {
     expireDailies(s);
+    if (!this.sandbox && importLegacy(this.prof, s.world.achievements, s.monster.name)) this.storeProfile();
+    this.wave = null;
+    this.syncUpgrades(s);
     this.lastFog = -1;
     this.lastDay = dayOf(s.clock);
     this.nightShown = null;
@@ -1584,7 +1689,7 @@ export class Game {
     h.slot = slot;
     const m = data.session.monster;
     this.title.hide();
-    h.model.setGenome(genomeOf(m));
+    h.model.setGenome(this.heroGenome(h, m));
     h.model.root.visible = true;
     h.body.applyBase(baseMods(m.base));
     h.body.placeAt(this.world.clampToBounds(data.player.x), this.world.clampToBounds(data.player.z), this.world, data.player.facing);
@@ -1718,7 +1823,7 @@ export class Game {
     // A replaced part may close a skill branch: its points come back.
     const pruned = pruneSkills(s.monster, effectiveAffinity(s));
     if (pruned.refund > 0) this.toast(`Ramo ${pruned.closed.join(', ')} fechou: ${pruned.refund} ponto(s) de volta.`, 'info');
-    h.model.setGenome(genomeOf(s.monster));
+    h.model.setGenome(this.heroGenome(h, s.monster));
     this.applyStageScale(h);
     h.model.celebrate();
     this.audio.defeat();
@@ -2220,6 +2325,8 @@ export class Game {
     this.refreshTouchVisibility();
     this.hud.setHint(null);
     this.hud.setPrompt(null, null);
+    // A first-time tip never sits on top of a menu (it was already marked as seen).
+    this.tipBox.close();
     show();
   }
 
@@ -2270,6 +2377,7 @@ export class Game {
       this.equipScreen,
       this.forgeScreen,
       this.journal,
+      this.achievementsScreen,
       this.mapScreen,
       this.sandboxPanel,
     ])
@@ -2602,6 +2710,7 @@ export class Game {
         const r = consume(s, id);
         this.toast(r.message, r.ok ? 'good' : 'info');
         if (r.ok) this.audio.click();
+        if (r.ok && h === this.p1) this.count(action === 'comer' ? 'comidas' : 'bebidas');
         break;
       }
       default:
@@ -2643,9 +2752,18 @@ export class Game {
     let best: Interactable | null = null;
     let bestD = Infinity;
     for (const npc of Object.values(NPCS)) {
-      const d = Math.hypot(npc.x - p.x, npc.z - p.z);
+      const at = this.npcSpot.get(npc.id) ?? npc;
+      const d = Math.hypot(at.x - p.x, at.z - p.z);
       if (d < NPC_REACH && d < bestD) {
         best = { kind: 'npc', id: npc.id };
+        bestD = d;
+      }
+    }
+    // Village boards compete with walking villagers: the closest one wins.
+    for (const v of VILLAGE_IDS) {
+      const d = Math.hypot(BOARD_SPOT[v].x - p.x, BOARD_SPOT[v].z - p.z);
+      if (d < NPC_REACH && d < bestD) {
+        best = { kind: 'vboard', id: BOARD_OF[v] };
         bestD = d;
       }
     }
@@ -2683,6 +2801,7 @@ export class Game {
     if (t.kind === 'npc') return { desktop: `Falar com ${NPCS[t.id].name}`, touch: 'Falar' };
     if (t.kind === 'forge') return { desktop: `Usar a forja`, touch: 'Forja' };
     if (t.kind === 'board') return { desktop: `Quadro de avisos`, touch: 'Quadro' };
+    if (t.kind === 'vboard') return { desktop: `Pedidos de ${VILLAGES[VILLAGE_OF_BOARD[t.id]].name}`, touch: 'Pedidos' };
     if (t.kind === 'totem') return { desktop: `Totem: viagem rápida`, touch: 'Viajar' };
     if (t.kind === 'altar') return { desktop: `Altar: ${BOSS_ARENAS[t.id].name}`, touch: 'Altar' };
     if (t.kind === 'duelo') return { desktop: `Começar duelo`, touch: 'Duelo' };
@@ -2730,6 +2849,10 @@ export class Game {
       this.useBoard();
       return;
     }
+    if (t.kind === 'vboard') {
+      this.useBoard(t.id);
+      return;
+    }
     if (t.kind === 'altar') {
       this.useAltar(t.id);
       return;
@@ -2775,7 +2898,8 @@ export class Game {
       this.deliver(npc, ready[0]);
       return;
     }
-    if (npc === 'guia') this.talkToGuide(0);
+    if (isVillager(npc)) this.talkToVillager(npc);
+    else if (npc === 'guia') this.talkToGuide(0);
     else if (npc === 'ferreiro') this.talkToSmith();
     else if (npc === 'mercador') this.talkToMerchant();
     else this.talkToChief(npc);
@@ -2794,11 +2918,35 @@ export class Game {
     );
   }
 
-  private useBoard(): void {
+  private useBoard(board: 'quadro' | VillageBoardId = 'quadro'): void {
     const s = this.p1.requireSession();
-    const ready = deliverableTo(s, 'quadro');
-    if (ready.length) this.deliver('quadro', ready[0]);
-    else this.offerQuests('quadro');
+    const ready = deliverableTo(s, board);
+    if (ready.length) this.deliver(board, ready[0]);
+    else this.offerQuests(board);
+  }
+
+  /** Phase 22: a villager says what fits the hour, offers quests, and the miller hands out the barn's basket. */
+  private talkToVillager(id: VillagerId): void {
+    const s = this.p1.requireSession();
+    const v = VILLAGER_HOME[id];
+    const act = this.npcSpot.get(id)?.act ?? 'trabalho';
+    if (!this.sandbox && addToSet(this.prof, 'vizinhos', id)) this.profileDirty = true;
+    let text = VILLAGER_LINES[id][act];
+    const day = dayOf(s.clock);
+    if (id === 'moleiro' && (s.world.builds.vale ?? []).includes('celeiro') && s.world.gifts.vale !== day) {
+      const got = addItem(s.inventory, 'frutaDoce', 3);
+      if (got > 0) {
+        s.world.gifts.vale = day;
+        text = `Do celeiro novo, para você: ${got}× Fruta-doce. Volte amanhã que tem mais!`;
+        this.toast(`+${got} Fruta-doce (cesta do celeiro)`, 'good');
+      }
+    }
+    const built = (s.world.builds[v] ?? []).map((b) => BUILD_INFO[b]?.name).filter(Boolean);
+    if (built.length && act === 'praca') text += ` Já temos: ${built.join(', ')}.`;
+    const quests = this.questOption(id);
+    this.say(id, text, [...quests, { label: 'Tchau', action: 'sair', primary: !quests.length }], (a) =>
+      a === 'missoes' ? this.offerQuests(id) : this.closeMenu(),
+    );
   }
 
   /** "Missões (n)" for a dialog, when the giver has something to offer now. */
@@ -2820,7 +2968,7 @@ export class Game {
     const wait = later.map((o) => `${o.def.title} (${o.block!.replace(/\.$/, '').toLowerCase()})`).join('; ');
     const text = open.length
       ? `O que há para fazer:${wait ? ` Depois: ${wait}.` : ''}`
-      : giver === 'quadro'
+      : giver === 'quadro' || isVillageBoard(giver)
         ? 'Nenhum pedido novo hoje. Volte amanhã: o quadro muda a cada dia.'
         : wait
           ? `Ainda não tenho nada para você. Depois: ${wait}.`
@@ -2875,14 +3023,33 @@ export class Game {
   }
 
   /** Turns a quest in right away (rewards are never lost to a closed dialog), then thanks the player. */
-  private deliver(giver: QuestGiver, d: QuestDef): void {
+  private deliver(giver: QuestGiver, d: QuestDef, pick?: number): void {
     const h = this.p1;
     const s = h.requireSession();
-    const r = turnInQuest(s, d.id, giver);
+    const ch = d.choice;
+    if (ch && pick === undefined) {
+      // Phase 22: the conversation asks first; the answer picks the extra reward.
+      this.speak(
+        giver,
+        ch.prompt,
+        ch.options.map((o, i) => ({ label: o.label, action: `c:${i}`, primary: i === 0 })),
+        (a) => this.deliver(giver, d, a.startsWith('c:') ? Number(a.slice(2)) : 0),
+      );
+      return;
+    }
+    const r = turnInQuest(s, d.id, giver, pick ?? 0);
     if (!r.ok) {
       this.toast(r.message, 'warn');
       return;
     }
+    this.count('missoes');
+    if (d.kind === 'diaria') this.count('diarias');
+    if (d.id.startsWith('v:')) this.count('pedidos');
+    if (ch) {
+      this.count('escolhas');
+      r.message = ch.options[Math.max(0, Math.min(ch.options.length - 1, pick ?? 0))].reply;
+    }
+    this.syncUpgrades(s);
     this.grantXp(h, r.xp ?? 0);
     this.audio.defeat();
     this.refreshSpells(h, true);
@@ -2900,11 +3067,13 @@ export class Game {
 
   /** Dialog for an NPC or the board. */
   private speak(giver: QuestGiver, text: string, options: DialogOption[], onPick: (action: string) => void): void {
-    if (giver !== 'quadro') {
+    if (giver !== 'quadro' && !isVillageBoard(giver)) {
       this.say(giver, text, options, onPick);
       return;
     }
-    this.openMenuScreen(this.dialog, () => this.dialog.open(BOARD_SPEAKER.name, BOARD_SPEAKER.role, text, options, onPick));
+    const name = giver === 'quadro' ? BOARD_SPEAKER.name : `Quadro de ${VILLAGES[VILLAGE_OF_BOARD[giver]].name}`;
+    const role = giver === 'quadro' ? BOARD_SPEAKER.role : 'pedidos da aldeia';
+    this.openMenuScreen(this.dialog, () => this.dialog.open(name, role, text, options, onPick));
   }
 
   private questEvents(ev: QuestEvent, h: Hero = this.p1): void {
@@ -3083,6 +3252,9 @@ export class Game {
     // Rain refills thirst a little.
     const rain = WEATHER[this.weather].thirst;
     if (rain > 0) m.survival.sede = Math.min(100, m.survival.sede + rain * dt);
+    // Phase 22: the Oásis cistern gives water slowly to anyone inside the village.
+    if ((s.world.builds.oasis ?? []).includes('cisterna') && Math.hypot(VILLAGES.oasis.x - p.x, VILLAGES.oasis.z - p.z) < VILLAGES.oasis.radius)
+      m.survival.sede = Math.min(100, m.survival.sede + 0.6 * dt);
     if (frozenSurvival) m.survival = frozenSurvival;
     const maxEnergy = maxEnergyFor(effectiveStats(s));
     const regen = Math.max(0.2, 1 + (h.mods?.energyRegen ?? 0));
@@ -3099,6 +3271,7 @@ export class Game {
       if (h.conditions.includes(c)) continue;
       const msg = CONDITION_TOAST[c];
       if (msg) this.toast(this.withKeys(msg[0]), msg[1]);
+      if (h === this.p1 && (c === 'hipotermia' || c === 'hipertermia')) this.count(c);
     }
     h.conditions = tick.conditions;
 
@@ -3157,6 +3330,10 @@ export class Game {
     h.downState.revive = 0;
     // Someone still standing keeps the fight going: no reset of the wilds or the boss.
     const othersUp = this.players.some((o) => o !== h && this.standing(o));
+    if (h === this.p1) {
+      this.count('desmaios');
+      this.cancelWave('Você desmaiou: a defesa da aldeia ficou para depois.');
+    }
     reviveAfterFaint(m);
     const lost = Math.floor(s.wallet * 0.1);
     s.wallet -= lost;
@@ -3296,6 +3473,7 @@ export class Game {
       return;
     }
     h.resting = true;
+    if (h === this.p1) this.count('descansos');
     this.toast('Descansando: cura 3x mais rápido. Mexa-se para parar.', 'info');
   }
 
@@ -3516,6 +3694,7 @@ export class Game {
     h.invuln = Math.max(h.invuln, DODGE.iframes);
     h.dodgeCd = DODGE.cooldown * (1 - (h.mods?.dodgeCd ?? 0));
     h.resting = false;
+    if (h === this.p1) this.count('esquivas');
     h.model.attack();
     this.audio.jump();
     this.training?.onAction(h, 'esquivar');
@@ -3789,6 +3968,7 @@ export class Game {
     this.pads.get(pad)?.reset();
     this.saveNow();
     this.toast(`${h.tag} entrou: ${h.monster!.name} (Nv ${h.monster!.level}).`, 'good');
+    this.count('coop');
     return null;
   }
 
@@ -3815,7 +3995,7 @@ export class Game {
     h.skillKey = '';
     h.camera ??= this.gfx.makeCamera();
     const m = session.monster;
-    h.model.setGenome(genomeOf(m));
+    h.model.setGenome(this.heroGenome(h, m));
     this.applyStageScale(h);
     h.body.applyBase(baseMods(m.base));
     const p = this.p1.body;
@@ -3978,12 +4158,68 @@ export class Game {
 
   /** Unlocked by achievements (phase 22). */
   private extraEmotes(): EmoteId[] {
-    return [];
+    return earnedRewards(this.prof)
+      .filter((r) => r.kind === 'emote')
+      .map((r) => r.id as EmoteId);
   }
 
   playEmote(h: Hero, id: EmoteId): void {
     if (isDown(h.downState)) return;
     h.model.playEmote(id);
+    if (h === this.p1) this.count('emotes');
+  }
+
+  // ---------- Achievement profile (phase 22) ----------
+
+  private get prof(): Profile {
+    return this.sandbox ? this.sandboxProfile : this.profile;
+  }
+
+  /** Unlocks what is due, with a toast per tier, and keeps the profile on disk. */
+  private checkProfile(s: Session): void {
+    const got = checkAchievements(s, this.prof);
+    for (const a of got) {
+      this.toast(`${a.icon} Conquista ${TIER_LABEL[a.tier]}: ${a.name}!${a.reward ? ' 🎁 Recompensa nova em Conquistas.' : ''}`, 'good');
+      if (a.tier === 'ouro') this.audio.defeat();
+      else this.audio.jump();
+    }
+    if (got.length || this.profileDirty) this.storeProfile();
+  }
+
+  private storeProfile(): void {
+    this.profileDirty = false;
+    if (!this.sandbox) saveProfile(this.store, this.profile);
+  }
+
+  /** Title, frame or colours chosen in the achievements screen (only rewards already earned). */
+  private chooseCosmetic(kind: ChoosableKind, id: string | null): void {
+    const p = this.prof;
+    if (id !== null && !hasReward(p, kind, id)) return;
+    if (kind === 'titulo') p.title = id;
+    else if (kind === 'moldura') p.frame = id;
+    else {
+      p.palette = id;
+      const h = this.p1;
+      if (h.session) h.model.setGenome(this.heroGenome(h, h.session.monster));
+    }
+    this.storeProfile();
+    const s = this.p1.session;
+    if (s) this.checkProfile(s);
+  }
+
+  /** The hero's body, with the chosen reward colours for the local player. */
+  private heroGenome(h: Hero, m: MonsterState): ReturnType<typeof genomeOf> {
+    const g = genomeOf(m);
+    const id = h === this.p1 ? this.prof.palette : null;
+    const pal = id ? COSMETIC_PALETTES[id]?.palette : undefined;
+    return pal ? { ...g, palette: { ...pal }, glow: pal.core } : g;
+  }
+
+  /** Counts a profile event (never in the sandbox). */
+  private count(key: string, n = 1): void {
+    if (this.sandbox) return;
+    bump(this.prof, key, n);
+    this.profileDirty = true;
   }
 
   /** What the monster looks at: the locked wild, else the closest one that is close. */
@@ -4537,13 +4773,15 @@ export class Game {
     this.store.set(`${slotKey(net.slot)}.antes-da-sala`, raw);
     net.index = index;
     net.joined = true;
+    this.count('rede');
+    this.storeProfile();
     this.lanScreen.hide();
     this.audio.unlock();
     const h = this.p1;
     h.session = data.session;
     h.slot = net.slot;
     const m = data.session.monster;
-    h.model.setGenome(genomeOf(m));
+    h.model.setGenome(this.heroGenome(h, m));
     net.lookKey = this.lookKey(m);
     h.model.root.visible = true;
     h.body.applyBase(baseMods(m.base));
@@ -4615,7 +4853,7 @@ export class Game {
       if (!session) continue;
       o.lookKey = look;
       const m = session.monster;
-      o.hero.model.setGenome(genomeOf(m));
+      o.hero.model.setGenome(this.heroGenome(o.hero, m));
       o.hero.stageScale = STAGE_SCALE[bodyStage(m) - 1] ?? 1;
       o.hero.model.root.scale.setScalar(o.hero.stageScale);
       o.hero.model.root.visible = true;
@@ -4634,7 +4872,7 @@ export class Game {
     const key = this.lookKey(m);
     if (key !== net.lookKey) {
       net.lookKey = key;
-      h.model.setGenome(genomeOf(m));
+      h.model.setGenome(this.heroGenome(h, m));
       this.applyStageScale(h);
       h.body.applyBase(baseMods(m.base));
     }
@@ -4813,6 +5051,7 @@ export class Game {
     if (w?.session) {
       w.model.celebrate();
       this.toast(`🏆 ${w.tag} ${w.monster!.name} venceu o duelo!`, 'good', 'todos');
+      this.count('duelos');
     } else this.toast('Duelo sem vencedor.', 'info');
     this.audio.defeat();
   }
@@ -5077,7 +5316,7 @@ export class Game {
     s.world.mutations = s.world.mutations.filter((b) => b !== id);
     const pruned = pruneSkills(m, effectiveAffinity(s));
     if (pruned.refund > 0) this.toast(`Ramo ${pruned.closed.join(', ')} fechou: ${pruned.refund} ponto(s) de volta.`, 'info');
-    h.model.setGenome(genomeOf(m));
+    h.model.setGenome(this.heroGenome(h, m));
     this.applyStageScale(h);
     h.model.celebrate();
     this.audio.jump();
@@ -5161,11 +5400,186 @@ export class Game {
     }
   }
 
+  // ---------- Village life (phase 22) ----------
+
+  /** Walks a villager toward the routine stop of this hour (1.6 m/s), facing where it goes. */
+  private walkVillager(id: VillagerId, s: Session, dt: number) {
+    const spot = this.npcSpot.get(id)!;
+    const goal = routineAt(id, hourOf(s.clock));
+    spot.act = goal.act;
+    const dx = goal.x - spot.x;
+    const dz = goal.z - spot.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 40) {
+      // Far off (a save loaded, a jump in the clock): be there already.
+      spot.x = goal.x;
+      spot.z = goal.z;
+      spot.walking = false;
+    } else if (d > 0.15) {
+      const step = Math.min(d, 1.6 * dt);
+      spot.x += (dx / d) * step;
+      spot.z += (dz / d) * step;
+      spot.facing = Math.atan2(dx, dz);
+      spot.walking = true;
+    } else {
+      spot.walking = false;
+      const v = VILLAGES[VILLAGER_HOME[id]];
+      const p = this.p1.body;
+      const want = Math.hypot(p.x - spot.x, p.z - spot.z) < 6 ? Math.atan2(p.x - spot.x, p.z - spot.z) : Math.atan2(v.x - spot.x, v.z - spot.z);
+      spot.facing += wrapAngle(want - spot.facing) * Math.min(1, dt * 4);
+    }
+    return spot;
+  }
+
+  /** "!" over whoever has a quest to give, "?" over whoever has one to receive. */
+  private refreshMarks(s: Session): void {
+    const markOf = (g: QuestGiver): string => (deliverableTo(s, g).length ? '❔' : offersFrom(s, g).some((o) => !o.block) ? '❗' : '');
+    for (const [id, m] of this.npcMarks) {
+      const t = markOf(id);
+      if (m.textContent !== t) m.textContent = t;
+    }
+    for (const [v, m] of this.boardMarks) {
+      const t = markOf(BOARD_OF[v]);
+      if (m.textContent !== t) m.textContent = t;
+    }
+  }
+
+  /** Shows the upgrades each village has built (and drops those it has not, after NG+). */
+  private syncUpgrades(s: Session | null): void {
+    const want = new Set<string>();
+    if (s) for (const v of VILLAGE_IDS) for (const b of s.world.builds[v] ?? []) if (VILLAGE_BUILDS[v].includes(b)) want.add(`${v}:${b}`);
+    for (const [key, u] of this.upgrades)
+      if (!want.has(key)) {
+        this.gfx.scene.remove(u.group);
+        for (const c of this.upgradeColliders.get(key) ?? []) this.grid.remove(c);
+        this.upgrades.delete(key);
+        this.upgradeColliders.delete(key);
+      }
+    for (const key of want) {
+      if (this.upgrades.has(key)) continue;
+      const [v, b] = key.split(':') as [VillageId, string];
+      const u = buildVillageUpgrade(b, VILLAGES[v], BUILD_SPOT[b] ?? { dx: 0, dz: 0 }, (x, z) => this.world.heightAt(x, z));
+      this.upgrades.set(key, u);
+      this.gfx.scene.add(u.group);
+      const props = u.colliders.map((c): Prop => ({ kind: 'rocha', x: c.x, y: 0, z: c.z, scale: 1, rotation: 0, radius: c.r }));
+      for (const c of props) this.grid.add(c);
+      this.upgradeColliders.set(key, props);
+    }
+  }
+
+  /** The active defense quest of the village the player stands in, if any. */
+  private defenseHere(s: Session): { village: VillageId; quest: string; done: number; waves: number } | null {
+    const p = this.p1.body;
+    for (const [id, st] of Object.entries(s.world.quests)) {
+      if (st.state !== 'ativa') continue;
+      const d = questDef(id);
+      const o = d?.objective;
+      if (!d || o?.type !== 'defender') continue;
+      const v = VILLAGES[o.village];
+      if (Math.hypot(v.x - p.x, v.z - p.z) < v.radius) return { village: o.village, quest: id, done: st.progress, waves: o.waves };
+    }
+    return null;
+  }
+
+  private waveAlive(): number[] {
+    if (!this.wave) return [];
+    return this.wave.ids.filter((id) => {
+      const w = this.combat.find(id);
+      return !!w && w.mode !== 'morto';
+    });
+  }
+
+  /** Village defense: waves of angry wilds from the edge; leaving or fainting calls it off. */
+  private updateWave(s: Session, dt: number): void {
+    if (!this.wave) {
+      if (this.fight || this.rift || this.duel || this.net?.joined) return;
+      const here = this.defenseHere(s);
+      if (!here) return;
+      this.wave = { village: here.village, quest: here.quest, n: here.done, ids: [], pause: 3 };
+      this.toast(`⚔️ Selvagens à vista! Defenda ${VILLAGES[here.village].name}: ${here.waves} ondas.`, 'warn');
+      this.audio.denied();
+      return;
+    }
+    const wv = this.wave;
+    const v = VILLAGES[wv.village];
+    const p = this.p1.body;
+    if (Math.hypot(v.x - p.x, v.z - p.z) > v.radius + 30) {
+      this.cancelWave(`Você saiu de ${v.name}: a defesa ficou para depois. Volte para recomeçar a onda.`);
+      return;
+    }
+    const st = s.world.quests[wv.quest];
+    const d = questDef(wv.quest);
+    const total = d?.objective.type === 'defender' ? d.objective.waves : 3;
+    if (!st || st.state !== 'ativa') {
+      this.cancelWave(null);
+      return;
+    }
+    if (wv.pause > 0) {
+      wv.pause -= dt;
+      if (wv.pause <= 0) this.spawnWave(s, wv, total);
+      return;
+    }
+    if (wv.ids.length && !this.waveAlive().length) {
+      wv.n++;
+      wv.ids = [];
+      this.questEvents({ type: 'wave', village: wv.village });
+      if (wv.n >= total) {
+        this.toast(`🛡️ ${v.name} está a salvo! Fale com quem pediu ajuda.`, 'good');
+        this.restoreZones();
+        this.wave = null;
+      } else {
+        this.toast(`Onda ${wv.n} de ${total} vencida! Outra vem aí…`, 'good');
+        wv.pause = 5;
+      }
+    }
+  }
+
+  private spawnWave(s: Session, wv: { village: VillageId; n: number; ids: number[] }, total: number): void {
+    const v = VILLAGES[wv.village];
+    const species = WILD_IDS.find((id) => WILD_SPECIES[id].biome === v.biome) ?? 'rasteiro';
+    const count = Math.min(6, 3 + wv.n);
+    const level = Math.max(1, s.monster.level - 1 + wv.n);
+    // The village zone keeps wilds out: lift it while the wave lasts.
+    this.combat.zones = VILLAGE_IDS.filter((id) => id !== wv.village).map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius }));
+    const start = Math.random() * Math.PI * 2;
+    for (let i = 0; i < count; i++) {
+      const a = start + (i / count) * Math.PI * 2;
+      const x = v.x + Math.cos(a) * (v.radius + 6);
+      const z = v.z + Math.sin(a) * (v.radius + 6);
+      const w = this.combat.spawn(species, level, x, z, wv.n === total - 1 && i === 0);
+      w.angry = 90;
+      w.mode = 'perseguir';
+      wv.ids.push(w.id);
+    }
+    this.toast(`Onda ${wv.n + 1} de ${total}: ${count} ${WILD_SPECIES[species].name}${count > 1 ? 's' : ''}!`, 'warn');
+  }
+
+  private cancelWave(msg: string | null): void {
+    const wv = this.wave;
+    if (!wv) return;
+    for (const id of wv.ids) this.combat.despawn(id);
+    this.wave = null;
+    this.restoreZones();
+    if (msg) this.toast(msg, 'warn');
+  }
+
+  private restoreZones(): void {
+    this.combat.zones = VILLAGE_IDS.map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius }));
+  }
+
   // ---------- Living world (phase 11) ----------
 
   /** Air temperature here and now: biome, campfire, night chill and weather. */
   private airAt(s: Session, x: number, z: number): number {
-    return airTemperature(this.world.temperatureAt(x, z) + nightChill(s.clock) + WEATHER[this.weather].temp, x, z);
+    return airTemperature(this.world.temperatureAt(x, z) + nightChill(s.clock) + WEATHER[this.weather].temp + this.villagePerkTemp(s, x, z), x, z);
+  }
+
+  /** Phase 22 perks: the oven warms Vila Geada, the awnings shade the Oásis. */
+  private villagePerkTemp(s: Session, x: number, z: number): number {
+    const inside = (v: VillageId) => Math.hypot(VILLAGES[v].x - x, VILLAGES[v].z - z) < VILLAGES[v].radius;
+    if (inside('geada') && (s.world.builds.geada ?? []).includes('forno')) return 14;
+    if (inside('oasis') && (s.world.builds.oasis ?? []).includes('toldos')) return -10;
+    return 0;
   }
 
   /** Escort every frame; fog, discoveries, bestiary, quests, day, night and weather a few times a second. */
@@ -5223,10 +5637,7 @@ export class Game {
     }
     this.weatherShown = this.weather;
     this.weatherFx.set(this.weather);
-    for (const a of checkAchievements(s)) {
-      this.toast(`${a.icon} Conquista: ${a.name}!`, 'good');
-      this.audio.jump();
-    }
+    this.checkProfile(s);
   }
 
   /** Pipo follows the escort; the escort tag floats over him. */
@@ -5397,7 +5808,10 @@ export class Game {
         this.bushTimer = 1;
         this.bushField.setReady((id) => bushReady(s, id));
         this.veinField.setReady((id) => veinReady(s, id));
+        this.refreshMarks(s);
+        if (this.profileDirty) this.storeProfile();
       }
+      if (this.mode === 'playing') this.updateWave(s, dt);
     } else if (this.mode === 'title' || this.mode === 'creating') {
       if (!this.settings.access.reduceMotion || this.mode === 'creating') h.rig.rotate(dt * (this.mode === 'title' ? 0.12 : 0.25), 0);
     }
@@ -5412,21 +5826,31 @@ export class Game {
     for (const npc of Object.values(NPCS)) {
       const g = this.npcModels.get(npc.id);
       if (!g) continue;
-      const d = Math.hypot(p.x - npc.x, p.z - npc.z);
+      const spot = isVillager(npc.id) && s && !frozen ? this.walkVillager(npc.id, s, dt) : this.npcSpot.get(npc.id);
+      const nx = spot?.x ?? npc.x;
+      const nz = spot?.z ?? npc.z;
+      const d = Math.hypot(p.x - nx, p.z - nz);
       const near = d < 10 && !!s;
       // Phase 21 (phones): villagers out of sight are neither drawn nor animated.
       g.visible = d < 140;
       if (!g.visible) continue;
+      if (spot && isVillager(npc.id)) {
+        g.position.set(nx, this.world.heightAt(nx, nz), nz);
+        g.rotation.y = spot.facing;
+        this.overlay.move(`npc-${npc.id}`, nx, g.position.y + 2.5, nz);
+      }
+      const asleep = spot?.act === 'casa' && !near;
       this.npcCreatures.get(npc.id)?.animate(frozen ? 0 : dt, {
-        speedNorm: 0,
+        speedNorm: spot?.walking ? 0.38 : 0,
         grounded: true,
         swimming: false,
         landed: false,
         far: d > 45,
-        look: near ? { x: p.x, y: p.y + 0.9, z: p.z } : null,
-        mood: d < 4 && s ? 'feliz' : 'neutro',
+        look: near && !spot?.walking ? { x: p.x, y: p.y + 0.9, z: p.z } : null,
+        mood: asleep ? 'sono' : d < 4 && s ? 'feliz' : 'neutro',
       });
     }
+    if (s) for (const u of this.upgrades.values()) u.animate?.(this.time);
     this.campfire.animate(this.time);
     for (const t of this.totems.values()) t.animate(this.time);
     this.updateEscortModel(s, p.x, p.z);
@@ -5575,6 +5999,10 @@ export class Game {
     const g = out.getContext('2d')!;
     if (css !== 'none') g.filter = css;
     g.drawImage(shot, 0, 0);
+    g.filter = 'none';
+    const frame = this.prof.frame ? FRAMES[this.prof.frame] : undefined;
+    if (frame) drawFrame(g, out.width, out.height, frame);
+    this.count('fotos');
     this.offerPicture(out, 'foto');
   }
 
@@ -5588,7 +6016,10 @@ export class Game {
     portrait.width = Math.round(side * 1.3);
     portrait.height = side;
     portrait.getContext('2d')!.drawImage(shot, (shot.width - portrait.width) / 2, (shot.height - side) / 2, portrait.width, side, 0, 0, portrait.width, side);
-    const card = drawCard(cardInfo(s, this.cardExtra(s)), portrait, PHOTO_FILTERS[filter]?.css ?? 'none');
+    const frame = this.prof.frame ? (FRAMES[this.prof.frame] ?? null) : null;
+    const honor = this.prof.title ? (TITLES[this.prof.title] ?? '') : '';
+    const card = drawCard(cardInfo(s, { ...this.cardExtra(s), honor }), portrait, PHOTO_FILTERS[filter]?.css ?? 'none', frame);
+    this.count('cartoes');
     this.offerPicture(card, 'cartao');
   }
 

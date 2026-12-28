@@ -91,6 +91,165 @@ export class Totem {
   }
 }
 
+// ---------- Village upgrades (phase 22) ----------
+
+export interface VillageUpgrade {
+  group: THREE.Group;
+  colliders: Array<{ x: number; z: number; r: number }>;
+  /** Moving bits (windmill blades, lantern sway, oven glow). */
+  animate?: (t: number) => void;
+}
+
+/** One building of a village quest line, placed at its spot (dx, dz from the centre). */
+export function buildVillageUpgrade(id: string, v: VillageDef, spot: { dx: number; dz: number }, heightAt: (x: number, z: number) => number): VillageUpgrade {
+  const g = new THREE.Group();
+  g.name = `obra-${v.id}-${id}`;
+  const x0 = v.x + spot.dx;
+  const z0 = v.z + spot.dz;
+  const face = Math.atan2(-spot.dx, -spot.dz);
+  const colliders: VillageUpgrade['colliders'] = [];
+  const wood = lambert(0x7a5332);
+  const stone = lambert(v.biome === 'gelido' ? 0xb8c4cc : 0x9a948a);
+  const place = (o: THREE.Object3D, x: number, z: number, rot = face) => {
+    o.position.set(x, heightAt(x, z), z);
+    o.rotation.y = rot;
+    g.add(o);
+  };
+  let animate: VillageUpgrade['animate'];
+  if (id === 'celeiro') {
+    const b = new THREE.Group();
+    b.add(mesh(new THREE.BoxGeometry(3, 2.2, 2.6), lambert(0xb8483a), 0, 1.1, 0));
+    const roof = new THREE.CylinderGeometry(1.75, 1.75, 3.2, 3, 1, false).rotateZ(Math.PI / 2).rotateX(Math.PI / 6);
+    b.add(mesh(roof, lambert(0x6b3a2a), 0, 2.75, 0));
+    b.add(mesh(new THREE.BoxGeometry(1.2, 1.5, 0.08), lambert(0xf3ecdc), 0, 0.75, 1.31));
+    for (const s of [1, -1]) b.add(mesh(new THREE.BoxGeometry(0.1, 1.7, 0.06).rotateZ(s * 0.68), lambert(0xb8483a), 0, 0.75, 1.36));
+    for (let i = 0; i < 3; i++)
+      b.add(
+        mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 8).rotateZ(Math.PI / 2), lambert(0xe8c86a), 1.9, 0.35 + (i === 2 ? 0.6 : 0), -0.8 + (i % 2) * 0.9),
+      );
+    place(b, x0, z0);
+    colliders.push({ x: x0, z: z0, r: 1.9 });
+  } else if (id === 'moinho') {
+    const m = new THREE.Group();
+    m.add(mesh(new THREE.CylinderGeometry(0.9, 1.4, 4.2, 8), stone, 0, 2.1, 0));
+    m.add(mesh(new THREE.ConeGeometry(1.25, 1.3, 8), lambert(0x8a4a2a), 0, 4.85, 0));
+    m.add(mesh(new THREE.BoxGeometry(0.6, 1, 0.08), lambert(0x5a3a22), 0, 0.5, 1.28));
+    const blades = new THREE.Group();
+    blades.position.set(0, 3.9, 1.05);
+    for (let i = 0; i < 4; i++) {
+      const arm = new THREE.Group();
+      arm.rotation.z = (i / 4) * Math.PI * 2;
+      arm.add(mesh(new THREE.BoxGeometry(0.1, 2.3, 0.08), wood, 0, 1.15, 0));
+      arm.add(mesh(new THREE.BoxGeometry(0.55, 1.7, 0.03), lambert(0xf3ecdc), 0.3, 1.35, 0.02));
+      blades.add(arm);
+    }
+    m.add(blades);
+    place(m, x0, z0);
+    colliders.push({ x: x0, z: z0, r: 1.5 });
+    animate = (t) => (blades.rotation.z = t * 0.8);
+  } else if (id === 'forno') {
+    const f = new THREE.Group();
+    f.add(mesh(new THREE.SphereGeometry(1.5, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), stone, 0, 0, 0));
+    f.add(mesh(new THREE.CylinderGeometry(0.25, 0.3, 1.4, 6), stone, 0.5, 1.6, -0.4));
+    const mouthMat = lambert(0xff8a3a, 0xff6a1a);
+    const mouth = mesh(new THREE.CircleGeometry(0.5, 10, 0, Math.PI), mouthMat, 0, 0.02, 1.47);
+    f.add(mouth);
+    for (let i = 0; i < 4; i++) f.add(mesh(new THREE.BoxGeometry(0.9, 0.18, 0.18), wood, 1.9, 0.09 + i * 0.18, -0.3 + (i % 2) * 0.25));
+    place(f, x0, z0);
+    colliders.push({ x: x0, z: z0, r: 1.6 });
+    animate = (t) => (mouthMat.emissiveIntensity = 0.75 + Math.sin(t * 5) * 0.2 + Math.sin(t * 13) * 0.08);
+  } else if (id === 'casas') {
+    const wall = lambert(v.biome === 'gelido' ? 0xdfe8f0 : 0xb98a5a);
+    for (const off of [-1.9, 1.9]) {
+      const h = new THREE.Group();
+      h.add(mesh(new THREE.CylinderGeometry(1.25, 1.4, 1.5, 8), wall, 0, 0.75, 0));
+      h.add(mesh(new THREE.ConeGeometry(1.8, 1.4, 8), lambert(v.roof), 0, 2.15, 0));
+      h.add(mesh(new THREE.ConeGeometry(1.5, 0.5, 8), lambert(0xffffff), 0, 2.55, 0));
+      h.add(mesh(new THREE.BoxGeometry(0.6, 0.95, 0.1), lambert(0x5a3a22), 0, 0.48, 1.33));
+      h.add(mesh(new THREE.BoxGeometry(0.35, 0.3, 0.06), lambert(0xffd27a, 0xffb347), 0.75, 1.0, 1.15));
+      const hx = x0 + Math.cos(face) * off;
+      const hz = z0 - Math.sin(face) * off;
+      place(h, hx, hz);
+      colliders.push({ x: hx, z: hz, r: 1.45 });
+    }
+  } else if (id === 'cisterna') {
+    const c = new THREE.Group();
+    c.add(mesh(new THREE.CylinderGeometry(1.3, 1.4, 0.9, 12, 1, true), stone, 0, 0.45, 0));
+    c.add(mesh(new THREE.TorusGeometry(1.32, 0.12, 5, 14).rotateX(Math.PI / 2), stone, 0, 0.9, 0));
+    c.add(mesh(new THREE.CircleGeometry(1.25, 14).rotateX(-Math.PI / 2), lambert(0x3aa6c8, 0x0f4a60), 0, 0.72, 0));
+    for (const s of [1, -1]) c.add(mesh(new THREE.BoxGeometry(0.14, 2.2, 0.14), wood, s * 1.15, 1.1, 0));
+    c.add(mesh(new THREE.BoxGeometry(2.6, 0.12, 0.14), wood, 0, 2.2, 0));
+    c.add(mesh(new THREE.ConeGeometry(1.6, 0.7, 4).rotateY(Math.PI / 4), lambert(v.roof), 0, 2.55, 0));
+    c.add(mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.3, 8), wood, 0.2, 1.6, 0));
+    place(c, x0, z0);
+    colliders.push({ x: x0, z: z0, r: 1.45 });
+  } else if (id === 'toldos') {
+    const cloth = [0xd9643a, 0x2f8a8a, 0xf2c14a];
+    cloth.forEach((col, i) => {
+      const st = new THREE.Group();
+      for (const [sx, sz] of [
+        [-0.8, -0.6],
+        [0.8, -0.6],
+        [-0.8, 0.6],
+        [0.8, 0.6],
+      ])
+        st.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 2, 5), wood, sx, 1, sz));
+      st.add(mesh(new THREE.BoxGeometry(1.9, 0.08, 1.5).rotateX(0.18), lambert(col), 0, 2.05, 0));
+      st.add(mesh(new THREE.BoxGeometry(1.5, 0.7, 0.6), wood, 0, 0.35, 0.2));
+      st.add(mesh(new THREE.SphereGeometry(0.16, 6, 4), lambert(cloth[(i + 1) % 3]), -0.35, 0.82, 0.2));
+      st.add(mesh(new THREE.SphereGeometry(0.16, 6, 4), lambert(0x6fae4c), 0.3, 0.82, 0.25));
+      const off = (i - 1) * 2.2;
+      const sx = x0 + Math.cos(face) * off;
+      const sz = z0 - Math.sin(face) * off;
+      place(st, sx, sz);
+      colliders.push({ x: sx, z: sz, r: 0.9 });
+    });
+  } else if (id === 'festa') {
+    // Bunting between the fence lanterns and paper lanterns over the square.
+    const colors = [0xff6b8a, 0xffd34d, 0x5ac8a8, 0x7c6cff, 0xff8a4c];
+    const ring = Array.from({ length: 6 }, (_, i) => {
+      const a = (i / 6) * Math.PI * 2 + 0.25;
+      const x = v.x + Math.cos(a) * (v.radius - 1);
+      const z = v.z + Math.sin(a) * (v.radius - 1);
+      return new THREE.Vector3(x, heightAt(x, z) + 1.75, z);
+    });
+    const centre = new THREE.Vector3(v.x, heightAt(v.x, v.z) + 4.2, v.z);
+    g.add(mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.3, 6), wood, v.x, heightAt(v.x, v.z) + 2.15, v.z));
+    const flagGeo = new THREE.ConeGeometry(0.16, 0.36, 3).rotateX(Math.PI);
+    const flags: THREE.Mesh[] = [];
+    let k = 0;
+    for (const p of ring) {
+      for (let i = 1; i < 12; i++) {
+        const t = i / 12;
+        const q = new THREE.Vector3().lerpVectors(centre, p, t);
+        q.y -= Math.sin(t * Math.PI) * 0.6;
+        const f = mesh(flagGeo, lambert(colors[k++ % colors.length]), q.x, q.y - 0.2, q.z);
+        f.castShadow = false;
+        g.add(f);
+        flags.push(f);
+      }
+    }
+    const lantern = lambert(0xffb347, 0xff8a3a);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const lx = v.x + Math.cos(a) * 4;
+      const lz = v.z + Math.sin(a) * 4;
+      g.add(mesh(new THREE.SphereGeometry(0.22, 8, 6).scale(1, 1.3, 1), lantern, lx, heightAt(lx, lz) + 3.0, lz));
+    }
+    animate = (t) => flags.forEach((f, i) => (f.rotation.z = Math.sin(t * 3 + i * 0.7) * 0.25));
+  }
+  return { group: g, colliders, animate };
+}
+
+/** The request board of a village (phase 22): a smaller board with a coloured sign. */
+export function buildVillageBoard(roof: number): THREE.Group {
+  const g = buildBoard();
+  g.scale.setScalar(0.85);
+  g.add(mesh(new THREE.BoxGeometry(1.2, 0.3, 0.12), lambert(roof), 0, 1.98, 0.06));
+  g.name = 'quadro-aldeia';
+  return g;
+}
+
 /** The daily quest board. */
 export function buildBoard(): THREE.Group {
   const g = new THREE.Group();

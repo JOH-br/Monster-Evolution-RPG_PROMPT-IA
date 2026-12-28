@@ -1,4 +1,5 @@
 import type { CardInfo } from '../systems/card';
+import type { FrameDef } from '../data/cosmetics';
 import { canShare, isAndroidApp, saveNative, shareImage } from '../platform/native';
 import { el, Screen } from './dom';
 
@@ -170,7 +171,53 @@ const CARD_W = 720;
 const CARD_H = 1000;
 
 /** Draws the monster card: portrait from the game view, then the save's numbers. */
-export function drawCard(info: CardInfo, portrait: CanvasImageSource | null, filterCss: string): HTMLCanvasElement {
+/** Phase 22: a photo frame (achievement reward) around a picture, ornaments on the border. */
+export function drawFrame(g: CanvasRenderingContext2D, w: number, h: number, frame: FrameDef): void {
+  const t = Math.round(Math.max(14, Math.min(w, h) * 0.035));
+  g.save();
+  g.fillStyle = frame.colors[0];
+  g.fillRect(0, 0, w, t);
+  g.fillRect(0, h - t, w, t);
+  g.fillRect(0, 0, t, h);
+  g.fillRect(w - t, 0, t, h);
+  g.strokeStyle = frame.colors[1];
+  g.lineWidth = Math.max(3, t * 0.25);
+  g.strokeRect(t - g.lineWidth / 2, t - g.lineWidth / 2, w - 2 * t + g.lineWidth, h - 2 * t + g.lineWidth);
+  if (frame.ornament !== 'nenhum') {
+    const step = t * 3.2;
+    const marks: Array<[number, number]> = [];
+    for (let x = step / 2; x < w; x += step) marks.push([x, t / 2], [x, h - t / 2]);
+    for (let y = step * 1.5; y < h - step; y += step) marks.push([t / 2, y], [w - t / 2, y]);
+    marks.forEach(([x, y], i) => {
+      g.fillStyle = frame.colors[i % 2];
+      g.beginPath();
+      const r = t * 0.36;
+      if (frame.ornament === 'estrelas') {
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+          const rr = k % 2 ? r * 0.45 : r;
+          g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+        }
+      } else if (frame.ornament === 'folhas') {
+        g.ellipse(x, y, r, r * 0.5, (i % 4) * 0.8, 0, Math.PI * 2);
+      } else if (frame.ornament === 'cristais') {
+        g.moveTo(x, y - r);
+        g.lineTo(x + r * 0.55, y);
+        g.lineTo(x, y + r);
+        g.lineTo(x - r * 0.55, y);
+      } else {
+        g.moveTo(x, y - r);
+        g.quadraticCurveTo(x + r * 0.8, y + r * 0.2, x, y + r * 0.7);
+        g.quadraticCurveTo(x - r * 0.8, y + r * 0.2, x, y - r);
+      }
+      g.closePath();
+      g.fill();
+    });
+  }
+  g.restore();
+}
+
+export function drawCard(info: CardInfo, portrait: CanvasImageSource | null, filterCss: string, frame: FrameDef | null = null): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = CARD_W;
   c.height = CARD_H;
@@ -210,6 +257,11 @@ export function drawCard(info: CardInfo, portrait: CanvasImageSource | null, fil
   g.fillStyle = '#ffffff';
   g.font = 'bold 44px system-ui, sans-serif';
   g.fillText(info.name, 48, 84, 470);
+  if (info.honor) {
+    g.fillStyle = '#ffd36b';
+    g.font = 'italic 20px system-ui, sans-serif';
+    g.fillText(`« ${info.honor} »`, 50, 109, 470);
+  }
   g.textAlign = 'right';
   g.fillStyle = '#ffd36b';
   g.font = 'bold 36px system-ui, sans-serif';
@@ -261,6 +313,7 @@ export function drawCard(info: CardInfo, portrait: CanvasImageSource | null, fil
   g.fillStyle = '#5d6b88';
   g.font = '16px system-ui, sans-serif';
   g.fillText('Monster Evolution', 48, CARD_H - 42);
+  if (frame) drawFrame(g, CARD_W, CARD_H, frame);
   return c;
 }
 

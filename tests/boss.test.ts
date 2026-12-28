@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { emptyProfile } from '../src/systems/profile';
 import { EXCLUSIVE_PARTS, PART_SLOTS, PARTS } from '../src/data/body';
 import {
   ARENA_LEASH,
@@ -380,11 +381,12 @@ describe('exclusive mutations', () => {
 describe('phase 12 achievements', () => {
   it('elites, guardians, rematch and mutation unlock', () => {
     const s = createSession(hatch('rubro', 4, 'bipede'));
-    expect(checkAchievements(s).map((a) => a.id)).not.toContain('elites');
+    const prof = emptyProfile();
+    expect(checkAchievements(s, prof).map((a) => a.id)).not.toContain('elites');
     s.world.stats.elites = 10;
     s.world.bossWins = { guardiaoVale: 2, guardiaoGelo: 1, guardiaoBrasa: 1 };
     s.monster.parts.cauda = { id: 'caudaVulcao', tier: 2, element: 'fogo' };
-    const got = checkAchievements(s).map((a) => a.id);
+    const got = checkAchievements(s, prof).map((a) => a.id);
     for (const id of ['elites', 'guardioes', 'revanche', 'mutante']) {
       expect(hasCheck(id)).toBe(true);
       expect(got).toContain(id);

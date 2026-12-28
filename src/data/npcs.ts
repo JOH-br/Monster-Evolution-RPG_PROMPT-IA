@@ -1,6 +1,10 @@
 import type { ItemId } from './items';
 
-export type NpcId = 'guia' | 'mercador' | 'ferreiro' | 'trigal' | 'nevasco' | 'zaira';
+export type NpcId = 'guia' | 'mercador' | 'ferreiro' | 'trigal' | 'nevasco' | 'zaira' | VillagerId;
+/** Phase 22: two villagers per village, with names, faces and a daily routine. */
+export type VillagerId = 'moleiro' | 'colmeia' | 'bruma' | 'tecela' | 'duna' | 'ferrolho';
+export const VILLAGER_IDS: readonly VillagerId[] = ['moleiro', 'colmeia', 'bruma', 'tecela', 'duna', 'ferrolho'];
+export const isVillager = (id: string): id is VillagerId => (VILLAGER_IDS as readonly string[]).includes(id);
 
 export interface NpcDef {
   id: NpcId;
@@ -19,6 +23,13 @@ export const NPCS: Record<NpcId, NpcDef> = {
   trigal: { id: 'trigal', name: 'Mestra Trigal', role: 'Chefe do Vale', x: -81, z: 19, facing: 0.8 },
   nevasco: { id: 'nevasco', name: 'Nevasco', role: 'Chefe da Geada', x: 3, z: -159, facing: 0.8 },
   zaira: { id: 'zaira', name: 'Zaira', role: 'Chefe do Oásis', x: -13, z: 117, facing: 0.8 },
+  // Phase 22 villagers: x/z is where they stand by day (see villageLife.ts for the routine).
+  moleiro: { id: 'moleiro', name: 'Grão', role: 'Moleiro do Vale', x: -73.5, z: 26.5, facing: 2.4 },
+  colmeia: { id: 'colmeia', name: 'Tita Colmeia', role: 'Apicultora do Vale', x: -84, z: 26, facing: -2.2 },
+  bruma: { id: 'bruma', name: 'Bruma', role: 'Pescador da Geada', x: 11, z: -151, facing: 2.4 },
+  tecela: { id: 'tecela', name: 'Vovó Lã', role: 'Tecelã da Geada', x: 0, z: -152, facing: -2.2 },
+  duna: { id: 'duna', name: 'Duna', role: 'Caravaneira do Oásis', x: -5, z: 125, facing: 2.4 },
+  ferrolho: { id: 'ferrolho', name: 'Ferrolho', role: 'Pedreiro do Oásis', x: -16, z: 124, facing: -2.2 },
 };
 
 /** The smith's anvil and workbench: the forge opens here. */
@@ -52,10 +63,7 @@ export const GUIDE_TIPS: string[] = [
   'Dizem que o jeito como um monstro vive muda no que ele se torna. Força, magia, cuidado… tudo conta.',
 ];
 
-export const MERCHANT_GREETING = [
-  'Bem-vindo à banca da Fivela! Compro de tudo, vendo o que presta.',
-  'Voltou! Tenho comida fresca e runas novas.',
-];
+export const MERCHANT_GREETING = ['Bem-vindo à banca da Fivela! Compro de tudo, vendo o que presta.', 'Voltou! Tenho comida fresca e runas novas.'];
 
 export const SMITH_GREETING = [
   'Opa! Malho, ferreiro da clareira. Traga couro, fibra e pedra-ferro que eu transformo em equipamento.',

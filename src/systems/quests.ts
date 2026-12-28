@@ -15,6 +15,7 @@ import { learnRecipe } from './gear';
 import { addItem, countOf, removeItem } from './inventory';
 import type { Session } from './session';
 import { dayOf, GROUND_IDS, GROUNDS, type GroundId } from './training';
+import { BOARD_ITEMS, BOARD_OF, BOARD_SPOT, BUILD_INFO, isVillageBoard, VILLAGE_BUILDS, VILLAGE_OF_BOARD } from '../data/villageLife';
 
 export type QuestStatus = 'ativa' | 'concluida' | 'entregue';
 
@@ -45,6 +46,12 @@ export interface WorldLog {
   /** Phase 15: Novo Jogo+ cycle (0 = first run) and the Fenda record. */
   ng: number;
   rift: { best: number; runs: number };
+  /** Phase 22: what each village has built (its upgrades), villages defended, and dialogue choices made (quest → option). */
+  builds: Partial<Record<VillageId, string[]>>;
+  defended: VillageId[];
+  choices: Record<string, number>;
+  /** Day of the last daily gift taken from a village (the Vale barn). */
+  gifts: Partial<Record<VillageId, number>>;
 }
 
 // ---------- Exploration (fog of war) ----------
@@ -70,6 +77,10 @@ export const emptyWorldLog = (): WorldLog => ({
   escort: null,
   ng: 0,
   rift: { best: 0, runs: 0 },
+  builds: {},
+  defended: [],
+  choices: {},
+  gifts: {},
 });
 
 export const fogIndex = (x: number, z: number): number => {
@@ -211,18 +222,58 @@ export function dailyQuest(day: number, k: number): QuestDef {
 
 export const dailyIds = (day: number): string[] => Array.from({ length: DAILY_PER_DAY }, (_, k) => `d:${day}:${k}`);
 
+/** Phase 22: each village board has a hunt and a delivery a day, paid in that village's reputation. */
+export function villageDaily(v: VillageId, day: number, k: number): QuestDef {
+  const h = hashCell(day, k, 0x7a11 + VILLAGE_IDS.indexOf(v) * 97);
+  const id = `v:${v}:${day}:${k}`;
+  const name = VILLAGES[v].name;
+  const base = {
+    id,
+    kind: 'diaria' as const,
+    giver: BOARD_OF[v],
+    village: v,
+    intro: `Pedido do quadro de ${name}.`,
+    done: `Pedido cumprido. ${name} agradece.`,
+  };
+  if (k === 0) {
+    const species = WILD_IDS.find((w) => WILD_SPECIES[w].biome === VILLAGES[v].biome) ?? 'rasteiro';
+    const n = 3 + (h % 3);
+    return {
+      ...base,
+      title: `Ronda: ${WILD_SPECIES[species].name}`,
+      summary: `Espante ${n} ${WILD_SPECIES[species].name}s perto de ${name}.`,
+      objective: { type: 'cacar', species, count: n },
+      rewards: { xp: 40, brilhos: 35, rep: { [v]: 6 } },
+    };
+  }
+  const items = BOARD_ITEMS[v];
+  const item = items[h % items.length];
+  const n = 3 + (h % 3);
+  return {
+    ...base,
+    title: `Encomenda: ${ITEMS[item].name}`,
+    summary: `Deixe ${n}× ${ITEMS[item].name} no quadro de ${name}.`,
+    objective: { type: 'entregar', item, count: n },
+    rewards: { xp: 30, brilhos: 45, rep: { [v]: 5 } },
+  };
+}
+
+export const villageDailyIds = (v: VillageId, day: number): string[] => [0, 1].map((k) => `v:${v}:${day}:${k}`);
+
 export function questDef(id: string): QuestDef | null {
   const fixed = QUEST_MAP.get(id);
   if (fixed) return fixed;
   const m = /^d:(\d+):(\d)$/.exec(id);
-  return m ? dailyQuest(Number(m[1]), Number(m[2])) : null;
+  if (m) return dailyQuest(Number(m[1]), Number(m[2]));
+  const v = /^v:(vale|geada|oasis):(\d+):([01])$/.exec(id);
+  return v ? villageDaily(v[1] as VillageId, Number(v[2]), Number(v[3])) : null;
 }
 
 /** Old dailies (not turned in) expire on a new day. */
 export function expireDailies(s: Session): void {
   const today = dayOf(s.clock);
   for (const id of Object.keys(s.world.quests)) {
-    const m = /^d:(\d+):/.exec(id);
+    const m = /^(?:d|v:\w+):(\d+):/.exec(id);
     if (m && Number(m[1]) < today) {
       delete s.world.quests[id];
       if (s.world.tracked === id) s.world.tracked = null;
@@ -244,7 +295,12 @@ export function questBlock(s: Session, d: QuestDef): string | null {
 
 /** Quests this giver can offer now (and the ones waiting only on level, to show as a hint). */
 export function offersFrom(s: Session, giver: QuestGiver): Array<{ def: QuestDef; block: string | null }> {
-  const pool = giver === 'quadro' ? dailyIds(dayOf(s.clock)).map((id) => questDef(id)!) : QUESTS.filter((d) => d.giver === giver);
+  const pool =
+    giver === 'quadro'
+      ? dailyIds(dayOf(s.clock)).map((id) => questDef(id)!)
+      : isVillageBoard(giver)
+        ? villageDailyIds(VILLAGE_OF_BOARD[giver], dayOf(s.clock)).map((id) => questDef(id)!)
+        : QUESTS.filter((d) => d.giver === giver);
   return pool.map((def) => ({ def, block: questBlock(s, def) })).filter(({ block }) => block === null || /nível|reputação/.test(block));
 }
 
@@ -264,7 +320,8 @@ export const activeQuests = (s: Session): Array<{ def: QuestDef; st: QuestState 
 
 // ---------- Progress ----------
 
-export const goalOf = (o: Objective): number => ('count' in o ? o.count : o.type === 'nivel' ? o.level : o.type === 'treinar' ? 1 : 1);
+export const goalOf = (o: Objective): number =>
+  'count' in o ? o.count : o.type === 'nivel' ? o.level : o.type === 'defender' ? o.waves : o.type === 'construir' ? o.items.length : 1;
 
 export function progressText(s: Session, d: QuestDef): string {
   const st = s.world.quests[d.id];
@@ -282,12 +339,17 @@ export function progressText(s: Session, d: QuestDef): string {
       return `Nível ${s.monster.level}/${o.level}`;
     case 'escoltar':
       return s.world.escort ? `Leve ${o.who} (ele segue você).` : d.summary;
+    case 'defender':
+      return `Defenda ${VILLAGES[o.village].name}: onda ${Math.min(p + 1, o.waves)} de ${o.waves}${p ? ` (${p} vencida${p > 1 ? 's' : ''})` : ''}.`;
+    case 'construir':
+      return `${BUILD_INFO[o.build]?.name ?? 'Obra'}: ${o.items.map(([it, n]) => `${Math.min(countOf(s.inventory, it), n)}/${n} ${ITEMS[it].name}`).join(', ')}`;
     default:
       return d.summary;
   }
 }
 
-export const giverName = (g: QuestGiver): string => (g === 'quadro' ? 'o quadro de avisos' : NPCS[g].name);
+export const giverName = (g: QuestGiver): string =>
+  g === 'quadro' ? 'o quadro de avisos' : isVillageBoard(g) ? `o quadro de ${VILLAGES[VILLAGE_OF_BOARD[g]].name}` : NPCS[g].name;
 
 export type QuestEvent =
   | { type: 'kill'; species: WildSpeciesId; level: number; biome: BiomeId }
@@ -296,7 +358,8 @@ export type QuestEvent =
   | { type: 'train'; ground: GroundId; medal: number }
   | { type: 'talk'; npc: NpcId }
   | { type: 'boss'; boss: string }
-  | { type: 'totem'; totem: TotemId };
+  | { type: 'totem'; totem: TotemId }
+  | { type: 'wave'; village: VillageId };
 
 function matches(o: Objective, ev: QuestEvent): boolean {
   switch (o.type) {
@@ -314,6 +377,8 @@ function matches(o: Objective, ev: QuestEvent): boolean {
       return ev.type === 'boss' && ev.boss === o.boss;
     case 'totem':
       return ev.type === 'totem' && ev.totem === o.totem;
+    case 'defender':
+      return ev.type === 'wave' && ev.village === o.village;
     default:
       return false;
   }
@@ -348,6 +413,11 @@ export function questTick(s: Session, px: number, pz: number): QuestDef[] {
         st.progress = countOf(s.inventory, o.item);
         ok = st.progress >= o.count;
         // Items can leave the bag again: a ready delivery goes back to active.
+        if (!ok && st.state === 'concluida') st.state = 'ativa';
+        break;
+      case 'construir':
+        st.progress = o.items.filter(([it, n]) => countOf(s.inventory, it) >= n).length;
+        ok = st.progress >= o.items.length;
         if (!ok && st.state === 'concluida') st.state = 'ativa';
         break;
       case 'nivel':
@@ -419,7 +489,8 @@ export interface TurnInResult {
 }
 
 /** Hands a finished quest to whoever takes it. XP is returned for the game's level-up path. */
-export function turnInQuest(s: Session, id: string, at: QuestGiver): TurnInResult {
+/** `pick`: the option chosen in the quest's choice, if it has one (the first by default). */
+export function turnInQuest(s: Session, id: string, at: QuestGiver, pick = 0): TurnInResult {
   const d = questDef(id);
   const st = s.world.quests[id];
   if (!d || !st) return { ok: false, message: 'Missão desconhecida.' };
@@ -430,7 +501,14 @@ export function turnInQuest(s: Session, id: string, at: QuestGiver): TurnInResul
     if (countOf(s.inventory, o.item) < o.count) return { ok: false, message: `Faltam ${o.count - countOf(s.inventory, o.item)}× ${ITEMS[o.item].name}.` };
     removeItem(s.inventory, o.item, o.count);
   }
-  const r = d.rewards;
+  if (o.type === 'construir') {
+    const missing = o.items.find(([it, n]) => countOf(s.inventory, it) < n);
+    if (missing) return { ok: false, message: `Faltam ${missing[1] - countOf(s.inventory, missing[0])}× ${ITEMS[missing[0]].name}.` };
+    for (const [it, n] of o.items) removeItem(s.inventory, it, n);
+  }
+  const chosen = d.choice ? d.choice.options[Math.max(0, Math.min(d.choice.options.length - 1, pick))] : null;
+  const r = chosen ? mergeRewards(d.rewards, chosen.rewards) : d.rewards;
+  if (d.choice) s.world.choices[d.id] = d.choice.options.indexOf(chosen!);
   const scale = d.kind === 'diaria' ? 1 + s.monster.level * 0.12 : 1;
   const xp = Math.round(r.xp * scale);
   const brilhos = Math.round(r.brilhos * scale);
@@ -449,10 +527,29 @@ export function turnInQuest(s: Session, id: string, at: QuestGiver): TurnInResul
     notes.push(`+${n} reputação em ${VILLAGES[v].name}`);
     notes.push(...addRep(s, v, n));
   }
+  if (o.type === 'construir') {
+    const list = (s.world.builds[o.village] ??= []);
+    if (!list.includes(o.build) && VILLAGE_BUILDS[o.village].includes(o.build)) list.push(o.build);
+    notes.push(`${BUILD_INFO[o.build]?.name ?? 'Obra'} pronto em ${VILLAGES[o.village].name}`);
+  }
+  if (o.type === 'defender' && !s.world.defended.includes(o.village)) s.world.defended.push(o.village);
   st.state = 'entregue';
   s.world.stats.quests++;
   if (s.world.tracked === id) s.world.tracked = nextTracked(s);
   return { ok: true, message: d.done, rewards: { ...r, xp, brilhos }, xp, notes };
+}
+
+function mergeRewards(a: QuestRewards, b: QuestRewards): QuestRewards {
+  const rep: Partial<Record<VillageId, number>> = { ...(a.rep ?? {}) };
+  for (const [v, n] of Object.entries(b.rep ?? {}) as Array<[VillageId, number]>) rep[v] = (rep[v] ?? 0) + n;
+  return {
+    xp: a.xp + b.xp,
+    brilhos: a.brilhos + b.brilhos,
+    items: [...(a.items ?? []), ...(b.items ?? [])],
+    skillPoints: (a.skillPoints ?? 0) + (b.skillPoints ?? 0) || undefined,
+    rep: Object.keys(rep).length ? rep : undefined,
+    recipe: a.recipe ?? b.recipe,
+  };
 }
 
 // ---------- Where to go ----------
@@ -463,7 +560,7 @@ const BIOME_POINT: Record<BiomeId, { x: number; z: number }> = {
   brasa: { x: 0, z: 100 },
 };
 
-const giverPos = (g: QuestGiver) => (g === 'quadro' ? BOARD : { x: NPCS[g].x, z: NPCS[g].z });
+const giverPos = (g: QuestGiver) => (g === 'quadro' ? BOARD : isVillageBoard(g) ? BOARD_SPOT[VILLAGE_OF_BOARD[g]] : { x: NPCS[g].x, z: NPCS[g].z });
 
 /** Point the tracker and the compass aim at. */
 export function questTarget(s: Session, id: string): { x: number; z: number; label: string } | null {
@@ -508,6 +605,10 @@ export function questTarget(s: Session, id: string): { x: number; z: number; lab
     }
     case 'nivel':
       return null;
+    case 'defender':
+      return { x: VILLAGES[o.village].x, z: VILLAGES[o.village].z, label: VILLAGES[o.village].name };
+    case 'construir':
+      return { ...giverPos(turnInOf(d)), label: BUILD_INFO[o.build]?.name ?? 'Obra' };
   }
 }
 

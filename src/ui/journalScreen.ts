@@ -1,4 +1,3 @@
-import { ACHIEVEMENTS } from '../data/achievements';
 import { ELEMENTS } from '../data/elements';
 import { ITEMS } from '../data/items';
 import { NPCS } from '../data/npcs';
@@ -18,6 +17,10 @@ export interface JournalActions {
   get: () => Session;
   track: (id: string) => void;
   abandon: (id: string) => void;
+  /** Phase 22: the full achievements screen (profile-wide). */
+  openAchievements: () => void;
+  /** Recent unlocks of the profile, newest first, for the summary. */
+  recent: () => { count: number; total: number; points: number; last: Array<{ icon: string; name: string }> };
   close: () => void;
 }
 
@@ -160,7 +163,7 @@ export class JournalScreen extends Screen {
         `${d.kind === 'campanha' ? 'Campanha' : d.kind === 'lateral' ? 'Lateral' : 'Diária'} · de ${giverName(d.giver)} · entregar para ${giverName(turnInOf(d))}`,
       ),
       el('p', {}, d.intro),
-      el('p', { class: 'quest-progress' }, st ? progressText(s, d) : `Disponível com ${d.giver === 'quadro' ? 'o quadro' : NPCS[d.giver].name}.`),
+      el('p', { class: 'quest-progress' }, st ? progressText(s, d) : `Disponível com ${giverName(d.giver)}.`),
       el('p', { class: 'muted' }, `Recompensa: ${rewards.join(', ')}.`),
       el(
         'div',
@@ -216,24 +219,19 @@ export class JournalScreen extends Screen {
     );
   }
 
-  private achievements(s: Session): HTMLElement {
-    const got = s.world.achievements;
+  private achievements(_s: Session): HTMLElement {
+    const r = this.actions.recent();
     return el(
       'div',
-      {},
-      el('p', { class: 'muted' }, `${got.length} de ${ACHIEVEMENTS.length}`),
+      { class: 'ach-journal' },
+      el('p', {}, el('strong', {}, `${r.count} de ${r.total}`), ` conquistas · ${r.points} pontos (valem para todos os saves deste aparelho).`),
+      r.last.length
+        ? el('ul', { class: 'ach-recent' }, ...r.last.map((a) => el('li', {}, el('span', { 'aria-hidden': 'true' }, a.icon), ` ${a.name}`)))
+        : el('p', { class: 'muted' }, 'Nenhuma conquista ainda.'),
       el(
-        'div',
-        { class: 'achievements' },
-        ...ACHIEVEMENTS.map((a) =>
-          el(
-            'div',
-            { class: `ach ${got.includes(a.id) ? 'got' : ''}`, 'data-ach': a.id },
-            el('span', { class: 'ach-icon', 'aria-hidden': 'true' }, got.includes(a.id) ? a.icon : '🔒'),
-            el('strong', {}, a.name),
-            el('small', {}, a.description),
-          ),
-        ),
+        'button',
+        { class: 'btn btn-primary', type: 'button', 'data-action': 'abrir-conquistas', onclick: () => this.actions.openAchievements() },
+        'Ver todas as conquistas',
       ),
     );
   }
