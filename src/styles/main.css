@@ -1935,3 +1935,227 @@ input[type='range'] {
     font-size: 1.2rem;
   }
 }
+
+/* ---------- v1.1: radars, tendency, hold-to-sell ---------- */
+
+.radar {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.radar-svg {
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+  overflow: visible;
+}
+
+.radar figcaption {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.radar-ring {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 1;
+}
+
+.radar-spoke {
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 1;
+}
+
+.radar-ref {
+  fill: none;
+  stroke: var(--warm);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  opacity: 0.75;
+}
+
+.radar-shape {
+  fill: rgba(127, 209, 199, 0.22);
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.radar-dot {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.radar-hit {
+  fill: transparent;
+  cursor: help;
+}
+
+.radar-label {
+  fill: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.radar-detail {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.tree-charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 14px;
+}
+
+.tend-card {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.tend-card .mini-title {
+  margin-top: 0;
+}
+
+.tend-form {
+  margin: 0 0 6px;
+}
+
+.care-meter {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 0.85rem;
+}
+
+.care-meter small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.care-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.care-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #7fd1c7, #b8f5a0);
+}
+
+.care-mark {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 14px;
+  background: var(--text);
+  opacity: 0.6;
+}
+
+.care-mark.m45 {
+  left: 45%;
+}
+
+.care-mark.m60 {
+  left: 60%;
+}
+
+.inv-stats .radar {
+  margin-bottom: 6px;
+}
+
+/* Hold to sell all */
+
+.panel-wide {
+  position: relative;
+}
+
+.shop-tip {
+  margin: -4px 0 8px;
+}
+
+.shop-row {
+  position: relative;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+.shop-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: rgba(255, 138, 122, 0.25);
+  pointer-events: none;
+}
+
+.shop-row.holding::before {
+  transform: scaleX(1);
+  transition: transform 0.6s linear;
+}
+
+.shop-confirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(6, 10, 18, 0.7);
+}
+
+.shop-confirm-box {
+  width: min(380px, 100%);
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid rgba(255, 138, 122, 0.45);
+}
+
+.shop-confirm-box p {
+  margin: 0 0 10px;
+}
+
+.shop-confirm-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.warn-text {
+  color: #ffcf8a;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 860px) {
+  .tree-charts {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .tend-card {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .tree-charts {
+    grid-template-columns: 1fr;
+  }
+}

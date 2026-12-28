@@ -6,7 +6,7 @@ export interface TitleActions {
   onSettings: () => void;
 }
 
-export const GAME_VERSION = 'v1.0';
+export const GAME_VERSION = 'v1.1';
 
 export class TitleScreen extends Screen {
   private readonly continueBtn: HTMLButtonElement;

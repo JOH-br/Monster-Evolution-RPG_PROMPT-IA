@@ -3,6 +3,7 @@ import { BUFF_LABEL, ITEMS, sellPrice, type ItemDef } from '../data/items';
 import { removeItem, unequipRune } from '../systems/inventory';
 import { effectiveStats, type ActionResult, type Session } from '../systems/session';
 import { el, Screen } from './dom';
+import { statsRadar } from './monsterCharts';
 
 export interface InventoryActions {
   get: () => Session;
@@ -171,6 +172,7 @@ export class InventoryScreen extends Screen {
 
     const eff = effectiveStats(s);
     this.stats.replaceChildren(
+      statsRadar(s, 200),
       ...STAT_IDS.map((k) => {
         const bonus = eff[k] - s.monster.stats[k];
         return el('div', { class: 'stat-row' }, el('span', {}, STAT_LABEL[k]), el('strong', {}, String(eff[k])), bonus ? el('span', { class: 'bonus' }, `+${bonus}`) : el('span'));

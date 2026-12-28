@@ -86,6 +86,8 @@ npm run preview    # serve o dist/
   - Estágio 3: **Nobre** para quem foi bem cuidado e desmaiou no máximo 1 vez; **Bravio** para os outros.
   - São 42 formas no total: 12 filhotes e 30 evoluções. Elas ficam maiores a cada estágio e ganham status.
   - A árvore (T) mostra as formas já encontradas, dicas para as que faltam e as tendências do monstro em palavras (a afinidade em números fica escondida).
+- **Gráficos de radar:** a árvore mostra a afinidade (forma, sem números, com a linha tracejada da forma Elemental) e os status. Também mostra a tendência: o caminho que o monstro seguiria se evoluísse agora, e o medidor de cuidado com as marcas de Sombrio e Nobre. A bolsa mostra o radar de status.
+- **Loja:** toque vende 1 unidade; segurar o item (ou Shift+Enter) pede confirmação e vende a pilha inteira.
 - **Salvar:** o jogo salva sozinho a cada 20 s, ao pausar, ao trocar de aba, ao evoluir e ao sair. "Continuar" mostra o nome e o nível do monstro salvo. Um Novo Jogo pede confirmação antes de substituir o save, e o save antigo só é trocado quando o novo monstro nasce. Um save corrompido ou adulterado é corrigido ou ignorado, nunca trava o jogo.
 - **XP:** cada bioma novo descoberto dá 20 XP, e cada 100 m andados dão 2 XP. Ao subir de nível, os status crescem conforme a linhagem e a vida enche.
 

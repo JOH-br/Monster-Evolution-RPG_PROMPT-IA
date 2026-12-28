@@ -140,3 +140,20 @@ export function formHint(sp: SpeciesDef): string {
       return 'Nasce de um dos núcleos.';
   }
 }
+
+export const FORM_LABEL: Record<FormKind, string> = {
+  A: 'Natural',
+  B: 'Elemental',
+  S: 'Sombrio',
+  nobre: 'Nobre',
+  bravio: 'Bravio',
+};
+
+/** The form the monster would take if it reached its next evolution level right now (null when final). */
+export function tendency(m: MonsterState): EvolutionPlan | null {
+  const sp = speciesOf(m);
+  if (sp.stage === 3) return null;
+  const probe = structuredClone(m);
+  probe.level = Math.max(m.level, STAGE_LEVEL[sp.stage === 1 ? 2 : 3]);
+  return evolutionPlan(probe);
+}

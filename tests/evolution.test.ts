@@ -11,6 +11,7 @@ import {
   formHint,
   lineageLedBy,
   STAGE_LEVEL,
+  tendency,
 } from '../src/systems/evolution';
 import { addItem } from '../src/systems/inventory';
 import { hatch, type MonsterState } from '../src/systems/monster';
@@ -119,6 +120,26 @@ describe('evolution rules', () => {
     named.name = 'Faísca';
     evolve(named, evolutionPlan(named)!);
     expect(named.name).toBe('Faísca');
+  });
+});
+
+describe('tendency', () => {
+  it('predicts the next form without changing the monster', () => {
+    const m = hatch('rubro', 8);
+    const copy = structuredClone(m);
+    const t = tendency(m)!;
+    expect(t.stage).toBe(2);
+    expect(m).toEqual(copy);
+    m.care.desmaios = 5;
+    expect(SPECIES[tendency(m)!.to].form).toBe('S');
+  });
+
+  it('is null for a final form', () => {
+    const m = atLevel(hatch('celeste', 3), 5);
+    evolve(m, evolutionPlan(m)!);
+    m.level = 9;
+    evolve(m, evolutionPlan(m)!);
+    expect(tendency(m)).toBeNull();
   });
 });
 

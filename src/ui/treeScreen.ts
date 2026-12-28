@@ -1,7 +1,9 @@
-import { ELEMENT_IDS, ELEMENTS } from '../data/elements';
+import { ELEMENTS } from '../data/elements';
 import { LINEAGE_IDS, LINEAGES } from '../data/lineages';
 import { treeOfLineage, type SpeciesDef } from '../data/species';
-import { affinityWord, careScore, STAGE_LEVEL } from '../systems/evolution';
+import { careScore, FORM_LABEL, STAGE_LEVEL, tendency } from '../systems/evolution';
+import { SPECIES } from '../data/species';
+import { affinityRadar, statsRadar } from './monsterCharts';
 import { speciesOf } from '../systems/monster';
 import type { Session } from '../systems/session';
 import { el, Screen } from './dom';
@@ -44,6 +46,36 @@ export class TreeScreen extends Screen {
     super.show();
   }
 
+  /** Where the monster is heading: the path it would take if it evolved now. */
+  private tendencyCard(s: Session, care: number): HTMLElement {
+    const m = s.monster;
+    const plan = tendency(m);
+    const known = new Set(s.codex);
+    const careWord = care >= 0.6 ? 'bom' : care >= 0.45 ? 'irregular' : 'ruim';
+    const pct = Math.round(care * 100);
+    const children: Array<HTMLElement | string> = [el('h3', { class: 'mini-title' }, 'Tendência agora')];
+    if (!plan) {
+      children.push(el('p', {}, 'Forma final: não evolui mais.'));
+    } else {
+      const to = SPECIES[plan.to];
+      const form = to.form ? FORM_LABEL[to.form] : '';
+      children.push(
+        el('p', { class: 'tend-form' }, el('strong', {}, known.has(to.id) ? to.name : '???'), ` · caminho ${form}`, plan.lineage !== m.lineage ? ` (linhagem ${LINEAGES[plan.lineage].name})` : ''),
+        el('ul', { class: 'evo-reasons' }, ...plan.reasons.map((r) => el('li', {}, r))),
+      );
+    }
+    children.push(
+      el(
+        'div',
+        { class: 'care-meter', role: 'meter', 'aria-label': 'Cuidado', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct },
+        el('span', { class: 'care-label' }, `Cuidado: ${careWord}`),
+        el('span', { class: 'care-track' }, el('span', { class: 'care-fill', style: `width:${pct}%` }), el('span', { class: 'care-mark m45' }), el('span', { class: 'care-mark m60' })),
+        el('small', {}, `Desmaios: ${m.care.desmaios} · abaixo da 1ª marca: Sombrio · acima da 2ª e até 1 desmaio: Nobre`),
+      ),
+    );
+    return el('div', { class: 'tend-card' }, ...children);
+  }
+
   render(): void {
     const s = this.get();
     const m = s.monster;
@@ -61,17 +93,10 @@ export class TreeScreen extends Screen {
       ),
       el(
         'div',
-        { class: 'tree-tendencies' },
-        ...ELEMENT_IDS.map((e) =>
-          el(
-            'span',
-            { class: 'tree-aff', style: `--c:${ELEMENTS[e].color}` },
-            `${ELEMENTS[e].name}: `,
-            el('b', {}, affinityWord(m.affinity[e])),
-          ),
-        ),
-        el('span', { class: 'tree-aff' }, 'Cuidado: ', el('b', {}, care >= 0.6 ? 'bom' : care >= 0.45 ? 'irregular' : 'ruim')),
-        el('span', { class: 'tree-aff' }, 'Desmaios: ', el('b', {}, String(m.care.desmaios))),
+        { class: 'tree-charts' },
+        affinityRadar(m),
+        statsRadar(s),
+        this.tendencyCard(s, care),
       ),
     );
     this.body.replaceChildren(

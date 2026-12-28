@@ -1,4 +1,4 @@
-import { buyPrice, ITEMS, MERCHANT_STOCK, sellPrice } from '../data/items';
+import { buyPrice, ITEMS, MERCHANT_STOCK, sellPrice, type ItemId } from '../data/items';
 import { countOf, summary } from '../systems/inventory';
 import { buy, sell, type ActionResult, type Session } from '../systems/session';
 import { el, Screen } from './dom';
@@ -9,8 +9,15 @@ export interface ShopActions {
   close: () => void;
 }
 
-/** Merchant screen: buy from her stock, sell anything from the bag. One unit per click. */
+/** How long to hold an item to sell the whole stack. */
+export const HOLD_TO_SELL_MS = 600;
+
+/** Merchant screen: buy from her stock, sell anything from the bag. Tap = 1 unit, hold = sell all (with a confirmation). */
 export class ShopScreen extends Screen {
+  private readonly confirm: HTMLElement;
+  private holdTimer: number | null = null;
+  /** The hold already fired: the click that follows must not also sell one. */
+  private held = false;
   private readonly buyList: HTMLElement;
   private readonly sellList: HTMLElement;
   private readonly wallet: HTMLElement;
@@ -21,6 +28,7 @@ export class ShopScreen extends Screen {
     const sellList = el('div', { class: 'shop-list', 'data-list': 'vender' });
     const wallet = el('span', { class: 'wallet' });
     const message = el('p', { class: 'inv-message', 'aria-live': 'polite' });
+    const confirm = el('div', { class: 'shop-confirm hidden', role: 'alertdialog', 'aria-modal': 'true' });
     super(
       'shop-screen',
       el(
@@ -32,8 +40,15 @@ export class ShopScreen extends Screen {
           'div',
           { class: 'shop-layout' },
           el('section', {}, el('h3', { class: 'mini-title' }, 'Comprar'), buyList),
-          el('section', {}, el('h3', { class: 'mini-title' }, 'Vender (paga 40%)'), sellList),
+          el(
+            'section',
+            {},
+            el('h3', { class: 'mini-title' }, 'Vender (paga 40%)'),
+            el('p', { class: 'hint shop-tip' }, 'Toque: vende 1 · Segure (ou Shift+Enter): vende tudo'),
+            sellList,
+          ),
         ),
+        confirm,
         el(
           'div',
           { class: 'panel-actions' },
@@ -45,10 +60,65 @@ export class ShopScreen extends Screen {
     this.sellList = sellList;
     this.wallet = wallet;
     this.message = message;
+    this.confirm = confirm;
+  }
+
+  private cancelHold(): void {
+    if (this.holdTimer !== null) window.clearTimeout(this.holdTimer);
+    this.holdTimer = null;
+    this.sellList.querySelectorAll('.holding').forEach((n) => n.classList.remove('holding'));
+  }
+
+  /** Alert before selling a whole stack. */
+  askSellAll(id: ItemId): void {
+    const s = this.actions.get();
+    const qty = countOf(s.inventory, id);
+    if (qty < 1) return;
+    const def = ITEMS[id];
+    const total = sellPrice(id) * qty;
+    const close = () => {
+      this.confirm.classList.add('hidden');
+      (this.sellList.querySelector(`[data-sell="${id}"]`) as HTMLElement | null)?.focus();
+    };
+    this.confirm.replaceChildren(
+      el(
+        'div',
+        { class: 'shop-confirm-box' },
+        el('p', { class: 'shop-confirm-title' }, `Vender tudo?`),
+        el('p', {}, `${qty}× ${def.icon} ${def.name} por `, el('strong', {}, `✦ ${total}`), '.'),
+        def.kind === 'runa' ? el('p', { class: 'warn-text' }, 'É uma runa: depois só comprando de novo.') : null,
+        el(
+          'div',
+          { class: 'title-confirm-actions' },
+          el('button', { class: 'btn', type: 'button', 'data-action': 'cancelar-venda', onclick: close }, 'Cancelar'),
+          el(
+            'button',
+            {
+              class: 'btn btn-danger',
+              type: 'button',
+              'data-action': 'confirmar-venda',
+              onclick: () => {
+                this.confirm.classList.add('hidden');
+                this.result(sell(s, id, qty));
+              },
+            },
+            'Vender tudo',
+          ),
+        ),
+      ),
+    );
+    this.confirm.classList.remove('hidden');
+    (this.confirm.querySelector('[data-action=cancelar-venda]') as HTMLElement).focus();
+  }
+
+  override hide(): void {
+    this.cancelHold();
+    this.confirm.classList.add('hidden');
+    super.hide();
   }
 
   override show(): void {
-    this.message.textContent = 'Clique em um item para comprar ou vender uma unidade.';
+    this.message.textContent = 'Clique para comprar ou vender 1. Segure um item da bolsa para vender tudo.';
     this.message.className = 'inv-message';
     this.render();
     super.show();
@@ -89,7 +159,45 @@ export class ShopScreen extends Screen {
         ? owned.map(({ id, qty }) =>
             el(
               'button',
-              { class: 'shop-row', type: 'button', 'data-sell': id, onclick: () => this.result(sell(s, id, 1)) },
+              {
+                class: 'shop-row',
+                type: 'button',
+                'data-sell': id,
+                title: 'Segure para vender tudo',
+                onpointerdown: (e) => {
+                  if ((e as PointerEvent).button > 0) return;
+                  this.cancelHold();
+                  this.held = false;
+                  const row = e.currentTarget as HTMLElement;
+                  row.classList.add('holding');
+                  this.holdTimer = window.setTimeout(() => {
+                    this.holdTimer = null;
+                    this.held = true;
+                    row.classList.remove('holding');
+                    this.askSellAll(id);
+                  }, HOLD_TO_SELL_MS);
+                },
+                onpointerup: () => this.cancelHold(),
+                onpointerleave: () => this.cancelHold(),
+                onpointercancel: () => this.cancelHold(),
+                oncontextmenu: (e) => e.preventDefault(),
+                // Keyboard: Shift+Enter sells the whole stack.
+                onkeydown: (e) => {
+                  const k = e as KeyboardEvent;
+                  if (k.key === 'Enter' && k.shiftKey) {
+                    k.preventDefault();
+                    this.held = true;
+                    this.askSellAll(id);
+                  }
+                },
+                onclick: () => {
+                  if (this.held) {
+                    this.held = false;
+                    return;
+                  }
+                  this.result(sell(s, id, 1));
+                },
+              },
               el('span', { class: 'shop-icon' }, ITEMS[id].icon),
               el('span', { class: 'shop-name' }, ITEMS[id].name, el('small', {}, `${qty}×`)),
               el('span', { class: 'shop-price' }, `+✦ ${sellPrice(id)}`),
