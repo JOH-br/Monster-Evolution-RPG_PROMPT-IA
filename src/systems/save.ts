@@ -15,6 +15,9 @@ import { maxHpFor, NAME_MAX, sanitizeName, type CareKey, type MergeRecord, type 
 import type { SkillState } from './skills';
 import { GEAR_BAG, GEAR_SLOTS, isAffixId, isGearBaseId, RARITY_IDS, slotsFor, GEAR_BASES, STARTER_RECIPES, type GearBaseId, type GearSlot, type Rarity } from '../data/gear';
 import type { Affix, GearItem, GearState } from './gear';
+import { emptyWorldLog, FOG_N, questDef, type QuestState, type WorldLog } from './quests';
+import { TOTEM_IDS, VILLAGE_IDS, REP_MAX, type TotemId, type VillageId } from '../data/places';
+import { ACHIEVEMENTS } from '../data/achievements';
 import { MAX_LEVEL } from './progression';
 import type { Buff, Session } from './session';
 import { BODY_TEMP_NORMAL } from './survival';
@@ -242,6 +245,37 @@ function gearState(v: unknown): GearState {
   return { bag, equipped, recipes: [...recipes], nextUid: Math.max(maxUid + 1, int(o.nextUid, 1, 1e9, 1)) };
 }
 
+/** Old saves (before phase 11) start a fresh world log: the clearing totem is known. */
+function worldLog(v: unknown, x: number, z: number): WorldLog {
+  const o = obj(v);
+  const w = emptyWorldLog();
+  for (const [id, raw] of Object.entries(obj(o.quests))) {
+    if (!isObj(raw) || !questDef(id)) continue;
+    const state = raw.state === 'concluida' || raw.state === 'entregue' ? raw.state : 'ativa';
+    w.quests[id] = { id, state, progress: int(raw.progress, 0, 1e6, 0) } as QuestState;
+  }
+  w.tracked = typeof o.tracked === 'string' && w.quests[o.tracked] ? o.tracked : null;
+  for (const vid of VILLAGE_IDS) w.rep[vid] = int(obj(o.rep)[vid], 0, REP_MAX, 0);
+  w.seen = (Array.isArray(o.seen) ? o.seen : []).filter((id): id is WildSpeciesId => WILD_IDS.includes(id as WildSpeciesId));
+  const hexLen = Math.ceil((FOG_N * FOG_N) / 4);
+  if (typeof o.explored === 'string' && o.explored.length === hexLen && /^[0-9a-f]+$/.test(o.explored)) w.explored = o.explored;
+  w.totems = [...new Set<TotemId>(['clareira', ...(Array.isArray(o.totems) ? o.totems : []).filter((t): t is TotemId => TOTEM_IDS.includes(t as TotemId))])];
+  w.villages = [...new Set((Array.isArray(o.villages) ? o.villages : []).filter((t): t is VillageId => VILLAGE_IDS.includes(t as VillageId)))];
+  w.achievements = [...new Set((Array.isArray(o.achievements) ? o.achievements : []).filter((a): a is string => typeof a === 'string' && ACHIEVEMENTS.some((d) => d.id === a)))];
+  const st = obj(o.stats);
+  w.stats = {
+    forged: int(st.forged, 0, 1e7, 0),
+    mined: int(st.mined, 0, 1e7, 0),
+    quests: int(st.quests, 0, 1e7, 0),
+    bosses: (Array.isArray(st.bosses) ? st.bosses : []).filter((b): b is string => typeof b === 'string' && b.length < 30).slice(0, 20),
+  };
+  const e = obj(o.escort);
+  if (typeof e.quest === 'string' && w.quests[e.quest]?.state === 'ativa' && questDef(e.quest)?.objective.type === 'escoltar') {
+    w.escort = { quest: e.quest, x: num(e.x, -250, 250, x), z: num(e.z, -250, 250, z) };
+  }
+  return w;
+}
+
 /** Rebuilds a session from untrusted JSON. Returns null when it cannot be a real save. */
 export function sanitizeSession(v: unknown): Session | null {
   if (!isObj(v)) return null;
@@ -283,6 +317,7 @@ export function sanitizeSession(v: unknown): Session | null {
     cooldowns: {},
     kills,
     gear: gearState(v.gear),
+    world: worldLog(v.world, 0, 0),
   };
   s.energy = num(v.energy, 0, maxEnergyFor(m.stats), maxEnergyFor(m.stats));
   return s;

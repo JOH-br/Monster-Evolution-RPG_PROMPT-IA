@@ -1,0 +1,516 @@
+/**
+ * Living world (phase 11): quests (disponível → ativa → concluída → entregue), the daily board,
+ * village reputation, explored map cells, totems and the escort follower. Pure: testable in Node.
+ */
+import { hashCell } from '../core/rng';
+import { RARITY_IDS, type Rarity } from '../data/gear';
+import { ITEMS, type ItemId } from '../data/items';
+import { FORGE, NPCS, type NpcId } from '../data/npcs';
+import { BOARD, BOSS_ARENAS, REP_FRIEND, REP_HERO, REP_MAX, TOTEMS, TOTEM_FIND, VILLAGES, VILLAGE_IDS, type TotemId, type VillageId } from '../data/places';
+import { QUEST_MAP, QUESTS, type Objective, type QuestDef, type QuestGiver, type QuestRewards } from '../data/quests';
+import { WILD_IDS, WILD_SPECIES, type WildSpeciesId } from '../data/wild';
+import type { BiomeId } from '../world/biomes';
+import { learnRecipe } from './gear';
+import { addItem, countOf, removeItem } from './inventory';
+import type { Session } from './session';
+import { dayOf, GROUND_IDS, GROUNDS, type GroundId } from './training';
+
+export type QuestStatus = 'ativa' | 'concluida' | 'entregue';
+
+export interface QuestState {
+  id: string;
+  state: QuestStatus;
+  progress: number;
+}
+
+export interface WorldLog {
+  quests: Record<string, QuestState>;
+  tracked: string | null;
+  rep: Record<VillageId, number>;
+  /** Wild species met (bestiary). */
+  seen: WildSpeciesId[];
+  /** Explored map cells, a hex bitset of FOG_N × FOG_N. */
+  explored: string;
+  totems: TotemId[];
+  villages: VillageId[];
+  achievements: string[];
+  stats: { forged: number; mined: number; quests: number; bosses: string[] };
+  /** The follower of an escort quest. */
+  escort: { quest: string; x: number; z: number } | null;
+}
+
+// ---------- Exploration (fog of war) ----------
+
+export const WORLD_HALF = 240;
+export const FOG_CELL = 12;
+export const FOG_N = (WORLD_HALF * 2) / FOG_CELL;
+export const REVEAL_RADIUS = 34;
+const FOG_HEX = Math.ceil((FOG_N * FOG_N) / 4);
+
+export const emptyWorldLog = (): WorldLog => ({
+  quests: {},
+  tracked: null,
+  rep: { vale: 0, geada: 0, oasis: 0 },
+  seen: [],
+  explored: '0'.repeat(FOG_HEX),
+  totems: ['clareira'],
+  villages: [],
+  achievements: [],
+  stats: { forged: 0, mined: 0, quests: 0, bosses: [] },
+  escort: null,
+});
+
+export const fogIndex = (x: number, z: number): number => {
+  const cx = Math.max(0, Math.min(FOG_N - 1, Math.floor((x + WORLD_HALF) / FOG_CELL)));
+  const cz = Math.max(0, Math.min(FOG_N - 1, Math.floor((z + WORLD_HALF) / FOG_CELL)));
+  return cz * FOG_N + cx;
+};
+
+export function isExplored(w: WorldLog, i: number): boolean {
+  const nib = parseInt(w.explored[i >> 2] ?? '0', 16);
+  return ((nib >> (i & 3)) & 1) === 1;
+}
+
+/** Marks the cells around a point. Returns how many were new. */
+export function revealAround(w: WorldLog, x: number, z: number, radius = REVEAL_RADIUS): number {
+  const chars = w.explored.split('');
+  let added = 0;
+  const r = Math.ceil(radius / FOG_CELL);
+  const c0 = Math.floor((x + WORLD_HALF) / FOG_CELL);
+  const r0 = Math.floor((z + WORLD_HALF) / FOG_CELL);
+  for (let dz = -r; dz <= r; dz++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const cx = c0 + dx;
+      const cz = r0 + dz;
+      if (cx < 0 || cz < 0 || cx >= FOG_N || cz >= FOG_N) continue;
+      const mx = (cx + 0.5) * FOG_CELL - WORLD_HALF;
+      const mz = (cz + 0.5) * FOG_CELL - WORLD_HALF;
+      if (Math.hypot(mx - x, mz - z) > radius + FOG_CELL * 0.5) continue;
+      const i = cz * FOG_N + cx;
+      const nib = parseInt(chars[i >> 2], 16);
+      const bit = 1 << (i & 3);
+      if (nib & bit) continue;
+      chars[i >> 2] = (nib | bit).toString(16);
+      added++;
+    }
+  }
+  if (added) w.explored = chars.join('');
+  return added;
+}
+
+export function exploredShare(w: WorldLog): number {
+  let n = 0;
+  for (const ch of w.explored) {
+    const v = parseInt(ch, 16);
+    n += (v & 1) + ((v >> 1) & 1) + ((v >> 2) & 1) + ((v >> 3) & 1);
+  }
+  return n / (FOG_N * FOG_N);
+}
+
+/** Totems and villages found near a point. */
+export function discover(w: WorldLog, x: number, z: number): { totems: TotemId[]; villages: VillageId[] } {
+  const totems: TotemId[] = [];
+  const villages: VillageId[] = [];
+  for (const t of Object.values(TOTEMS)) {
+    if (!w.totems.includes(t.id) && Math.hypot(t.x - x, t.z - z) < TOTEM_FIND) {
+      w.totems.push(t.id);
+      totems.push(t.id);
+    }
+  }
+  for (const v of Object.values(VILLAGES)) {
+    if (!w.villages.includes(v.id) && Math.hypot(v.x - x, v.z - z) < v.radius) {
+      w.villages.push(v.id);
+      villages.push(v.id);
+    }
+  }
+  return { totems, villages };
+}
+
+// ---------- Reputation ----------
+
+export function addRep(s: Session, village: VillageId, amount: number): string[] {
+  const w = s.world;
+  const before = w.rep[village];
+  const after = Math.max(0, Math.min(REP_MAX, before + amount));
+  w.rep[village] = after;
+  const out: string[] = [];
+  const v = VILLAGES[village];
+  if (before < REP_FRIEND && after >= REP_FRIEND && learnRecipe(s.gear, v.gift)) out.push(`${v.name} te considera Amigo: novo molde aprendido.`);
+  if (before < REP_HERO && after >= REP_HERO) {
+    s.monster.skills.bonus += 1;
+    out.push(`${v.name} te chama de Herói: +1 ponto de habilidade.`);
+  }
+  return out;
+}
+
+// ---------- Daily board ----------
+
+const DAILY_PER_DAY = 3;
+
+/** Three quests per in-game day, the same for everyone on that day. */
+export function dailyQuest(day: number, k: number): QuestDef {
+  const h = hashCell(day, k, 0xda11);
+  const id = `d:${day}:${k}`;
+  const base = {
+    id,
+    kind: 'diaria' as const,
+    giver: 'quadro' as const,
+    intro: 'Pedido do quadro de avisos da clareira.',
+    done: 'Pedido cumprido. O quadro agradece.',
+  };
+  if (k === 0) {
+    const species = WILD_IDS[h % WILD_IDS.length];
+    const n = 4 + (h % 4);
+    return {
+      ...base,
+      title: `Caça: ${WILD_SPECIES[species].name}`,
+      summary: `Derrote ${n} ${WILD_SPECIES[species].name}s.`,
+      objective: { type: 'cacar', species, count: n },
+      rewards: { xp: 40, brilhos: 45, rep: { [VILLAGE_IDS[h % 3]]: 5 } },
+    };
+  }
+  if (k === 1) {
+    if (h % 2)
+      return {
+        ...base,
+        title: 'Minério para a forja',
+        summary: 'Minere 3 veios.',
+        objective: { type: 'minerar', count: 3 },
+        rewards: { xp: 30, brilhos: 40, rep: { vale: 3 } },
+      };
+    const item: ItemId = h % 4 < 2 ? 'fibra' : 'couro';
+    return {
+      ...base,
+      title: `Entrega: ${ITEMS[item].name}`,
+      summary: `Deixe 5× ${ITEMS[item].name} no quadro.`,
+      objective: { type: 'entregar', item, count: 5 },
+      rewards: { xp: 30, brilhos: 55 },
+    };
+  }
+  const ground = GROUND_IDS[h % GROUND_IDS.length];
+  return {
+    ...base,
+    title: `Treino: ${GROUNDS[ground].name}`,
+    summary: `Ganhe uma medalha em ${GROUNDS[ground].name}.`,
+    objective: { type: 'treinar', ground, medal: 1 },
+    rewards: { xp: 35, brilhos: 35 },
+  };
+}
+
+export const dailyIds = (day: number): string[] => Array.from({ length: DAILY_PER_DAY }, (_, k) => `d:${day}:${k}`);
+
+export function questDef(id: string): QuestDef | null {
+  const fixed = QUEST_MAP.get(id);
+  if (fixed) return fixed;
+  const m = /^d:(\d+):(\d)$/.exec(id);
+  return m ? dailyQuest(Number(m[1]), Number(m[2])) : null;
+}
+
+/** Old dailies (not turned in) expire on a new day. */
+export function expireDailies(s: Session): void {
+  const today = dayOf(s.clock);
+  for (const id of Object.keys(s.world.quests)) {
+    const m = /^d:(\d+):/.exec(id);
+    if (m && Number(m[1]) < today) {
+      delete s.world.quests[id];
+      if (s.world.tracked === id) s.world.tracked = null;
+    }
+  }
+}
+
+// ---------- Availability ----------
+
+export const turnInOf = (d: QuestDef): QuestGiver => d.turnIn ?? d.giver;
+
+export function questBlock(s: Session, d: QuestDef): string | null {
+  if (s.world.quests[d.id]) return 'Já aceita.';
+  for (const r of d.requires ?? []) if (s.world.quests[r]?.state !== 'entregue') return 'Ainda não.';
+  if (d.minLevel && s.monster.level < d.minLevel) return `A partir do nível ${d.minLevel}.`;
+  if (d.minRep && s.world.rep[d.minRep[0]] < d.minRep[1]) return `Precisa de mais reputação em ${VILLAGES[d.minRep[0]].name}.`;
+  return null;
+}
+
+/** Quests this giver can offer now (and the ones waiting only on level, to show as a hint). */
+export function offersFrom(s: Session, giver: QuestGiver): Array<{ def: QuestDef; block: string | null }> {
+  const pool = giver === 'quadro' ? dailyIds(dayOf(s.clock)).map((id) => questDef(id)!) : QUESTS.filter((d) => d.giver === giver);
+  return pool.map((def) => ({ def, block: questBlock(s, def) })).filter(({ block }) => block === null || /nível|reputação/.test(block));
+}
+
+export function deliverableTo(s: Session, giver: QuestGiver): QuestDef[] {
+  return Object.values(s.world.quests)
+    .filter((q) => q.state !== 'entregue')
+    .map((q) => questDef(q.id))
+    .filter((d): d is QuestDef => !!d && turnInOf(d) === giver)
+    .filter((d) => s.world.quests[d.id].state === 'concluida');
+}
+
+export const activeQuests = (s: Session): Array<{ def: QuestDef; st: QuestState }> =>
+  Object.values(s.world.quests)
+    .filter((q) => q.state !== 'entregue')
+    .map((st) => ({ def: questDef(st.id)!, st }))
+    .filter((x) => !!x.def);
+
+// ---------- Progress ----------
+
+export const goalOf = (o: Objective): number => ('count' in o ? o.count : o.type === 'nivel' ? o.level : o.type === 'treinar' ? 1 : 1);
+
+export function progressText(s: Session, d: QuestDef): string {
+  const st = s.world.quests[d.id];
+  const o = d.objective;
+  const p = st?.progress ?? 0;
+  if (st?.state === 'concluida') return `Pronto: volte para ${giverName(turnInOf(d))}.`;
+  switch (o.type) {
+    case 'cacar':
+    case 'minerar':
+    case 'forjar':
+    case 'coletar':
+    case 'entregar':
+      return `${d.summary.replace(/\.$/, '')} (${Math.min(p, o.count)}/${o.count})`;
+    case 'nivel':
+      return `Nível ${s.monster.level}/${o.level}`;
+    case 'escoltar':
+      return s.world.escort ? `Leve ${o.who} (ele segue você).` : d.summary;
+    default:
+      return d.summary;
+  }
+}
+
+export const giverName = (g: QuestGiver): string => (g === 'quadro' ? 'o quadro de avisos' : NPCS[g].name);
+
+export type QuestEvent =
+  | { type: 'kill'; species: WildSpeciesId; level: number; biome: BiomeId }
+  | { type: 'mine' }
+  | { type: 'forge'; rarity: Rarity }
+  | { type: 'train'; ground: GroundId; medal: number }
+  | { type: 'talk'; npc: NpcId }
+  | { type: 'boss'; boss: string }
+  | { type: 'totem'; totem: TotemId };
+
+function matches(o: Objective, ev: QuestEvent): boolean {
+  switch (o.type) {
+    case 'cacar':
+      return ev.type === 'kill' && (!o.species || o.species === ev.species) && (!o.biome || o.biome === ev.biome) && ev.level >= (o.minLevel ?? 0);
+    case 'minerar':
+      return ev.type === 'mine';
+    case 'forjar':
+      return ev.type === 'forge' && RARITY_IDS.indexOf(ev.rarity) >= RARITY_IDS.indexOf(o.minRarity ?? 'comum');
+    case 'treinar':
+      return ev.type === 'train' && ev.medal >= o.medal && (!o.ground || o.ground === ev.ground);
+    case 'falar':
+      return ev.type === 'talk' && ev.npc === o.npc;
+    case 'chefe':
+      return ev.type === 'boss' && ev.boss === o.boss;
+    case 'totem':
+      return ev.type === 'totem' && ev.totem === o.totem;
+    default:
+      return false;
+  }
+}
+
+/** Feeds an event to every active quest. Returns the ones it completed. */
+export function questEvent(s: Session, ev: QuestEvent): QuestDef[] {
+  if (ev.type === 'forge') s.world.stats.forged++;
+  if (ev.type === 'mine') s.world.stats.mined++;
+  if (ev.type === 'boss' && !s.world.stats.bosses.includes(ev.boss)) s.world.stats.bosses.push(ev.boss);
+  const done: QuestDef[] = [];
+  for (const { def, st } of activeQuests(s)) {
+    if (st.state !== 'ativa' || !matches(def.objective, ev)) continue;
+    st.progress++;
+    if (st.progress >= goalOf(def.objective)) {
+      st.state = 'concluida';
+      done.push(def);
+    }
+  }
+  return done;
+}
+
+/** State-based objectives (bag, level, places, escort). Cheap; run a few times a second. */
+export function questTick(s: Session, px: number, pz: number): QuestDef[] {
+  const done: QuestDef[] = [];
+  for (const { def, st } of activeQuests(s)) {
+    const o = def.objective;
+    let ok = false;
+    switch (o.type) {
+      case 'coletar':
+      case 'entregar':
+        st.progress = countOf(s.inventory, o.item);
+        ok = st.progress >= o.count;
+        // Items can leave the bag again: a ready delivery goes back to active.
+        if (!ok && st.state === 'concluida') st.state = 'ativa';
+        break;
+      case 'nivel':
+        st.progress = s.monster.level;
+        ok = s.monster.level >= o.level;
+        break;
+      case 'explorar':
+        ok = st.progress > 0 || Math.hypot(px - o.x, pz - o.z) < o.radius;
+        if (ok) st.progress = 1;
+        break;
+      case 'totem':
+        ok = s.world.totems.includes(o.totem);
+        if (ok) st.progress = 1;
+        break;
+      case 'escoltar': {
+        const e = s.world.escort;
+        const dest = o.to === 'clareira' ? { x: NPCS.mercador.x, z: NPCS.mercador.z, r: 9 } : { x: VILLAGES[o.to].x, z: VILLAGES[o.to].z, r: 12 };
+        ok = st.progress > 0 || (!!e && e.quest === def.id && Math.hypot(e.x - dest.x, e.z - dest.z) < dest.r);
+        if (ok) {
+          st.progress = 1;
+          if (e?.quest === def.id) s.world.escort = null;
+        }
+        break;
+      }
+      default:
+        continue;
+    }
+    if (ok && st.state === 'ativa') {
+      st.state = 'concluida';
+      done.push(def);
+    }
+  }
+  return done;
+}
+
+// ---------- Accept / turn in ----------
+
+export function acceptQuest(s: Session, id: string): { ok: boolean; message: string } {
+  const d = questDef(id);
+  if (!d) return { ok: false, message: 'Missão desconhecida.' };
+  const block = questBlock(s, d);
+  if (block) return { ok: false, message: block };
+  s.world.quests[id] = { id, state: 'ativa', progress: 0 };
+  if (d.objective.type === 'escoltar') s.world.escort = { quest: id, x: d.objective.fromX, z: d.objective.fromZ };
+  if (!s.world.tracked || s.world.quests[s.world.tracked]?.state === 'entregue') s.world.tracked = id;
+  return { ok: true, message: `Missão aceita: ${d.title}.` };
+}
+
+export function abandonQuest(s: Session, id: string): boolean {
+  const st = s.world.quests[id];
+  if (!st || st.state === 'entregue') return false;
+  delete s.world.quests[id];
+  if (s.world.escort?.quest === id) s.world.escort = null;
+  if (s.world.tracked === id) s.world.tracked = nextTracked(s);
+  return true;
+}
+
+function nextTracked(s: Session): string | null {
+  const open = activeQuests(s);
+  return (open.find((x) => x.def.kind === 'campanha') ?? open[0])?.def.id ?? null;
+}
+
+export interface TurnInResult {
+  ok: boolean;
+  message: string;
+  rewards?: QuestRewards;
+  xp?: number;
+  notes?: string[];
+}
+
+/** Hands a finished quest to whoever takes it. XP is returned for the game's level-up path. */
+export function turnInQuest(s: Session, id: string, at: QuestGiver): TurnInResult {
+  const d = questDef(id);
+  const st = s.world.quests[id];
+  if (!d || !st) return { ok: false, message: 'Missão desconhecida.' };
+  if (turnInOf(d) !== at) return { ok: false, message: `Entregue para ${giverName(turnInOf(d))}.` };
+  if (st.state !== 'concluida') return { ok: false, message: 'Ainda não está pronta.' };
+  const o = d.objective;
+  if (o.type === 'entregar') {
+    if (countOf(s.inventory, o.item) < o.count) return { ok: false, message: `Faltam ${o.count - countOf(s.inventory, o.item)}× ${ITEMS[o.item].name}.` };
+    removeItem(s.inventory, o.item, o.count);
+  }
+  const r = d.rewards;
+  const scale = d.kind === 'diaria' ? 1 + s.monster.level * 0.12 : 1;
+  const xp = Math.round(r.xp * scale);
+  const brilhos = Math.round(r.brilhos * scale);
+  s.wallet += brilhos;
+  const notes: string[] = [];
+  for (const [item, qty] of r.items ?? []) {
+    const n = addItem(s.inventory, item, qty);
+    if (n) notes.push(`${n}× ${ITEMS[item].name}`);
+  }
+  if (r.skillPoints) {
+    s.monster.skills.bonus += r.skillPoints;
+    notes.push(`+${r.skillPoints} ponto${r.skillPoints > 1 ? 's' : ''} de habilidade`);
+  }
+  if (r.recipe && learnRecipe(s.gear, r.recipe)) notes.push('novo molde');
+  for (const [v, n] of Object.entries(r.rep ?? {}) as Array<[VillageId, number]>) {
+    notes.push(`+${n} reputação em ${VILLAGES[v].name}`);
+    notes.push(...addRep(s, v, n));
+  }
+  st.state = 'entregue';
+  s.world.stats.quests++;
+  if (s.world.tracked === id) s.world.tracked = nextTracked(s);
+  return { ok: true, message: d.done, rewards: { ...r, xp, brilhos }, xp, notes };
+}
+
+// ---------- Where to go ----------
+
+const BIOME_POINT: Record<BiomeId, { x: number; z: number }> = {
+  verdejante: { x: -45, z: 30 },
+  gelido: { x: 0, z: -125 },
+  brasa: { x: 0, z: 100 },
+};
+
+const giverPos = (g: QuestGiver) => (g === 'quadro' ? BOARD : { x: NPCS[g].x, z: NPCS[g].z });
+
+/** Point the tracker and the compass aim at. */
+export function questTarget(s: Session, id: string): { x: number; z: number; label: string } | null {
+  const d = questDef(id);
+  const st = s.world.quests[id];
+  if (!d || !st || st.state === 'entregue') return null;
+  if (st.state === 'concluida') return { ...giverPos(turnInOf(d)), label: giverName(turnInOf(d)) };
+  const o = d.objective;
+  switch (o.type) {
+    case 'cacar': {
+      const biome = o.biome ?? (o.species ? WILD_SPECIES[o.species].biome : 'verdejante');
+      return { ...BIOME_POINT[biome], label: o.species ? WILD_SPECIES[o.species].name : 'Caça' };
+    }
+    case 'coletar':
+    case 'entregar':
+      return { ...giverPos(turnInOf(d)), label: ITEMS[o.item].name };
+    case 'escoltar': {
+      const e = s.world.escort;
+      if (e && e.quest === id) {
+        const dest = o.to === 'clareira' ? { x: NPCS.mercador.x, z: NPCS.mercador.z } : VILLAGES[o.to];
+        return { x: dest.x, z: dest.z, label: o.to === 'clareira' ? 'Clareira' : VILLAGES[o.to].name };
+      }
+      return { x: o.fromX, z: o.fromZ, label: o.who };
+    }
+    case 'explorar':
+      return { x: o.x, z: o.z, label: o.label };
+    case 'totem':
+      return { x: TOTEMS[o.totem].x, z: TOTEMS[o.totem].z, label: TOTEMS[o.totem].name };
+    case 'treinar': {
+      const g = GROUNDS[o.ground ?? 'forca'];
+      return { x: g.x, z: g.z, label: o.ground ? g.name : 'Campos de treino' };
+    }
+    case 'forjar':
+      return { ...FORGE, label: 'Forja' };
+    case 'minerar':
+      return { x: -12, z: -14, label: 'Veio' };
+    case 'falar':
+      return { ...giverPos(o.npc), label: NPCS[o.npc].name };
+    case 'chefe': {
+      const a = BOSS_ARENAS[o.boss];
+      return a ? { x: a.x, z: a.z, label: a.name } : null;
+    }
+    case 'nivel':
+      return null;
+  }
+}
+
+/** Escort follower: walks after the player, waits when left far behind. */
+export const ESCORT_SPEED = 5.2;
+export const ESCORT_WAIT = 30;
+export function stepEscort(s: Session, px: number, pz: number, dt: number): 'segue' | 'espera' | null {
+  const e = s.world.escort;
+  if (!e) return null;
+  const d = Math.hypot(px - e.x, pz - e.z);
+  if (d > ESCORT_WAIT) return 'espera';
+  if (d > 2.6) {
+    const step = Math.min(d - 2.4, ESCORT_SPEED * dt);
+    e.x += ((px - e.x) / d) * step;
+    e.z += ((pz - e.z) / d) * step;
+  }
+  return 'segue';
+}

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { NpcId } from '../data/npcs';
 import type { Bush } from '../world/bushes';
 import { VEIN_COLOR, type Vein } from '../world/veins';
+import { buildChief } from './worldModels';
 
 const lambert = (color: number, emissive = 0): THREE.MeshLambertMaterial =>
   new THREE.MeshLambertMaterial({ color, flatShading: true, emissive, emissiveIntensity: emissive ? 1 : 0 });
@@ -142,7 +143,7 @@ export function buildForge(): THREE.Group {
 }
 
 export function buildNpc(id: NpcId): THREE.Group {
-  const g = id === 'guia' ? buildGuide() : id === 'ferreiro' ? buildSmith() : buildMerchant();
+  const g = id === 'guia' ? buildGuide() : id === 'ferreiro' ? buildSmith() : (buildChief(id) ?? buildMerchant());
   g.name = `npc-${id}`;
   return g;
 }

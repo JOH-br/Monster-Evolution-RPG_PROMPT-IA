@@ -73,9 +73,25 @@ export interface WildContext {
   /** Centre of the clearing: wilds never go in. */
   safeX: number;
   safeZ: number;
+  /** More safe circles (the villages, phase 11). */
+  zones?: readonly SafeZone[];
+  /** Aggro radius multiplier (night makes them bolder). */
+  aggroMult?: number;
   dt: number;
   rng: Rng;
 }
+
+export interface SafeZone {
+  x: number;
+  z: number;
+  r: number;
+}
+
+const inZone = (zones: readonly SafeZone[] | undefined, x: number, z: number, pad = 0): SafeZone | null => {
+  if (!zones) return null;
+  for (const zn of zones) if (Math.hypot(x - zn.x, z - zn.z) < zn.r + pad) return zn;
+  return null;
+};
 
 export interface WildStep {
   /** Damage before the player's defense, when a bite lands. */
@@ -213,6 +229,12 @@ function moveToward(w: WildState, tx: number, tz: number, speed: number, ctx: Wi
     nx = ctx.safeX + ((nx - ctx.safeX) / (ds || 1)) * SAFE_RADIUS;
     nz = ctx.safeZ + ((nz - ctx.safeZ) / (ds || 1)) * SAFE_RADIUS;
   }
+  const zn = inZone(ctx.zones, nx, nz);
+  if (zn) {
+    const dz = Math.hypot(nx - zn.x, nz - zn.z) || 1;
+    nx = zn.x + ((nx - zn.x) / dz) * zn.r;
+    nz = zn.z + ((nz - zn.z) / dz) * zn.r;
+  }
   const r = ground.resolve(nx, nz, BODY_RADIUS);
   nx = clamp(r.x, -ground.limit, ground.limit);
   nz = clamp(r.z, -ground.limit, ground.limit);
@@ -275,14 +297,14 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
   const speed = def.speed * (w.slowT > 0 ? 0.5 : 1);
   const dp = Math.hypot(ctx.px - w.x, ctx.pz - w.z);
   const dh = Math.hypot(w.homeX - w.x, w.homeZ - w.z);
-  const playerSafe = Math.hypot(ctx.px - ctx.safeX, ctx.pz - ctx.safeZ) < SAFE_RADIUS - 2;
+  const playerSafe = Math.hypot(ctx.px - ctx.safeX, ctx.pz - ctx.safeZ) < SAFE_RADIUS - 2 || !!inZone(ctx.zones, ctx.px, ctx.pz, -2);
   const canTarget = ctx.playerTargetable && !playerSafe;
   const hostile = def.temperament === 'agressivo' || w.angry > 0;
   let moved = 0;
 
   switch (w.mode) {
     case 'vagar': {
-      if (canTarget && ((def.temperament === 'agressivo' && dp < def.aggroRadius) || w.angry > 0)) {
+      if (canTarget && ((def.temperament === 'agressivo' && dp < def.aggroRadius * (ctx.aggroMult ?? 1)) || w.angry > 0)) {
         w.mode = 'perseguir';
         break;
       }
@@ -349,6 +371,7 @@ export function pickSpawnPoint(
   pz: number,
   safeX: number,
   safeZ: number,
+  zones?: readonly SafeZone[],
 ): { x: number; z: number } | null {
   for (let i = 0; i < 10; i++) {
     const a = rng() * Math.PI * 2;
@@ -357,6 +380,7 @@ export function pickSpawnPoint(
     const z = pz + Math.sin(a) * r;
     if (Math.abs(x) > ground.limit - 4 || Math.abs(z) > ground.limit - 4) continue;
     if (Math.hypot(x - safeX, z - safeZ) < SAFE_RADIUS + 6) continue;
+    if (inZone(zones, x, z, 6)) continue;
     if (ground.heightAt(x, z) < ground.waterLevel + 0.2) continue;
     if (ground.slopeAt(x, z) > 0.9) continue;
     return { x, z };

@@ -8,7 +8,7 @@ import { buildProjectileMesh, Effects } from './render/effects';
 import { CreatureModel } from './render/creatureModel';
 import { designGenome } from './systems/body';
 import type { Hit } from './systems/combat';
-import { createWild, damageWild, pickSpawnPoint, spawnWildAt, stepWild, type SpawnGround, type WildState } from './systems/wild';
+import { createWild, damageWild, pickSpawnPoint, spawnWildAt, stepWild, type SafeZone, type SpawnGround, type WildState } from './systems/wild';
 import { el } from './ui/dom';
 import type { WorldOverlay } from './ui/worldOverlay';
 
@@ -127,8 +127,13 @@ export class CombatScene {
     return w;
   }
 
+  /** Villages (phase 11): wilds neither spawn nor walk in. */
+  zones: SafeZone[] = [];
+  /** Night makes aggressive wilds notice from further away. */
+  aggroMult = 1;
+
   private trySpawn(px: number, pz: number): void {
-    const p = pickSpawnPoint(this.ground, this.rng, px, pz, this.safe.x, this.safe.z);
+    const p = pickSpawnPoint(this.ground, this.rng, px, pz, this.safe.x, this.safe.z, this.zones);
     if (!p) return;
     this.addView(spawnWildAt(this.nextId++, this.ground, p.x, p.z, this.safe.x, this.safe.z, this.rng));
   }
@@ -251,7 +256,7 @@ export class CombatScene {
       if (this.enabled && !frozen) {
         const r = stepWild(
           w,
-          { px, pz, playerTargetable: targetable, safeX: this.safe.x, safeZ: this.safe.z, dt, rng: this.rng },
+          { px, pz, playerTargetable: targetable, safeX: this.safe.x, safeZ: this.safe.z, zones: this.zones, aggroMult: this.aggroMult, dt, rng: this.rng },
           this.ground,
         );
         if (r.died) this.hooks.defeated(w);

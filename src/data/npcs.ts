@@ -1,6 +1,6 @@
 import type { ItemId } from './items';
 
-export type NpcId = 'guia' | 'mercador' | 'ferreiro';
+export type NpcId = 'guia' | 'mercador' | 'ferreiro' | 'trigal' | 'nevasco' | 'zaira';
 
 export interface NpcDef {
   id: NpcId;
@@ -16,6 +16,9 @@ export const NPCS: Record<NpcId, NpcDef> = {
   guia: { id: 'guia', name: 'Velho Tomo', role: 'Guia', x: 7, z: -7, facing: -2.3 },
   mercador: { id: 'mercador', name: 'Dona Fivela', role: 'Mercadora', x: -7, z: -6, facing: 2.3 },
   ferreiro: { id: 'ferreiro', name: 'Seu Malho', role: 'Ferreiro', x: -8, z: -14, facing: 0.42 },
+  trigal: { id: 'trigal', name: 'Mestra Trigal', role: 'Chefe do Vale', x: -81, z: 19, facing: 0.8 },
+  nevasco: { id: 'nevasco', name: 'Nevasco', role: 'Chefe da Geada', x: 3, z: -159, facing: 0.8 },
+  zaira: { id: 'zaira', name: 'Zaira', role: 'Chefe do Oásis', x: -13, z: 117, facing: 0.8 },
 };
 
 /** The smith's anvil and workbench: the forge opens here. */
@@ -65,3 +68,10 @@ export const SMITH_TIPS = [
   'Runas na ordem certa formam palavras rúnicas. Brasa e Força juntas fazem a Fornalha, por exemplo.',
   'Monstros dos ermos e das dunas às vezes deixam moldes. Me traga e eu aprendo a peça.',
 ];
+
+/** What each village chief says first (reputation and quests come after). */
+export const CHIEF_GREETING: Partial<Record<NpcId, string>> = {
+  trigal: 'Bem-vindo ao Vale. Aqui a gente planta, colhe e cuida de quem cuida da terra.',
+  nevasco: 'Hm. Pouca gente sobe até a Geada. Se veio ajudar, o frio não espera.',
+  zaira: 'O Oásis recebe quem chega com sede. Beba, descanse, e depois me ajude.',
+};

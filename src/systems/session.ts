@@ -9,6 +9,7 @@ import type { WildSpeciesId } from '../data/wild';
 import { baseMods } from './body';
 import { maxEnergyFor } from './combat';
 import { emptyGear, gearBonus, type GearBonus, type GearState } from './gear';
+import { emptyWorldLog, type WorldLog } from './quests';
 import { addItem, countOf, createInventory, equipRune, removeItem, runeBonus, spaceFor, type Inventory } from './inventory';
 import type { MonsterState } from './monster';
 
@@ -40,6 +41,8 @@ export interface Session {
   kills: Partial<Record<WildSpeciesId, number>>;
   /** Equipment worn and kept, forge patterns known (phase 10). */
   gear: GearState;
+  /** Quests, reputation, map, bestiary and achievements (phase 11). */
+  world: WorldLog;
 }
 
 export const START_BRILHOS = 15;
@@ -59,6 +62,7 @@ export function createSession(monster: MonsterState): Session {
     cooldowns: {},
     kills: {},
     gear: emptyGear(),
+    world: emptyWorldLog(),
   };
 }
 

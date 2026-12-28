@@ -32,6 +32,9 @@ export class GameRenderer {
   private readonly skyUniforms: { topColor: { value: THREE.Color }; horizonColor: { value: THREE.Color } };
   private preset: QualityPreset;
   private readonly tmpTop = new THREE.Color();
+  /** Day/night and weather (phase 11). */
+  private look = { tint: new THREE.Color(1, 1, 1), sunDir: new THREE.Vector3(30, 55, 18).normalize(), fog: 1 };
+  private readonly baseFog = { near: 0, far: 0 };
   private readonly tmpHorizon = new THREE.Color();
   private readonly biomeColors = BIOME_IDS.map((id) => ({
     top: new THREE.Color(BIOMES[id].skyTop),
@@ -93,6 +96,8 @@ export class GameRenderer {
     }
     this.fog.near = preset.viewDistance * 0.35;
     this.fog.far = preset.viewDistance;
+    this.baseFog.near = this.fog.near;
+    this.baseFog.far = this.fog.far;
     this.camera.far = preset.viewDistance + 40;
     this.sky.scale.setScalar(preset.viewDistance + 20);
     this.camera.updateProjectionMatrix();
@@ -134,14 +139,29 @@ export class GameRenderer {
       this.tmpHorizon.g += c.horizon.g * w;
       this.tmpHorizon.b += c.horizon.b * w;
     });
+    this.tmpTop.multiply(this.look.tint);
+    this.tmpHorizon.multiply(this.look.tint);
     this.skyUniforms.topColor.value.lerp(this.tmpTop, dtBlend);
     this.skyUniforms.horizonColor.value.lerp(this.tmpHorizon, dtBlend);
     this.fog.color.copy(this.skyUniforms.horizonColor.value);
   }
 
+  /** Sun or moon, light levels, sky tint and fog distance for the time of day and the weather. */
+  setSky(look: { sunDir: [number, number, number]; sunIntensity: number; sunColor: number; hemiIntensity: number; tint: [number, number, number]; fog: number }, blend = 1): void {
+    this.look.tint.lerp(new THREE.Color(look.tint[0], look.tint[1], look.tint[2]), blend);
+    this.look.sunDir.set(look.sunDir[0], look.sunDir[1], look.sunDir[2]);
+    this.look.fog += (look.fog - this.look.fog) * blend;
+    this.sun.intensity += (look.sunIntensity - this.sun.intensity) * blend;
+    this.sun.color.lerp(new THREE.Color(look.sunColor), blend);
+    this.hemi.intensity += (look.hemiIntensity - this.hemi.intensity) * blend;
+    this.fog.near = this.baseFog.near * this.look.fog;
+    this.fog.far = Math.max(40, this.baseFog.far * this.look.fog);
+  }
+
   /** Keeps the sun (and its shadow box) centred on the player. */
   followFocus(x: number, y: number, z: number): void {
-    this.sun.position.set(x + 30, y + 55, z + 18);
+    const d = this.look.sunDir;
+    this.sun.position.set(x + d.x * 64, y + d.y * 64, z + d.z * 64);
     this.sun.target.position.set(x, y, z);
     this.sky.position.copy(this.camera.position);
   }

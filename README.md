@@ -31,8 +31,10 @@ npm run preview    # serve o dist/
 | Habilidades | K | Pausa → Habilidades |
 | Descansar | R | Botão 💤 |
 | Genealogia | T | Pausa → Genealogia |
-| Falar / colher / treinar / minerar / forja | E | Botão que aparece perto do NPC, arbusto, campo de treino, veio ou bancada |
+| Falar / colher / treinar / minerar / forja / quadro / totem | E | Botão que aparece perto do NPC, arbusto, campo de treino, veio, bancada, quadro de avisos ou totem |
 | Equipamento | U | Pausa → Equipamento |
+| Diário (missões, bestiário, conquistas, aldeias) | J | Pausa → Diário · toque no rastreador |
+| Mapa e viagem rápida | M | Pausa → Mapa · totem aceso |
 | Bolsa | I ou Tab | Botão 🎒 |
 | Comer / beber rápido | F / G | Pela bolsa |
 | Opções de diálogo | 1, 2, 3 | Toque na opção |
@@ -135,9 +137,20 @@ npm run preview    # serve o dist/
   - Monstros às vezes deixam uma peça pronta.
 - **Runas (v2):** 6 famílias em 3 níveis (I, II, III). Três runas iguais viram uma do nível seguinte na forja (custa Brilhos). Encaixar é grátis; tirar custa Brilhos, e a runa volta inteira.
   - Palavras rúnicas: runas na ordem certa dão um bônus extra. Fornalha (Brasa + Força), Brasa Viva (Brasa + Vento), Maré Mansa (Maré + Mente + Maré), Rajada (Vento + Vento + Mente), Muralha (Casca + Casca + Força) e Clarividência (Mente × 3).
+- **Missões (v2):** cada missão passa por disponível → ativa → pronta → entregue. Quem tem missão mostra "Missões (n)" no diálogo; ao chegar com uma pronta, a entrega é feita na hora (a recompensa nunca se perde fechando o diálogo).
+  - Tipos: caçar, coletar, entregar, escoltar, explorar, acender totem, treinar (medalha), forjar, minerar, falar e chefe.
+  - Campanha original em 3 atos: o Vale e o Guardião do bosque, a Geada e o Oásis com os seus guardiões, e a Fenda do Vazio. Cada passo abre o próximo; alguns pedem nível. As lutas de chefe chegam na fase 12.
+  - 9 missões laterais com os NPCs e 3 pedidos por dia no quadro de avisos da clareira (caça, minério ou entrega, treino). Os pedidos do quadro valem mais em níveis altos e somem no dia seguinte.
+  - Recompensas: XP, Brilhos, itens, moldes, reputação e pontos de habilidade.
+  - O rastreador (à direita) mostra a missão acompanhada, o progresso e a distância. A bússola no topo mostra N/L/S/O, o alvo da missão (◆), os totens acesos e as aldeias.
+  - Escolta: o mascate Pipo segue o monstro e espera se ficar para trás; não usa totens.
+- **Aldeias e reputação (v2):** Aldeia do Vale (oeste), Vila Geada (norte) e Oásis Rubro (sul), cada uma com casas, um chefe e um totem. Os selvagens não entram nelas. Missões dão reputação: Desconhecido, Conhecido, Amigo (30, ganha um molde da aldeia), Honrado e Herói (90, ganha um ponto de habilidade).
+- **Dia, noite e clima (v2):** um dia dura 20 minutos e começa às 7h. À noite fica escuro, faz até 5 °C a menos e os selvagens agressivos notam o monstro de mais longe. O clima muda a cada 4 minutos por bioma: chuva nos campos (mata a sede devagar, Água +20%, Fogo −20%), nevasca no norte, tempestade de areia no sul, e céu nublado. Cada clima muda a temperatura, a névoa e a luz.
+- **Mapa e viagem rápida (M, v2):** o mapa mostra só o que já foi explorado (névoa de guerra). Chegar perto de um totem o acende; no mapa, tocar num totem aceso viaja até ele, menos com um selvagem bravo por perto ou durante uma escolta. Há 6 totens: clareira, as 3 aldeias e 2 ruínas.
+- **Diário (J, v2):** missões por ato com detalhes e recompensas, missões laterais e do dia, bestiário (cada selvagem visto, fraquezas e o que deixa), 22 conquistas e a reputação de cada aldeia.
 - **Loja:** toque vende 1 unidade; segurar o item (ou Shift+Enter) pede confirmação e vende a pilha inteira.
 - **Salvar (v2):** 3 slots de save, cada um com um monstro. O jogo salva sozinho a cada 20 s, ao pausar, ao trocar de aba, ao evoluir e ao sair. "Continuar" abre o slot salvo por último; "Novo Jogo" usa o primeiro slot livre e, com os três ocupados, pergunta qual substituir. Cada slot pode ser exportado para um arquivo `.json` e importado de volta. O save da versão 1 vai sozinho para o slot 1 (fica uma cópia de segurança). Um save corrompido ou adulterado é corrigido ou ignorado, nunca trava o jogo.
-- **Sandbox:** botão na tela inicial, com save separado que nunca mexe nos slots. O painel (F1 ou Pausa › Painel do sandbox) muda nível, status, afinidades, cuidado, desmaios e Brilhos, dá qualquer item, dá essências, cria qualquer selvagem no nível escolhido, teleporta, liga modo deus, congela a sobrevivência, mostra a área de acerto dos selvagens, muda a velocidade do tempo e força a evolução. Na v2 também dá qualquer peça em qualquer raridade, ensina todos os moldes, dá materiais e leva até a forja; ali forjar, fundir e tirar runas são de graça.
+- **Sandbox:** botão na tela inicial, com save separado que nunca mexe nos slots. O painel (F1 ou Pausa › Painel do sandbox) muda nível, status, afinidades, cuidado, desmaios e Brilhos, dá qualquer item, dá essências, cria qualquer selvagem no nível escolhido, teleporta, liga modo deus, congela a sobrevivência, mostra a área de acerto dos selvagens, muda a velocidade do tempo e força a evolução. Na v2 também dá qualquer peça em qualquer raridade, ensina todos os moldes, dá materiais e leva até a forja; ali forjar, fundir e tirar runas são de graça. A seção "Mundo vivo" muda a hora e o clima, a reputação de cada aldeia, completa as missões ativas, revela o mapa, acende todos os totens e leva às aldeias e ao quadro.
 - **Configurações (v2):** todas as teclas podem ser trocadas (uma tecla já usada troca de lugar com a outra ação). Também dá para escolher a dificuldade (Fácil, Normal ou Difícil, a qualquer hora), o modo assistido (metade do dano, mira mais ampla), o tamanho do texto, reduzir movimento, tremor de câmera, correr com um toque e brilho nas magias.
 - **Controle (gamepad):** analógico esquerdo move, direito gira a câmera, A pula, X ataca, LB/RB/LT/RT as 4 ativas, B esquiva, R3 trava o alvo, Y interage, L3 corre, Start pausa. Nos menus, o direcional navega, A confirma e B volta.
 - **XP:** cada bioma novo descoberto dá 20 XP, e cada 100 m andados dão 2 XP. Ao subir de nível, os status crescem conforme a linhagem e a vida enche.
@@ -147,17 +160,17 @@ npm run preview    # serve o dist/
 ```
 src/
   core/      laço, RNG com seed, IK de duas juntas, configurações, presets de qualidade, persistência
-  data/      elementos, linhagens, núcleos, espécies e formas evoluídas, itens, NPCs, magias e selvagens (só dados)
-  systems/   regras do jogo: criação do monstro, sobrevivência, XP/nível, bolsa, partida, combate, IA dos selvagens, evolução, save
+  data/      elementos, linhagens, núcleos, espécies e formas evoluídas, itens, NPCs, magias, selvagens, lugares, missões e conquistas (só dados)
+  systems/   regras do jogo: criação do monstro, sobrevivência, XP/nível, bolsa, partida, combate, IA dos selvagens, evolução, missões, dia/noite e clima, conquistas, save
   world/     campo do mundo (altura, bioma, temperatura), cenário, decoração, arbustos e veios
   entities/  corpo do jogador (movimento/física) e câmera em 3ª pessoa: lógica pura
   input/     teclado/mouse, controles de toque e o mesclador
-  render/    renderer, céu/névoa, terreno, cenário instanciado, criatura modular (partes + IK + toon + equipamento), NPCs, forja, veios e fogueira
+  render/    renderer, céu/névoa/luz do dia, terreno, cenário instanciado, criatura modular (partes + IK + toon + equipamento), NPCs, aldeias, totens, quadro, clima, forja, veios e fogueira
   audio/     áudio procedural (Web Audio)
-  ui/        título, configurações, pausa, HUD, barra de ações, diálogo, bolsa, loja, evolução, árvore, habilidades, textos presos ao 3D
+  ui/        título, configurações, pausa, HUD, bússola e rastreador, diário, mapa, barra de ações, diálogo, bolsa, loja, evolução, árvore, habilidades, textos presos ao 3D
   trainingField.ts  campos de treino (a regra fica em systems/training)
   combatScene.ts  monstros selvagens, projéteis e efeitos (a regra fica em systems/combat e systems/wild)
-tests/       Vitest, só a lógica (nada importa Three.js)
+tests/       Vitest, quase só a lógica (o teste das aldeias monta as casas para checar o espaço livre)
 ```
 
 Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não importam Three.js, então tudo que decide o jogo é testável sem navegador.
@@ -177,3 +190,4 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 8. **Feita:** evolução por mesclagem (nível 30, mesclagens nos níveis 5, 9, 15 e 22, 3 ofertas por mesclagem) e genealogia com radares e ofertas prováveis.
 9. **Feita:** árvore de habilidades pelo corpo e pela afinidade (ativas, melhorias, passivas e chaves), redistribuição com prévia, barra com 4 ativas, esquiva com invulnerabilidade, travar alvo, 6 efeitos com combos elementais e 6 campos de treino com medalhas e rendimento que cai no mesmo dia.
 10. **Feita:** equipamento em 6 lugares com raridades e afixos, comparação verde/vermelho com radar, peças visíveis no monstro (todas as bases), ferreiro Seu Malho com forja de 18 peças, moldes que caem dos monstros, veios de minério por bioma, runas em 3 níveis com fusão, encaixes e palavras rúnicas, e desmontar.
+11. **Feita:** missões (campanha em 3 atos, laterais e quadro diário) com diário, rastreador e bússola, 3 aldeias com chefes e reputação, dia e noite, clima por bioma, mapa com névoa de guerra e viagem rápida por totens, bestiário e 22 conquistas.

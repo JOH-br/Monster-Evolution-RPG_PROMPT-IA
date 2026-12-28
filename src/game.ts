@@ -18,6 +18,7 @@ import { BUFF_LABEL, isItemId, ITEM_IDS, ITEMS } from './data/items';
 import { LINEAGES } from './data/lineages';
 import {
   CAMPFIRE,
+  CHIEF_GREETING,
   GUIDE_GIFT,
   GUIDE_INTRO,
   GUIDE_TIPS,
@@ -102,7 +103,7 @@ import { elementCombo, SPREAD_RADIUS } from './systems/status';
 import { ensureEquipped, equippedActives, pruneSkills, skillMods } from './systems/skills';
 import { ActionBar, type ActionSlot, type SlotState } from './ui/actionBar';
 import { TrainingField } from './trainingField';
-import { GROUNDS, MEDAL_ICON, MEDAL_LABEL, rewardRun, runSeed, runsToday, type GroundId } from './systems/training';
+import { DAY_SECONDS, dayOf, GROUNDS, MEDAL_ICON, MEDAL_LABEL, rewardRun, runSeed, runsToday, type GroundId } from './systems/training';
 import { equip as equipSkill, learn as learnSkill, respec as respecSkills, respecCost } from './systems/skills';
 import { SkillScreen } from './ui/skillScreen';
 import { EquipScreen } from './ui/equipScreen';
@@ -152,6 +153,38 @@ import { generateProps, PropGrid, type Prop } from './world/props';
 import { DEFAULT_WORLD, WorldField } from './world/worldField';
 import { Hero } from './hero';
 import { MAX_LEVEL } from './systems/progression';
+import { BOARD, REP_MAX, repRank, TOTEM_IDS, TOTEM_REACH, TOTEMS, TRAVEL_SAFE, VILLAGE_IDS, VILLAGES, type TotemId, type VillageId } from './data/places';
+import type { QuestDef, QuestGiver } from './data/quests';
+import {
+  abandonQuest,
+  acceptQuest,
+  activeQuests,
+  addRep,
+  deliverableTo,
+  discover,
+  expireDailies,
+  exploredShare,
+  fogIndex,
+  giverName,
+  goalOf,
+  offersFrom,
+  progressText,
+  questDef,
+  questEvent,
+  questTarget,
+  questTick,
+  revealAround,
+  stepEscort,
+  turnInOf,
+  turnInQuest,
+  type QuestEvent,
+} from './systems/quests';
+import { checkAchievements } from './systems/achievements';
+import { clockText, hourOf, isNight, nightChill, skyLook, START_HOUR, WEATHER, weatherAt, type WeatherId } from './systems/worldtime';
+import { buildBoard, buildTraveler, buildVillage as buildVillageModel, Totem, WeatherFx } from './render/worldModels';
+import { QuestHud, type CompassMarker } from './ui/questHud';
+import { JournalScreen } from './ui/journalScreen';
+import { MapScreen } from './ui/mapScreen';
 
 export type GameMode = 'title' | 'creating' | 'playing' | 'paused' | 'menu';
 
@@ -191,7 +224,20 @@ const CONDITION_TOAST: Partial<Record<Condition, [string, ToastKind]>> = {
   hipertermia: ['Superaquecido! Procure água ou um lugar fresco.', 'bad'],
 };
 
-type Interactable = { kind: 'npc'; id: NpcId } | { kind: 'bush'; bush: Bush } | { kind: 'ground'; id: GroundId } | { kind: 'vein'; vein: Vein } | { kind: 'forge'; id: 'forja' };
+type Interactable =
+  | { kind: 'npc'; id: NpcId }
+  | { kind: 'bush'; bush: Bush }
+  | { kind: 'ground'; id: GroundId }
+  | { kind: 'vein'; vein: Vein }
+  | { kind: 'forge'; id: 'forja' }
+  | { kind: 'board'; id: 'quadro' }
+  | { kind: 'totem'; id: TotemId };
+
+/** Seconds into a day for an hour (the sandbox clock slider). */
+const clockAtHour = (clock: number, hour: number): number => dayOf(clock) * DAY_SECONDS + (((hour - START_HOUR + 24) % 24) / 24) * DAY_SECONDS;
+/** Noon on day 0: the title screen sky. */
+const TITLE_CLOCK = clockAtHour(0, 12);
+const BOARD_SPEAKER = { name: 'Quadro de avisos', role: 'Pedidos do dia' };
 
 const randomSeed = (): number => {
   const a = new Uint32Array(1);
@@ -211,6 +257,20 @@ export class Game {
   mode: GameMode = 'title';
   private settings: Settings;
   private readonly world = new WorldField(DEFAULT_WORLD);
+  /** Phase 11: the three villages (huts are colliders), totems, the board, weather and the escort. */
+  private readonly villageBuilds = VILLAGE_IDS.map((id) => buildVillageModel(VILLAGES[id], (x, z) => this.world.heightAt(x, z)));
+  private readonly totems = new Map<TotemId, Totem>();
+  private readonly boardModel = buildBoard();
+  private readonly pipo = buildTraveler();
+  private readonly weatherFx = new WeatherFx();
+  private weather: WeatherId = 'limpo';
+  private weatherOverride: WeatherId | null = null;
+  private worldTimer = 0;
+  private lastFog = -1;
+  private lastDay = -1;
+  private nightShown: boolean | null = null;
+  private weatherShown: WeatherId | null = null;
+  private escortWarned = false;
   private readonly grid: PropGrid;
   /** Player 1 is heroes[0]; co-op adds more. */
   private readonly heroes: Hero[] = [new Hero(0)];
@@ -243,6 +303,9 @@ export class Game {
   private readonly skillScreen: SkillScreen;
   private readonly equipScreen: EquipScreen;
   private readonly forgeScreen: ForgeScreen;
+  private readonly questHud: QuestHud;
+  private readonly journal: JournalScreen;
+  private readonly mapScreen: MapScreen;
   private training: TrainingField | null = null;
   private readonly sandboxPanel: SandboxPanel;
   private treeFrom: 'pause' | 'play' = 'play';
@@ -297,7 +360,9 @@ export class Game {
     this.gfx = new GameRenderer(canvas, preset);
     this.terrainSegments = preset.terrainSegments;
     this.terrain = buildTerrainMesh(this.world, this.terrainSegments);
-    const props = generateProps(this.world);
+    // Trees and rocks give way to the villages, the totems and the board.
+    const clear = [...VILLAGE_IDS.map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius + 2 })), ...TOTEM_IDS.map((id) => ({ ...TOTEMS[id], r: 3.5 })), { ...BOARD, r: 3 }];
+    const props = generateProps(this.world).filter((pr) => !clear.some((c) => Math.hypot(pr.x - c.x, pr.z - c.z) < c.r));
     this.bushes = generateBushes(this.world);
     this.bushField = new BushField(this.bushes);
     this.veins = generateVeins(this.world);
@@ -320,6 +385,7 @@ export class Game {
       this.blobShadow,
     );
     this.buildVillage();
+    this.buildWorldPlaces();
     this.combat = new CombatScene(
       {
         heightAt: (x, z) => this.world.heightAt(x, z),
@@ -340,6 +406,7 @@ export class Game {
       },
     );
     this.gfx.scene.add(this.combat.group);
+    this.combat.zones = VILLAGE_IDS.map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius }));
 
     const touch = new TouchControls((action) => this.onAction(action));
     for (const [cls, label, action] of [
@@ -422,10 +489,11 @@ export class Game {
         onTree: () => this.openTree('pause'),
         onSkills: () => this.openSkills('pause'),
         onEquip: () => this.openEquip('pause'),
+        onJournal: () => this.openFromPause(this.journal),
+        onMap: () => this.openFromPause(this.mapScreen),
         onQuit: () => this.toTitle(),
         onSandbox: () => {
-          this.resume();
-          this.openSandboxPanel();
+          if (this.sandbox && this.session) this.openFromPause(this.sandboxPanel);
         },
       },
       device.touch,
@@ -507,10 +575,40 @@ export class Game {
       craft: (id) => {
         const r = craft(this.p1.requireSession(), id, this.hitRng, this.sandbox);
         this.forgeAction(r);
-        if (r.item) this.audio.defeat();
+        if (r.item) {
+          this.audio.defeat();
+          this.questEvents({ type: 'forge', rarity: r.item.rarity });
+        }
       },
       fuse: (rune) => this.forgeAction(fuseRunes(this.p1.requireSession(), rune, this.sandbox)),
       salvage: (uid) => this.forgeAction(salvage(this.p1.requireSession(), uid)),
+      close: () => this.closeMenu(),
+    });
+    this.questHud = new QuestHud(() => this.onAction('diario'));
+    this.journal = new JournalScreen({
+      get: () => this.p1.requireSession(),
+      track: (id) => {
+        this.p1.requireSession().world.tracked = id;
+        this.journal.render();
+        this.refreshQuestHud(this.p1);
+      },
+      abandon: (id) => {
+        if (abandonQuest(this.p1.requireSession(), id)) {
+          this.toast('Missão abandonada. Pode aceitar de novo com quem a deu.', 'info');
+          this.journal.render();
+          this.saveNow();
+        }
+      },
+      close: () => this.closeMenu(),
+    });
+    this.mapScreen = new MapScreen({
+      get: () => {
+        const s = this.p1.requireSession();
+        const p = this.p1.body;
+        return { world: s.world, player: { x: p.x, z: p.z, facing: p.facing }, target: s.world.tracked ? questTarget(s, s.world.tracked) : null };
+      },
+      paintTerrain: (ctx, size) => this.paintMap(ctx, size),
+      travel: (t) => this.fastTravel(t),
       close: () => this.closeMenu(),
     });
     this.sandboxPanel = new SandboxPanel(
@@ -524,6 +622,7 @@ export class Game {
     uiRoot.append(
       this.overlay.root,
       this.hud.root,
+      this.questHud.root,
       this.toasts.root,
       this.actionBar.root,
       touch.root,
@@ -541,8 +640,11 @@ export class Game {
       this.skillScreen.root,
       this.equipScreen.root,
       this.forgeScreen.root,
+      this.journal.root,
+      this.mapScreen.root,
       this.sandboxPanel.root,
     );
+    this.questHud.setVisible(false);
     this.training = new TrainingField(
       {
         heightAt: (x, z) => this.world.heightAt(x, z),
@@ -613,6 +715,9 @@ export class Game {
       c(FORGE.x, FORGE.z, 0.7),
       ...this.bushes.map((b) => c(b.x, b.z, 0.7)),
       ...generateVeins(this.world).map((v) => c(v.x, v.z, 0.9)),
+      ...this.villageBuilds.flatMap((v) => v.huts.map((hut) => c(hut.x, hut.z, hut.r))),
+      ...TOTEM_IDS.map((id) => c(TOTEMS[id].x, TOTEMS[id].z, 0.7)),
+      c(BOARD.x, BOARD.z, 0.9),
     ];
   }
 
@@ -634,6 +739,26 @@ export class Game {
     this.overlay.set('forja', el('div', { class: 'npc-tag forge-tag' }, '⚒️ Bancada', el('small', {}, 'Forja')), 24);
     this.overlay.move('forja', FORGE.x, this.forgeModel.position.y + 1.9, FORGE.z);
     this.veinField.setReady(() => true);
+  }
+
+  /** Villages, totems, the quest board, the escort follower and the weather particles. */
+  private buildWorldPlaces(): void {
+    for (const v of this.villageBuilds) this.gfx.scene.add(v.group);
+    for (const id of TOTEM_IDS) {
+      const t = TOTEMS[id];
+      const y = this.world.heightAt(t.x, t.z);
+      const totem = new Totem(t.x, y, t.z);
+      this.totems.set(id, totem);
+      this.gfx.scene.add(totem.group);
+      this.overlay.set(`totem-${id}`, el('div', { class: 'place-tag' }, `🔥 ${t.name}`), 26);
+      this.overlay.move(`totem-${id}`, t.x, y + 4, t.z);
+    }
+    this.boardModel.position.set(BOARD.x, this.world.heightAt(BOARD.x, BOARD.z), BOARD.z);
+    this.boardModel.rotation.y = Math.atan2(SPAWN.x - BOARD.x, SPAWN.z - BOARD.z);
+    this.overlay.set('quadro', el('div', { class: 'place-tag' }, '📜 Quadro de avisos'), 24);
+    this.overlay.move('quadro', BOARD.x, this.boardModel.position.y + 2.8, BOARD.z);
+    this.pipo.visible = false;
+    this.gfx.scene.add(this.boardModel, this.pipo, this.weatherFx.points);
   }
 
   // ---------- Debug hooks (automated checks) ----------
@@ -666,6 +791,28 @@ export class Game {
             recipes: [...s.gear.recipes],
             meshes: h.model.gearCount,
             mods: { crit: h.mods?.crit ?? 0, defense: h.mods?.defense ?? 0, lifesteal: h.mods?.lifesteal ?? 0 },
+          }
+        : null,
+      world: s
+        ? {
+            quests: structuredClone(s.world.quests),
+            tracked: s.world.tracked,
+            rep: { ...s.world.rep },
+            totems: [...s.world.totems],
+            villages: [...s.world.villages],
+            achievements: [...s.world.achievements],
+            seen: [...s.world.seen],
+            explored: exploredShare(s.world),
+            escort: s.world.escort ? { ...s.world.escort } : null,
+            hour: hourOf(s.clock),
+            day: dayOf(s.clock),
+            weather: this.weather,
+            night: isNight(s.clock),
+            aggroMult: this.combat.aggroMult,
+            markers: this.questHud.markerCount(),
+            pipoVisible: this.pipo.visible,
+            weatherFx: this.weatherFx.points.visible,
+            litTotems: [...this.totems.values()].filter((t) => t.isLit).length,
           }
         : null,
       resting: h.resting,
@@ -717,6 +864,37 @@ export class Game {
     if (patch.affinity) Object.assign(m.affinity, patch.affinity);
     if (patch.desmaios !== undefined) m.care.desmaios = patch.desmaios;
     if (patch.care) Object.assign(m.care.seconds, patch.care);
+  }
+
+  /** Phase 11: set the clock (seconds) or force a weather (null = automatic). */
+  debugWorld(patch: { clock?: number; hour?: number; weather?: WeatherId | null }): void {
+    const s = this.session;
+    if (!s) return;
+    if (patch.clock !== undefined) s.clock = patch.clock;
+    if (patch.hour !== undefined) s.clock = clockAtHour(s.clock, patch.hour);
+    if (patch.weather !== undefined) this.weatherOverride = patch.weather;
+    this.worldTimer = 0;
+  }
+
+  /** Forces a quest state (tests): 'ativa' also places the escort follower; null removes the quest. */
+  debugSetQuest(id: string, state: 'ativa' | 'concluida' | 'entregue' | null): boolean {
+    const s = this.session;
+    const d = questDef(id);
+    if (!s || !d) return false;
+    if (state === null) {
+      abandonQuest(s, id);
+      return true;
+    }
+    s.world.quests[id] = { id, state, progress: state === 'ativa' ? 0 : goalOf(d.objective) };
+    if (state === 'ativa' && d.objective.type === 'escoltar') s.world.escort = { quest: id, x: d.objective.fromX, z: d.objective.fromZ };
+    if (state === 'ativa') s.world.tracked = id;
+    this.worldTimer = 0;
+    return true;
+  }
+
+  /** Feeds a quest event (bosses come in phase 12; tests use this). */
+  debugQuestEvent(ev: QuestEvent): void {
+    this.questEvents(ev);
   }
 
   debugSave(): void {
@@ -886,7 +1064,22 @@ export class Game {
     this.hud.setBadge(this.sandbox ? 'SANDBOX' : null);
     this.refreshSpells(h);
     this.bushField.setReady((id) => bushReady(s, id));
+    this.enterLivingWorld(s);
     this.startPlaying();
+  }
+
+  /** Resets the phase 11 trackers for the session that just entered. */
+  private enterLivingWorld(s: Session): void {
+    expireDailies(s);
+    this.lastFog = -1;
+    this.lastDay = dayOf(s.clock);
+    this.nightShown = null;
+    this.weatherShown = null;
+    this.weatherOverride = null;
+    this.escortWarned = false;
+    this.worldTimer = 0;
+    for (const [id, t] of this.totems) t.setLit(s.world.totems.includes(id));
+    this.refreshQuestHud(this.p1);
   }
 
   /** Continuar: loads a slot (the most recent one by default). */
@@ -1080,6 +1273,7 @@ export class Game {
       r.medal ? 'good' : 'info',
     );
     if (r.xp) this.grantXp(h, r.xp);
+    this.questEvents({ type: 'train', ground: id, medal: r.medal }, h);
     this.audio.defeat();
     this.refreshSpells(h, true);
     this.saveNow();
@@ -1286,6 +1480,73 @@ export class Game {
         ],
       },
       {
+        title: 'Mundo vivo (missões, tempo, aldeias)',
+        rows: [
+          sbRange('Hora do dia', 'hora', Math.floor(hourOf(s.clock) * 2) / 2, 0, 23.5, 0.5, (v) => `${Math.floor(v)}:${v % 1 ? '30' : '00'}`, (v) => {
+            s.clock = clockAtHour(s.clock, v);
+            this.worldTimer = 0;
+          }),
+          sbRow(
+            sbButton('Clima automático', 'clima-auto', () => {
+              this.weatherOverride = null;
+              this.worldTimer = 0;
+              note('Clima automático (muda a cada 4 minutos por bioma).');
+            }),
+            ...(Object.keys(WEATHER) as WeatherId[]).map((id) =>
+              sbButton(`${WEATHER[id].icon} ${WEATHER[id].name}`, `clima-${id}`, () => {
+                this.weatherOverride = id;
+                this.worldTimer = 0;
+                note(`Clima: ${WEATHER[id].name}.`);
+              }),
+            ),
+          ),
+          ...VILLAGE_IDS.map((v) =>
+            sbNumber(`Reputação: ${VILLAGES[v].name}`, `rep-${v}`, s.world.rep[v], 0, REP_MAX, (n) => {
+              const notes = addRep(s, v, Math.round(n) - s.world.rep[v]);
+              this.refreshSpells(h, true);
+              note([`${VILLAGES[v].name}: ${s.world.rep[v]} (${repRank(s.world.rep[v])}).`, ...notes].join(' '));
+            }),
+          ),
+          sbRow(
+            sbButton('Completar missões ativas', 'completar-missoes', () => {
+              let n = 0;
+              for (const { def, st } of activeQuests(s)) {
+                if (st.state !== 'ativa') continue;
+                const o = def.objective;
+                if (o.type === 'entregar' || o.type === 'coletar') addItem(s.inventory, o.item, o.count);
+                st.state = 'concluida';
+                st.progress = goalOf(o);
+                if (s.world.escort?.quest === def.id) s.world.escort = null;
+                n++;
+              }
+              this.refreshQuestHud(h);
+              note(n ? `${n} missão(ões) pronta(s): entregue para quem pediu.` : 'Nenhuma missão ativa.');
+            }),
+            sbButton('Revelar o mapa', 'revelar-mapa', () => {
+              s.world.explored = 'f'.repeat(s.world.explored.length);
+              note('Mapa revelado.');
+            }),
+            sbButton('Acender todos os totens', 'todos-totens', () => {
+              s.world.totems = [...TOTEM_IDS];
+              for (const t of this.totems.values()) t.setLit(true);
+              note('Todos os totens acesos: viaje pelo mapa (M).');
+            }),
+          ),
+          sbRow(
+            ...VILLAGE_IDS.map((v) =>
+              sbButton(`Ir: ${VILLAGES[v].name}`, `ir-aldeia-${v}`, () => {
+                this.debugTeleport(TOTEMS[v].x + 2, TOTEMS[v].z + 2);
+                note(`Teleportado: ${VILLAGES[v].name}.`);
+              }),
+            ),
+            sbButton('Ir ao quadro', 'ir-quadro', () => {
+              this.debugTeleport(BOARD.x + 1.6, BOARD.z + 1.6);
+              note('No quadro de avisos.');
+            }),
+          ),
+        ],
+      },
+      {
         title: 'Sandbox',
         rows: [
           sbRow(
@@ -1321,6 +1582,7 @@ export class Game {
     this.mode = 'playing';
     this.input.setEnabled(true);
     this.hud.setVisible(true);
+    this.questHud.setVisible(true);
     this.refreshTouchVisibility();
     if (!this.device.touch) this.input.keyboardMouse.requestLock();
     this.updateHint();
@@ -1363,6 +1625,14 @@ export class Game {
     show();
   }
 
+  /** Pause → a menu, without asking for the pointer lock in between (a late lock would eat the menu's clicks). */
+  private openFromPause(screen: Screen): void {
+    if (this.mode !== 'paused' || !this.session) return;
+    this.pause.hide();
+    this.mode = 'playing';
+    this.openMenuScreen(screen);
+  }
+
   private closeMenu(): void {
     if (this.mode !== 'menu') return;
     this.openMenu?.hide();
@@ -1396,9 +1666,15 @@ export class Game {
       this.skillScreen,
       this.equipScreen,
       this.forgeScreen,
+      this.journal,
+      this.mapScreen,
       this.sandboxPanel,
     ])
       s.hide();
+    this.questHud.setVisible(false);
+    this.pipo.visible = false;
+    this.weatherFx.set('limpo');
+    for (const t of this.totems.values()) t.setLit(false);
     this.training?.cancel();
     this.hud.setVisible(false);
     this.hud.setPrompt(null);
@@ -1462,6 +1738,11 @@ export class Game {
 
   private onPointerLock(locked: boolean): void {
     if (locked) this.everLocked = true;
+    // A lock granted after a menu opened would swallow the menu's clicks.
+    if (locked && this.mode !== 'playing') {
+      this.input.keyboardMouse.releaseLock();
+      return;
+    }
     // Esc releases the pointer lock before we ever see the key: treat that as "pause".
     if (!locked && this.mode === 'playing' && this.everLocked) this.pauseGame();
     this.updateHint();
@@ -1517,6 +1798,8 @@ export class Game {
         (action === 'arvore' && this.openMenu === this.treeScreen) ||
         (action === 'habilidades' && this.openMenu === this.skillScreen) ||
         (action === 'equipamento' && this.openMenu === this.equipScreen) ||
+        (action === 'diario' && this.openMenu === this.journal) ||
+        (action === 'mapa' && this.openMenu === this.mapScreen) ||
         (action === 'sandbox' && this.openMenu === this.sandboxPanel);
       if (code === 'Escape' || closesOwn) {
         e.preventDefault();
@@ -1612,6 +1895,12 @@ export class Game {
       case 'arvore':
         this.openTree('play');
         break;
+      case 'diario':
+        this.openMenuScreen(this.journal);
+        break;
+      case 'mapa':
+        this.openMenuScreen(this.mapScreen);
+        break;
       case 'sandbox':
         if (this.sandbox) this.openSandboxPanel();
         break;
@@ -1657,6 +1946,8 @@ export class Game {
     }
     if (best) return best;
     if (Math.hypot(FORGE.x - p.x, FORGE.z - p.z) < NPC_REACH) return { kind: 'forge', id: 'forja' };
+    if (Math.hypot(BOARD.x - p.x, BOARD.z - p.z) < NPC_REACH) return { kind: 'board', id: 'quadro' };
+    for (const id of s.world.totems) if (Math.hypot(TOTEMS[id].x - p.x, TOTEMS[id].z - p.z) < TOTEM_REACH) return { kind: 'totem', id };
     const ground = this.training?.nearGround(p.x, p.z);
     if (ground) return { kind: 'ground', id: ground };
     for (const v of this.veins) {
@@ -1681,6 +1972,8 @@ export class Game {
     const key = primaryKey(this.settings.controls.bindings, 'interagir');
     if (t.kind === 'npc') return { desktop: `${key} · Falar com ${NPCS[t.id].name}`, touch: 'Falar' };
     if (t.kind === 'forge') return { desktop: `${key} · Usar a forja`, touch: 'Forja' };
+    if (t.kind === 'board') return { desktop: `${key} · Quadro de avisos`, touch: 'Quadro' };
+    if (t.kind === 'totem') return { desktop: `${key} · Totem: viagem rápida`, touch: 'Viajar' };
     if (t.kind === 'vein') return { desktop: `${key} · Minerar`, touch: 'Minerar' };
     if (t.kind === 'ground') {
       const g = GROUNDS[t.id];
@@ -1720,9 +2013,19 @@ export class Game {
       this.openMenuScreen(this.forgeScreen);
       return;
     }
+    if (t.kind === 'board') {
+      this.useBoard();
+      return;
+    }
+    if (t.kind === 'totem') {
+      this.openMenuScreen(this.mapScreen);
+      this.mapScreen.note(`Totem de ${TOTEMS[t.id].name}. Toque num totem aceso para viajar.`);
+      return;
+    }
     if (t.kind === 'vein') {
       const got = mineVein(s, t.vein);
       if (got.length) {
+        this.questEvents({ type: 'mine' });
         this.overlay.float(got.map(([id, q]) => `+${q} ${ITEMS[id].icon}`).join(' '), 'float-good', t.vein.x, t.vein.y + 1.6, t.vein.z);
         this.toast(`Minerou ${got.map(([id, q]) => `${q}× ${ITEMS[id].name}`).join(' e ')}.`, 'good');
         this.audio.swing();
@@ -1733,9 +2036,159 @@ export class Game {
       }
       return;
     }
-    if (t.id === 'guia') this.talkToGuide(0);
-    else if (t.id === 'ferreiro') this.talkToSmith();
-    else this.talkToMerchant();
+    this.talkTo(t.id);
+  }
+
+  // ---------- Quests: talking, offers, turn-in ----------
+
+  /** Every NPC conversation: counts for "talk" objectives, then hands in what is ready, then the NPC's own dialog. */
+  private talkTo(npc: NpcId): void {
+    const s = this.p1.requireSession();
+    this.questEvents({ type: 'talk', npc });
+    const ready = deliverableTo(s, npc);
+    if (ready.length) {
+      this.deliver(npc, ready[0]);
+      return;
+    }
+    if (npc === 'guia') this.talkToGuide(0);
+    else if (npc === 'ferreiro') this.talkToSmith();
+    else if (npc === 'mercador') this.talkToMerchant();
+    else this.talkToChief(npc);
+  }
+
+  private talkToChief(npc: NpcId): void {
+    const s = this.p1.requireSession();
+    const v = VILLAGE_IDS.find((id) => VILLAGES[id].chief === npc);
+    const rep = v ? s.world.rep[v] : 0;
+    const quests = this.questOption(npc);
+    this.say(
+      npc,
+      `${CHIEF_GREETING[npc] ?? 'Olá.'}${v ? ` (${VILLAGES[v].name}: ${repRank(rep)}, ${rep}/${REP_MAX})` : ''}`,
+      [...quests, { label: 'Tchau', action: 'sair', primary: !quests.length }],
+      (a) => (a === 'missoes' ? this.offerQuests(npc) : this.closeMenu()),
+    );
+  }
+
+  private useBoard(): void {
+    const s = this.p1.requireSession();
+    const ready = deliverableTo(s, 'quadro');
+    if (ready.length) this.deliver('quadro', ready[0]);
+    else this.offerQuests('quadro');
+  }
+
+  /** "Missões (n)" for a dialog, when the giver has something to offer now. */
+  private questOption(giver: QuestGiver): DialogOption[] {
+    const n = offersFrom(this.p1.requireSession(), giver).filter((o) => !o.block).length;
+    return n ? [{ label: `Missões (${n})`, action: 'missoes', primary: true }] : [];
+  }
+
+  /** The giver's list; a single offer goes straight to its pitch. */
+  private offerQuests(giver: QuestGiver): void {
+    const s = this.p1.requireSession();
+    const list = offersFrom(s, giver);
+    const open = list.filter((o) => !o.block);
+    const later = list.filter((o) => o.block);
+    if (open.length === 1 && !later.length) {
+      this.offerQuest(giver, open[0].def);
+      return;
+    }
+    const wait = later.map((o) => `${o.def.title} (${o.block!.replace(/\.$/, '').toLowerCase()})`).join('; ');
+    const text = open.length
+      ? `O que há para fazer:${wait ? ` Depois: ${wait}.` : ''}`
+      : giver === 'quadro'
+        ? 'Nenhum pedido novo hoje. Volte amanhã: o quadro muda a cada dia.'
+        : wait
+          ? `Ainda não tenho nada para você. Depois: ${wait}.`
+          : 'Por enquanto, nada. Obrigado por perguntar.';
+    this.speak(
+      giver,
+      text,
+      [...open.slice(0, 4).map((o, i) => ({ label: o.def.title, action: `q:${o.def.id}`, primary: i === 0 })), { label: 'Voltar', action: 'sair', primary: !open.length }],
+      (a) => {
+        const d = a.startsWith('q:') ? questDef(a.slice(2)) : null;
+        if (d) this.offerQuest(giver, d);
+        else this.closeMenu();
+      },
+    );
+  }
+
+  private offerQuest(giver: QuestGiver, d: QuestDef): void {
+    const s = this.p1.requireSession();
+    this.speak(
+      giver,
+      `${d.intro} — Objetivo: ${d.summary} Recompensa: ${this.rewardText(d)}.`,
+      [
+        { label: 'Aceitar', action: 'aceitar', primary: true },
+        { label: 'Agora não', action: 'sair' },
+      ],
+      (a) => {
+        this.closeMenu();
+        if (a !== 'aceitar') return;
+        const r = acceptQuest(s, d.id);
+        this.toast(r.message, r.ok ? 'good' : 'warn');
+        if (!r.ok) return;
+        this.audio.jump();
+        for (const done of questTick(s, this.p1.body.x, this.p1.body.z)) this.questReady(done);
+        this.refreshQuestHud(this.p1);
+        this.saveNow();
+      },
+    );
+  }
+
+  private rewardText(d: QuestDef): string {
+    const r = d.rewards;
+    const scale = d.kind === 'diaria' ? 1 + this.p1.requireSession().monster.level * 0.12 : 1;
+    const parts = [`${Math.round(r.xp * scale)} XP`, `${Math.round(r.brilhos * scale)} ✦`];
+    for (const [id, q] of r.items ?? []) parts.push(`${q}× ${ITEMS[id].name}`);
+    if (r.skillPoints) parts.push(`${r.skillPoints} ponto${r.skillPoints > 1 ? 's' : ''} de habilidade`);
+    if (r.recipe) parts.push(`molde: ${GEAR_BASES[r.recipe].name}`);
+    for (const [v, n] of Object.entries(r.rep ?? {})) parts.push(`+${n} reputação (${VILLAGES[v as VillageId].name})`);
+    return parts.join(', ');
+  }
+
+  /** Turns a quest in right away (rewards are never lost to a closed dialog), then thanks the player. */
+  private deliver(giver: QuestGiver, d: QuestDef): void {
+    const h = this.p1;
+    const s = h.requireSession();
+    const r = turnInQuest(s, d.id, giver);
+    if (!r.ok) {
+      this.toast(r.message, 'warn');
+      return;
+    }
+    this.grantXp(h, r.xp ?? 0);
+    this.audio.defeat();
+    this.refreshSpells(h, true);
+    this.toast(`Missão entregue: ${d.title}. +${r.xp} XP, +${r.rewards?.brilhos ?? 0} ✦${r.notes?.length ? `, ${r.notes.join(', ')}` : ''}.`, 'good');
+    this.saveNow();
+    const more = deliverableTo(s, giver).length > 0;
+    const offers = offersFrom(s, giver).some((o) => !o.block);
+    this.speak(giver, r.message, [{ label: more ? 'Tenho mais uma' : offers ? 'Tem mais alguma coisa?' : 'De nada!', action: 'ok', primary: true }], () => {
+      const next = deliverableTo(s, giver);
+      if (next.length) this.deliver(giver, next[0]);
+      else if (offers) this.offerQuests(giver);
+      else this.closeMenu();
+    });
+  }
+
+  /** Dialog for an NPC or the board. */
+  private speak(giver: QuestGiver, text: string, options: DialogOption[], onPick: (action: string) => void): void {
+    if (giver !== 'quadro') {
+      this.say(giver, text, options, onPick);
+      return;
+    }
+    this.openMenuScreen(this.dialog, () => this.dialog.open(BOARD_SPEAKER.name, BOARD_SPEAKER.role, text, options, onPick));
+  }
+
+  private questEvents(ev: QuestEvent, h: Hero = this.p1): void {
+    const s = h.session;
+    if (!s) return;
+    for (const d of questEvent(s, ev)) this.questReady(d);
+  }
+
+  private questReady(d: QuestDef): void {
+    this.toast(`✔ ${d.title}: pronto! Volte para ${giverName(turnInOf(d))}.`, 'good');
+    this.audio.click();
+    this.refreshQuestHud(this.p1);
   }
 
   private talkToSmith(text?: string): void {
@@ -1747,11 +2200,13 @@ export class Game {
       text ?? SMITH_GREETING[first ? 0 : 1],
       [
         { label: 'Usar a forja', action: 'forja', primary: true },
+        ...this.questOption('ferreiro').map((o) => ({ ...o, primary: false })),
         { label: 'Alguma dica?', action: 'dica' },
         { label: 'Tchau', action: 'sair' },
       ],
       (a) => {
         if (a === 'forja') this.openMenuScreen(this.forgeScreen);
+        else if (a === 'missoes') this.offerQuests('ferreiro');
         else if (a === 'dica') this.talkToSmith(SMITH_TIPS[s.flags.guideTip++ % SMITH_TIPS.length]);
         else this.closeMenu();
       },
@@ -1832,20 +2287,19 @@ export class Game {
         const items = GUIDE_GIFT.items.map(([id, q]) => `${q}× ${ITEMS[id].name}`).join(', ');
         this.closeMenu();
         this.toast(`Recebeu ${items} e ${GUIDE_GIFT.brilhos} Brilhos.`, 'good');
+        this.toast('O Velho Tomo tem uma missão para você: fale com ele de novo.', 'info');
         this.audio.jump();
       });
       return;
     }
     const tip = GUIDE_TIPS[s.flags.guideTip % GUIDE_TIPS.length];
     s.flags.guideTip++;
+    const quests = this.questOption('guia');
     this.say(
       'guia',
       tip,
-      [
-        { label: 'Mais uma dica', action: 'dica', primary: true },
-        { label: 'Tchau', action: 'sair' },
-      ],
-      (a) => (a === 'dica' ? this.talkToGuide(0) : this.closeMenu()),
+      [...quests, { label: 'Mais uma dica', action: 'dica', primary: !quests.length }, { label: 'Tchau', action: 'sair' }],
+      (a) => (a === 'missoes' ? this.offerQuests('guia') : a === 'dica' ? this.talkToGuide(0) : this.closeMenu()),
     );
   }
 
@@ -1856,12 +2310,10 @@ export class Game {
     this.say(
       'mercador',
       text,
-      [
-        { label: 'Ver mercadorias', action: 'loja', primary: true },
-        { label: 'Tchau', action: 'sair' },
-      ],
+      [{ label: 'Ver mercadorias', action: 'loja', primary: true }, ...this.questOption('mercador').map((o) => ({ ...o, primary: false })), { label: 'Tchau', action: 'sair' }],
       (a) => {
         if (a === 'loja') this.openMenuScreen(this.shopScreen);
+        else if (a === 'missoes') this.offerQuests('mercador');
         else this.closeMenu();
       },
     );
@@ -1880,7 +2332,7 @@ export class Game {
 
     const wading = this.world.heightAt(p.x, p.z) < this.world.waterLevel;
     const env: Environment = {
-      ambientC: airTemperature(this.world.temperatureAt(p.x, p.z), p.x, p.z),
+      ambientC: this.airAt(s, p.x, p.z),
       inWater: p.inWater || wading,
       drinking: wading,
       exertion: p.speed / NOMINAL_WALK,
@@ -1892,6 +2344,9 @@ export class Game {
       restRegen: h.resting ? REST.regen : 1,
       restDrain: h.resting ? REST.drain : 1,
     });
+    // Rain refills thirst a little.
+    const rain = WEATHER[this.weather].thirst;
+    if (rain > 0) m.survival.sede = Math.min(100, m.survival.sede + rain * dt);
     if (frozenSurvival) m.survival = frozenSurvival;
     const maxEnergy = maxEnergyFor(effectiveStats(s));
     const regen = Math.max(0.2, 1 + (h.mods?.energyRegen ?? 0));
@@ -2081,7 +2536,8 @@ export class Game {
     const physical = spell.uses === 'forca';
     const base = physical ? meleePower(stats, level) * (1 + (mods?.melee ?? 0)) : spellPower(stats, level) * (1 + (mods?.spell ?? 0));
     const elBonus = spell.element ? (mods?.element[spell.element] ?? 0) : 0;
-    let mult = elementMultiplier(spell.element, WILD_SPECIES[w.species].element) * (1 + elBonus);
+    const sky = spell.element ? (WEATHER[this.weather].element[spell.element] ?? 0) : 0;
+    let mult = elementMultiplier(spell.element, WILD_SPECIES[w.species].element) * (1 + elBonus) * (1 + sky);
     const combo = elementCombo(w, spell.element);
     if (combo) {
       mult *= combo.mult;
@@ -2359,6 +2815,8 @@ export class Game {
       s.gear.bag.push(it);
       got.push(`${gearName(it)} (${RARITIES[it.rarity].name})`);
     }
+    if (!s.world.seen.includes(w.species)) s.world.seen.push(w.species);
+    this.questEvents({ type: 'kill', species: w.species, level: w.level, biome: def.biome }, h);
     this.audio.defeat();
     this.toast(`${def.name} Nv ${w.level} derrotado: ${got.join(', ')}${full ? ' (bolsa cheia)' : ''}`, 'good');
     this.overlay.float(`+${r.xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 1.6, w.z, 1.4);
@@ -2389,6 +2847,170 @@ export class Game {
       b.classList.toggle('disabled', !!st.disabled);
       b.classList.toggle('active', !!st.active);
     }
+  }
+
+  // ---------- Living world (phase 11) ----------
+
+  /** Air temperature here and now: biome, campfire, night chill and weather. */
+  private airAt(s: Session, x: number, z: number): number {
+    return airTemperature(this.world.temperatureAt(x, z) + nightChill(s.clock) + WEATHER[this.weather].temp, x, z);
+  }
+
+  /** Escort every frame; fog, discoveries, bestiary, quests, day, night and weather a few times a second. */
+  private updateWorld(h: Hero, dt: number): void {
+    const s = h.session;
+    if (!s) return;
+    const p = h.body;
+    const w = s.world;
+    const es = stepEscort(s, p.x, p.z, dt);
+    if (es === 'espera' && !this.escortWarned) {
+      this.escortWarned = true;
+      this.toast('Pipo ficou para trás e espera. Volte até ele.', 'warn');
+    } else if (es === 'segue') this.escortWarned = false;
+
+    this.worldTimer -= dt;
+    if (this.worldTimer > 0) return;
+    this.worldTimer = 0.25;
+    const cell = fogIndex(p.x, p.z);
+    if (cell !== this.lastFog) {
+      this.lastFog = cell;
+      revealAround(w, p.x, p.z);
+    }
+    const found = discover(w, p.x, p.z);
+    for (const t of found.totems) {
+      this.totems.get(t)?.setLit(true);
+      this.toast(`🔥 Totem aceso: ${TOTEMS[t].name}. Viagem rápida pelo mapa (M).`, 'good');
+      this.audio.jump();
+      this.questEvents({ type: 'totem', totem: t }, h);
+    }
+    for (const v of found.villages) this.toast(`Descobriu: ${VILLAGES[v].name}.`, 'good');
+    for (const wild of this.combat.wilds) {
+      if (w.seen.includes(wild.species) || Math.hypot(wild.x - p.x, wild.z - p.z) > 20) continue;
+      w.seen.push(wild.species);
+      this.toast(`Bestiário: ${WILD_SPECIES[wild.species].name} registrado (J).`, 'info');
+    }
+    for (const d of questTick(s, p.x, p.z)) this.questReady(d);
+
+    const day = dayOf(s.clock);
+    if (day !== this.lastDay) {
+      this.lastDay = day;
+      expireDailies(s);
+      this.toast('Novo dia: o quadro de avisos da clareira tem pedidos novos.', 'info');
+    }
+    const night = isNight(s.clock);
+    this.combat.aggroMult = night ? 1.3 : 1;
+    if (this.nightShown !== null && night !== this.nightShown) this.toast(night ? '🌙 Anoiteceu: os selvagens ficam mais atentos e faz mais frio.' : '🌅 Amanheceu.', 'info');
+    this.nightShown = night;
+    this.weather = this.weatherOverride ?? weatherAt(this.world.biomeAt(p.x, p.z), s.clock);
+    if (this.weatherShown !== null && this.weather !== this.weatherShown) {
+      const wd = WEATHER[this.weather];
+      this.toast(`${wd.icon} ${wd.name}${this.weather === 'chuva' ? ': mata a sede, fortalece Água e enfraquece Fogo' : ''}.`, 'info');
+    }
+    this.weatherShown = this.weather;
+    this.weatherFx.set(this.weather);
+    for (const a of checkAchievements(s)) {
+      this.toast(`${a.icon} Conquista: ${a.name}!`, 'good');
+      this.audio.jump();
+    }
+  }
+
+  /** Pipo follows the escort; the escort tag floats over him. */
+  private updateEscortModel(s: Session | null, px: number, pz: number): void {
+    const e = s?.world.escort ?? null;
+    this.pipo.visible = !!e && this.mode !== 'title' && this.mode !== 'creating';
+    if (!e || !this.pipo.visible) {
+      if (this.overlay.has('pipo')) this.overlay.remove('pipo');
+      return;
+    }
+    const y = Math.max(this.world.heightAt(e.x, e.z), this.world.waterLevel - 0.3);
+    this.pipo.position.set(e.x, y + Math.abs(Math.sin(this.time * 6)) * 0.08, e.z);
+    this.pipo.rotation.y = Math.atan2(px - e.x, pz - e.z);
+    if (!this.overlay.has('pipo')) this.overlay.set('pipo', el('div', { class: 'place-tag escort-tag' }, '🎒 Pipo'), 40);
+    this.overlay.move('pipo', e.x, y + 1.6, e.z);
+  }
+
+  /** Compass every frame; tracker and clock on the HUD tick. */
+  private refreshQuestHud(h: Hero, compassOnly = false): void {
+    const s = h.session;
+    if (!s) return;
+    const p = h.body;
+    const w = s.world;
+    const target = w.tracked ? questTarget(s, w.tracked) : null;
+    const markers: CompassMarker[] = [];
+    if (target) markers.push({ x: target.x, z: target.z, icon: '◆', label: target.label, main: true });
+    for (const id of w.totems) markers.push({ x: TOTEMS[id].x, z: TOTEMS[id].z, icon: '🔥', label: TOTEMS[id].name });
+    for (const id of w.villages) markers.push({ x: VILLAGES[id].x, z: VILLAGES[id].z, icon: '🏘️', label: VILLAGES[id].name });
+    if (w.escort) markers.push({ x: w.escort.x, z: w.escort.z, icon: '🎒', label: 'Pipo' });
+    this.questHud.updateCompass(h.rig.yaw, p.x, p.z, markers);
+    if (compassOnly) return;
+    const d = w.tracked ? questDef(w.tracked) : null;
+    this.questHud.setTracker(
+      d && w.quests[d.id] ? { title: d.title, line: progressText(s, d), distance: target ? Math.hypot(target.x - p.x, target.z - p.z) : null } : null,
+    );
+    const wd = WEATHER[this.weather];
+    this.questHud.setClock(`${isNight(s.clock) ? '🌙' : wd.icon} ${clockText(s.clock)} · Dia ${dayOf(s.clock) + 1}`);
+  }
+
+  /** Paints biomes, height and water into the map canvas (2 m per pixel block). */
+  private paintMap(ctx: CanvasRenderingContext2D, size: number): void {
+    const img = ctx.createImageData(size, size);
+    const hex = (c: string) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+    const colors = Object.fromEntries(Object.entries(BIOMES).map(([id, b]) => [id, hex(b.uiColor)])) as Record<string, number[]>;
+    const step = 2;
+    const half = 240;
+    for (let py = 0; py < size; py += step) {
+      for (let px = 0; px < size; px += step) {
+        const x = (px / size) * half * 2 - half;
+        const z = (py / size) * half * 2 - half;
+        const hgt = this.world.heightAt(x, z);
+        let rgb: number[];
+        if (Math.abs(x) > this.world.limit || Math.abs(z) > this.world.limit) rgb = [40, 44, 52];
+        else if (hgt < this.world.waterLevel) rgb = [70, 130, 190];
+        else {
+          const base = colors[this.world.biomeAt(x, z)];
+          const shade = 0.55 + Math.max(0, Math.min(0.6, (hgt - this.world.waterLevel) / 30));
+          rgb = base.map((c) => Math.min(255, c * shade));
+        }
+        for (let dy = 0; dy < step; dy++) {
+          for (let dx = 0; dx < step; dx++) {
+            const i = ((py + dy) * size + px + dx) * 4;
+            img.data[i] = rgb[0];
+            img.data[i + 1] = rgb[1];
+            img.data[i + 2] = rgb[2];
+            img.data[i + 3] = 255;
+          }
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  /** Map → lit totem. Not with a hostile wild near, nor while escorting Pipo. */
+  private fastTravel(id: TotemId): void {
+    const h = this.p1;
+    const s = h.requireSession();
+    const p = h.body;
+    if (!s.world.totems.includes(id)) return;
+    if (s.world.escort) {
+      this.audio.denied();
+      this.mapScreen.note('O Pipo tem medo dos totens. Leve-o a pé.');
+      return;
+    }
+    if (this.combat.threatNear(p.x, p.z, TRAVEL_SAFE)) {
+      this.audio.denied();
+      this.mapScreen.note('Há um selvagem bravo por perto: não dá para viajar agora.');
+      return;
+    }
+    const t = TOTEMS[id];
+    this.closeMenu();
+    const facing = Math.atan2(SPAWN.x - t.x, SPAWN.z - t.z);
+    p.placeAt(t.x + Math.sin(facing) * 2.4, t.z + Math.cos(facing) * 2.4, this.world, facing);
+    h.rig.snapBehind(facing);
+    this.lastFog = -1;
+    this.worldTimer = 0;
+    this.audio.jump();
+    this.toast(`Viajou para ${t.name}.`, 'good');
+    this.saveNow();
   }
 
   // ---------- Frame ----------
@@ -2431,6 +3053,7 @@ export class Game {
       }
       if (inp.sprint && metres > 0) this.trainStat(h, 'velocidade', metres * TRAINING.sprintPerMetre);
       this.updateMonster(h, simDt, metres);
+      this.updateWorld(h, simDt);
       this.playMovementSounds(h, simDt);
 
       this.interactTarget = this.findInteractable(h);
@@ -2474,6 +3097,9 @@ export class Game {
       animateNpc(g, this.time, d < 10 && s ? wrapAngle(yawTo - npc.facing) : null);
     }
     this.campfire.animate(this.time);
+    for (const t of this.totems.values()) t.animate(this.time);
+    this.updateEscortModel(s, p.x, p.z);
+    if (s && this.mode === 'playing') this.refreshQuestHud(h, true);
     this.combat.update(simDt, p.x, p.z, this.mode === 'playing', this.mode !== 'playing');
     if (this.training && s) {
       if (this.mode === 'playing') this.training.update(simDt, h);
@@ -2487,14 +3113,17 @@ export class Game {
     this.blobShadow.scale.setScalar((1 - lift * 0.5) * h.stageScale);
 
     this.decor.update(p.x, p.z);
+    const inWorld = !!s && this.mode !== 'title' && this.mode !== 'creating';
+    this.gfx.setSky(skyLook(inWorld ? s.clock : TITLE_CLOCK, inWorld ? this.weather : 'limpo'), damp(1.5, dt));
     this.gfx.setAtmosphere(this.world.biomeWeightsAt(p.x, p.z), damp(2, dt));
+    this.weatherFx.update(inWorld ? dt : 0, this.gfx.camera.position.x, this.gfx.camera.position.y, this.gfx.camera.position.z, this.settings.access.reduceMotion);
     this.gfx.followFocus(p.x, p.y, p.z);
 
     this.hudTimer -= dt;
     if (this.hudTimer <= 0 && s && this.mode !== 'title' && this.mode !== 'creating') {
       this.hudTimer = 0.1;
       const biome = BIOMES[this.world.biomeAt(p.x, p.z)];
-      this.hud.setLocation(biome.name, biome.uiColor, airTemperature(this.world.temperatureAt(p.x, p.z), p.x, p.z));
+      this.hud.setLocation(biome.name, biome.uiColor, this.airAt(s, p.x, p.z));
       this.hud.setMonster(
         s.monster,
         h.conditions,
@@ -2505,6 +3134,7 @@ export class Game {
       this.refreshSpells(h);
       this.updateActionStates();
       this.hud.setFps(this.settings.graphics.showFps ? this.fps.value : null);
+      this.refreshQuestHud(h);
       if (this.mode === 'playing' && !this.evo) {
         const plan = mergePlan(s.monster);
         if (plan) this.startEvolution(h, plan);
