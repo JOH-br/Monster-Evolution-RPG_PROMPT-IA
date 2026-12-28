@@ -1564,3 +1564,8 @@ html[data-input='controle'] #ui :focus {
   outline-offset: 2px;
   box-shadow: 0 0 0 6px rgba(255, 211, 77, 0.22);
 }
+
+/* Phase 21: photo save note. */
+.photo-note { margin: 8px 0 0; font-size: 0.86rem; color: #b8f09b; text-align: center; }
+.photo-note.bad { color: #ffb0a6; }
+.photo-note.hidden { display: none; }

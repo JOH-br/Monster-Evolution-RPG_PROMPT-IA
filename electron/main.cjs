@@ -10,6 +10,7 @@ function createWindow() {
     minHeight: 500,
     backgroundColor: '#0d1220',
     title: 'Monster Evolution',
+    icon: path.join(__dirname, '..', 'dist', 'icon-512.png'),
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });

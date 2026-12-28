@@ -16,19 +16,21 @@ npm run preview    # serve o dist/
 
 **No celular:** com `npm run dev` aberto no PC, acesse pelo celular o endereço "Network" que o Vite mostra (mesma rede Wi-Fi). Se não abrir, libere o Node no firewall do Windows.
 
-## Instalar (v2.0)
+## Instalar (v3.0)
 
-- **Windows:** baixe `Monster-Evolution-2.0.0-portatil.exe` e abra; não precisa instalar. F11 alterna a tela cheia. O save fica no próprio computador.
-- **Android:** baixe `Monster-Evolution-2.0.0.apk` e abra no celular (o Android pede para permitir a instalação de apps fora da loja). É um APK de teste, assinado com a chave de depuração.
+- **Windows:** baixe `Monster-Evolution-3.0.0-portatil.exe` e abra; não precisa instalar. F11 alterna a tela cheia. O save fica no próprio computador.
+- **Android:** baixe `Monster-Evolution-3.0.0.apk` e abra no celular (o Android pede para permitir a instalação de apps fora da loja). O APK é assinado com a chave de lançamento do projeto, roda em tela cheia e salva fotos e cartões na galeria (Imagens › Monster Evolution) ou compartilha direto. Quem tinha o APK 2.0.0 (chave de depuração) precisa desinstalar antes; o save do celular fica no app, então exporte o slot antes se quiser guardar.
 
 Para gerar de novo:
 
 ```bash
 npm run dist:win       # release/Monster-Evolution-<versão>-portatil.exe (Electron)
-npm run dist:android   # copia o dist/ para android/; depois, em android/: gradlew assembleDebug (JDK 21 e Android SDK)
+npm run dist:android   # copia o dist/ para android/; depois, em android/: gradlew assembleRelease (JDK 21 e Android SDK)
 ```
 
 O .exe usa o Electron e o .apk usa o Capacitor (ambos MIT), só como casca: o jogo é o mesmo `dist/` da versão web e não precisa de internet.
+
+A assinatura do APK lê `android/keystore.properties`, que fica fora do Git e aponta para uma chave guardada fora do projeto; sem esse arquivo o `assembleRelease` gera um APK sem assinatura (o `assembleDebug` continua funcionando). O ícone sai de um monstro esculpido: `npx vite`, abra `/icon.html`, salve o canvas como PNG e rode `python tools/compose_icons.py <png> .` (Pillow) para gerar todos os tamanhos.
 
 ## Controles
 
@@ -253,3 +255,4 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 18. **Feita:** animação em camadas que se misturam (parado, andando, correndo, nadando, no ar), pés presos ao chão por IK, cabeça e olhos seguindo o alvo travado ou o selvagem mais perto (e olhadas para os lados), piscadas, molas na cauda, orelhas e asas, inclinação nas curvas, achatar ao cair, ataque em 3 tempos (preparo, golpe, volta), tranco ao levar golpe com piscar vermelho, cair desmaiado e levantar, comemorar, 8 expressões ligadas ao estado (dor com pouca vida, triste com fome ou sede, bravo em combate, sono à noite) e 6 emotes (4 desde o início, 2 por conquistas).
 19. **Feita:** selvagens esculpidos por espécie, com elites (peças um nível acima e aura dourada) e chefes (aura violeta pulsante e cara de bravo); os 6 moradores e o Pipo viram personagens esculpidos com roupa e ferramenta próprias (casco e cajado do guia, chapéu e mochila da mercadora, avental, óculos e martelo do ferreiro, vestido e enxada, cachecol e chifres, túnica e turbante), que olham para você e sorriem de perto; árvores, pinheiros, cactos e pedras ganham formas irregulares, copas em cachos, raízes, musgo e neve no topo, e sombra na base.
 20. **Feita:** avisos que seguem o aparelho em uso (tecla, botão colorido do controle ou dica de toque) na barra de ações, no aviso de interação, nos emotes e nas mensagens; tela Controles com os três aparelhos; 12 dicas na primeira vez, cada uma no seu momento; HUD redesenhado com ícones e modos completo, compacto e mínimo; navegação completa dos menus pelo controle (direção espacial, abas com LB/RB, rolagem e ajustes no analógico); botão 😀 de emotes no toque.
+21. **Feita:** ícone próprio (um monstro esculpido) no .exe, no Android (normal, redondo e adaptativo) e na aba do navegador; APK de lançamento assinado com chave própria (guardada fora do projeto); Android em tela cheia imersiva; foto e cartão salvos na galeria ou compartilhados pelo próprio celular (e pelo navegador, onde ele permite); moradores longe deixam de ser desenhados; versão 3.0.0.

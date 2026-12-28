@@ -5414,6 +5414,9 @@ export class Game {
       if (!g) continue;
       const d = Math.hypot(p.x - npc.x, p.z - npc.z);
       const near = d < 10 && !!s;
+      // Phase 21 (phones): villagers out of sight are neither drawn nor animated.
+      g.visible = d < 140;
+      if (!g.visible) continue;
       this.npcCreatures.get(npc.id)?.animate(frozen ? 0 : dt, {
         speedNorm: 0,
         grounded: true,

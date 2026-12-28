@@ -1,4 +1,5 @@
 import type { CardInfo } from '../systems/card';
+import { canShare, isAndroidApp, saveNative, shareImage } from '../platform/native';
 import { el, Screen } from './dom';
 
 /** Photo filters (phase 15): CSS on the screen, the same filter on the saved PNG. */
@@ -29,6 +30,8 @@ export class PhotoMode extends Screen {
   private readonly preview: HTMLElement;
   private readonly previewImg: HTMLImageElement;
   private readonly previewLink: HTMLAnchorElement;
+  private readonly shareBtn: HTMLButtonElement;
+  private readonly previewNote: HTMLElement;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -47,15 +50,35 @@ export class PhotoMode extends Screen {
       ),
     );
     this.previewImg = el('img', { class: 'photo-preview-img', alt: 'Prévia da imagem salva' }) as HTMLImageElement;
-    this.previewLink = el('a', { class: 'btn btn-primary', 'data-action': 'baixar-imagem' }, 'Baixar PNG') as HTMLAnchorElement;
+    this.previewLink = el(
+      'a',
+      { class: 'btn btn-primary', 'data-action': 'baixar-imagem' },
+      isAndroidApp() ? 'Salvar na galeria' : 'Baixar PNG',
+    ) as HTMLAnchorElement;
+    // In the Android app a link cannot download: the shell saves to the gallery instead.
+    this.previewLink.addEventListener('click', (e) => {
+      const res = saveNative(this.previewLink.href, this.previewLink.download);
+      if (!res) return;
+      e.preventDefault();
+      this.note(res.message, res.ok);
+    });
+    this.shareBtn = el('button', { class: 'btn hidden', type: 'button', 'data-action': 'compartilhar-imagem' }, 'Compartilhar') as HTMLButtonElement;
+    this.shareBtn.addEventListener('click', () => {
+      void shareImage(this.previewLink.href, this.previewLink.download).then((err) => {
+        if (err) this.note(err, false);
+      });
+    });
+    this.previewNote = el('p', { class: 'photo-note hidden', role: 'status' });
     this.preview = el(
       'div',
       { class: 'photo-preview hidden' },
       this.previewImg,
+      this.previewNote,
       el(
         'div',
         { class: 'photo-row' },
         this.previewLink,
+        this.shareBtn,
         el('button', { class: 'btn', type: 'button', 'data-action': 'fechar-previa', onclick: () => this.preview.classList.add('hidden') }, 'Fechar'),
       ),
     );
@@ -117,7 +140,15 @@ export class PhotoMode extends Screen {
     this.previewImg.src = url;
     this.previewLink.href = url;
     this.previewLink.download = fileName;
+    this.shareBtn.classList.toggle('hidden', !canShare());
+    this.previewNote.classList.add('hidden');
     this.preview.classList.remove('hidden');
+  }
+
+  private note(text: string, ok: boolean): void {
+    this.previewNote.textContent = text;
+    this.previewNote.classList.toggle('bad', !ok);
+    this.previewNote.classList.remove('hidden');
   }
 
   show(): void {

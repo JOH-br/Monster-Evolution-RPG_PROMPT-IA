@@ -12,7 +12,7 @@ export interface TitleActions {
   onControls: () => void;
 }
 
-export const GAME_VERSION = 'v2.0';
+export const GAME_VERSION = 'v3.0';
 
 export class TitleScreen extends Screen {
   private readonly continueBtn: HTMLButtonElement;

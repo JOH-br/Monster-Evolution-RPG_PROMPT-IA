@@ -1,4 +1,8 @@
 # Add project specific ProGuard rules here.
+# Keep the photo bridge (MainActivity.Pictures) if shrinking is ever turned on.
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
 # You can control the set of applied configuration files using the
 # proguardFiles setting in build.gradle.
 #
