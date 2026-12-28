@@ -23,6 +23,9 @@ import {
   GUIDE_TIPS,
   MERCHANT_GREETING,
   NPCS,
+  FORGE,
+  SMITH_GREETING,
+  SMITH_TIPS,
   type NpcId,
 } from './data/npcs';
 import { InputManager } from './input/input';
@@ -33,7 +36,7 @@ import { GamepadSource } from './input/gamepad';
 import { GameRenderer } from './render/gameRenderer';
 import { buildPropMeshes, DecorField } from './render/scenery';
 import { buildTerrainMesh, buildWaterMesh } from './render/terrainMesh';
-import { animateNpc, buildNpc, BushField, Campfire } from './render/villageModels';
+import { animateNpc, buildForge, buildNpc, BushField, Campfire, VeinField } from './render/villageModels';
 import { addItem } from './systems/inventory';
 import { bodyStage, genomeOf, hatch, maxHpFor, speciesOf, walkSpeedFor, type MonsterState } from './systems/monster';
 import { baseMods, neutralGenome } from './systems/body';
@@ -51,6 +54,9 @@ import {
   toleranceMods,
   useSlot,
   type Session,
+  gearOf,
+  mineVein,
+  veinReady,
 } from './systems/session';
 import {
   reviveAfterFaint,
@@ -99,6 +105,26 @@ import { TrainingField } from './trainingField';
 import { GROUNDS, MEDAL_ICON, MEDAL_LABEL, rewardRun, runSeed, runsToday, type GroundId } from './systems/training';
 import { equip as equipSkill, learn as learnSkill, respec as respecSkills, respecCost } from './systems/skills';
 import { SkillScreen } from './ui/skillScreen';
+import { EquipScreen } from './ui/equipScreen';
+import { ForgeScreen } from './ui/forgeScreen';
+import { GEAR_BASE_IDS, GEAR_BASES, GEAR_DROP, GEAR_SLOTS, PATTERN_DROP, RARITIES, RARITY_IDS, isGearBaseId, type Rarity } from './data/gear';
+import {
+  addMods,
+  craft,
+  dropGear,
+  equipGear,
+  fuseRunes,
+  gearName,
+  learnRecipe,
+  patternFor,
+  rollGear,
+  salvage,
+  socketRune,
+  unequipGear,
+  unsocketRune,
+} from './systems/gear';
+import { generateVeins, VEIN_REACH, type Vein } from './world/veins';
+import type { GearVisual } from './render/creatureModel';
 import { formHint } from './systems/evolution';
 import { applyArchetype, applyMerge, MAX_MERGES, MERGE_LEVELS, mergePlan, offersFor, type MergeOffer, type MergePlan } from './systems/merge';
 import type { PartSlot } from './data/body';
@@ -165,7 +191,7 @@ const CONDITION_TOAST: Partial<Record<Condition, [string, ToastKind]>> = {
   hipertermia: ['Superaquecido! Procure água ou um lugar fresco.', 'bad'],
 };
 
-type Interactable = { kind: 'npc'; id: NpcId } | { kind: 'bush'; bush: Bush } | { kind: 'ground'; id: GroundId };
+type Interactable = { kind: 'npc'; id: NpcId } | { kind: 'bush'; bush: Bush } | { kind: 'ground'; id: GroundId } | { kind: 'vein'; vein: Vein } | { kind: 'forge'; id: 'forja' };
 
 const randomSeed = (): number => {
   const a = new Uint32Array(1);
@@ -195,6 +221,9 @@ export class Game {
   private readonly blobShadow: THREE.Mesh;
   private readonly bushes: Bush[];
   private readonly bushField: BushField;
+  private readonly veins: Vein[];
+  private readonly veinField: VeinField;
+  private readonly forgeModel = buildForge();
   private readonly campfire = new Campfire();
   private readonly npcModels = new Map<NpcId, THREE.Group>();
   private readonly input: InputManager;
@@ -212,6 +241,8 @@ export class Game {
   private readonly evolutionScreen: EvolutionScreen;
   private readonly treeScreen: TreeScreen;
   private readonly skillScreen: SkillScreen;
+  private readonly equipScreen: EquipScreen;
+  private readonly forgeScreen: ForgeScreen;
   private training: TrainingField | null = null;
   private readonly sandboxPanel: SandboxPanel;
   private treeFrom: 'pause' | 'play' = 'play';
@@ -269,6 +300,8 @@ export class Game {
     const props = generateProps(this.world);
     this.bushes = generateBushes(this.world);
     this.bushField = new BushField(this.bushes);
+    this.veins = generateVeins(this.world);
+    this.veinField = new VeinField(this.veins);
     this.grid = new PropGrid([...props, ...this.villageColliders()]);
     this.decor = new DecorField(this.world, preset.decorRadiusCells);
     this.blobShadow = new THREE.Mesh(
@@ -281,6 +314,8 @@ export class Game {
       buildPropMeshes(props),
       this.decor.group,
       this.bushField.group,
+      this.veinField.group,
+      this.forgeModel,
       this.p1.model.root,
       this.blobShadow,
     );
@@ -386,6 +421,7 @@ export class Game {
         onSettings: () => this.openSettings('pause'),
         onTree: () => this.openTree('pause'),
         onSkills: () => this.openSkills('pause'),
+        onEquip: () => this.openEquip('pause'),
         onQuit: () => this.toTitle(),
         onSandbox: () => {
           this.resume();
@@ -458,6 +494,25 @@ export class Game {
       },
       close: () => this.closeSkills(),
     });
+    this.equipScreen = new EquipScreen({
+      get: () => ({ session: this.p1.requireSession(), free: this.sandbox, dual: baseMods(this.p1.requireSession().monster.base).dualWeapon }),
+      equip: (uid, slot) => this.gearAction(equipGear(this.p1.requireSession().gear, uid, slot)),
+      unequip: (slot) => this.gearAction(unequipGear(this.p1.requireSession().gear, slot)),
+      socket: (uid, i, rune) => this.gearAction(socketRune(this.p1.requireSession(), uid, i, rune)),
+      unsocket: (uid, i) => this.gearAction(unsocketRune(this.p1.requireSession(), uid, i, this.sandbox)),
+      close: () => this.closeEquip(),
+    });
+    this.forgeScreen = new ForgeScreen({
+      get: () => ({ session: this.p1.requireSession(), free: this.sandbox }),
+      craft: (id) => {
+        const r = craft(this.p1.requireSession(), id, this.hitRng, this.sandbox);
+        this.forgeAction(r);
+        if (r.item) this.audio.defeat();
+      },
+      fuse: (rune) => this.forgeAction(fuseRunes(this.p1.requireSession(), rune, this.sandbox)),
+      salvage: (uid) => this.forgeAction(salvage(this.p1.requireSession(), uid)),
+      close: () => this.closeMenu(),
+    });
     this.sandboxPanel = new SandboxPanel(
       () => this.sandboxSections(),
       () => this.closeMenu(),
@@ -484,6 +539,8 @@ export class Game {
       this.evolutionScreen.root,
       this.treeScreen.root,
       this.skillScreen.root,
+      this.equipScreen.root,
+      this.forgeScreen.root,
       this.sandboxPanel.root,
     );
     this.training = new TrainingField(
@@ -553,7 +610,9 @@ export class Game {
     return [
       ...Object.values(NPCS).map((n) => c(n.x, n.z, 0.9)),
       c(CAMPFIRE.x, CAMPFIRE.z, 0.8),
+      c(FORGE.x, FORGE.z, 0.7),
       ...this.bushes.map((b) => c(b.x, b.z, 0.7)),
+      ...generateVeins(this.world).map((v) => c(v.x, v.z, 0.9)),
     ];
   }
 
@@ -570,6 +629,11 @@ export class Game {
     this.campfire.group.position.set(CAMPFIRE.x, this.world.heightAt(CAMPFIRE.x, CAMPFIRE.z), CAMPFIRE.z);
     this.gfx.scene.add(this.campfire.group);
     this.bushField.setReady(() => true);
+    this.forgeModel.position.set(FORGE.x, this.world.heightAt(FORGE.x, FORGE.z), FORGE.z);
+    this.forgeModel.rotation.y = 0.5;
+    this.overlay.set('forja', el('div', { class: 'npc-tag forge-tag' }, '⚒️ Bancada', el('small', {}, 'Forja')), 24);
+    this.overlay.move('forja', FORGE.x, this.forgeModel.position.y + 1.9, FORGE.z);
+    this.veinField.setReady(() => true);
   }
 
   // ---------- Debug hooks (automated checks) ----------
@@ -595,8 +659,17 @@ export class Game {
       actives: h.spells.map((sp) => sp?.id ?? null),
       combat: { dodgeCd: h.dodgeCd, invuln: h.invuln, lock: h.lock?.id ?? null, casco: h.casco, aura: h.aura, dashing: h.body.dashing },
       training: this.training?.debug() ?? null,
+      gear: s
+        ? {
+            equipped: Object.fromEntries(Object.entries(s.gear.equipped).map(([k, v]) => [k, v ? { uid: v.uid, base: v.base, rarity: v.rarity, sockets: v.sockets } : null])),
+            bag: s.gear.bag.map((v) => ({ uid: v.uid, base: v.base, rarity: v.rarity, sockets: v.sockets })),
+            recipes: [...s.gear.recipes],
+            meshes: h.model.gearCount,
+            mods: { crit: h.mods?.crit ?? 0, defense: h.mods?.defense ?? 0, lifesteal: h.mods?.lifesteal ?? 0 },
+          }
+        : null,
       resting: h.resting,
-      interact: this.interactTarget ? (this.interactTarget.kind === 'bush' ? this.interactTarget.bush.id : this.interactTarget.id) : null,
+      interact: this.interactTarget ? (this.interactTarget.kind === 'bush' ? this.interactTarget.bush.id : this.interactTarget.kind === 'vein' ? this.interactTarget.vein.id : this.interactTarget.id) : null,
       conditions: [...h.conditions],
       fps: this.fps.value,
       settings: this.settings,
@@ -1133,6 +1206,42 @@ export class Game {
         ],
       },
       {
+        title: 'Equipamento e forja',
+        rows: [
+          sbPicker(
+            'dar-peca',
+            GEAR_BASE_IDS.flatMap((id) => RARITY_IDS.map((r) => ({ value: `${id}:${r}`, label: `${GEAR_BASES[id].icon} ${GEAR_BASES[id].name} · ${RARITIES[r].name}` }))),
+            'Nível',
+            Math.max(1, m.level),
+            30,
+            'Dar peça',
+            (v, level) => {
+              const [id, r] = v.split(':');
+              if (!isGearBaseId(id) || !RARITY_IDS.includes(r as Rarity)) return;
+              if (s.gear.bag.length >= 30) return note('A mochila de equipamentos está cheia.');
+              const it = rollGear(id, level, r as Rarity, s.gear.nextUid++, this.hitRng);
+              s.gear.bag.push(it);
+              note(`+ ${gearName(it)} (${RARITIES[it.rarity].name}, ${it.sockets.length} encaixe(s)).`);
+            },
+          ),
+          sbRow(
+            sbButton('Aprender todos os moldes', 'todos-moldes', () => {
+              let n = 0;
+              for (const id of GEAR_BASE_IDS) if (learnRecipe(s.gear, id)) n++;
+              note(n ? `${n} molde(s) aprendido(s).` : 'Já conhece todos.');
+            }),
+            sbButton('Materiais da forja (10 de cada)', 'materiais', () => {
+              for (const id of ['fibra', 'couro', 'pedraFerro', 'cristalGelo', 'escama', 'areiaVitrea', 'ambar'] as const) addItem(s.inventory, id, 10);
+              note('+10 de cada material.');
+            }),
+            sbButton('Ir à forja', 'ir-forja', () => {
+              this.debugTeleport(FORGE.x + 1.5, FORGE.z + 1.5);
+              note('Na bancada do Malho.');
+            }),
+          ),
+        ],
+      },
+      {
         title: 'Monstros selvagens',
         rows: [
           sbPicker(
@@ -1285,6 +1394,8 @@ export class Game {
       this.evolutionScreen,
       this.treeScreen,
       this.skillScreen,
+      this.equipScreen,
+      this.forgeScreen,
       this.sandboxPanel,
     ])
       s.hide();
@@ -1405,6 +1516,7 @@ export class Game {
         (action === 'bolsa' && this.openMenu === this.inventoryScreen) ||
         (action === 'arvore' && this.openMenu === this.treeScreen) ||
         (action === 'habilidades' && this.openMenu === this.skillScreen) ||
+        (action === 'equipamento' && this.openMenu === this.equipScreen) ||
         (action === 'sandbox' && this.openMenu === this.sandboxPanel);
       if (code === 'Escape' || closesOwn) {
         e.preventDefault();
@@ -1491,6 +1603,9 @@ export class Game {
       case 'habilidades':
         this.openSkills();
         break;
+      case 'equipamento':
+        this.openEquip('play');
+        break;
       case 'descansar':
         this.toggleRest(h);
         break;
@@ -1541,8 +1656,17 @@ export class Game {
       }
     }
     if (best) return best;
+    if (Math.hypot(FORGE.x - p.x, FORGE.z - p.z) < NPC_REACH) return { kind: 'forge', id: 'forja' };
     const ground = this.training?.nearGround(p.x, p.z);
     if (ground) return { kind: 'ground', id: ground };
+    for (const v of this.veins) {
+      const d = Math.hypot(v.x - p.x, v.z - p.z);
+      if (d < VEIN_REACH && d < bestD && veinReady(s, v.id)) {
+        best = { kind: 'vein', vein: v };
+        bestD = d;
+      }
+    }
+    if (best) return best;
     for (const b of this.bushes) {
       const d = Math.hypot(b.x - p.x, b.z - p.z);
       if (d < BUSH_REACH && d < bestD && bushReady(s, b.id)) {
@@ -1556,6 +1680,8 @@ export class Game {
   private interactLabel(t: Interactable): { desktop: string; touch: string } {
     const key = primaryKey(this.settings.controls.bindings, 'interagir');
     if (t.kind === 'npc') return { desktop: `${key} · Falar com ${NPCS[t.id].name}`, touch: 'Falar' };
+    if (t.kind === 'forge') return { desktop: `${key} · Usar a forja`, touch: 'Forja' };
+    if (t.kind === 'vein') return { desktop: `${key} · Minerar`, touch: 'Minerar' };
     if (t.kind === 'ground') {
       const g = GROUNDS[t.id];
       return this.training?.active ? { desktop: `${key} · Parar o treino`, touch: 'Parar' } : { desktop: `${key} · Treino: ${g.name} (${g.trains})`, touch: 'Treinar' };
@@ -1590,8 +1716,102 @@ export class Game {
       }
       return;
     }
+    if (t.kind === 'forge') {
+      this.openMenuScreen(this.forgeScreen);
+      return;
+    }
+    if (t.kind === 'vein') {
+      const got = mineVein(s, t.vein);
+      if (got.length) {
+        this.overlay.float(got.map(([id, q]) => `+${q} ${ITEMS[id].icon}`).join(' '), 'float-good', t.vein.x, t.vein.y + 1.6, t.vein.z);
+        this.toast(`Minerou ${got.map(([id, q]) => `${q}× ${ITEMS[id].name}`).join(' e ')}.`, 'good');
+        this.audio.swing();
+        this.p1.model.attack();
+        this.veinField.setReady((id) => veinReady(s, id));
+      } else {
+        this.toast('A bolsa está cheia.', 'warn');
+      }
+      return;
+    }
     if (t.id === 'guia') this.talkToGuide(0);
+    else if (t.id === 'ferreiro') this.talkToSmith();
     else this.talkToMerchant();
+  }
+
+  private talkToSmith(text?: string): void {
+    const s = this.p1.requireSession();
+    const first = !s.flags.metSmith;
+    s.flags.metSmith = true;
+    this.say(
+      'ferreiro',
+      text ?? SMITH_GREETING[first ? 0 : 1],
+      [
+        { label: 'Usar a forja', action: 'forja', primary: true },
+        { label: 'Alguma dica?', action: 'dica' },
+        { label: 'Tchau', action: 'sair' },
+      ],
+      (a) => {
+        if (a === 'forja') this.openMenuScreen(this.forgeScreen);
+        else if (a === 'dica') this.talkToSmith(SMITH_TIPS[s.flags.guideTip++ % SMITH_TIPS.length]);
+        else this.closeMenu();
+      },
+    );
+  }
+
+  // ---------- Equipment (U) and forge ----------
+
+  private equipFrom: 'pause' | 'play' = 'play';
+
+  private openEquip(from: 'pause' | 'play'): void {
+    if (!this.session) return;
+    this.equipFrom = from;
+    if (from === 'pause') {
+      this.pause.hide();
+      this.equipScreen.show();
+    } else {
+      this.openMenuScreen(this.equipScreen);
+    }
+  }
+
+  private closeEquip(): void {
+    if (this.equipFrom === 'pause' && this.mode === 'paused') {
+      this.equipScreen.hide();
+      this.pause.show();
+    } else {
+      this.closeMenu();
+    }
+  }
+
+  private gearAction(r: { ok: boolean; message: string }): void {
+    if (r.ok) this.audio.click();
+    else this.audio.denied();
+    this.refreshSpells(this.p1, true);
+    this.equipScreen.render();
+    this.equipScreen.note(r.message);
+    if (r.ok) this.saveNow();
+  }
+
+  private forgeAction(r: { ok: boolean; message: string }): void {
+    if (r.ok) this.audio.click();
+    else this.audio.denied();
+    this.forgeScreen.render();
+    this.forgeScreen.note(r.message);
+    if (r.ok) this.saveNow();
+  }
+
+  /** What the model wears. */
+  private gearVisuals(h: Hero): GearVisual[] {
+    const s = h.session;
+    if (!s) return [];
+    const out: GearVisual[] = [];
+    for (const slot of GEAR_SLOTS) {
+      const it = s.gear.equipped[slot];
+      if (!it) continue;
+      const b = GEAR_BASES[it.base];
+      const rar = RARITY_IDS.indexOf(it.rarity);
+      out.push({ slot, look: b.look, color: b.color, gem: rar >= 2 ? parseInt(RARITIES[it.rarity].color.slice(1), 16) : undefined });
+    }
+    return out;
   }
 
   private say(npc: NpcId, text: string, options: DialogOption[], onPick: (action: string) => void): void {
@@ -1740,13 +1960,14 @@ export class Game {
     if (!s) return;
     const m = s.monster;
     const aff = effectiveAffinity(s);
-    const key = JSON.stringify([m.skills, m.parts, m.level, Object.values(aff).map((v) => Math.round(v))]);
+    const key = JSON.stringify([m.skills, m.parts, m.level, Object.values(aff).map((v) => Math.round(v)), s.gear.equipped]);
     if (!force && key === h.skillKey && this.actionBarReady) return;
+    h.model.setGear(this.gearVisuals(h));
     h.skillKey = key;
     const before = h.spells.filter(Boolean).map((x) => x!.id).join();
     ensureEquipped(m, aff);
     const next = equippedActives(m, aff);
-    h.mods = skillMods(m, aff);
+    h.mods = addMods(skillMods(m, aff), gearOf(s).mods);
     const after = next.filter(Boolean).map((x) => x!.id).join();
     if (before && after !== before) {
       const added = next.filter((x) => x && !before.split(',').includes(x.id)).map((x) => x!.name);
@@ -2128,6 +2349,16 @@ export class Game {
       if (n > 0) got.push(`${n}× ${ITEMS[id].name}`);
       if (n < qty) full = true;
     }
+    // Phase 10: forge patterns and finished pieces.
+    if (this.hitRng() < PATTERN_DROP) {
+      const pat = patternFor(s.gear, def.biome, this.hitRng);
+      if (pat && learnRecipe(s.gear, pat)) got.push(`molde: ${GEAR_BASES[pat].name}`);
+    }
+    if (this.hitRng() < GEAR_DROP && s.gear.bag.length < 30) {
+      const it = dropGear(s.gear, def.biome, w.level, this.hitRng);
+      s.gear.bag.push(it);
+      got.push(`${gearName(it)} (${RARITIES[it.rarity].name})`);
+    }
     this.audio.defeat();
     this.toast(`${def.name} Nv ${w.level} derrotado: ${got.join(', ')}${full ? ' (bolsa cheia)' : ''}`, 'good');
     this.overlay.float(`+${r.xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 1.6, w.z, 1.4);
@@ -2214,6 +2445,7 @@ export class Game {
       if (this.bushTimer <= 0) {
         this.bushTimer = 1;
         this.bushField.setReady((id) => bushReady(s, id));
+        this.veinField.setReady((id) => veinReady(s, id));
       }
     } else if (this.mode === 'title' || this.mode === 'creating') {
       if (!this.settings.access.reduceMotion || this.mode === 'creating') h.rig.rotate(dt * (this.mode === 'title' ? 0.12 : 0.25), 0);

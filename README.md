@@ -31,7 +31,8 @@ npm run preview    # serve o dist/
 | Habilidades | K | Pausa → Habilidades |
 | Descansar | R | Botão 💤 |
 | Genealogia | T | Pausa → Genealogia |
-| Falar / colher / treinar | E | Botão que aparece perto do NPC, arbusto ou campo de treino |
+| Falar / colher / treinar / minerar / forja | E | Botão que aparece perto do NPC, arbusto, campo de treino, veio ou bancada |
+| Equipamento | U | Pausa → Equipamento |
 | Bolsa | I ou Tab | Botão 🎒 |
 | Comer / beber rápido | F / G | Pela bolsa |
 | Opções de diálogo | 1, 2, 3 | Toque na opção |
@@ -64,7 +65,8 @@ npm run preview    # serve o dist/
 - **Clareira:** mais larga desde a v2, para caber os campos de treino. O monstro nasce perto de uma fogueira que aquece o ar até 28 °C. Ali vivem:
   - **Velho Tomo**, o guia: na primeira conversa dá comida, cantis, uma erva e 40 Brilhos; depois dá dicas.
   - **Dona Fivela**, a mercadora: vende comida, bebida e runas, e compra qualquer item por 40% do valor.
-- **Bolsa:** 24 espaços e 2 encaixes de runa.
+  - **Seu Malho**, o ferreiro (v2): conversa, dá dicas e abre a forja. A bancada ao lado dele também abre a forja.
+- **Bolsa:** 24 espaços e 2 encaixes de runa do corpo. Desde a v2 as runas empilham até 10.
   - Consumíveis matam fome e sede, curam ou dão efeitos (Chá quente: Aquecido; Suco gelado: Refrescado; 2 min).
   - Materiais servem para vender.
   - Runas ficam equipadas: dão status, tolerância ao frio/calor e afinidade.
@@ -120,9 +122,22 @@ npm run preview    # serve o dist/
   - A seed do monstro muda um pouco as proporções (cabeça, membros, cauda). Num teste com 1000 monstros simulados, pelo menos 99% saem diferentes.
   - Saves antigos ganham as partes com que já eram desenhados e uma mesclagem por estágio.
 - **Genealogia (T):** a linha da eclosão às 4 mesclagens, o corpo parte por parte (nível, elemento, ramo), os radares de afinidade e status, as ofertas prováveis da próxima mesclagem com a chance de cada uma e o medidor de cuidado. Embaixo, os arquétipos já descobertos e dicas dos que faltam. A bolsa mostra o radar de status.
+- **Equipamento (U, v2):** 6 lugares: Cabeça, Arma 1, Arma 2, Tronco, Pernas e Pés. Qualquer arma vai em qualquer mão. A mochila de equipamentos guarda 30 peças. Não há durabilidade.
+  - Raridades: Comum, Incomum, Raro, Épico e Lendário. Cada uma aumenta os status da peça, os afixos sorteados (0 a 3: Força, Defesa, vida, crítico, roubo de vida, dano de um elemento, frio, calor, energia, esquiva) e os encaixes de runa (0 a 3).
+  - Peças de elemento dão afinidade e dano desse elemento. Algumas dão tolerância ao frio ou ao calor.
+  - Ao escolher uma peça, a tela mostra o que muda: ▲ verde ou ▼ vermelho em cada status, e um radar com o status de agora (linha cheia) e com a peça (tracejado).
+  - O corpo Bípede rende +15% nas armas com uma arma em cada mão.
+  - As peças aparecem no monstro: elmo, tiara ou chifreira na cabeça, garra, cajado, lâmina ou escudo nas mãos (na boca e nas costas do quadrúpede), colete, couraça ou manto no tronco (sela nas outras bases), grevas ou faixas nas pernas e botas ou sandálias em cada pé (anel nas bases sem pernas). Peças raras ou melhores têm uma gema da cor da raridade.
+- **Forja (v2):** 18 peças. As 6 básicas já vêm sabidas; os outros moldes caem dos monstros de cada bioma.
+  - Cada peça pede materiais, Brilhos e um nível mínimo. A raridade é sorteada, com chances um pouco melhores em níveis altos.
+  - Materiais: fibra e couro dos monstros, e veios de pedra em cada bioma (pedra-ferro nos campos, cristal de gelo no norte, âmbar de brasa no sul). Os veios brilham quando estão prontos e voltam em 150 s. Um deles fica ao lado da forja.
+  - Desmontar devolve metade dos materiais e as runas encaixadas.
+  - Monstros às vezes deixam uma peça pronta.
+- **Runas (v2):** 6 famílias em 3 níveis (I, II, III). Três runas iguais viram uma do nível seguinte na forja (custa Brilhos). Encaixar é grátis; tirar custa Brilhos, e a runa volta inteira.
+  - Palavras rúnicas: runas na ordem certa dão um bônus extra. Fornalha (Brasa + Força), Brasa Viva (Brasa + Vento), Maré Mansa (Maré + Mente + Maré), Rajada (Vento + Vento + Mente), Muralha (Casca + Casca + Força) e Clarividência (Mente × 3).
 - **Loja:** toque vende 1 unidade; segurar o item (ou Shift+Enter) pede confirmação e vende a pilha inteira.
 - **Salvar (v2):** 3 slots de save, cada um com um monstro. O jogo salva sozinho a cada 20 s, ao pausar, ao trocar de aba, ao evoluir e ao sair. "Continuar" abre o slot salvo por último; "Novo Jogo" usa o primeiro slot livre e, com os três ocupados, pergunta qual substituir. Cada slot pode ser exportado para um arquivo `.json` e importado de volta. O save da versão 1 vai sozinho para o slot 1 (fica uma cópia de segurança). Um save corrompido ou adulterado é corrigido ou ignorado, nunca trava o jogo.
-- **Sandbox:** botão na tela inicial, com save separado que nunca mexe nos slots. O painel (F1 ou Pausa › Painel do sandbox) muda nível, status, afinidades, cuidado, desmaios e Brilhos, dá qualquer item, dá essências, cria qualquer selvagem no nível escolhido, teleporta, liga modo deus, congela a sobrevivência, mostra a área de acerto dos selvagens, muda a velocidade do tempo e força a evolução.
+- **Sandbox:** botão na tela inicial, com save separado que nunca mexe nos slots. O painel (F1 ou Pausa › Painel do sandbox) muda nível, status, afinidades, cuidado, desmaios e Brilhos, dá qualquer item, dá essências, cria qualquer selvagem no nível escolhido, teleporta, liga modo deus, congela a sobrevivência, mostra a área de acerto dos selvagens, muda a velocidade do tempo e força a evolução. Na v2 também dá qualquer peça em qualquer raridade, ensina todos os moldes, dá materiais e leva até a forja; ali forjar, fundir e tirar runas são de graça.
 - **Configurações (v2):** todas as teclas podem ser trocadas (uma tecla já usada troca de lugar com a outra ação). Também dá para escolher a dificuldade (Fácil, Normal ou Difícil, a qualquer hora), o modo assistido (metade do dano, mira mais ampla), o tamanho do texto, reduzir movimento, tremor de câmera, correr com um toque e brilho nas magias.
 - **Controle (gamepad):** analógico esquerdo move, direito gira a câmera, A pula, X ataca, LB/RB/LT/RT as 4 ativas, B esquiva, R3 trava o alvo, Y interage, L3 corre, Start pausa. Nos menus, o direcional navega, A confirma e B volta.
 - **XP:** cada bioma novo descoberto dá 20 XP, e cada 100 m andados dão 2 XP. Ao subir de nível, os status crescem conforme a linhagem e a vida enche.
@@ -134,10 +149,10 @@ src/
   core/      laço, RNG com seed, IK de duas juntas, configurações, presets de qualidade, persistência
   data/      elementos, linhagens, núcleos, espécies e formas evoluídas, itens, NPCs, magias e selvagens (só dados)
   systems/   regras do jogo: criação do monstro, sobrevivência, XP/nível, bolsa, partida, combate, IA dos selvagens, evolução, save
-  world/     campo do mundo (altura, bioma, temperatura), cenário e decoração
+  world/     campo do mundo (altura, bioma, temperatura), cenário, decoração, arbustos e veios
   entities/  corpo do jogador (movimento/física) e câmera em 3ª pessoa: lógica pura
   input/     teclado/mouse, controles de toque e o mesclador
-  render/    renderer, céu/névoa, terreno, cenário instanciado, criatura modular (partes + IK + toon), NPCs e fogueira
+  render/    renderer, céu/névoa, terreno, cenário instanciado, criatura modular (partes + IK + toon + equipamento), NPCs, forja, veios e fogueira
   audio/     áudio procedural (Web Audio)
   ui/        título, configurações, pausa, HUD, barra de ações, diálogo, bolsa, loja, evolução, árvore, habilidades, textos presos ao 3D
   trainingField.ts  campos de treino (a regra fica em systems/training)
@@ -161,3 +176,4 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 7. **Feita:** corpo modular com 5 bases (Bípede, Quadrúpede, Cauda, Nuvem, Lesma), animação procedural com IK, toon shading em 3 faixas, contorno só no jogador, escolha de base e paleta na eclosão e traços de cada base no jogo.
 8. **Feita:** evolução por mesclagem (nível 30, mesclagens nos níveis 5, 9, 15 e 22, 3 ofertas por mesclagem) e genealogia com radares e ofertas prováveis.
 9. **Feita:** árvore de habilidades pelo corpo e pela afinidade (ativas, melhorias, passivas e chaves), redistribuição com prévia, barra com 4 ativas, esquiva com invulnerabilidade, travar alvo, 6 efeitos com combos elementais e 6 campos de treino com medalhas e rendimento que cai no mesmo dia.
+10. **Feita:** equipamento em 6 lugares com raridades e afixos, comparação verde/vermelho com radar, peças visíveis no monstro (todas as bases), ferreiro Seu Malho com forja de 18 peças, moldes que caem dos monstros, veios de minério por bioma, runas em 3 níveis com fusão, encaixes e palavras rúnicas, e desmontar.

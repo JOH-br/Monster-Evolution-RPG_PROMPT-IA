@@ -1,11 +1,14 @@
 import { clamp } from '../core/math';
 import { mulberry32 } from '../core/rng';
 import { ELEMENT_IDS, STAT_IDS, type Affinity, type Stats } from '../data/elements';
-import { BUFF_EFFECT, buyPrice, ITEMS, sellPrice, type BuffId, type ItemId } from '../data/items';
+import { BUFF_EFFECT, buyPrice, ITEMS, RUNE_FAMILIES, sellPrice, type BuffId, type ItemId } from '../data/items';
+import { VEIN_MATERIAL, VEIN_REGROW, type Vein } from '../world/veins';
 import { GUIDE_GIFT } from '../data/npcs';
 import type { SpeciesId } from '../data/species';
 import type { WildSpeciesId } from '../data/wild';
+import { baseMods } from './body';
 import { maxEnergyFor } from './combat';
+import { emptyGear, gearBonus, type GearBonus, type GearState } from './gear';
 import { addItem, countOf, createInventory, equipRune, removeItem, runeBonus, spaceFor, type Inventory } from './inventory';
 import type { MonsterState } from './monster';
 
@@ -24,7 +27,7 @@ export interface Session {
   buffs: Buff[];
   /** Seconds of play. */
   clock: number;
-  flags: { guideGift: boolean; guideTip: number; metMerchant: boolean };
+  flags: { guideGift: boolean; guideTip: number; metMerchant: boolean; metSmith: boolean };
   /** Fruit bush id -> clock when it was harvested. */
   harvested: Record<string, number>;
   /** Species the player has been (for the evolution tree). */
@@ -35,6 +38,8 @@ export interface Session {
   cooldowns: Record<string, number>;
   /** Wild monsters beaten, per species. */
   kills: Partial<Record<WildSpeciesId, number>>;
+  /** Equipment worn and kept, forge patterns known (phase 10). */
+  gear: GearState;
 }
 
 export const START_BRILHOS = 15;
@@ -47,35 +52,44 @@ export function createSession(monster: MonsterState): Session {
     wallet: START_BRILHOS,
     buffs: [],
     clock: 0,
-    flags: { guideGift: false, guideTip: 0, metMerchant: false },
+    flags: { guideGift: false, guideTip: 0, metMerchant: false, metSmith: false },
     harvested: {},
     codex: [monster.speciesId],
     energy: maxEnergyFor(monster.stats),
     cooldowns: {},
     kills: {},
+    gear: emptyGear(),
   };
 }
 
-/** Base stats plus runes. */
+/** What the equipment adds (stats, affinity, tolerance, combat mods). */
+export function gearOf(s: Session): GearBonus {
+  return gearBonus(s.gear, baseMods(s.monster.base).dualWeapon);
+}
+
+/** Base stats plus body runes and equipment. */
 export function effectiveStats(s: Session): Stats {
   const bonus = runeBonus(s.inventory).stats;
+  const gear = gearOf(s).stats;
   const out = { ...s.monster.stats };
-  for (const st of STAT_IDS) out[st] += bonus[st];
+  for (const st of STAT_IDS) out[st] += bonus[st] + gear[st];
   return out;
 }
 
 export function effectiveAffinity(s: Session): Affinity {
   const bonus = runeBonus(s.inventory).affinity;
+  const gear = gearOf(s).affinity;
   const out = { ...s.monster.affinity };
-  for (const el of ELEMENT_IDS) out[el] = clamp(out[el] + bonus[el], 0, 100);
+  for (const el of ELEMENT_IDS) out[el] = clamp(out[el] + bonus[el] + gear[el], 0, 100);
   return out;
 }
 
-/** Extra cold/heat tolerance from runes and active buffs. */
+/** Extra cold/heat tolerance from runes, equipment and active buffs. */
 export function toleranceMods(s: Session): { cold: number; heat: number } {
   const r = runeBonus(s.inventory);
-  let cold = r.cold;
-  let heat = r.heat;
+  const g = gearOf(s);
+  let cold = r.cold + g.cold;
+  let heat = r.heat + g.heat;
   for (const b of s.buffs) {
     cold += BUFF_EFFECT[b.id].cold ?? 0;
     heat += BUFF_EFFECT[b.id].heat ?? 0;
@@ -196,5 +210,25 @@ export function harvestBush(s: Session, bushId: string): number {
   const rng = mulberry32((Math.floor(s.clock * 10) ^ bushId.length * 7919) >>> 0);
   const got = addItem(s.inventory, 'frutaDoce', 1 + Math.floor(rng() * 2));
   if (got > 0) s.harvested[bushId] = s.clock;
+  return got;
+}
+
+export function veinReady(s: Session, veinId: string): boolean {
+  const t = s.harvested[veinId];
+  return t === undefined || s.clock - t >= VEIN_REGROW;
+}
+
+/** Mines a ready vein: 1-2 of its biome's material (one more from level 10), and now and then a rune. */
+export function mineVein(s: Session, vein: Vein): Array<[ItemId, number]> {
+  if (!veinReady(s, vein.id)) return [];
+  const rng = mulberry32((Math.floor(s.clock * 10) ^ (vein.id.length * 104729) ^ Math.round(vein.x * 31)) >>> 0);
+  const want: Array<[ItemId, number]> = [[VEIN_MATERIAL[vein.biome], 1 + Math.floor(rng() * 2) + (s.monster.level >= 10 ? 1 : 0)]];
+  if (rng() < 0.05) want.push([RUNE_FAMILIES[Math.floor(rng() * RUNE_FAMILIES.length)], 1]);
+  const got: Array<[ItemId, number]> = [];
+  for (const [id, q] of want) {
+    const n = addItem(s.inventory, id, q);
+    if (n > 0) got.push([id, n]);
+  }
+  if (got.length) s.harvested[vein.id] = s.clock;
   return got;
 }

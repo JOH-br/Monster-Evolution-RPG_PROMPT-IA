@@ -1,6 +1,6 @@
 import type { ItemId } from './items';
 
-export type NpcId = 'guia' | 'mercador';
+export type NpcId = 'guia' | 'mercador' | 'ferreiro';
 
 export interface NpcDef {
   id: NpcId;
@@ -15,7 +15,11 @@ export interface NpcDef {
 export const NPCS: Record<NpcId, NpcDef> = {
   guia: { id: 'guia', name: 'Velho Tomo', role: 'Guia', x: 7, z: -7, facing: -2.3 },
   mercador: { id: 'mercador', name: 'Dona Fivela', role: 'Mercadora', x: -7, z: -6, facing: 2.3 },
+  ferreiro: { id: 'ferreiro', name: 'Seu Malho', role: 'Ferreiro', x: -8, z: -14, facing: 0.42 },
 };
+
+/** The smith's anvil and workbench: the forge opens here. */
+export const FORGE = { x: -5.4, z: -15.4 };
 
 /** Campfire next to the NPCs: warms anyone standing close. */
 export const CAMPFIRE = { x: 0, z: -9, radius: 8, warmth: 20 };
@@ -40,11 +44,24 @@ export const GUIDE_TIPS: string[] = [
   'Com sede? Entre num lago. Ou leve um cantil, que a Fivela vende.',
   'No norte faz um frio de rachar. Chá quente, uma Runa de Brasa ou a minha fogueira ajudam a aguentar.',
   'No sul o sol castiga. Suco gelado e a Runa de Maré são seus amigos por lá.',
-  'Runas mudam quem você é. Equipe duas de cada vez pela bolsa.',
+  'Runas mudam quem você é. Equipe duas de cada vez pela bolsa, ou encaixe nos equipamentos do Malho.',
+  'O Malho forja peças com o que você trouxer: couro, fibra e pedra-ferro dos veios cinzentos. Monstros às vezes deixam moldes novos.',
   'Dizem que o jeito como um monstro vive muda no que ele se torna. Força, magia, cuidado… tudo conta.',
 ];
 
 export const MERCHANT_GREETING = [
   'Bem-vindo à banca da Fivela! Compro de tudo, vendo o que presta.',
   'Voltou! Tenho comida fresca e runas novas.',
+];
+
+export const SMITH_GREETING = [
+  'Opa! Malho, ferreiro da clareira. Traga couro, fibra e pedra-ferro que eu transformo em equipamento.',
+  'De volta? A bigorna está quente.',
+];
+
+export const SMITH_TIPS = [
+  'Os veios de pedra brilham quando estão prontos. Nos campos sai pedra-ferro, no norte cristal, no sul âmbar.',
+  'Três runas iguais viram uma mais forte. Eu fundo pra você na bancada.',
+  'Runas na ordem certa formam palavras rúnicas. Brasa e Força juntas fazem a Fornalha, por exemplo.',
+  'Monstros dos ermos e das dunas às vezes deixam moldes. Me traga e eu aprendo a peça.',
 ];

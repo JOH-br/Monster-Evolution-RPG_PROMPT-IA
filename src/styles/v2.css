@@ -744,3 +744,158 @@ html.reduce-motion *::after {
 .tc-btn.empty {
   opacity: 0.35;
 }
+
+/* ---------- Phase 10: equipment, forge ---------- */
+.equip-screen .panel,
+.forge-screen .panel {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+.rar-comum { --rar: #c9ced6; }
+.rar-incomum { --rar: #6fd17a; }
+.rar-raro { --rar: #5aa9ff; }
+.rar-epico { --rar: #b57bff; }
+.rar-lendario { --rar: #ffb347; }
+.gear-slots {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.4rem;
+}
+.gear-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.45rem 0.3rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 3px solid var(--rar, rgba(255, 255, 255, 0.12));
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-height: 84px;
+}
+.gear-slot.empty { opacity: 0.6; border-top-style: dashed; }
+.gear-slot.selected,
+.gear-item.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gear-slot-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.gear-slot-name { font-size: 0.75rem; text-align: center; line-height: 1.15; }
+.gear-icon { font-size: 1.35rem; line-height: 1; }
+.gear-icon.big { font-size: 2rem; }
+.gear-summary { min-height: 1em; margin: 0.4rem 0; font-size: 0.85rem; }
+.gear-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  gap: 0.8rem;
+  align-items: start;
+}
+.gear-bag { display: flex; flex-direction: column; gap: 0.3rem; max-height: 46vh; overflow-y: auto; }
+.gear-item {
+  display: grid;
+  grid-template-columns: 1.8rem 1fr;
+  gap: 0.4rem;
+  align-items: center;
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 4px solid var(--rar);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.gear-item-text { display: flex; flex-direction: column; }
+.gear-item-text small { color: var(--muted); }
+.gear-count { text-align: right; font-size: 0.75rem; }
+.gear-card {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 4px solid var(--rar);
+  border-radius: 12px;
+  padding: 0.6rem 0.7rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+.gear-card-head { display: flex; gap: 0.6rem; align-items: center; }
+.gear-card h3 { margin: 0; font-size: 1.05rem; }
+.rarity-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--text);
+}
+.rarity-chip::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--rar); }
+.gear-lines { margin: 0.5rem 0; padding-left: 1.1rem; font-size: 0.88rem; }
+.gear-lines .affix { color: var(--accent); }
+.sockets { display: flex; flex-direction: column; gap: 0.3rem; }
+.socket {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr auto;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.3rem 0.4rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.85rem;
+}
+.socket.empty { border: 1px dashed rgba(255, 255, 255, 0.2); }
+.runeword { font-size: 0.85rem; margin: 0.4rem 0 0; }
+.runeword.on { color: var(--warm); font-weight: 700; }
+.rune-picker { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+.gear-compare { margin-top: 0.6rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; align-items: center; }
+.gear-compare h4 { grid-column: 1 / -1; margin: 0; font-size: 0.85rem; color: var(--muted); }
+.compare-list { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; }
+.compare-list li { display: flex; justify-content: space-between; padding: 0.15rem 0.3rem; border-radius: 6px; }
+.compare-list li.up strong { color: #6fd17a; }
+.compare-list li.down strong { color: #ff7a7a; }
+.compare-list li.same strong { color: var(--muted); }
+.radar-compare {
+  fill: rgba(255, 179, 71, 0.12);
+  stroke: var(--warm);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  stroke-linejoin: round;
+}
+.radar-legend { display: flex; gap: 0.8rem; font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
+.radar-legend-item { display: inline-flex; align-items: center; gap: 0.3rem; }
+.radar-swatch { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--accent); }
+.radar-swatch.dashed { border-top: 2px dashed var(--warm); }
+.forge-wallet { margin-left: auto; font-weight: 700; color: var(--warm); }
+.forge-tabs { display: flex; gap: 0.3rem; margin-bottom: 0.6rem; }
+.forge-tabs .tab {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.forge-tabs .tab.active { background: var(--accent-strong); color: #08131a; font-weight: 700; }
+.recipe-list, .rune-list { display: flex; flex-direction: column; gap: 0.35rem; }
+.recipe, .rune-row {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.45rem 0.55rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+.recipe.unknown { opacity: 0.55; grid-template-columns: 2rem 1fr; }
+.recipe.rar-comum, .recipe.rar-incomum, .recipe.rar-raro, .recipe.rar-epico, .recipe.rar-lendario { border-left: 4px solid var(--rar); }
+.recipe-text { display: flex; flex-direction: column; gap: 0.15rem; }
+.recipe-text small { color: var(--muted); }
+.mat-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 0.7rem; margin: 0.1rem 0 0; padding: 0; font-size: 0.8rem; }
+.mat-list .have { color: #8fe39a; }
+.mat-list .lack { color: #ffb0a0; }
+.runeword-list { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; }
+.btn-danger { background: #a63a3a; color: #fff; }
+.forge-tag { border-color: rgba(255, 179, 71, 0.5); }
+@media (max-width: 760px) {
+  .gear-slots { grid-template-columns: repeat(3, 1fr); }
+  .gear-columns { grid-template-columns: 1fr; }
+  .gear-compare { grid-template-columns: 1fr; }
+}

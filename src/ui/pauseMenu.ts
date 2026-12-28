@@ -5,6 +5,7 @@ export interface PauseActions {
   onSettings: () => void;
   onTree: () => void;
   onSkills: () => void;
+  onEquip: () => void;
   onQuit: () => void;
   onSandbox: () => void;
 }
@@ -19,7 +20,7 @@ export class PauseMenu extends Screen {
           'WASD / setas: mover · Shift: correr · Espaço: pular',
           'Mouse: câmera · roda: zoom',
           '1 ou clique: Investida · 2 a 5: habilidades · R: descansar',
-          'E: falar/colher/treinar · I: bolsa · F/G: comer/beber · K: habilidades · T: genealogia',
+          'E: falar/colher/treinar/minerar · I: bolsa · U: equipamento · F/G: comer/beber · K: habilidades · T: genealogia',
           'C: esquivar · Q: travar alvo · Esc: pausar · o jogo salva sozinho',
           'Controle: analógicos movem e giram · A pula · X ataca · LB/RB magias · Start pausa',
         ];
@@ -36,6 +37,7 @@ export class PauseMenu extends Screen {
           el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'retomar', onclick: () => actions.onResume() }, 'Retomar'),
           sandboxBtn,
           el('button', { class: 'btn', type: 'button', 'data-action': 'habilidades', onclick: () => actions.onSkills() }, 'Habilidades'),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'equipamento', onclick: () => actions.onEquip() }, 'Equipamento'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'arvore', onclick: () => actions.onTree() }, 'Genealogia'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'configuracoes', onclick: () => actions.onSettings() }, 'Configurações'),
           el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'sair', onclick: () => actions.onQuit() }, 'Salvar e sair'),

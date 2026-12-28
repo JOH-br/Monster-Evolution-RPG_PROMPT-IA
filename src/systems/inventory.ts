@@ -77,8 +77,16 @@ export function equipRune(inv: Inventory, slotIndex: number): { ok: boolean; rea
   let target = inv.equipped.indexOf(null);
   if (target < 0) target = 0;
   const previous = inv.equipped[target];
+  // Runes stack (phase 10): take one from the stack, the replaced one goes back to the bag.
+  if (s.qty > 1) {
+    if (previous && spaceFor(inv, previous, 1) < 1) return { ok: false, reason: 'A bolsa está cheia.' };
+    s.qty -= 1;
+    if (previous) addItem(inv, previous, 1);
+  } else {
+    inv.slots[slotIndex] = null;
+    if (previous) addItem(inv, previous, 1);
+  }
   inv.equipped[target] = s.id;
-  inv.slots[slotIndex] = previous ? { id: previous, qty: 1 } : null;
   return { ok: true };
 }
 

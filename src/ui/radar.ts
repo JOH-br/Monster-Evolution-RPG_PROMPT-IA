@@ -14,6 +14,8 @@ export interface RadarOptions {
   title: string;
   /** Dashed reference ring (0..1), e.g. an evolution threshold. */
   reference?: { value: number; label: string };
+  /** Second shape, dashed (e.g. "with this piece"), 0..1 per axis, with its legend words. */
+  compare?: { values: number[]; label: string; base: string };
   size?: number;
 }
 
@@ -52,6 +54,7 @@ export function radarChart(axes: RadarAxis[], opts: RadarOptions): HTMLElement {
   }
   const clamp01 = (v: number) => Math.max(0.03, Math.min(1, v));
   root.append(svg('polygon', { points: poly((i) => clamp01(axes[i].value)), class: 'radar-shape' }));
+  if (opts.compare) root.append(svg('polygon', { points: poly((i) => clamp01(opts.compare!.values[i] ?? 0)), class: 'radar-compare' }));
   axes.forEach((a, i) => {
     const [x, y] = at(i, clamp01(a.value));
     // Hit target bigger than the mark.
@@ -72,5 +75,13 @@ export function radarChart(axes: RadarAxis[], opts: RadarOptions): HTMLElement {
       root.append(svg('circle', { cx: lx + dx, cy: ly - 6, r: 3.5, fill: a.color, class: 'radar-key' }));
     }
   });
-  return el('figure', { class: 'radar' }, root as unknown as Node, el('figcaption', {}, opts.title));
+  const legend = opts.compare
+    ? el(
+        'div',
+        { class: 'radar-legend' },
+        el('span', { class: 'radar-legend-item' }, el('i', { class: 'radar-swatch solid', 'aria-hidden': 'true' }), opts.compare.base),
+        el('span', { class: 'radar-legend-item' }, el('i', { class: 'radar-swatch dashed', 'aria-hidden': 'true' }), opts.compare.label),
+      )
+    : null;
+  return el('figure', { class: 'radar' }, root as unknown as Node, el('figcaption', {}, opts.title), legend);
 }

@@ -43,7 +43,8 @@ describe('inventory', () => {
 
   it('never overfills and reports what fits', () => {
     const inv = createInventory();
-    for (let i = 0; i < INVENTORY_SLOTS; i++) addItem(inv, 'runaForca', 1);
+    // Runes stack to 10 since phase 10: fill every slot with a full stack.
+    for (let i = 0; i < INVENTORY_SLOTS; i++) addItem(inv, 'runaForca', 10);
     expect(spaceFor(inv, 'runaVento', 1)).toBe(0);
     expect(addItem(inv, 'runaVento', 1)).toBe(0);
   });
@@ -93,8 +94,8 @@ describe('economy (phase 3 acceptance)', () => {
     expect(r.ok).toBe(false);
     expect(s.wallet).toBe(5);
     expect(countOf(s.inventory, 'runaForca')).toBe(0);
-    s.wallet = 10_000;
-    for (let i = 0; i < INVENTORY_SLOTS; i++) buy(s, 'runaCasca');
+    s.wallet = 100_000;
+    for (let i = 0; i < INVENTORY_SLOTS; i++) buy(s, 'runaCasca', 10);
     const before = s.wallet;
     expect(buy(s, 'runaMente').ok).toBe(false);
     expect(s.wallet).toBe(before);

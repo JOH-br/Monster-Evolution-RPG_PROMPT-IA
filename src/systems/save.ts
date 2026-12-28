@@ -13,6 +13,8 @@ import { maxEnergyFor } from './combat';
 import { INVENTORY_SLOTS, RUNE_SLOTS, type Inventory, type Stack } from './inventory';
 import { maxHpFor, NAME_MAX, sanitizeName, type CareKey, type MergeRecord, type MonsterState, type TrainingLog } from './monster';
 import type { SkillState } from './skills';
+import { GEAR_BAG, GEAR_SLOTS, isAffixId, isGearBaseId, RARITY_IDS, slotsFor, GEAR_BASES, STARTER_RECIPES, type GearBaseId, type GearSlot, type Rarity } from '../data/gear';
+import type { Affix, GearItem, GearState } from './gear';
 import { MAX_LEVEL } from './progression';
 import type { Buff, Session } from './session';
 import { BODY_TEMP_NORMAL } from './survival';
@@ -201,6 +203,45 @@ function inventory(v: unknown): Inventory {
   return { slots, equipped } as Inventory;
 }
 
+function gearItem(v: unknown, seen: Set<number>): GearItem | null {
+  if (!isObj(v) || !isGearBaseId(v.base)) return null;
+  const uid = int(v.uid, 1, 1e9, 0);
+  if (!uid || seen.has(uid)) return null;
+  seen.add(uid);
+  const rarity: Rarity = RARITY_IDS.includes(v.rarity as Rarity) ? (v.rarity as Rarity) : 'comum';
+  const affixes: Affix[] = (Array.isArray(v.affixes) ? v.affixes : [])
+    .filter((a): a is Obj => isObj(a) && isAffixId(a.id))
+    .slice(0, 3)
+    .map((a) => {
+      const out: Affix = { id: a.id as Affix['id'], value: num(a.value, 0, 20, 0) };
+      if (a.id === 'elemental') out.element = ELEMENT_IDS.includes(a.element as ElementId) ? (a.element as ElementId) : 'fogo';
+      return out;
+    });
+  const sockets = (Array.isArray(v.sockets) ? v.sockets : [])
+    .slice(0, 3)
+    .map((r) => (isItemId(r) && ITEMS[r].kind === 'runa' ? r : null)) as GearItem['sockets'];
+  return { uid, base: v.base, rarity, level: int(v.level, 1, MAX_LEVEL, 1), affixes, sockets };
+}
+
+/** Old saves (before phase 10) start with no equipment and the starter patterns. */
+function gearState(v: unknown): GearState {
+  const o = obj(v);
+  const seen = new Set<number>();
+  const equipped: Partial<Record<GearSlot, GearItem>> = {};
+  for (const slot of GEAR_SLOTS) {
+    const it = gearItem(obj(o.equipped)[slot], seen);
+    if (it && slotsFor(GEAR_BASES[it.base].type).includes(slot)) equipped[slot] = it;
+  }
+  const bag = (Array.isArray(o.bag) ? o.bag : [])
+    .map((x) => gearItem(x, seen))
+    .filter((x): x is GearItem => !!x)
+    .slice(0, GEAR_BAG);
+  const recipes = new Set<GearBaseId>(STARTER_RECIPES);
+  for (const r of Array.isArray(o.recipes) ? o.recipes : []) if (isGearBaseId(r)) recipes.add(r);
+  const maxUid = Math.max(0, ...seen);
+  return { bag, equipped, recipes: [...recipes], nextUid: Math.max(maxUid + 1, int(o.nextUid, 1, 1e9, 1)) };
+}
+
 /** Rebuilds a session from untrusted JSON. Returns null when it cannot be a real save. */
 export function sanitizeSession(v: unknown): Session | null {
   if (!isObj(v)) return null;
@@ -234,12 +275,14 @@ export function sanitizeSession(v: unknown): Session | null {
       guideGift: flags.guideGift === true,
       guideTip: int(flags.guideTip, 0, 1e6, 0),
       metMerchant: flags.metMerchant === true,
+      metSmith: flags.metSmith === true,
     },
     harvested,
     codex: [...codex],
     energy: 0,
     cooldowns: {},
     kills,
+    gear: gearState(v.gear),
   };
   s.energy = num(v.energy, 0, maxEnergyFor(m.stats), maxEnergyFor(m.stats));
   return s;
