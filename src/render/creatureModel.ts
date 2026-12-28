@@ -17,6 +17,12 @@ export interface CreaturePose {
   windup?: boolean;
   /** Far from the camera: skip IK and limb motion (level of detail). */
   far?: boolean;
+  /** World point to look at (head and eyes), if any. */
+  look?: { x: number; y: number; z: number } | null;
+  /** Facial expression from the situation (sculpted models, phase 18). */
+  mood?: string;
+  /** Lying down (fainted or downed): falls over, then gets back up. */
+  fainted?: boolean;
 }
 
 /** Points where equipment attaches (phase 10). */
@@ -86,7 +92,7 @@ function merge(list: G[]): G {
   return out;
 }
 
-const glowGeo = (g: G): G => {
+export const glowGeo = (g: G): G => {
   const n = g.index ? g.toNonIndexed() : g;
   if (n !== g) g.dispose();
   n.deleteAttribute('uv');
@@ -134,7 +140,7 @@ export interface GearVisual {
 }
 
 const GEM_MATS = new Map<number, THREE.MeshBasicMaterial>();
-const gemMat = (hex: number) => {
+export const gemMat = (hex: number) => {
   let m = GEM_MATS.get(hex);
   if (!m) GEM_MATS.set(hex, (m = new THREE.MeshBasicMaterial({ color: hex })));
   return m;
@@ -308,120 +314,8 @@ export class CreatureModel {
     }
   }
 
-  /** Geometry of a piece on each place it goes (boots on every foot), with where its gem sits. */
   private gearParts(v: GearVisual): Array<[THREE.Object3D, G, V3 | null]> {
-    const { headR, torsoR, upright, armR, legR } = this.dims;
-    const c = v.color;
-    const dark = darker(c);
-    const light = lighter(c);
-    switch (v.slot) {
-      case 'cabeca': {
-        const a = this.anchors.cabeca;
-        const down = -headR * 0.95;
-        if (v.look === 'tiara') {
-          const ring = xf(paint(new THREE.TorusGeometry(headR * 0.78, headR * 0.06, 6, 18), c), [0, down + headR * 0.62, 0], [Math.PI / 2, 0, 0]);
-          const tips = [-1, 0, 1].map((k) => xf(cone(headR * 0.1, headR * (k === 0 ? 0.42 : 0.28), light, 5), [k * headR * 0.42, down + headR * 0.8 + (k === 0 ? 0.04 : 0), headR * 0.55 - Math.abs(k) * headR * 0.12]));
-          return [[a, merge([ring, ...tips]), [0, down + headR * 0.95, headR * 0.58]]];
-        }
-        if (v.look === 'chifreira') {
-          const band = xf(paint(new THREE.TorusGeometry(headR * 0.86, headR * 0.1, 6, 18), dark), [0, down + headR * 0.45, 0], [Math.PI / 2, 0, 0]);
-          const horns = [-1, 1].map((k) => xf(cone(headR * 0.16, headR * 0.7, c, 6), [k * headR * 0.55, down + headR * 0.95, headR * 0.2], [0.2, 0, -0.5 * k]));
-          const nose = xf(cone(headR * 0.13, headR * 0.45, light, 6), [0, down + headR * 0.55, headR * 0.92], [Math.PI / 2 - 0.3, 0, 0]);
-          return [[a, merge([band, ...horns, nose]), [0, down + headR * 0.45, headR * 0.88]]];
-        }
-        const cap = xf(paint(new THREE.SphereGeometry(headR * 1.07, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), c), [0, down + headR * 0.08, -headR * 0.02]);
-        const rim = xf(paint(new THREE.TorusGeometry(headR * 0.86, headR * 0.06, 5, 18), dark), [0, down + headR * 0.5, 0], [Math.PI / 2, 0, 0]);
-        const crest = xf(box(headR * 0.12, headR * 0.3, headR * 0.9, dark), [0, down + headR * 1.12, -headR * 0.05]);
-        return [[a, merge([cap, rim, crest]), [0, down + headR * 0.72, headR * 0.86]]];
-      }
-      case 'arma1':
-      case 'arma2': {
-        const a = v.slot === 'arma1' ? this.anchors.maoD : this.anchors.maoE;
-        const r = Math.max(armR, 0.06);
-        const L = 0.18 + r * 4;
-        switch (v.look) {
-          case 'garra': {
-            const knuckle = sphere(r * 1.5, dark, 8, 6);
-            const claws = [-1, 0, 1].map((k) => xf(cone(r * 0.38, r * 3.4, c, 5), [k * r * 0.75, -r * 1.6, r * 0.7], [Math.PI - 0.45, 0, 0]));
-            return [[a, merge([knuckle, ...claws]), [0, 0, r * 1.4]]];
-          }
-          case 'cajado': {
-            const pole = xf(paint(new THREE.CylinderGeometry(r * 0.32, r * 0.38, L * 2, 6), dark), [0, L * 0.35, r * 0.4]);
-            const orb = xf(sphere(r * 1.1, light, 10, 8), [0, L * 1.35 + r, r * 0.4]);
-            const claw = [-1, 1].map((k) => xf(cone(r * 0.22, r * 1.4, c, 4), [k * r * 0.7, L * 1.35, r * 0.4], [0, 0, -0.5 * k]));
-            return [[a, merge([pole, orb, ...claw]), [0, L * 1.35 + r, r * 0.4 + r * 1.05]]];
-          }
-          case 'escudo': {
-            const disc = xf(paint(new THREE.CylinderGeometry(r * 3.2, r * 3.2, r * 0.5, 12), c), [0, -r * 0.2, r * 1.6], [Math.PI / 2, 0, 0]);
-            const boss = xf(sphere(r * 0.9, dark, 8, 6), [0, -r * 0.2, r * 1.95]);
-            return [[a, merge([disc, boss]), [0, r * 0.9, r * 1.95]]];
-          }
-          case 'lamina':
-          default: {
-            const grip = xf(paint(new THREE.CylinderGeometry(r * 0.35, r * 0.35, r * 2, 6), dark), [0, 0, r * 0.5], [Math.PI / 2, 0, 0]);
-            const guard = xf(box(r * 2.6, r * 0.5, r * 0.5, dark), [0, 0, r * 1.5]);
-            const blade = xf(box(r * 0.9, r * 0.25, L * 1.6, c), [0, 0, r * 1.7 + L * 0.8]);
-            const tip = xf(cone(r * 0.64, r * 1.4, c, 4), [0, 0, r * 1.7 + L * 1.6 + r * 0.6], [Math.PI / 2, Math.PI / 4, 0], [1, 1, 0.3]);
-            return [[a, merge([grip, guard, blade, tip]), [0, r * 0.3, r * 1.5]]];
-          }
-        }
-      }
-      case 'tronco': {
-        const a = this.anchors.tronco;
-        if (!upright) {
-          // Quadrupeds and others: a saddle-plate on the back.
-          const plate = xf(paint(new THREE.SphereGeometry(torsoR * 1.06, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.32), c), [0, torsoR * 0.02, 0], [0, 0, 0], [1, 1, 1.5]);
-          const strap = xf(paint(new THREE.TorusGeometry(torsoR * 1.0, torsoR * 0.07, 5, 16), dark), [0, 0, 0], [0, 0, 0]);
-          return [[a, merge([plate, strap]), [0, torsoR * 1.06, 0]]];
-        }
-        const back = -torsoR * 0.9;
-        const shell = xf(sphere(torsoR * 1.07, c, 14, 10), [0, 0, back], [0, 0, 0], [1, v.look === 'colete' ? 0.78 : 0.92, 1]);
-        const parts: G[] = [shell];
-        if (v.look === 'couraca') for (const k of [-1, 1]) parts.push(xf(sphere(torsoR * 0.42, dark, 10, 8), [k * torsoR * 0.98, torsoR * 0.55, back], [0, 0, 0], [1, 0.7, 1]));
-        if (v.look === 'manto') {
-          parts.push(xf(paint(new THREE.TorusGeometry(torsoR * 0.62, torsoR * 0.14, 6, 16), light), [0, torsoR * 0.9, back], [Math.PI / 2, 0, 0]));
-          parts.push(xf(cone(torsoR * 1.15, torsoR * 2.2, c, 12), [0, -torsoR * 0.4, back - torsoR * 0.35], [0.12, 0, 0], [1, 1, 0.45]));
-        }
-        if (v.look === 'colete') parts.push(xf(box(torsoR * 0.12, torsoR * 1.3, torsoR * 0.12, dark), [0, 0, torsoR * 0.12]));
-        return [[a, merge(parts), [0, torsoR * 0.2, torsoR * 0.17]]];
-      }
-      case 'pernas': {
-        if (this.legs.length && legR) {
-          return this.legs.map((leg, i) => {
-            const lower = leg.lower;
-            const geo =
-              v.look === 'faixa'
-                ? merge([0.25, 0.5, 0.75].map((t) => xf(paint(new THREE.TorusGeometry(legR * 1.15, legR * 0.25, 5, 10), t === 0.5 ? light : c), [0, -lower * t, 0], [Math.PI / 2, 0, 0])))
-                : merge([
-                    xf(paint(new THREE.CylinderGeometry(legR * 1.35, legR * 1.2, lower * 0.62, 8), c), [0, -lower * 0.45, legR * 0.12]),
-                    xf(sphere(legR * 1.4, dark, 8, 6), [0, -legR * 0.1, legR * 0.25], [0, 0, 0], [1, 0.8, 1]),
-                  ]);
-            return [leg.knee, geo, i === 0 ? ([0, -lower * 0.3, legR * 1.4] as V3) : null] as [THREE.Object3D, G, V3 | null];
-          });
-        }
-        const belt = xf(paint(new THREE.TorusGeometry(torsoR * 0.95, torsoR * 0.12, 6, 18), c), [0, 0, 0], [Math.PI / 2, 0, 0]);
-        return [[this.anchors.pernas, belt, [0, 0, torsoR * 1.05]]];
-      }
-      case 'pes': {
-        if (this.legs.length && legR) {
-          return this.legs.map((leg, i) => {
-            const geo =
-              v.look === 'sandalia'
-                ? merge([
-                    xf(box(legR * 3, legR * 0.35, legR * 4.2, dark), [0, -legR * 0.05, legR * 0.6]),
-                    xf(paint(new THREE.TorusGeometry(legR * 1.2, legR * 0.2, 5, 10), c), [0, legR * 0.45, legR * 0.4], [Math.PI / 2, 0, 0]),
-                  ])
-                : merge([
-                    xf(sphere(legR * 1.65, c, 10, 8), [0, legR * 0.4, legR * 0.62], [0, 0, 0], [1.05, 0.7, 1.5]),
-                    xf(paint(new THREE.CylinderGeometry(legR * 1.3, legR * 1.4, legR * 1.6, 8), dark), [0, legR * 1.1, 0]),
-                  ]);
-            return [leg.foot, geo, i === 0 ? ([0, legR * 1.2, legR * 1.4] as V3) : null] as [THREE.Object3D, G, V3 | null];
-          });
-        }
-        const ring = xf(paint(new THREE.TorusGeometry(torsoR * 0.7, torsoR * 0.1, 6, 16), c), [0, 0, 0], [Math.PI / 2, 0, 0]);
-        return [[this.anchors.pes, ring, null]];
-      }
-    }
+    return gearPieces(v, { dims: this.dims, anchors: this.anchors, legs: this.legs });
   }
 
   // ---------- Build ----------
@@ -960,3 +854,125 @@ export class CreatureModel {
   }
 }
 
+/** What a body offers to hang equipment on. */
+export interface GearContext {
+  dims: { headR: number; torsoR: number; upright: boolean; armR: number; legR: number };
+  anchors: Record<AnchorId, THREE.Object3D>;
+  legs: Array<{ knee: THREE.Object3D; foot: THREE.Object3D; lower: number }>;
+}
+
+/** Geometry of a piece on each place it goes (boots on every foot), with where its gem sits. */
+export function gearPieces(v: GearVisual, ctx: GearContext): Array<[THREE.Object3D, G, V3 | null]> {
+  const { headR, torsoR, upright, armR, legR } = ctx.dims;
+  const c = v.color;
+  const dark = darker(c);
+  const light = lighter(c);
+  switch (v.slot) {
+    case 'cabeca': {
+      const a = ctx.anchors.cabeca;
+      const down = -headR * 0.95;
+      if (v.look === 'tiara') {
+        const ring = xf(paint(new THREE.TorusGeometry(headR * 0.78, headR * 0.06, 6, 18), c), [0, down + headR * 0.62, 0], [Math.PI / 2, 0, 0]);
+        const tips = [-1, 0, 1].map((k) => xf(cone(headR * 0.1, headR * (k === 0 ? 0.42 : 0.28), light, 5), [k * headR * 0.42, down + headR * 0.8 + (k === 0 ? 0.04 : 0), headR * 0.55 - Math.abs(k) * headR * 0.12]));
+        return [[a, merge([ring, ...tips]), [0, down + headR * 0.95, headR * 0.58]]];
+      }
+      if (v.look === 'chifreira') {
+        const band = xf(paint(new THREE.TorusGeometry(headR * 0.86, headR * 0.1, 6, 18), dark), [0, down + headR * 0.45, 0], [Math.PI / 2, 0, 0]);
+        const horns = [-1, 1].map((k) => xf(cone(headR * 0.16, headR * 0.7, c, 6), [k * headR * 0.55, down + headR * 0.95, headR * 0.2], [0.2, 0, -0.5 * k]));
+        const nose = xf(cone(headR * 0.13, headR * 0.45, light, 6), [0, down + headR * 0.55, headR * 0.92], [Math.PI / 2 - 0.3, 0, 0]);
+        return [[a, merge([band, ...horns, nose]), [0, down + headR * 0.45, headR * 0.88]]];
+      }
+      const cap = xf(paint(new THREE.SphereGeometry(headR * 1.07, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), c), [0, down + headR * 0.08, -headR * 0.02]);
+      const rim = xf(paint(new THREE.TorusGeometry(headR * 0.86, headR * 0.06, 5, 18), dark), [0, down + headR * 0.5, 0], [Math.PI / 2, 0, 0]);
+      const crest = xf(box(headR * 0.12, headR * 0.3, headR * 0.9, dark), [0, down + headR * 1.12, -headR * 0.05]);
+      return [[a, merge([cap, rim, crest]), [0, down + headR * 0.72, headR * 0.86]]];
+    }
+    case 'arma1':
+    case 'arma2': {
+      const a = v.slot === 'arma1' ? ctx.anchors.maoD : ctx.anchors.maoE;
+      const r = Math.max(armR, 0.06);
+      const L = 0.18 + r * 4;
+      switch (v.look) {
+        case 'garra': {
+          const knuckle = sphere(r * 1.5, dark, 8, 6);
+          const claws = [-1, 0, 1].map((k) => xf(cone(r * 0.38, r * 3.4, c, 5), [k * r * 0.75, -r * 1.6, r * 0.7], [Math.PI - 0.45, 0, 0]));
+          return [[a, merge([knuckle, ...claws]), [0, 0, r * 1.4]]];
+        }
+        case 'cajado': {
+          const pole = xf(paint(new THREE.CylinderGeometry(r * 0.32, r * 0.38, L * 2, 6), dark), [0, L * 0.35, r * 0.4]);
+          const orb = xf(sphere(r * 1.1, light, 10, 8), [0, L * 1.35 + r, r * 0.4]);
+          const claw = [-1, 1].map((k) => xf(cone(r * 0.22, r * 1.4, c, 4), [k * r * 0.7, L * 1.35, r * 0.4], [0, 0, -0.5 * k]));
+          return [[a, merge([pole, orb, ...claw]), [0, L * 1.35 + r, r * 0.4 + r * 1.05]]];
+        }
+        case 'escudo': {
+          const disc = xf(paint(new THREE.CylinderGeometry(r * 3.2, r * 3.2, r * 0.5, 12), c), [0, -r * 0.2, r * 1.6], [Math.PI / 2, 0, 0]);
+          const boss = xf(sphere(r * 0.9, dark, 8, 6), [0, -r * 0.2, r * 1.95]);
+          return [[a, merge([disc, boss]), [0, r * 0.9, r * 1.95]]];
+        }
+        case 'lamina':
+        default: {
+          const grip = xf(paint(new THREE.CylinderGeometry(r * 0.35, r * 0.35, r * 2, 6), dark), [0, 0, r * 0.5], [Math.PI / 2, 0, 0]);
+          const guard = xf(box(r * 2.6, r * 0.5, r * 0.5, dark), [0, 0, r * 1.5]);
+          const blade = xf(box(r * 0.9, r * 0.25, L * 1.6, c), [0, 0, r * 1.7 + L * 0.8]);
+          const tip = xf(cone(r * 0.64, r * 1.4, c, 4), [0, 0, r * 1.7 + L * 1.6 + r * 0.6], [Math.PI / 2, Math.PI / 4, 0], [1, 1, 0.3]);
+          return [[a, merge([grip, guard, blade, tip]), [0, r * 0.3, r * 1.5]]];
+        }
+      }
+    }
+    case 'tronco': {
+      const a = ctx.anchors.tronco;
+      if (!upright) {
+        // Quadrupeds and others: a saddle-plate on the back.
+        const plate = xf(paint(new THREE.SphereGeometry(torsoR * 1.06, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.32), c), [0, torsoR * 0.02, 0], [0, 0, 0], [1, 1, 1.5]);
+        const strap = xf(paint(new THREE.TorusGeometry(torsoR * 1.0, torsoR * 0.07, 5, 16), dark), [0, 0, 0], [0, 0, 0]);
+        return [[a, merge([plate, strap]), [0, torsoR * 1.06, 0]]];
+      }
+      const back = -torsoR * 0.9;
+      const shell = xf(sphere(torsoR * 1.07, c, 14, 10), [0, 0, back], [0, 0, 0], [1, v.look === 'colete' ? 0.78 : 0.92, 1]);
+      const parts: G[] = [shell];
+      if (v.look === 'couraca') for (const k of [-1, 1]) parts.push(xf(sphere(torsoR * 0.42, dark, 10, 8), [k * torsoR * 0.98, torsoR * 0.55, back], [0, 0, 0], [1, 0.7, 1]));
+      if (v.look === 'manto') {
+        parts.push(xf(paint(new THREE.TorusGeometry(torsoR * 0.62, torsoR * 0.14, 6, 16), light), [0, torsoR * 0.9, back], [Math.PI / 2, 0, 0]));
+        parts.push(xf(cone(torsoR * 1.15, torsoR * 2.2, c, 12), [0, -torsoR * 0.4, back - torsoR * 0.35], [0.12, 0, 0], [1, 1, 0.45]));
+      }
+      if (v.look === 'colete') parts.push(xf(box(torsoR * 0.12, torsoR * 1.3, torsoR * 0.12, dark), [0, 0, torsoR * 0.12]));
+      return [[a, merge(parts), [0, torsoR * 0.2, torsoR * 0.17]]];
+    }
+    case 'pernas': {
+      if (ctx.legs.length && legR) {
+        return ctx.legs.map((leg, i) => {
+          const lower = leg.lower;
+          const geo =
+            v.look === 'faixa'
+              ? merge([0.25, 0.5, 0.75].map((t) => xf(paint(new THREE.TorusGeometry(legR * 1.15, legR * 0.25, 5, 10), t === 0.5 ? light : c), [0, -lower * t, 0], [Math.PI / 2, 0, 0])))
+              : merge([
+                  xf(paint(new THREE.CylinderGeometry(legR * 1.35, legR * 1.2, lower * 0.62, 8), c), [0, -lower * 0.45, legR * 0.12]),
+                  xf(sphere(legR * 1.4, dark, 8, 6), [0, -legR * 0.1, legR * 0.25], [0, 0, 0], [1, 0.8, 1]),
+                ]);
+          return [leg.knee, geo, i === 0 ? ([0, -lower * 0.3, legR * 1.4] as V3) : null] as [THREE.Object3D, G, V3 | null];
+        });
+      }
+      const belt = xf(paint(new THREE.TorusGeometry(torsoR * 0.95, torsoR * 0.12, 6, 18), c), [0, 0, 0], [Math.PI / 2, 0, 0]);
+      return [[ctx.anchors.pernas, belt, [0, 0, torsoR * 1.05]]];
+    }
+    case 'pes': {
+      if (ctx.legs.length && legR) {
+        return ctx.legs.map((leg, i) => {
+          const geo =
+            v.look === 'sandalia'
+              ? merge([
+                  xf(box(legR * 3, legR * 0.35, legR * 4.2, dark), [0, -legR * 0.05, legR * 0.6]),
+                  xf(paint(new THREE.TorusGeometry(legR * 1.2, legR * 0.2, 5, 10), c), [0, legR * 0.45, legR * 0.4], [Math.PI / 2, 0, 0]),
+                ])
+              : merge([
+                  xf(sphere(legR * 1.65, c, 10, 8), [0, legR * 0.4, legR * 0.62], [0, 0, 0], [1.05, 0.7, 1.5]),
+                  xf(paint(new THREE.CylinderGeometry(legR * 1.3, legR * 1.4, legR * 1.6, 8), dark), [0, legR * 1.1, 0]),
+                ]);
+          return [leg.foot, geo, i === 0 ? ([0, legR * 1.2, legR * 1.4] as V3) : null] as [THREE.Object3D, G, V3 | null];
+        });
+      }
+      const ring = xf(paint(new THREE.TorusGeometry(torsoR * 0.7, torsoR * 0.1, 6, 16), c), [0, 0, 0], [Math.PI / 2, 0, 0]);
+      return [[ctx.anchors.pes, ring, null]];
+    }
+  }
+}

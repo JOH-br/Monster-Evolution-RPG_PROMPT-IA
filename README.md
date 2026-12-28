@@ -53,6 +53,7 @@ O .exe usa o Electron e o .apk usa o Capacitor (ambos MIT), só como casca: o jo
 | Comer / beber rápido | F / G | Pela bolsa |
 | Opções de diálogo | 1, 2, 3 | Toque na opção |
 | Runas do treino de Mente | 1, 2, 3, 4 | Botões de runa |
+| Emotes (acenar, dançar, pular, cochilar…) | H, depois 1 a 5 ou clique | Botão 😀 |
 | Pausar | Esc ou P | Botão ⏸ |
 
 ## Como funciona o monstro
@@ -246,3 +247,5 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 ### Contrato 3 (v3: polimento visual)
 
 16. **Feita (aguardando aprovação na galeria):** bíblia de arte ([docs/arte.md](docs/arte.md)), monstros esculpidos (formas macias unidas sem emenda, viradas malha na hora), uma malha com esqueleto por monstro, dedos, garras, presas e chifres em tubos, olhos pintados com íris e brilho, estampas por base desenhadas em código (pintas, listras, escamas com relevo, manchas), placas na barriga, oclusão nas dobras, luz de borda, 4 níveis de detalhe e a galeria de antes e depois (botão Galeria de modelos na tela inicial).
+17. **Feita:** o monstro do jogo e os selvagens passam a ser esculpidos: uma malha com esqueleto por monstro, gerada em segundo plano (Web Worker, com plano B sem travar) e compartilhada entre monstros iguais, detalhe pela qualidade gráfica, rosto completo (olhos com pálpebras de cima e de baixo, sobrancelhas, boca com dentes, presas e língua) e equipamento preso aos ossos. Saves antigos abrem sem conversão: o visual vem do genoma.
+18. **Feita:** animação em camadas que se misturam (parado, andando, correndo, nadando, no ar), pés presos ao chão por IK, cabeça e olhos seguindo o alvo travado ou o selvagem mais perto (e olhadas para os lados), piscadas, molas na cauda, orelhas e asas, inclinação nas curvas, achatar ao cair, ataque em 3 tempos (preparo, golpe, volta), tranco ao levar golpe com piscar vermelho, cair desmaiado e levantar, comemorar, 8 expressões ligadas ao estado (dor com pouca vida, triste com fome ou sede, bravo em combate, sono à noite) e 6 emotes (4 desde o início, 2 por conquistas).

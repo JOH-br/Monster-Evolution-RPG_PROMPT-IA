@@ -5,7 +5,7 @@ import { ELEMENTS } from './data/elements';
 import type { SpellDef } from './data/spells';
 import { CREATURES, ELITE_AFFIX, ELITE_CHANCE, ELITE_SIZE, type BossId, type CreatureId } from './data/bosses';
 import { buildProjectileMesh, Effects } from './render/effects';
-import { CreatureModel } from './render/creatureModel';
+import { SculptCreature } from './render/sculpt/sculptCreature';
 import { designGenome } from './systems/body';
 import type { Hit } from './systems/combat';
 import { setupBoss } from './systems/boss';
@@ -44,7 +44,7 @@ interface WildView {
   state: WildState;
   aura: THREE.Mesh | null;
   hitbox: THREE.Mesh | null;
-  model: CreatureModel;
+  model: SculptCreature;
   tag: HTMLElement;
   fill: HTMLElement;
   lastHp: number;
@@ -94,6 +94,7 @@ export class CombatScene {
   private rng: Rng = mulberry32(1);
   private nextId = 1;
   private time = 0;
+  private lookTargets: readonly CoopTarget[] = [];
   private spawnTimer = 0;
   private hitboxes = false;
   private readonly hitboxGeo = new THREE.RingGeometry(0.95, 1, 32).rotateX(-Math.PI / 2);
@@ -211,7 +212,7 @@ export class CombatScene {
     // Bosses keep their designed colours; elites wear the rare palette; one in four common wilds
     // the variant one, so a herd is not all clones.
     const palette = w.boss ? 0 : w.elite ? 2 : w.id % 4 === 3 ? 1 : 0;
-    const model = new CreatureModel(designGenome(def.look, def.body.base, def.body.stage, def.body.parts, palette));
+    const model = new SculptCreature(designGenome(def.look, def.body.base, def.body.stage, def.body.parts, palette), { role: w.boss ? 'boss' : 'wild' });
     model.root.name = w.boss ? `boss-${w.boss}` : `wild-${w.id}`;
     model.root.scale.setScalar(sizeOf(w));
     this.group.add(model.root);
@@ -397,8 +398,14 @@ export class CombatScene {
    * `targets`: the players (co-op has several; each wild goes for the nearest one it can).
    * `frozen`: menus and pause keep everything still but still draw.
    */
+  /** Mesh detail follows the graphics preset. */
+  refreshDetail(): void {
+    for (const v of this.views.values()) v.model.refreshDetail();
+  }
+
   update(dt: number, targets: readonly CoopTarget[], frozen: boolean): void {
     const step = frozen ? 0 : dt;
+    this.lookTargets = targets;
     this.time += step;
     const home = targets[0] ?? { x: this.safe.x, z: this.safe.z, targetable: false };
     const nearest = (x: number, z: number) => Math.min(...targets.map((t) => Math.hypot(t.x - x, t.z - z)), Infinity);
@@ -507,6 +514,17 @@ export class CombatScene {
       v.model.root.scale.setScalar(sizeOf(w) * (1 - t));
       v.tag.classList.add('hidden');
     }
+    // Engaged wilds stare at the nearest player; calm ones glance around.
+    let look: { x: number; y: number; z: number } | null = null;
+    const engaged = w.mode === 'perseguir' || w.mode === 'preparar';
+    let best = engaged ? 16 : 6;
+    for (const t of this.lookTargets) {
+      const d = Math.hypot(t.x - w.x, t.z - w.z);
+      if (d < best) {
+        best = d;
+        look = { x: t.x, y: this.ground.heightAt(t.x, t.z) + 0.9, z: t.z };
+      }
+    }
     v.model.animate(dt, {
       speedNorm: w.moved / (def.speed * w.speedMult),
       grounded: true,
@@ -514,6 +532,9 @@ export class CombatScene {
       landed: false,
       windup: w.mode === 'preparar',
       far,
+      look,
+      mood: w.hp < w.maxHp * 0.3 ? 'dor' : engaged || w.boss ? 'bravo' : 'neutro',
+      fainted: w.mode === 'morto',
     });
     this.overlay.move(`wild-${w.id}`, w.x, y + 1.7 * sizeOf(w) + 0.4, w.z);
     if (v.lastHp !== w.hp) {

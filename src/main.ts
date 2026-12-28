@@ -37,6 +37,7 @@ function boot(): void {
       duel: () => game.debugDuel(),
       endgame: (patch: { ng?: number; best?: number; bosses?: boolean; oneBoss?: boolean; level?: number }) => game.debugEndgame(patch),
       faint: () => game.debugFaint(),
+      emote: (id: string) => game.debugEmote(id),
       clearWilds: () => game.debugClearWilds(),
       setEnergy: (v: number) => game.debugSetEnergy(v),
       xp: (n: number) => game.debugXp(n),

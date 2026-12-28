@@ -1348,3 +1348,49 @@ html.high-contrast #ui .wild-tag {
   gap: 10px;
   margin-top: 12px;
 }
+
+/* Emote bar (v3, phase 18) */
+.emote-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(118px * max(1, var(--ui-scale, 1)));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(13, 18, 32, 0.86);
+  border: 1px solid #33406a;
+  border-radius: 14px;
+  z-index: 30;
+  pointer-events: auto;
+}
+.emote-bar.hidden {
+  display: none;
+}
+.emote-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  padding: 6px 8px;
+  background: #1c2640;
+  color: #e8ecf4;
+  border: 1px solid #33406a;
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+}
+.emote-btn:hover,
+.emote-btn:focus-visible {
+  background: #2c3d6e;
+  outline: 2px solid #6d8cff;
+}
+.emote-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+.emote-btn small {
+  font-size: 11px;
+  color: #c9d3ea;
+}

@@ -5,7 +5,7 @@ import type { SkillMods } from './systems/skills';
 import type { WildState } from './systems/wild';
 import { CameraRig } from './entities/cameraRig';
 import { PlayerBody } from './entities/player';
-import { CreatureModel } from './render/creatureModel';
+import { SculptCreature } from './render/sculpt/sculptCreature';
 import type { SlotId } from './systems/save';
 import type { Session } from './systems/session';
 import type { Condition } from './systems/survival';
@@ -17,7 +17,7 @@ import type { Condition } from './systems/survival';
 export class Hero {
   readonly body = new PlayerBody();
   readonly rig = new CameraRig();
-  readonly model = new CreatureModel(undefined, { outline: true });
+  readonly model = new SculptCreature(undefined, { outline: true, role: 'player' });
   session: Session | null = null;
   /** Save slot this monster came from (and goes back to). */
   slot: SlotId = 1;

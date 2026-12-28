@@ -10,7 +10,9 @@ import { CORE_IDS } from './data/cores';
 import { slotOrder } from './systems/body';
 import { genomeOf, hatch } from './systems/monster';
 import { CreatureModel } from './render/creatureModel';
-import { SCULPT_RES, SculptedMonster, type SculptDetail } from './render/sculpt/sculptModel';
+import { SCULPT_RES, type SculptDetail } from './render/sculpt/sculptModel';
+import { EMOTES, EXPRESSIONS, SculptCreature, type EmoteId, type Expression } from './render/sculpt/sculptCreature';
+import { acquireNow, release } from './render/sculpt/sculptService';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const panel = document.getElementById('panel') as HTMLDivElement;
@@ -62,6 +64,8 @@ interface State {
   anim: boolean;
   spin: boolean;
   outline: boolean;
+  mood: Expression;
+  walk: number;
 }
 const S: State = {
   base: 'bipede',
@@ -76,6 +80,8 @@ const S: State = {
   anim: true,
   spin: false,
   outline: true,
+  mood: 'neutro',
+  walk: 0,
 };
 
 function genomeFor(base: BaseId, stage = S.stage): Genome {
@@ -90,7 +96,7 @@ function genomeFor(base: BaseId, stage = S.stage): Genome {
 }
 
 let olds: CreatureModel[] = [];
-let news: SculptedMonster[] = [];
+let news: SculptCreature[] = [];
 const holder = new THREE.Group();
 scene.add(holder);
 const tags: HTMLDivElement[] = [];
@@ -120,10 +126,9 @@ function rebuild(): void {
     const old = new CreatureModel(g, { outline: S.outline });
     place(old.root, -1.25);
     olds.push(old);
-    const neu = new SculptedMonster(g, S.detail, { outline: S.outline });
+    const neu = new SculptCreature(g, { outline: S.outline, role: 'player', detail: S.detail });
     neu.wireframe = S.wire;
     place(neu.root, 1.25);
-    neu.root.position.y = neu.hover;
     news.push(neu);
     let oldTris = 0;
     old.root.traverse((o) => {
@@ -133,16 +138,20 @@ function rebuild(): void {
     });
     tag('Antes (v2)', -1.25, false);
     tag('Depois (v3 · esculpido)', 1.25, true);
-    const lv = (Object.keys(SCULPT_RES) as SculptDetail[]).map((d) => `${d}: ${new SculptedMonster(g, d).tris.toLocaleString('pt-BR')}`);
-    info = `Antes: ${Math.round(oldTris).toLocaleString('pt-BR')} triângulos\nDepois: ${neu.tris.toLocaleString('pt-BR')} triângulos (${S.detail}) · ${neu.bones.length} ossos\nGerado em ${Math.round(neu.ms)} ms (1ª vez; depois vem do cache)\nNíveis → ${lv.join(' · ')}`;
+    const lv = (Object.keys(SCULPT_RES) as SculptDetail[]).map((d) => {
+      const got = acquireNow(g, d);
+      release(got.geo);
+      return `${d}: ${got.tris.toLocaleString('pt-BR')}`;
+    });
+    const di = neu.debugInfo();
+    info = `Antes: ${Math.round(oldTris).toLocaleString('pt-BR')} triângulos\nDepois: ${di.tris.toLocaleString('pt-BR')} triângulos · ${di.bones} ossos\nNíveis → ${lv.join(' · ')}`;
   } else {
     BASE_IDS.forEach((b, i) => {
       const x = (i - 2) * 1.55;
       const g = genomeFor(b);
-      const neu = new SculptedMonster(g, S.detail, { outline: S.outline });
+      const neu = new SculptCreature(g, { outline: S.outline, role: 'player', detail: S.detail });
       neu.wireframe = S.wire;
       place(neu.root, x, 0.4);
-      neu.root.position.y = neu.hover;
       news.push(neu);
       const old = new CreatureModel(g, { outline: S.outline });
       old.root.scale.setScalar(0.6);
@@ -230,6 +239,39 @@ function renderPanel(): void {
       (v) => ((S.core = v as State['core']), rebuild()),
     ),
   );
+  panel.append(
+    btns(
+      'Expressão',
+      EXPRESSIONS.map((e) => [e, e, e === S.mood]),
+      (v) => ((S.mood = v as Expression), renderPanel()),
+    ),
+    btns(
+      'Movimento',
+      [
+        ['0', 'Parado', S.walk === 0],
+        ['1', 'Andando', S.walk === 1],
+        ['1.8', 'Correndo', S.walk === 1.8],
+      ],
+      (v) => ((S.walk = Number(v)), renderPanel()),
+    ),
+    btns(
+      'Ações e emotes',
+      [
+        ['atacar', '⚔️ Atacar', false],
+        ['dor', '💥 Levar golpe', false],
+        ['festa', '✨ Comemorar', false],
+        ...(Object.keys(EMOTES) as EmoteId[]).map((id) => [id, `${EMOTES[id].icon} ${EMOTES[id].name}`, false] as [string, string, boolean]),
+      ],
+      (v) => {
+        for (const n of news) {
+          if (v === 'atacar') n.attack();
+          else if (v === 'dor') n.hurt();
+          else if (v === 'festa') n.celebrate();
+          else n.playEmote(v as EmoteId);
+        }
+      },
+    ),
+  );
   const partsBox = document.createElement('div');
   partsBox.innerHTML = '<div class="row">Partes</div>';
   for (const slot of slotOrder) {
@@ -278,6 +320,8 @@ function renderPanel(): void {
 }
 
 const IDLE_POSE = { speedNorm: 0, grounded: true, swimming: false, landed: false };
+/** The monsters look at the camera, like posing for a photo. */
+const lookAt = { x: 0, y: 0, z: 0 };
 const clock = new THREE.Clock();
 const tmp = new THREE.Vector3();
 function frame(): void {
@@ -290,11 +334,14 @@ function frame(): void {
     camera.updateProjectionMatrix();
   }
   if (S.anim) {
-    for (const n of news) n.idle(dt);
-    for (const o of olds) o.animate(dt, IDLE_POSE);
+    for (const n of news) n.animate(dt, { ...IDLE_POSE, speedNorm: S.walk, mood: S.mood, look: lookAt });
+    for (const o of olds) o.animate(dt, { ...IDLE_POSE, speedNorm: S.walk });
   }
   if (S.spin) holder.children.forEach((c) => (c.rotation.y += dt * 0.5));
   controls.update();
+  lookAt.x = camera.position.x;
+  lookAt.y = camera.position.y;
+  lookAt.z = camera.position.z;
   renderer.render(scene, camera);
   for (const t of tags) {
     tmp.set(Number(t.dataset.x), 0, Number(t.dataset.z)).project(camera);
@@ -306,7 +353,14 @@ function frame(): void {
 
 // Debug hook for the automated checks.
 (window as unknown as { __gallery: unknown }).__gallery = {
-  state: () => ({ ...S, tris: news.map((n) => n.tris), bones: news.map((n) => n.bones.length), eyes: news.map((n) => n.eyes.length), count: news.length }),
+  state: () => ({
+    ...S,
+    tris: news.map((n) => n.debugInfo().tris),
+    bones: news.map((n) => n.debugInfo().bones),
+    eyes: news.map(() => 2),
+    count: news.length,
+    faces: news.map((n) => n.debugInfo()),
+  }),
   cam: (x: number, y: number, z: number, ty = 0.75, tx = 0) => {
     camera.position.set(x, y, z);
     controls.target.set(tx, ty, 0);

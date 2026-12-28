@@ -25,6 +25,7 @@ export type ActionId =
   | 'diario'
   | 'codex'
   | 'foto'
+  | 'emote'
   | 'sandbox'
   | 'pausar';
 
@@ -57,6 +58,7 @@ export const ACTION_LABEL: Record<ActionId, string> = {
   diario: 'Diário de quests',
   codex: 'Bestiário e conquistas',
   foto: 'Modo foto',
+  emote: 'Emotes',
   sandbox: 'Painel do sandbox',
   pausar: 'Pausar',
 };
@@ -92,6 +94,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   diario: ['KeyJ'],
   codex: ['KeyB'],
   foto: ['F2'],
+  emote: ['KeyH'],
   sandbox: ['F1'],
   pausar: ['KeyP'],
 };

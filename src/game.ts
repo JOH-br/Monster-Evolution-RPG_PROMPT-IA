@@ -9,6 +9,8 @@ import { cardInfo, pictureName } from './systems/card';
 import { canStartNgPlus, nextRiftTier, ngHpMult, ngLevelBonus, recordRift, RIFT, RIFT_WAVES, riftPlan, riftSpawnPoints, riftUnlocked, startNgPlus, type RiftPlan } from './systems/endgame';
 import { ConfirmBox } from './ui/confirmBox';
 import { drawCard, PHOTO_FILTERS, PhotoMode } from './ui/photoMode';
+import { EmoteBar } from './ui/emoteBar';
+import type { EmoteId } from './render/sculpt/sculptCreature';
 import {
   defaultSettings,
   DIFFICULTY_MODS,
@@ -165,6 +167,7 @@ import {
 } from './systems/gear';
 import { generateVeins, VEIN_REACH, type Vein } from './world/veins';
 import type { GearVisual } from './render/creatureModel';
+import { serviceStats, setSculptQuality } from './render/sculpt/sculptService';
 import { formHint } from './systems/evolution';
 import { applyArchetype, applyMerge, MAX_MERGES, MERGE_LEVELS, mergePlan, offersFor, type MergeOffer, type MergePlan } from './systems/merge';
 import { PART_SLOT_LABEL, PARTS, type PartSlot } from './data/body';
@@ -359,6 +362,7 @@ export class Game {
   /** Phase 14, LAN: as host, the open invitation and the remote players; as remote, the link to the host. */
   private readonly lanScreen = new LanScreen();
   private readonly photoMode: PhotoMode;
+  private readonly emoteBar = new EmoteBar((id) => this.playEmote(this.p1, id));
   /** Last picture saved (for tests): kind, size and file name. */
   private lastPicture: { kind: string; width: number; height: number; name: string } | null = null;
   private repeatT = 0;
@@ -765,6 +769,7 @@ export class Game {
     );
     uiRoot.append(
       this.overlay.root,
+      this.emoteBar.root,
       this.hud.root,
       this.questHud.root,
       this.bossBar.root,
@@ -934,6 +939,7 @@ export class Game {
     return {
       mode: this.mode,
       slot: h.slot,
+      model: { ...h.model.debugInfo(), emoteBar: this.emoteBar.open, gear: h.model.gearCount, service: serviceStats() },
       sandbox: this.sandbox,
       cheats: { ...this.cheats },
       perf: {
@@ -1233,6 +1239,10 @@ export class Game {
   }
 
   /** Faints the monster now (checkpoint tests). */
+  debugEmote(id: string): void {
+    this.playEmote(this.p1, id as EmoteId);
+  }
+
   debugFaint(): void {
     const m = this.monster;
     if (!m || this.mode !== 'playing') return;
@@ -2113,6 +2123,9 @@ export class Game {
     root.classList.toggle('high-contrast', next.access.highContrast);
     this.combat.wildHpMult = DIFFICULTY_MODS[next.game.difficulty].wildHp;
     const preset = QUALITY_PRESETS[next.graphics.quality];
+    setSculptQuality(next.graphics.quality === 'alta' ? 'alto' : next.graphics.quality === 'media' ? 'medio' : 'baixo');
+    for (const h of this.players ?? []) h.model.refreshDetail();
+    this.combat.refreshDetail();
     this.propField.setRange(preset.propDetail, preset.viewDistance);
     // Bloom: magic is drawn brighter than white so it alone crosses the threshold.
     const bloom = next.graphics.bloom;
@@ -2299,7 +2312,17 @@ export class Game {
     }
     // Downed: only menus and pause.
     if (isDown(h.downState) && (GUEST_ACTIONS.has(action) || action === 'interagir')) return;
+    // Emote bar open: the number keys pick an emote instead of attacking.
+    const slot = ['atacar', 'magia1', 'magia2', 'habilidade1', 'habilidade2'].indexOf(action);
+    if (h === this.p1 && this.emoteBar.open && slot >= 0) {
+      this.emoteBar.pick(slot);
+      return;
+    }
     switch (action as ActionId) {
+      case 'emote':
+        if (h === this.p1) this.emoteBar.toggle(this.unlockedEmotes());
+        else this.playEmote(h, 'acenar');
+        break;
       case 'interagir':
         this.interact();
         break;
@@ -3665,9 +3688,52 @@ export class Game {
     }
     h.model.root.position.set(p.x, p.y, p.z);
     h.model.root.rotation.y = p.facing;
-    h.model.root.rotation.z = isDown(h.downState) ? 1.35 : 0;
-    h.model.animate(animDt, { speedNorm: p.speed / p.walkSpeed, grounded: p.grounded, swimming: p.inWater, landed: p.landed });
+    h.model.root.rotation.z = 0;
+    h.model.animate(animDt, {
+      speedNorm: p.speed / p.walkSpeed,
+      grounded: p.grounded,
+      swimming: p.inWater,
+      landed: p.landed,
+      look: this.heroLook(h),
+      mood: this.heroMood(h),
+      fainted: isDown(h.downState),
+    });
     if (h !== this.p1) this.overlay.move(`hero-${h.index}`, p.x, p.y + 2.2 * h.stageScale, p.z);
+  }
+
+  /** Emotes this profile can use (more unlock with achievements). */
+  unlockedEmotes(): EmoteId[] {
+    return ['acenar', 'dancar', 'pular', 'dormir', ...this.extraEmotes()];
+  }
+
+  /** Unlocked by achievements (phase 22). */
+  private extraEmotes(): EmoteId[] {
+    return [];
+  }
+
+  playEmote(h: Hero, id: EmoteId): void {
+    if (isDown(h.downState)) return;
+    h.model.playEmote(id);
+  }
+
+  /** What the monster looks at: the locked wild, else the closest one that is close. */
+  private heroLook(h: Hero): { x: number; y: number; z: number } | null {
+    const p = h.body;
+    const w = h.lock && h.lock.mode !== 'morto' ? h.lock : this.combat.inRadius(p.x, p.z, 9)[0];
+    if (!w) return null;
+    return { x: w.x, y: this.world.heightAt(w.x, w.z) + 0.8, z: w.z };
+  }
+
+  /** Face from the monster's state: hurt, hungry, fighting, sleepy at night. */
+  private heroMood(h: Hero): string {
+    const m = h.session?.monster;
+    if (!m) return 'neutro';
+    if (m.hp < m.maxHp * 0.3) return 'dor';
+    if (m.survival.fome < 20 || m.survival.sede < 20) return 'triste';
+    const p = h.body;
+    if (this.combat.inRadius(p.x, p.z, 12).some((w) => w.mode === 'perseguir' || w.mode === 'preparar')) return 'bravo';
+    if (p.speed < 0.2 && isNight(h.session!.clock)) return 'sono';
+    return 'neutro';
   }
 
   /** Wilds chase the nearest player they can (index-aligned with the heroes). */
@@ -4983,6 +5049,7 @@ export class Game {
     this.combat.update(simDt, this.coopTargets(), this.mode !== 'playing');
     this.updateMusic(dt);
     this.updateHolds(dt);
+    this.emoteBar.update(dt);
     this.updateAutoQuality(dt);
     this.updateBossView(dt);
     this.updateRift(dt);

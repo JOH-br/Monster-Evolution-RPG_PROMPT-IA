@@ -38,6 +38,10 @@ export interface SculptSpec {
   /** Height the feet rest at (0) and how far it floats (cloud). */
   hover: number;
   pattern: PatternId;
+  /** Where the face rig goes: head bone, its centre, head radius, jaw bone, beak or not. */
+  face: { head: number; c: V3; r: number; jaw: number; beak: boolean; mouthY: number; mouthZ: number };
+  /** Sizes for fitting equipment and the animation. */
+  dims: { headR: number; torsoR: number; upright: boolean; armR: number; legR: number };
 }
 
 export type PatternId = 'nenhum' | 'listras' | 'manchas' | 'escamas' | 'pintas';
@@ -281,7 +285,12 @@ export function recipe(g: Genome): SculptSpec {
   else tailTip(B, g, B.bones.length - 1, tailBase, [0, 0, -1], torsoR * 0.22, P);
   buildBack(B, g, chest, hips, torsoR, upright, neckBase, tailBase);
 
-  return { bones: B.bones, prims: B.prims, tubes: B.tubes, eyes: B.eyes, colors, hover, pattern: PATTERN_OF[g.base] };
+  const jaw = B.bones.findIndex((b) => b.role === 'jaw');
+  const snout = renderPart(g.parts.cabeca.id);
+  const face = { head, c: headPos, r: headR, jaw, beak: snout === 'bico', mouthY: snout === 'focinho' ? -0.66 : -0.42, mouthZ: snout === 'focinho' ? 1.06 : 0.99 };
+  const legR = g.base === 'bipede' || g.base === 'quadrupede' ? (0.1 + 0.035 * P) * Math.max(0.85, g.bulk) : 0;
+  const dims = { headR, torsoR, upright, armR: torsoR * 0.26, legR };
+  return { bones: B.bones, prims: B.prims, tubes: B.tubes, eyes: B.eyes, colors, hover, pattern: PATTERN_OF[g.base], face, dims };
 }
 
 // ---------- legs ----------
@@ -365,26 +374,6 @@ function buildHead(B: Builder, g: Genome, bone: number, c: V3, r: number, P: num
     default:
       break;
   }
-  // Smile: a small dark arc under the eyes (expressions come in phase 17).
-  const smile: V3[] = [];
-  for (let i = 0; i <= 6; i++) {
-    const t = i / 6 - 0.5;
-    smile.push(at(t * 0.5, -0.36 - (0.25 - t * t) * 0.18, 0.86 - t * t * 0.3));
-  }
-  B.tube(
-    jaw,
-    smile,
-    smile.map(() => r * 0.03),
-    B.colors[REGION.mouth],
-    { sides: 5 },
-  );
-  // Little fangs at the corners of the smile, longer as it grows up.
-  if (renderPart(headGene.id) !== 'bico')
-    for (const s of [1, -1]) {
-      const root = at(s * 0.16, -0.4, 0.86);
-      B.tube(jaw, [root, add(root, [0, -r * (0.1 + 0.1 * P), r * 0.02])], [r * 0.045, 0.002], B.colors[REGION.light], { sides: 5 });
-    }
-
   horns(B, g, bone, at, r, P);
   ears(B, g, bone, at, r);
 }
