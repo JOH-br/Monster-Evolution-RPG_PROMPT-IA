@@ -161,6 +161,14 @@ npm run preview    # serve o dist/
 - **Sandbox:** botão na tela inicial, com save separado que nunca mexe nos slots. O painel (F1 ou Pausa › Painel do sandbox) muda nível, status, afinidades, cuidado, desmaios e Brilhos, dá qualquer item, dá essências, cria qualquer selvagem no nível escolhido, teleporta, liga modo deus, congela a sobrevivência, mostra a área de acerto dos selvagens, muda a velocidade do tempo e força a evolução. Na v2 também dá qualquer peça em qualquer raridade, ensina todos os moldes, dá materiais e leva até a forja; ali forjar, fundir e tirar runas são de graça. A seção "Mundo vivo" muda a hora e o clima, a reputação de cada aldeia, completa as missões ativas, revela o mapa, acende todos os totens e leva às aldeias e ao quadro. A seção "Elites e chefes" cria uma elite de qualquer espécie, começa a luta de qualquer chefe (sem pedir nível), leva até cada arena, encerra a luta e zera as vitórias.
 - **Configurações (v2):** todas as teclas podem ser trocadas (uma tecla já usada troca de lugar com a outra ação). Também dá para escolher a dificuldade (Fácil, Normal ou Difícil, a qualquer hora), o modo assistido (metade do dano, mira mais ampla), o tamanho do texto, reduzir movimento, tremor de câmera, correr com um toque e brilho nas magias.
 - **Controle (gamepad):** analógico esquerdo move, direito gira a câmera, A pula, X ataca, LB/RB/LT/RT as 4 ativas, B esquiva, R3 trava o alvo, Y interage, L3 corre, Start pausa. Nos menus, o direcional navega, A confirma e B volta.
+- **Co-op local (v2):** Pausa › Co-op local põe mais um jogador no mesmo computador, com tela dividida. O J1 joga no teclado e mouse (ou num controle); cada parceiro precisa de um controle. 2 jogadores é o modo oficial; 3 e 4 são experimentais (tela em 4 partes, HUD mais enxuto).
+  - Cada parceiro traz o próprio monstro de um slot de save (um slot vazio choca um monstro novo) e o save dele é gravado ao sair. O mundo e a hora são do J1; cada um avança as missões do próprio save. No sandbox entram só monstros de teste, que não salvam.
+  - A tela se divide lado a lado numa janela larga e em cima/embaixo numa janela alta. Cada parceiro tem o seu cartão de vida e energia; os menus ficam com o J1.
+  - Os selvagens vão atrás do jogador mais perto. Cada um ganha o próprio saque de um selvagem derrotado perto dele (até 45 m), e o abate conta nas missões dos dois.
+  - Com vida zero, o jogador cai em vez de desmaiar: um parceiro parado perto dele por 3 s o levanta com 40% da vida. Depois de 30 s caído, ou quando todos caem, desmaia.
+  - Um chefe tem 60% a mais de vida com 2 jogadores. Um efeito aplicado por um jogador e completado pelo outro faz um combo em dupla, mais forte.
+  - Ringue de duelo perto da aldeia: com os dois dentro, E começa um duelo com contagem. O dano vai para uma barra só do duelo (não para a vida de verdade) e sair do ringue é desistir.
+  - No celular não há tela dividida.
 - **XP:** cada bioma novo descoberto dá 20 XP, e cada 100 m andados dão 2 XP. Ao subir de nível, os status crescem conforme a linhagem e a vida enche.
 
 ## Estrutura
@@ -169,13 +177,13 @@ npm run preview    # serve o dist/
 src/
   core/      laço, RNG com seed, IK de duas juntas, configurações, presets de qualidade, persistência
   data/      elementos, linhagens, núcleos, espécies e formas evoluídas, itens, NPCs, magias, selvagens, chefes e elites, lugares, missões e conquistas (só dados)
-  systems/   regras do jogo: criação do monstro, sobrevivência, XP/nível, bolsa, partida, combate, IA dos selvagens, evolução, missões, dia/noite e clima, lutas de chefe, conquistas, save
+  systems/   regras do jogo: criação do monstro, sobrevivência, XP/nível, bolsa, partida, combate, IA dos selvagens, evolução, missões, dia/noite e clima, lutas de chefe, co-op (tela dividida, caídos, saque, duelo), conquistas, save
   world/     campo do mundo (altura, bioma, temperatura), cenário, decoração, arbustos e veios
   entities/  corpo do jogador (movimento/física) e câmera em 3ª pessoa: lógica pura
   input/     teclado/mouse, controles de toque e o mesclador
   render/    renderer, céu/névoa/luz do dia, terreno, cenário instanciado, criatura modular (partes + IK + toon + equipamento), NPCs, aldeias, totens, quadro, clima, marcas de ataque dos chefes e altares, forja, veios e fogueira
   audio/     áudio procedural (Web Audio), com tema de chefe
-  ui/        título, configurações, pausa, HUD, bússola e rastreador, barra do chefe, diário, mapa, barra de ações, diálogo, bolsa, loja, evolução, árvore, habilidades, textos presos ao 3D
+  ui/        título, configurações, pausa, co-op local e cartões dos parceiros, HUD, bússola e rastreador, barra do chefe, diário, mapa, barra de ações, diálogo, bolsa, loja, evolução, árvore, habilidades, textos presos ao 3D
   trainingField.ts  campos de treino (a regra fica em systems/training)
   combatScene.ts  monstros selvagens, projéteis e efeitos (a regra fica em systems/combat e systems/wild)
 tests/       Vitest, quase só a lógica (o teste das aldeias monta as casas para checar o espaço livre)
@@ -200,3 +208,4 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 10. **Feita:** equipamento em 6 lugares com raridades e afixos, comparação verde/vermelho com radar, peças visíveis no monstro (todas as bases), ferreiro Seu Malho com forja de 18 peças, moldes que caem dos monstros, veios de minério por bioma, runas em 3 níveis com fusão, encaixes e palavras rúnicas, e desmontar.
 11. **Feita:** missões (campanha em 3 atos, laterais e quadro diário) com diário, rastreador e bússola, 3 aldeias com chefes e reputação, dia e noite, clima por bioma, mapa com névoa de guerra e viagem rápida por totens, bestiário e 22 conquistas.
 12. **Feita:** elites com 6 traços e saque garantido, 4 chefes com 2 a 3 fases, golpes marcados no chão, perigos que ficam, ponto de controle ao desmaiar, barra no topo, música própria, peça lendária, mutações exclusivas, altar com revanche mais difícil e 4 conquistas novas.
+13. **Feita:** co-op local em tela dividida (2 jogadores oficiais, até 4 experimental), cada um com o seu save e controle, selvagens que escolhem o mais perto, saque por jogador, cair e levantar o parceiro, chefe mais forte em dupla, combo em dupla e ringue de duelo.

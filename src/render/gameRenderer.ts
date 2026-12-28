@@ -170,4 +170,32 @@ export class GameRenderer {
     this.sky.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
   }
+
+  /**
+   * Split screen (phase 13): one render per player into its rectangle (CSS pixels, origin top-left).
+   * Each camera gets the aspect of its own rectangle.
+   */
+  renderViews(views: ReadonlyArray<{ camera: THREE.PerspectiveCamera; rect: { x: number; y: number; w: number; h: number } }>): void {
+    const H = window.innerHeight;
+    this.renderer.setScissorTest(true);
+    for (const v of views) {
+      const y = H - v.rect.y - v.rect.h;
+      this.renderer.setViewport(v.rect.x, y, v.rect.w, v.rect.h);
+      this.renderer.setScissor(v.rect.x, y, v.rect.w, v.rect.h);
+      const aspect = v.rect.w / Math.max(1, v.rect.h);
+      if (Math.abs(v.camera.aspect - aspect) > 1e-4) {
+        v.camera.aspect = aspect;
+        v.camera.updateProjectionMatrix();
+      }
+      this.sky.position.copy(v.camera.position);
+      this.renderer.render(this.scene, v.camera);
+    }
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, window.innerWidth, H);
+  }
+
+  /** A camera for another player, matching the main one. */
+  makeCamera(): THREE.PerspectiveCamera {
+    return new THREE.PerspectiveCamera(this.camera.fov, 1, this.camera.near, this.camera.far);
+  }
 }

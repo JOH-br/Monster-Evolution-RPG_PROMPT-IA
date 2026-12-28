@@ -1,4 +1,6 @@
+import type * as THREE from 'three';
 import type { SpellDef } from './data/spells';
+import type { DownState } from './systems/coop';
 import type { SkillMods } from './systems/skills';
 import type { WildState } from './systems/wild';
 import { CameraRig } from './entities/cameraRig';
@@ -42,9 +44,24 @@ export class Hero {
   wasInWater = false;
   /** Seconds of invulnerability left (dodge, revive). */
   invuln = 0;
+  /** Co-op (phase 13): the gamepad driving a guest (P1 uses the keyboard, the mouse and any free pad). */
+  pad: number | null = null;
+  /** Co-op: downed and waiting for a partner. */
+  readonly downState: DownState = { down: 0, revive: 0 };
+  /** Co-op: the split-screen camera of a guest (P1 uses the renderer's). */
+  camera: THREE.PerspectiveCamera | null = null;
+  /** False for a sandbox stand-in guest: nothing is written back. */
+  saves = true;
+  /** Movement and look read from the guest's pad this frame. */
+  input = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, sprint: false, jump: false };
 
   constructor(readonly index: number) {
     this.model.root.name = index === 0 ? 'player-monster' : `player-monster-${index + 1}`;
+  }
+
+  /** "J2" for player 2, and so on. */
+  get tag(): string {
+    return `J${this.index + 1}`;
   }
 
   get monster() {

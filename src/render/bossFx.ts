@@ -161,3 +161,31 @@ export function buildAltar(color: number): { group: THREE.Group; setAwake(on: bo
     },
   };
 }
+
+/** The duel ring (phase 13): a circle of posts with banners in the two player colours. */
+export function buildDuelRing(radius: number): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'ringue';
+  const wood = new THREE.MeshStandardMaterial({ color: 0x7a5534, roughness: 0.9, flatShading: true });
+  const colors = [0xff8a4c, 0x5fb8ff];
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.8, 6), wood);
+    post.position.set(Math.cos(a) * radius, 0.9, Math.sin(a) * radius);
+    group.add(post);
+    const flag = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.7, 0.45),
+      new THREE.MeshStandardMaterial({ color: colors[i % 2], side: THREE.DoubleSide, roughness: 0.8 }),
+    );
+    flag.position.set(Math.cos(a) * radius + 0.35 * Math.cos(a + Math.PI / 2), 1.55, Math.sin(a) * radius + 0.35 * Math.sin(a + Math.PI / 2));
+    flag.rotation.y = -a;
+    group.add(flag);
+  }
+  const line = new THREE.Mesh(
+    new THREE.RingGeometry(radius - 0.12, radius + 0.12, 64).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xf5e6c8, transparent: true, opacity: 0.55, depthWrite: false }),
+  );
+  line.position.y = 0.08;
+  group.add(line);
+  return group;
+}

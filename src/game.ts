@@ -12,7 +12,7 @@ import {
   type Settings,
 } from './core/settings';
 import type { KeyValueStore } from './core/storage';
-import type { CoreId } from './data/cores';
+import { CORE_IDS, type CoreId } from './data/cores';
 import { ELEMENT_IDS, ELEMENTS, STAT_IDS, STAT_LABEL, type ElementId, type StatId } from './data/elements';
 import { BUFF_LABEL, isItemId, ITEM_IDS, ITEMS, RUNE_FAMILIES, runeId } from './data/items';
 import { LINEAGES } from './data/lineages';
@@ -85,7 +85,32 @@ import { INVESTIDA, type SpellDef } from './data/spells';
 import { WILD_SPECIES, WILD_IDS, type WildSpeciesId } from './data/wild';
 import { ARENA_LEASH, BOSS_IDS, BOSSES, CREATURES, ELITE_REWARD, isBossId, isWildSpecies, rematchHp, THORNS, type BossId } from './data/bosses';
 import { bossLevel, bossReward, checkpoint, startFight, stepBoss, type BossFight } from './systems/boss';
-import { BossFx, buildAltar } from './render/bossFx';
+import { BossFx, buildAltar, buildDuelRing } from './render/bossFx';
+import {
+  coopBossMult,
+  DUEL_RING,
+  duelForfeit,
+  duelHit,
+  duelLive,
+  goDown,
+  inRing,
+  isDown,
+  lootShare,
+  MAX_PLAYERS,
+  pairComboMult,
+  REVIVE_GRACE,
+  REVIVE_HP,
+  REVIVE_RANGE,
+  splitLayout,
+  splitViewports,
+  startDuel,
+  stepDown,
+  type CoopTarget,
+  type Duel,
+  type ViewRect,
+} from './systems/coop';
+import { CoopScreen, type CoopView, type GuestSource } from './ui/coopScreen';
+import { CoopHud, type CoopCardView } from './ui/coopHud';
 import { BossBar } from './ui/bossBar';
 import {
   castBlock,
@@ -236,13 +261,17 @@ type Interactable =
   | { kind: 'forge'; id: 'forja' }
   | { kind: 'board'; id: 'quadro' }
   | { kind: 'totem'; id: TotemId }
-  | { kind: 'altar'; id: BossId };
+  | { kind: 'altar'; id: BossId }
+  | { kind: 'duelo'; id: 'ringue' };
 
 /** Seconds into a day for an hour (the sandbox clock slider). */
 const clockAtHour = (clock: number, hour: number): number => dayOf(clock) * DAY_SECONDS + (((hour - START_HOUR + 24) % 24) / 24) * DAY_SECONDS;
 /** Noon on day 0: the title screen sky. */
 const TITLE_CLOCK = clockAtHour(0, 12);
 const BOARD_SPEAKER = { name: 'Quadro de avisos', role: 'Pedidos do dia' };
+/** What a co-op guest's pad can do; menus stay with J1. */
+const GUEST_ACTIONS = new Set<string>(['atacar', 'magia1', 'magia2', 'habilidade1', 'habilidade2', 'esquivar', 'travarAlvo', 'descansar', 'comer', 'beber']);
+const MENU_ACTIONS = new Set<string>(['bolsa', 'mapa', 'diario', 'arvore', 'habilidades', 'equipamento', 'sandbox']);
 
 const randomSeed = (): number => {
   const a = new Uint32Array(1);
@@ -276,6 +305,13 @@ export class Game {
   private readonly bossHinted = new Set<BossId>();
   /** A won mutation to offer as soon as the player is back in play (after level-up screens). */
   private mutationOffer: { id: BossId; at: number } | null = null;
+  /** Phase 13: local co-op screen, guest cards, the duel and its ring. */
+  private readonly coopScreen: CoopScreen;
+  private readonly coopHud = new CoopHud();
+  private duel: Duel | null = null;
+  private readonly duelRing = buildDuelRing(DUEL_RING.r);
+  private splitKey = 'single';
+  private padKey = '';
   private weather: WeatherId = 'limpo';
   private weatherOverride: WeatherId | null = null;
   private worldTimer = 0;
@@ -374,7 +410,7 @@ export class Game {
     this.terrainSegments = preset.terrainSegments;
     this.terrain = buildTerrainMesh(this.world, this.terrainSegments);
     // Trees and rocks give way to the villages, the totems and the board.
-    const clear = [...VILLAGE_IDS.map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius + 2 })), ...TOTEM_IDS.map((id) => ({ ...TOTEMS[id], r: 3.5 })), { ...BOARD, r: 3 }, ...BOSS_IDS.map((id) => ({ ...BOSS_ARENAS[id], r: 5 }))];
+    const clear = [...VILLAGE_IDS.map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius + 2 })), ...TOTEM_IDS.map((id) => ({ ...TOTEMS[id], r: 3.5 })), { ...BOARD, r: 3 }, ...BOSS_IDS.map((id) => ({ ...BOSS_ARENAS[id], r: 5 })), { ...DUEL_RING, r: DUEL_RING.r + 1.5 }];
     const props = generateProps(this.world).filter((pr) => !clear.some((c) => Math.hypot(pr.x - c.x, pr.z - c.z) < c.r));
     this.bushes = generateBushes(this.world);
     this.bushField = new BushField(this.bushes);
@@ -411,12 +447,13 @@ export class Game {
       this.overlay,
       { x: SPAWN.x, z: SPAWN.z },
       {
-        spellHit: (spell, w) => this.spellHit(this.p1, spell, w),
-        bite: (w, raw) => this.onBite(this.p1, w, raw),
+        spellHit: (spell, w, owner) => this.spellHit(this.heroAt(owner), spell, w),
+        bite: (w, raw, target) => this.onBite(this.heroAt(target), w, raw),
         windup: () => this.audio.growl(),
-        defeated: (w) => this.onDefeated(this.p1, w),
+        defeated: (w, by) => this.onWildDefeated(w, by),
         hitSound: (crit) => this.audio.hit(crit),
-        bossStep: (w, dt) => this.bossStep(this.p1, w, dt),
+        bossStep: (w, dt) => this.bossStep(w, dt),
+        heroHit: (spell, owner, target) => this.duelSpell(owner, target, spell),
       },
     );
     this.gfx.scene.add(this.combat.group);
@@ -505,6 +542,7 @@ export class Game {
         onEquip: () => this.openEquip('pause'),
         onJournal: () => this.openFromPause(this.journal),
         onMap: () => this.openFromPause(this.mapScreen),
+        onCoop: () => this.openFromPause(this.coopScreen),
         onQuit: () => this.toTitle(),
         onSandbox: () => {
           if (this.sandbox && this.session) this.openFromPause(this.sandboxPanel);
@@ -615,6 +653,12 @@ export class Game {
       },
       close: () => this.closeMenu(),
     });
+    this.coopScreen = new CoopScreen({
+      get: () => this.coopView(),
+      join: (source, pad) => this.joinGuest(source, pad),
+      leave: (index) => this.leaveGuest(index),
+      close: () => this.closeMenu(),
+    });
     this.mapScreen = new MapScreen({
       get: () => {
         const s = this.p1.requireSession();
@@ -638,6 +682,7 @@ export class Game {
       this.hud.root,
       this.questHud.root,
       this.bossBar.root,
+      this.coopHud.root,
       this.toasts.root,
       this.actionBar.root,
       touch.root,
@@ -657,6 +702,7 @@ export class Game {
       this.forgeScreen.root,
       this.journal.root,
       this.mapScreen.root,
+      this.coopScreen.root,
       this.sandboxPanel.root,
     );
     this.questHud.setVisible(false);
@@ -784,6 +830,10 @@ export class Game {
       this.overlay.move(`altar-${id}`, a.x, altar.group.position.y + 3.6, a.z);
     }
     this.gfx.scene.add(this.bossFx.group);
+    this.duelRing.position.set(DUEL_RING.x, this.world.heightAt(DUEL_RING.x, DUEL_RING.z), DUEL_RING.z);
+    this.gfx.scene.add(this.duelRing);
+    this.overlay.set('ringue', el('div', { class: 'place-tag' }, '⚔ Ringue de duelo'), 30);
+    this.overlay.move('ringue', DUEL_RING.x, this.duelRing.position.y + 2.6, DUEL_RING.z);
   }
 
   // ---------- Debug hooks (automated checks) ----------
@@ -870,6 +920,31 @@ export class Game {
             bosses: [...s.world.stats.bosses],
           }
         : null,
+      coop: {
+        players: this.players.map((x) => ({
+          index: x.index,
+          name: x.monster!.name,
+          level: x.monster!.level,
+          x: x.body.x,
+          z: x.body.z,
+          hp: x.monster!.hp,
+          maxHp: x.monster!.maxHp,
+          down: x.downState.down,
+          revive: x.downState.revive,
+          pad: x.pad,
+          saves: x.saves,
+          slot: x.slot,
+          spells: x.spells.filter(Boolean).length,
+          wallet: x.session!.wallet,
+          kills: Object.values(x.session!.kills).reduce((a, n) => a + (n ?? 0), 0),
+          bossWins: { ...x.session!.world.bossWins },
+          clock: x.session!.clock,
+          invuln: x.invuln,
+        })),
+        split: this.splitKey,
+        duel: this.duel ? { players: [...this.duel.players], hp: [...this.duel.hp], max: [...this.duel.max], countdown: this.duel.countdown, winner: this.duel.winner } : null,
+        heroTargets: this.combat.heroTargets?.length ?? 0,
+      },
       resting: h.resting,
       interact: this.interactTarget ? (this.interactTarget.kind === 'bush' ? this.interactTarget.bush.id : this.interactTarget.kind === 'vein' ? this.interactTarget.vein.id : this.interactTarget.id) : null,
       conditions: [...h.conditions],
@@ -986,6 +1061,38 @@ export class Game {
   }
 
   /** Removes every wild (quiet tests). */
+  /** Phase 13: adds a guest (slot 1-3, or 'teste' in the sandbox) on a gamepad index. Returns an error or null. */
+  debugCoopJoin(source: GuestSource, pad: number): string | null {
+    return this.joinGuest(source, pad);
+  }
+
+  debugCoopLeave(index: number): void {
+    this.leaveGuest(index);
+  }
+
+  /** Moves or hurts any player (hp 0 knocks them out through the normal path). */
+  debugHero(index: number, patch: { x?: number; z?: number; hp?: number }): boolean {
+    const h = this.heroes[index];
+    if (!h?.session) return false;
+    if (patch.x !== undefined && patch.z !== undefined) h.body.placeAt(patch.x, patch.z, this.world, h.body.facing);
+    if (patch.hp !== undefined) {
+      h.session.monster.hp = Math.max(0, Math.round(patch.hp));
+      if (h.session.monster.hp <= 0) this.knockOut(h);
+    }
+    return true;
+  }
+
+  /** A guest presses an action (as if on their pad). */
+  debugGuestAction(index: number, action: string): void {
+    const h = this.heroes[index];
+    if (index > 0 && h?.session) this.onGuestAction(h, action as ActionId);
+  }
+
+  debugDuel(): boolean {
+    this.tryStartDuel();
+    return !!this.duel;
+  }
+
   /** Hits a wild for an exact amount (through the normal hit path: immunity, defeat, rewards). */
   debugHitWild(id: number, amount: number): boolean {
     const w = this.combat.find(id);
@@ -1207,7 +1314,7 @@ export class Game {
     if (this.mode === 'title' || this.mode === 'creating') return;
     for (const h of this.heroes) {
       const s = h.session;
-      if (!s) continue;
+      if (!s || !h.saves) continue;
       const p = h.body;
       writeSave(this.store, makeSave(s, { x: p.x, z: p.z, facing: p.facing }, Date.now()), h.slot);
     }
@@ -1788,6 +1895,8 @@ export class Game {
 
   toTitle(showTitle = true): void {
     this.saveNow();
+    for (const g of this.guests) this.leaveGuest(g.index, true);
+    this.duel = null;
     this.evo = null;
     this.mode = 'title';
     for (const h of this.heroes) {
@@ -1967,8 +2076,29 @@ export class Game {
   private pollPads(dt: number): { moveX: number; moveY: number; lookX: number; lookY: number; sprint: boolean; jump: boolean } | null {
     for (const i of GamepadSource.connected()) if (!this.pads.has(i)) this.pads.set(i, new GamepadSource(i));
     let out: ReturnType<Game['pollPads']> = null;
-    for (const pad of this.pads.values()) {
+    const key = [...this.pads.keys()].join(',');
+    if (key !== this.padKey) {
+      this.padKey = key;
+      if (this.coopScreen.visible) this.coopScreen.render();
+    }
+    for (const [index, pad] of this.pads) {
       const f = pad.poll(dt, this.settings.controls.sensitivity);
+      const guest = this.guestOnPad(index);
+      if (guest) {
+        const live = this.mode === 'playing';
+        Object.assign(guest.input, {
+          moveX: live ? f.moveX : 0,
+          moveY: live ? f.moveY : 0,
+          lookX: live ? f.lookX : 0,
+          lookY: live ? f.lookY : 0,
+          sprint: live && f.sprint,
+          jump: live && f.jump,
+        });
+        if (live) for (const a of f.pressed) this.onGuestAction(guest, a);
+        // Start pauses and resumes for everyone; menus stay with J1.
+        else if (f.buttons.includes(9)) this.back();
+        continue;
+      }
       if (this.mode === 'playing') {
         for (const a of f.pressed) this.onAction(a);
         if (f.moveX || f.moveY || f.lookX || f.lookY || f.jump) out = f;
@@ -2007,6 +2137,8 @@ export class Game {
   private onAction(action: string, h: Hero = this.p1): void {
     const s = h.session;
     if (!s || this.mode !== 'playing') return;
+    // Downed: only menus and pause.
+    if (isDown(h.downState) && (GUEST_ACTIONS.has(action) || action === 'interagir')) return;
     switch (action as ActionId) {
       case 'interagir':
         this.interact();
@@ -2094,6 +2226,7 @@ export class Game {
     if (Math.hypot(FORGE.x - p.x, FORGE.z - p.z) < NPC_REACH) return { kind: 'forge', id: 'forja' };
     if (Math.hypot(BOARD.x - p.x, BOARD.z - p.z) < NPC_REACH) return { kind: 'board', id: 'quadro' };
     for (const id of s.world.totems) if (Math.hypot(TOTEMS[id].x - p.x, TOTEMS[id].z - p.z) < TOTEM_REACH) return { kind: 'totem', id };
+    if (!this.duel && this.players.length > 1 && inRing(p.x, p.z)) return { kind: 'duelo', id: 'ringue' };
     if (!this.fight) for (const id of BOSS_IDS) if ((s.world.bossWins[id] ?? 0) > 0 && Math.hypot(BOSS_ARENAS[id].x - p.x, BOSS_ARENAS[id].z - p.z) < NPC_REACH + 1.5) return { kind: 'altar', id };
     const ground = this.training?.nearGround(p.x, p.z);
     if (ground) return { kind: 'ground', id: ground };
@@ -2122,6 +2255,7 @@ export class Game {
     if (t.kind === 'board') return { desktop: `${key} · Quadro de avisos`, touch: 'Quadro' };
     if (t.kind === 'totem') return { desktop: `${key} · Totem: viagem rápida`, touch: 'Viajar' };
     if (t.kind === 'altar') return { desktop: `${key} · Altar: ${BOSS_ARENAS[t.id].name}`, touch: 'Altar' };
+    if (t.kind === 'duelo') return { desktop: `${key} · Começar duelo`, touch: 'Duelo' };
     if (t.kind === 'vein') return { desktop: `${key} · Minerar`, touch: 'Minerar' };
     if (t.kind === 'ground') {
       const g = GROUNDS[t.id];
@@ -2167,6 +2301,10 @@ export class Game {
     }
     if (t.kind === 'altar') {
       this.useAltar(t.id);
+      return;
+    }
+    if (t.kind === 'duelo') {
+      this.tryStartDuel();
       return;
     }
     if (t.kind === 'totem') {
@@ -2519,7 +2657,7 @@ export class Game {
     h.conditions = tick.conditions;
 
     if (tick.fainted && !(this.sandbox && this.cheats.god)) {
-      this.faint(h);
+      this.knockOut(h);
       return;
     }
     if (tick.fainted) m.hp = Math.max(1, m.hp);
@@ -2544,6 +2682,10 @@ export class Game {
     const s = h.session;
     if (!s) return;
     const m = s.monster;
+    h.downState.down = 0;
+    h.downState.revive = 0;
+    // Someone still standing keeps the fight going: no reset of the wilds or the boss.
+    const othersUp = this.players.some((o) => o !== h && this.standing(o));
     reviveAfterFaint(m);
     const lost = Math.floor(s.wallet * 0.1);
     s.wallet -= lost;
@@ -2554,25 +2696,28 @@ export class Game {
       const dx = SPAWN.x - f.cx;
       const dz = SPAWN.z - f.cz;
       const d = Math.hypot(dx, dz) || 1;
-      h.body.placeAt(f.cx + (dx / d) * (def.arena + 5), f.cz + (dz / d) * (def.arena + 5), this.world, Math.atan2(-dx, -dz));
+      const side = h.index * 1.6;
+      h.body.placeAt(f.cx + (dx / d) * (def.arena + 5) + side, f.cz + (dz / d) * (def.arena + 5), this.world, Math.atan2(-dx, -dz));
     } else {
-      h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
+      h.body.placeAt(SPAWN.x + h.index * 1.6, SPAWN.z, this.world);
     }
     h.rig.snapBehind(h.body.facing);
     h.conditions = [];
     h.resting = false;
     h.lock = null;
-    this.overlay.remove('lock-on');
-    this.training?.cancel();
-    this.combat.calmAll();
+    this.overlay.remove(`lock-on-${h.index}`);
+    if (h === this.p1) this.training?.cancel();
+    if (!othersUp) this.combat.calmAll();
     if (f) {
       const w = this.combat.find(f.wildId);
-      if (w) checkpoint(f, w);
-      f.cd = 6;
-      this.toast(`${m.name} desmaiou e acordou na beira da arena${lost ? ` (perdeu ${lost} Brilhos)` : ''}. ${BOSSES[f.boss].name} voltou ao início da fase ${f.phase + 1}.`, 'bad');
+      if (w && !othersUp) {
+        checkpoint(f, w);
+        f.cd = 6;
+      }
+      this.toast(`${this.who(h)}${m.name} desmaiou e acordou na beira da arena${lost ? ` (perdeu ${lost} Brilhos)` : ''}. ${BOSSES[f.boss].name} voltou ao início da fase ${f.phase + 1}.`, 'bad');
       return;
     }
-    this.toast(`${m.name} desmaiou e acordou na clareira${lost ? ` (perdeu ${lost} Brilhos)` : ''}.`, 'bad');
+    this.toast(`${this.who(h)}${m.name} desmaiou e acordou na clareira${lost ? ` (perdeu ${lost} Brilhos)` : ''}.`, 'bad');
   }
 
   /** Elite thorns: a share of a melee hit comes back. */
@@ -2582,7 +2727,7 @@ export class Game {
     const back = Math.max(1, Math.round(dealt * THORNS));
     m.hp = Math.max(0, m.hp - back);
     this.overlay.float(`-${back} espinhos`, 'float-bad', h.body.x, h.body.y + 2, h.body.z, 0.9);
-    if (m.hp <= 0) this.faint(h);
+    if (m.hp <= 0) this.knockOut(h);
   }
 
   // ---------- Combat ----------
@@ -2696,10 +2841,18 @@ export class Game {
     const targets = this.combat.inCone(p.x, p.z, p.facing, range, INVESTIDA.arc);
     for (const w of targets) {
       const hit = rollHit(meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)), w.defense, 1, critChance(stats) + (mods?.crit ?? 0), this.hitRng);
-      this.combat.hit(w, hit, { fromX: p.x, fromZ: p.z, knock: 3 });
+      this.combat.hit(w, hit, { fromX: p.x, fromZ: p.z, knock: 3 }, h.index);
       this.lifesteal(h, hit.amount);
       if (hasAffix(w, 'espinhoso')) this.thorns(h, hit.amount);
       this.trainStat(h, 'forca', TRAINING.meleeHit);
+    }
+    if (!targets.length) {
+      const foe = this.duelFoe(h, range + 0.8);
+      if (foe) {
+        this.faceTo(h, foe.x, foe.z);
+        const hit = rollHit(meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)), this.duelDefense(foe.index), 1, critChance(stats) + (mods?.crit ?? 0), this.hitRng);
+        this.duelDamage(foe.index, hit.amount);
+      }
     }
     this.training?.onAction(h, 'atacar');
   }
@@ -2720,9 +2873,11 @@ export class Game {
     let mult = elementMultiplier(spell.element, CREATURES[w.species].element) * (1 + elBonus) * (1 + sky);
     const combo = elementCombo(w, spell.element);
     if (combo) {
-      mult *= combo.mult;
+      // Co-op: a status put on by a partner and finished by this player hits harder.
+      const pair = pairComboMult(this.combat.statusOwner(w.id), h.index);
+      mult *= combo.mult * pair;
       const y = this.world.heightAt(w.x, w.z) + 2.4 * CREATURES[w.species].size;
-      this.overlay.float(`${combo.name}!`, 'float-combo', w.x, y, w.z, 1.1);
+      this.overlay.float(pair > 1 ? `${combo.name} em dupla!` : `${combo.name}!`, 'float-combo', w.x, y, w.z, 1.1);
       if (combo.effect) applyEffect(w, combo.effect, base * spell.power);
       if (combo.spread) {
         for (const o of this.combat.inRadius(w.x, w.z, SPREAD_RADIUS)) if (o !== w) applyEffect(o, combo.spread, base * spell.power * (1 + (mods?.statusPower ?? 0)));
@@ -2773,7 +2928,7 @@ export class Game {
         }
         this.faceTo(h, target.x, target.z);
         const hit = this.spellHit(h, spell, target);
-        this.combat.hit(target, hit, fx);
+        this.combat.hit(target, hit, fx, h.index);
         this.combat.burst(spell, target.x, y, target.z);
         this.heal(h, hit.amount * (spell.heal ?? 0));
         break;
@@ -2781,10 +2936,10 @@ export class Game {
       case 'projetil': {
         // Soft aim: the lock target, else the nearest wild within 35° of the camera (wider in assist mode), else straight ahead.
         const camYaw = h.rig.yaw + Math.PI;
-        const target = lock ?? this.combat.inCone(p.x, p.z, camYaw, spell.range, this.settings.access.assist ? 1.1 : 0.6)[0];
+        const target = lock ?? this.combat.inCone(p.x, p.z, camYaw, spell.range, this.settings.access.assist ? 1.1 : 0.6)[0] ?? this.duelFoe(h, spell.range);
         const yaw = target ? Math.atan2(target.x - p.x, target.z - p.z) : camYaw;
         p.facing = yaw;
-        this.combat.launch(spell, p.x + Math.sin(yaw) * 0.8, y, p.z + Math.cos(yaw) * 0.8, yaw);
+        this.combat.launch(spell, p.x + Math.sin(yaw) * 0.8, y, p.z + Math.cos(yaw) * 0.8, yaw, h.index);
         this.training?.onSpell(h, spell, yaw);
         break;
       }
@@ -2793,7 +2948,7 @@ export class Game {
         if (near) this.faceTo(h, near.x, near.z);
         const targets = this.combat.inCone(p.x, p.z, p.facing, spell.range + baseMods(s.monster.base).reach, spell.arc ?? 0.9);
         for (let i = 0; i < (spell.hits ?? 1); i++) {
-          for (const w of targets) this.combat.hit(w, this.spellHit(h, spell, w), fx);
+          for (const w of targets) this.combat.hit(w, this.spellHit(h, spell, w), fx, h.index);
         }
         this.combat.burst(spell, p.x + Math.sin(p.facing) * 1.6, y, p.z + Math.cos(p.facing) * 1.6);
         break;
@@ -2809,7 +2964,7 @@ export class Game {
         const cx = spell.radius ? p.x + Math.sin(yaw) * spell.range : p.x;
         const cz = spell.radius ? p.z + Math.cos(yaw) * spell.range : p.z;
         const targets = spell.radius ? this.combat.inRadius(cx, cz, spell.radius) : this.combat.inCone(p.x, p.z, yaw, spell.range + 1.5, Math.min(hitArc, 0.6));
-        for (const w of targets) this.combat.hit(w, this.spellHit(h, spell, w), { ...fx, fromX: p.x, fromZ: p.z });
+        for (const w of targets) this.combat.hit(w, this.spellHit(h, spell, w), { ...fx, fromX: p.x, fromZ: p.z }, h.index);
         if (spell.radius) this.combat.ring(spell, cx, p.y, cz, spell.radius);
         break;
       }
@@ -2828,7 +2983,7 @@ export class Game {
       default: {
         // area / cura
         this.combat.ring(spell, p.x, p.y, p.z, spell.radius);
-        for (const w of this.combat.inRadius(p.x, p.z, spell.radius)) this.combat.hit(w, this.spellHit(h, spell, w), fx);
+        for (const w of this.combat.inRadius(p.x, p.z, spell.radius)) this.combat.hit(w, this.spellHit(h, spell, w), fx, h.index);
         if (spell.kind === 'cura') this.heal(h, s.monster.maxHp * (spell.heal ?? 0));
       }
     }
@@ -2880,7 +3035,7 @@ export class Game {
   private toggleLock(h: Hero): void {
     if (h.lock) {
       h.lock = null;
-      this.overlay.remove('lock-on');
+      this.overlay.remove(`lock-on-${h.index}`);
       return;
     }
     const p = h.body;
@@ -2891,7 +3046,7 @@ export class Game {
       return;
     }
     h.lock = w;
-    this.overlay.set('lock-on', el('div', { class: 'lock-mark', 'aria-hidden': 'true' }, '◎'), 40);
+    this.overlay.set(`lock-on-${h.index}`, el('div', { class: 'lock-mark', 'aria-hidden': 'true' }, '◎'), 40);
     this.audio.click();
   }
 
@@ -2903,13 +3058,13 @@ export class Game {
     const d = Math.hypot(w.x - p.x, w.z - p.z);
     if (w.mode === 'morto' || d > LOCK_RANGE + 8) {
       h.lock = null;
-      this.overlay.remove('lock-on');
+      this.overlay.remove(`lock-on-${h.index}`);
       return;
     }
     const want = Math.atan2(-(w.x - p.x), -(w.z - p.z));
     h.rig.yaw += wrapAngle(want - h.rig.yaw) * Math.min(1, dt * 6);
     const y = this.world.heightAt(w.x, w.z) + 2.2 * CREATURES[w.species].size;
-    this.overlay.move('lock-on', w.x, y, w.z);
+    this.overlay.move(`lock-on-${h.index}`, w.x, y, w.z);
   }
 
   /** Casco halves damage; Aura Ardente burns what is close every half second. */
@@ -2927,7 +3082,7 @@ export class Game {
     const stats = effectiveStats(s);
     for (const w of this.combat.inRadius(p.x, p.z, h.auraRadius)) {
       const hit = rollHit(spellPower(stats, s.monster.level) * h.auraPower * (1 + (h.mods?.spell ?? 0)), w.defense, elementMultiplier('fogo', CREATURES[w.species].element), 0, this.hitRng);
-      this.combat.hit(w, hit, { effect: 'queimar', power: hit.amount });
+      this.combat.hit(w, hit, { effect: 'queimar', power: hit.amount }, h.index);
     }
   }
 
@@ -2947,7 +3102,7 @@ export class Game {
 
   private onBite(h: Hero, w: WildState, raw: number): void {
     const s = h.session;
-    if (!s || this.mode !== 'playing') return;
+    if (!s || this.mode !== 'playing' || isDown(h.downState)) return;
     if (h.invuln > 0) {
       this.overlay.float('Esquivou!', 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
       return;
@@ -2968,7 +3123,7 @@ export class Game {
     m.hp = Math.max(0, m.hp - hit.amount);
     this.overlay.float(`-${hit.amount}`, 'float-bad', h.body.x, h.body.y + 1.8, h.body.z);
     this.trainStat(h, 'defesa', hit.amount * TRAINING.hurtPerHp);
-    if (m.hp <= 0) this.faint(h);
+    if (m.hp <= 0) this.knockOut(h);
   }
 
   private onDefeated(h: Hero, w: WildState): void {
@@ -3011,7 +3166,7 @@ export class Game {
     this.audio.defeat();
     // XP first: level-up toasts then sit above the loot line instead of pushing it out.
     this.grantXp(h, xp);
-    this.toast(`${w.elite ? '★ ' : ''}${def.name} Nv ${w.level} derrotado: ${got.join(', ')}${full ? ' (bolsa cheia)' : ''}`, 'good');
+    this.toast(`${this.who(h)}${w.elite ? '★ ' : ''}${def.name} Nv ${w.level} derrotado: ${got.join(', ')}${full ? ' (bolsa cheia)' : ''}`, 'good');
     this.overlay.float(`+${xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 1.6, w.z, 1.4);
   }
 
@@ -3037,6 +3192,416 @@ export class Game {
       got.push(`essência de ${ELEMENTS[def.element].name}`);
     }
     return got;
+  }
+
+  // ---------- Local co-op (phase 13) ----------
+
+  /** Everyone in the world, J1 first. */
+  private get players(): Hero[] {
+    return this.heroes.filter((h) => !!h.session);
+  }
+
+  private get guests(): Hero[] {
+    return this.heroes.slice(1).filter((h) => !!h.session);
+  }
+
+  private heroAt(i: number): Hero {
+    const h = this.heroes[i];
+    return h?.session ? h : this.p1;
+  }
+
+  private standing(h: Hero): boolean {
+    return !!h.session && !isDown(h.downState) && h.session.monster.hp > 0;
+  }
+
+  /** Toast prefix for a guest ("J2: "); nothing for J1. */
+  private who(h: Hero): string {
+    return h.index === 0 ? '' : `${h.tag}: `;
+  }
+
+  private guestOnPad(pad: number): Hero | null {
+    return this.heroes.find((h) => h.index > 0 && !!h.session && h.pad === pad) ?? null;
+  }
+
+  private coopView(): CoopView {
+    const inGame = new Set(this.players.filter((h) => h.saves).map((h) => h.slot));
+    const slots = this.sandbox
+      ? []
+      : listSlots(this.store)
+          .filter((x) => x.slot !== 'sandbox' && !inGame.has(x.slot))
+          .map((x) => ({ slot: x.slot as 1 | 2 | 3, label: x.summary ? `${x.summary.name} · Nv ${x.summary.level}` : 'vazio (monstro novo)', free: !x.summary }));
+    return {
+      touch: this.device.touch,
+      sandbox: this.sandbox,
+      players: this.players.map((h) => ({
+        index: h.index,
+        name: h.monster!.name,
+        level: h.monster!.level,
+        input: h.index === 0 ? 'teclado, mouse e controles livres' : `controle ${(h.pad ?? 0) + 1}`,
+        slot: h.saves ? `slot ${h.slot}` : 'teste, não salva',
+      })),
+      slots,
+      pads: [...this.pads.keys()].filter((i) => !this.guestOnPad(i)).map((i) => ({ index: i, label: `Controle ${i + 1}` })),
+    };
+  }
+
+  /** A guest joins with their own save (or a stand-in in the sandbox) on a gamepad. */
+  private joinGuest(source: GuestSource, pad: number): string | null {
+    const host = this.session;
+    if (this.device.touch) return 'A tela dividida não existe no celular.';
+    if (!host) return 'Comece uma partida antes.';
+    if (this.players.length >= MAX_PLAYERS) return 'O jogo está cheio.';
+    if (this.guestOnPad(pad)) return 'Esse controle já tem dono.';
+    let session: Session;
+    let slot: SlotId;
+    let saves = true;
+    const fresh = (seed: number, name: string): Session => {
+      const m = hatch(CORE_IDS[seed % CORE_IDS.length], (Date.now() ^ (seed * 7919)) >>> 0);
+      m.name = name;
+      return createSession(m);
+    };
+    if (source === 'teste') {
+      if (!this.sandbox) return 'Monstros de teste só no sandbox.';
+      session = fresh(this.heroes.length, `Parceiro ${this.players.length + 1}`);
+      slot = 'sandbox';
+      saves = false;
+    } else {
+      if (this.sandbox) return 'No sandbox, só monstros de teste (o sandbox não mexe nos saves).';
+      if (this.players.some((h) => h.saves && h.slot === source)) return 'Esse save já está no jogo.';
+      session = readSave(this.store, source)?.session ?? fresh(source, `Parceiro ${source}`);
+      slot = source;
+    }
+    // The world's time is J1's.
+    session.clock = host.clock;
+    let h = this.heroes.find((x) => x.index > 0 && !x.session);
+    if (!h) {
+      h = new Hero(this.heroes.length);
+      this.heroes.push(h);
+    }
+    h.session = session;
+    h.slot = slot;
+    h.saves = saves;
+    h.pad = pad;
+    h.downState.down = 0;
+    h.downState.revive = 0;
+    h.invuln = 0;
+    h.conditions = [];
+    h.resting = false;
+    h.lock = null;
+    h.spells = [];
+    h.skillKey = '';
+    h.camera ??= this.gfx.makeCamera();
+    const m = session.monster;
+    h.model.setGenome(genomeOf(m));
+    this.applyStageScale(h);
+    h.body.applyBase(baseMods(m.base));
+    const p = this.p1.body;
+    const side = p.facing + Math.PI / 2;
+    h.body.placeAt(p.x + Math.sin(side) * 2 * h.index, p.z + Math.cos(side) * 2 * h.index, this.world, p.facing);
+    h.rig.pitch = 0.32;
+    h.rig.distance = 7.5;
+    h.rig.snapBehind(p.facing);
+    h.model.root.visible = true;
+    this.gfx.scene.add(h.model.root);
+    this.overlay.set(`hero-${h.index}`, el('div', { class: `hero-tag hero-${h.index}` }, `${h.tag} · ${m.name}`), 60);
+    this.refreshSpells(h, true);
+    this.pads.get(pad)?.reset();
+    this.saveNow();
+    this.toast(`${h.tag} entrou: ${m.name} (Nv ${m.level}).`, 'good');
+    return null;
+  }
+
+  /** A guest goes home: their save is written, their monster leaves the world. */
+  private leaveGuest(index: number, quiet = false): void {
+    const h = this.heroes[index];
+    if (!h?.session || index === 0) return;
+    if (h.saves) {
+      const p = h.body;
+      writeSave(this.store, makeSave(h.session, { x: p.x, z: p.z, facing: p.facing }, Date.now()), h.slot);
+    }
+    if (this.duel?.players.includes(index)) {
+      duelForfeit(this.duel, index);
+      this.endDuel();
+    }
+    h.session = null;
+    h.pad = null;
+    h.downState.down = 0;
+    h.downState.revive = 0;
+    h.lock = null;
+    this.overlay.remove(`lock-on-${index}`);
+    this.gfx.scene.remove(h.model.root);
+    this.overlay.remove(`hero-${index}`);
+    if (!quiet) this.toast(`${h.tag} saiu do jogo.`, 'info');
+  }
+
+  private onGuestAction(h: Hero, action: ActionId): void {
+    if (this.mode !== 'playing' || isDown(h.downState)) return;
+    if (GUEST_ACTIONS.has(action)) this.onAction(action, h);
+    else if (action === 'interagir') {
+      if (!this.duel && inRing(h.body.x, h.body.z)) this.tryStartDuel();
+    } else if (action === 'pausar') this.pauseGame();
+    else if (MENU_ACTIONS.has(action)) this.toast(`${h.tag}: os menus ficam com o J1.`, 'info');
+  }
+
+  /** HP hit zero: in co-op the hero goes down and waits for a partner; alone (or all down) it faints. */
+  private knockOut(h: Hero): void {
+    const others = this.players.filter((o) => o !== h && this.standing(o)).length;
+    if (goDown(h.downState, others)) {
+      h.resting = false;
+      h.lock = null;
+      this.overlay.remove(`lock-on-${h.index}`);
+      this.audio.hurt();
+      this.toast(`${h.tag} ${h.monster!.name} caiu! Um parceiro perto por 3 s reergue.`, 'bad');
+      return;
+    }
+    // Nobody left standing: the whole team faints (the first faint resets the wilds and the boss).
+    const downed = this.players.filter((o) => o !== h && isDown(o.downState));
+    this.faint(h);
+    for (const o of downed) this.faint(o);
+  }
+
+  private updateDowned(dt: number): void {
+    const players = this.players;
+    for (const h of players) {
+      if (!isDown(h.downState)) continue;
+      const others = players.filter((o) => o !== h && this.standing(o));
+      const helpers = others.filter((o) => Math.hypot(o.body.x - h.body.x, o.body.z - h.body.z) <= REVIVE_RANGE).length;
+      const r = stepDown(h.downState, helpers, others.length, dt);
+      const m = h.monster!;
+      if (r === 'reviveu') {
+        m.hp = Math.max(1, Math.round(m.maxHp * REVIVE_HP));
+        h.invuln = REVIVE_GRACE;
+        h.model.celebrate();
+        this.audio.jump();
+        this.toast(`${h.tag} ${m.name} voltou à luta!`, 'good');
+      } else if (r === 'desmaiou') this.faint(h);
+    }
+  }
+
+  /** Walking, running, jumping and swimming for one player. Returns the metres moved. */
+  private moveHero(h: Hero, inp: { moveX: number; moveY: number; sprint: boolean; jump: boolean }, simDt: number): number {
+    const s = h.requireSession();
+    const p = h.body;
+    const still = isDown(h.downState);
+    const bm = baseMods(s.monster.base);
+    p.applyBase(bm);
+    p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival) * bm.speed * Math.max(0.5, 1 + (h.mods?.speed ?? 0));
+    const x0 = p.x;
+    const z0 = p.z;
+    const move = still ? { x: 0, y: 0, sprint: false, jump: false } : { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump };
+    p.update(simDt, move, h.rig.yaw, this.world, (x, z, r) => this.grid.resolve(x, z, r));
+    const metres = Math.hypot(p.x - x0, p.z - z0);
+    if (h.resting && (metres > 0.02 || move.jump)) {
+      h.resting = false;
+      this.toast(`${this.who(h)}Parou de descansar.`, 'info');
+    }
+    if (move.sprint && metres > 0) this.trainStat(h, 'velocidade', metres * TRAINING.sprintPerMetre);
+    return metres;
+  }
+
+  private moveGuest(g: Hero, simDt: number): void {
+    const s = g.requireSession();
+    const invert = this.settings.controls.invertY ? -1 : 1;
+    g.rig.rotate(g.input.lookX, g.input.lookY * invert);
+    const metres = this.moveHero(g, g.input, simDt);
+    if (!isDown(g.downState)) this.updateMonster(g, simDt, metres);
+    // The world's time is J1's.
+    s.clock = this.p1.requireSession().clock;
+  }
+
+  /** Camera, model pose and name tag of one player (downed players lie on their side). */
+  private poseHero(h: Hero, animDt: number, dt: number): void {
+    const p = h.body;
+    h.rig.update(dt, p.x, p.y, p.z, (x, z) => this.world.heightAt(x, z), this.world.waterLevel);
+    const cam = h === this.p1 ? this.gfx.camera : h.camera;
+    if (cam) {
+      cam.position.set(h.rig.position.x, h.rig.position.y, h.rig.position.z);
+      cam.lookAt(h.rig.target.x, h.rig.target.y, h.rig.target.z);
+    }
+    h.model.root.position.set(p.x, p.y, p.z);
+    h.model.root.rotation.y = p.facing;
+    h.model.root.rotation.z = isDown(h.downState) ? 1.35 : 0;
+    h.model.animate(animDt, { speedNorm: p.speed / p.walkSpeed, grounded: p.grounded, swimming: p.inWater, landed: p.landed });
+    if (h !== this.p1) this.overlay.move(`hero-${h.index}`, p.x, p.y + 2.2 * h.stageScale, p.z);
+  }
+
+  /** Wilds chase the nearest player they can (index-aligned with the heroes). */
+  private coopTargets(): CoopTarget[] {
+    const p1 = this.p1.body;
+    const live = this.mode === 'playing';
+    return this.heroes.map((h) => (h.session ? { x: h.body.x, z: h.body.z, targetable: live && this.standing(h) } : { x: p1.x, z: p1.z, targetable: false }));
+  }
+
+  /** Every player close to a defeat gets their own rewards (loot is per player). */
+  private onWildDefeated(w: WildState, by: number): void {
+    const share = lootShare(w.x, w.z, this.heroes.map((h) => ({ x: h.body.x, z: h.body.z, active: !!h.session })), by);
+    for (const i of share.length ? share : [0]) this.onDefeated(this.heroes[i], w);
+  }
+
+  /** One view, or a split screen with a camera per player. Returns the rectangles when split. */
+  private renderViews(): ViewRect[] | null {
+    const players = this.players;
+    const split = players.length > 1 && this.mode !== 'title' && this.mode !== 'creating';
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const layout = split ? splitLayout(players.length, W, H) : 'single';
+    if (layout !== this.splitKey) {
+      this.splitKey = layout;
+      document.body.dataset.split = layout;
+      if (layout === 'single') {
+        this.gfx.resize();
+        this.coopHud.clear();
+      }
+    }
+    if (!split) {
+      this.gfx.render();
+      return null;
+    }
+    const rects = splitViewports(players.length, W, H);
+    this.gfx.renderViews(players.map((h, k) => ({ camera: h === this.p1 || !h.camera ? this.gfx.camera : h.camera, rect: rects[k] })));
+    return rects;
+  }
+
+  private updateCoopHud(): void {
+    const players = this.players;
+    if (players.length < 2) {
+      this.coopHud.clear();
+      return;
+    }
+    const rects = splitViewports(players.length, window.innerWidth, window.innerHeight);
+    const d = this.duel;
+    const cards: CoopCardView[] = players.map((h, k) => {
+      const s = h.requireSession();
+      const m = s.monster;
+      const di = d ? d.players.indexOf(h.index) : -1;
+      return {
+        index: h.index,
+        name: m.name,
+        level: m.level,
+        hp: m.hp,
+        maxHp: m.maxHp,
+        energy: s.energy,
+        maxEnergy: maxEnergyFor(effectiveStats(s)),
+        down: h.downState.down,
+        revive: h.downState.revive,
+        duel: d && di >= 0 ? d.hp[di] / Math.max(1, d.max[di]) : null,
+        rect: rects[k],
+      };
+    });
+    this.coopHud.update(cards);
+  }
+
+  // ---------- Duel ----------
+
+  private tryStartDuel(): void {
+    if (this.duel) return;
+    const inside = this.players.filter((h) => this.standing(h) && inRing(h.body.x, h.body.z));
+    if (inside.length < 2) {
+      this.toast('Duelo: pelo menos dois jogadores dentro do ringue.', 'info');
+      return;
+    }
+    this.duel = startDuel(
+      inside.map((h) => h.index),
+      inside.map((h) => h.monster!.maxHp),
+    );
+    this.audio.growl();
+    this.toast(`Duelo: ${inside.map((h) => h.tag).join(' × ')}! Sair do ringue é desistir. Começa em 3…`, 'warn');
+  }
+
+  private updateDuel(dt: number): void {
+    const d = this.duel;
+    this.combat.heroTargets = null;
+    if (!d) return;
+    if (d.countdown > 0) {
+      const before = Math.ceil(d.countdown);
+      d.countdown -= dt;
+      const now = Math.ceil(Math.max(0, d.countdown));
+      if (now !== before) this.toast(now > 0 ? `${now}…` : 'Lutem!', now > 0 ? 'info' : 'warn');
+    }
+    d.players.forEach((i, k) => {
+      const h = this.heroes[i];
+      if (d.winner !== null || d.hp[k] <= 0) return;
+      if (!h?.session || isDown(h.downState) || !inRing(h.body.x, h.body.z)) {
+        if (h?.session) this.toast(`${h.tag} saiu do ringue e desistiu.`, 'info');
+        duelForfeit(d, i);
+      }
+    });
+    if (d.winner !== null || d.hp.filter((v) => v > 0).length <= 1) {
+      this.endDuel();
+      return;
+    }
+    if (duelLive(d)) {
+      this.combat.heroTargets = d.players
+        .filter((_, k) => d.hp[k] > 0)
+        .map((i) => {
+          const b = this.heroes[i].body;
+          return { index: i, x: b.x, y: b.y + 0.8, z: b.z };
+        });
+    }
+  }
+
+  private endDuel(): void {
+    const d = this.duel;
+    if (!d) return;
+    this.duel = null;
+    this.combat.heroTargets = null;
+    const w = d.winner !== null ? this.heroes[d.winner] : null;
+    if (w?.session) {
+      w.model.celebrate();
+      this.toast(`🏆 ${w.tag} ${w.monster!.name} venceu o duelo!`, 'good');
+    } else this.toast('Duelo sem vencedor.', 'info');
+    this.audio.defeat();
+  }
+
+  /** The nearest opponent within reach in a live duel (for melee and aiming). */
+  private duelFoe(h: Hero, range: number): { x: number; z: number; index: number } | null {
+    const d = this.duel;
+    if (!d || !duelLive(d) || !d.players.includes(h.index)) return null;
+    let best: { x: number; z: number; index: number } | null = null;
+    let bestD = range;
+    d.players.forEach((i, k) => {
+      if (i === h.index || d.hp[k] <= 0) return;
+      const b = this.heroes[i].body;
+      const dist = Math.hypot(b.x - h.body.x, b.z - h.body.z);
+      if (dist <= bestD) {
+        bestD = dist;
+        best = { x: b.x, z: b.z, index: i };
+      }
+    });
+    return best;
+  }
+
+  private duelDefense(i: number): number {
+    const s = this.heroes[i].requireSession();
+    return effectiveStats(s).defesa * (1 + baseMods(s.monster.base).defense);
+  }
+
+  /** Duel damage only touches the duel HP: losing costs nothing. A dodge still dodges. */
+  private duelDamage(i: number, amount: number): void {
+    const d = this.duel;
+    const h = this.heroes[i];
+    if (!d || !duelLive(d) || !h?.session) return;
+    if (h.invuln > 0) {
+      this.overlay.float('Esquivou!', 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
+      return;
+    }
+    const k = d.players.indexOf(i);
+    const before = d.hp[k];
+    const ended = duelHit(d, i, amount);
+    this.overlay.float(`-${before - d.hp[k]}`, 'float-hit', h.body.x, h.body.y + 1.8, h.body.z);
+    h.model.hurt();
+    this.audio.hit(false);
+    if (ended) this.endDuel();
+  }
+
+  private duelSpell(owner: number, target: number, spell: SpellDef): void {
+    const h = this.heroes[owner];
+    if (!h?.session) return;
+    const s = h.session;
+    const stats = effectiveStats(s);
+    const base = spell.uses === 'forca' ? meleePower(stats, s.monster.level) : spellPower(stats, s.monster.level);
+    const hit = rollHit(base * spell.power, this.duelDefense(target), 1, critChance(stats), this.hitRng);
+    this.duelDamage(target, hit.amount);
   }
 
   // ---------- Bosses (phase 12) ----------
@@ -3069,7 +3634,7 @@ export class Game {
         this.endFight(false);
         return;
       }
-      if (Math.hypot(p.x - f.cx, p.z - f.cz) > def.arena + ARENA_LEASH) {
+      if (this.players.every((o) => Math.hypot(o.body.x - f.cx, o.body.z - f.cz) > def.arena + ARENA_LEASH)) {
         this.endFight(false);
         this.toast(`Você saiu da arena. ${def.name} volta a dormir e se recupera.`, 'warn');
       }
@@ -3104,7 +3669,8 @@ export class Game {
     const level = bossLevel(id, wins);
     // The arena belongs to the boss: ordinary wilds there leave.
     for (const w of this.combat.wilds) if (!w.boss && Math.hypot(w.x - a.x, w.z - a.z) < def.arena + 6) this.combat.despawn(w.id);
-    const w = this.combat.spawnBoss(id, level, a.x, a.z - 6, rematchHp(wins), wins);
+    const players = this.players.length;
+    const w = this.combat.spawnBoss(id, level, a.x, a.z - 6, rematchHp(wins) * coopBossMult(players), wins);
     this.fight = startFight(id, w.id, a.x, a.z, wins);
     // The guardian rises from its altar: the stones come back when the fight ends.
     const altar = this.altars.get(id);
@@ -3112,6 +3678,7 @@ export class Game {
     this.audio.setBattle(def.music, 0);
     this.toast(`☠ ${def.intro}`, 'bad');
     if (wins) this.toast(`Revanche ${wins + 1}: ${def.name} no nível ${level}, mais forte e mais rápido.`, 'warn');
+    if (players > 1) this.toast(`Co-op: ${def.name} tem +${Math.round((coopBossMult(players) - 1) * 100)}% de vida.`, 'info');
   }
 
   private endFight(won: boolean): void {
@@ -3129,13 +3696,25 @@ export class Game {
   }
 
   /** Runs inside the wild AI step of the boss: special attacks, hazards, phases, minions. */
-  private bossStep(h: Hero, w: WildState, dt: number): boolean {
+  private bossStep(w: WildState, dt: number): boolean {
     const f = this.fight;
     if (!f || f.wildId !== w.id) return false;
     const def = BOSSES[f.boss];
-    const p = h.body;
-    const step = stepBoss(f, w, { px: p.x, pz: p.z, dt, rng: this.hitRng, targetable: this.mode === 'playing' && !!h.session });
-    for (const hit of step.hits) this.onBite(h, w, hit.raw);
+    // It aims at the nearest player still standing; the marks catch anyone inside them.
+    const players = this.players;
+    const up = players.filter((o) => this.standing(o));
+    const aim = up.sort((a, b) => Math.hypot(a.body.x - w.x, a.body.z - w.z) - Math.hypot(b.body.x - w.x, b.body.z - w.z))[0] ?? this.p1;
+    const others = players.filter((o) => o !== aim);
+    const live = this.mode === 'playing';
+    const step = stepBoss(f, w, {
+      px: aim.body.x,
+      pz: aim.body.z,
+      dt,
+      rng: this.hitRng,
+      targetable: live && this.standing(aim),
+      others: others.map((o) => ({ x: o.body.x, z: o.body.z, targetable: live && this.standing(o) })),
+    });
+    for (const hit of step.hits) this.onBite(hit.who === 0 ? aim : others[hit.who - 1], w, hit.raw);
     if (step.started.length) this.audio.growl();
     if (step.landed.some((t) => t.attack !== 'invocar')) this.audio.land();
     if (step.summon > 0) this.summonMinions(f, w, step.summon);
@@ -3190,10 +3769,11 @@ export class Game {
     this.audio.defeat();
     h.model.celebrate();
     this.grantXp(h, r.xp);
-    this.toast(`☠ ${def.name} derrotado${wins ? ` (revanche ${wins + 1})` : ''}: ${got.join(', ')}`, 'good');
+    this.toast(`${this.who(h)}☠ ${def.name} derrotado${wins ? ` (revanche ${wins + 1})` : ''}: ${got.join(', ')}`, 'good');
     this.overlay.float(`+${r.xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 3, w.z, 1.6);
     this.saveNow();
-    if (r.mutation) this.mutationOffer = { id, at: this.time + 1.5 };
+    // Guests keep theirs at the altar (their save); only J1 gets the dialog now.
+    if (r.mutation && h === this.p1) this.mutationOffer = { id, at: this.time + 1.5 };
   }
 
   /** After a first win: the guardian's exclusive part, now or later at the altar. */
@@ -3497,22 +4077,13 @@ export class Game {
       const invert = this.settings.controls.invertY ? -1 : 1;
       h.rig.rotate(inp.lookX, inp.lookY * invert);
       h.rig.zoom(inp.zoom);
-      const bm = baseMods(s.monster.base);
-      p.applyBase(bm);
-      p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival) * bm.speed * Math.max(0.5, 1 + (h.mods?.speed ?? 0));
-      const x0 = p.x;
-      const z0 = p.z;
-      p.update(simDt, { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump }, h.rig.yaw, this.world, (x, z, r) =>
-        this.grid.resolve(x, z, r),
-      );
-      const metres = Math.hypot(p.x - x0, p.z - z0);
-      if (h.resting && (metres > 0.02 || inp.jump)) {
-        h.resting = false;
-        this.toast('Parou de descansar.', 'info');
-      }
-      if (inp.sprint && metres > 0) this.trainStat(h, 'velocidade', metres * TRAINING.sprintPerMetre);
-      this.updateMonster(h, simDt, metres);
+      const metres = this.moveHero(h, inp, simDt);
+      if (!isDown(h.downState)) this.updateMonster(h, simDt, metres);
+      else s.clock += simDt;
       this.updateWorld(h, simDt);
+      for (const g of this.guests) this.moveGuest(g, simDt);
+      this.updateDowned(simDt);
+      this.updateDuel(simDt);
       this.playMovementSounds(h, simDt);
 
       this.interactTarget = this.findInteractable(h);
@@ -3534,19 +4105,8 @@ export class Game {
     }
     if (this.evo) this.updateEvolution(dt);
 
-    h.rig.update(dt, p.x, p.y, p.z, (x, z) => this.world.heightAt(x, z), this.world.waterLevel);
-    this.gfx.camera.position.set(h.rig.position.x, h.rig.position.y, h.rig.position.z);
-    this.gfx.camera.lookAt(h.rig.target.x, h.rig.target.y, h.rig.target.z);
-
-    h.model.root.position.set(p.x, p.y, p.z);
-    h.model.root.rotation.y = p.facing;
     const frozen = (this.mode === 'paused' || this.mode === 'menu') && !this.evo;
-    h.model.animate(frozen ? 0 : simDt, {
-      speedNorm: p.speed / p.walkSpeed,
-      grounded: p.grounded,
-      swimming: p.inWater,
-      landed: p.landed,
-    });
+    for (const hero of [h, ...this.guests]) this.poseHero(hero, frozen ? 0 : simDt, dt);
 
     for (const npc of Object.values(NPCS)) {
       const g = this.npcModels.get(npc.id);
@@ -3559,7 +4119,7 @@ export class Game {
     for (const t of this.totems.values()) t.animate(this.time);
     this.updateEscortModel(s, p.x, p.z);
     if (s && this.mode === 'playing') this.refreshQuestHud(h, true);
-    this.combat.update(simDt, p.x, p.z, this.mode === 'playing', this.mode !== 'playing');
+    this.combat.update(simDt, this.coopTargets(), this.mode !== 'playing');
     this.updateBossView(dt);
     if (this.training && s) {
       if (this.mode === 'playing') this.training.update(simDt, h);
@@ -3595,16 +4155,24 @@ export class Game {
       this.updateActionStates();
       this.hud.setFps(this.settings.graphics.showFps ? this.fps.value : null);
       this.refreshQuestHud(h);
+      for (const g of this.guests) this.refreshSpells(g);
+      this.updateCoopHud();
       if (this.mode === 'playing' && !this.evo) {
-        const plan = mergePlan(s.monster);
-        if (plan) this.startEvolution(h, plan);
+        // Guests merge too: J1's screen hosts the choice, the guest's view turns around their monster.
+        for (const pl of this.players) {
+          const plan = isDown(pl.downState) ? null : mergePlan(pl.requireSession().monster);
+          if (plan) {
+            this.startEvolution(pl, plan);
+            break;
+          }
+        }
       }
     }
 
-    this.gfx.render();
+    const views = this.renderViews();
     const panelOpen = this.mode === 'paused' || (this.mode === 'menu' && this.openMenu !== this.dialog && this.openMenu !== this.evolutionScreen);
     this.overlay.root.classList.toggle('hidden', this.mode === 'title' || this.mode === 'creating' || panelOpen);
-    this.overlay.update(this.gfx.camera, dt);
+    this.overlay.update(this.gfx.camera, dt, views ? views[0] : undefined);
   }
 
   private playMovementSounds(h: Hero, dt: number): void {

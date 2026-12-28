@@ -8,6 +8,7 @@ export interface PauseActions {
   onEquip: () => void;
   onJournal: () => void;
   onMap: () => void;
+  onCoop: () => void;
   onQuit: () => void;
   onSandbox: () => void;
 }
@@ -42,6 +43,7 @@ export class PauseMenu extends Screen {
           el('button', { class: 'btn', type: 'button', 'data-action': 'equipamento', onclick: () => actions.onEquip() }, 'Equipamento'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'diario', onclick: () => actions.onJournal() }, 'Diário (J)'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'mapa', onclick: () => actions.onMap() }, 'Mapa (M)'),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'coop', onclick: () => actions.onCoop() }, 'Co-op local'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'arvore', onclick: () => actions.onTree() }, 'Genealogia'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'configuracoes', onclick: () => actions.onSettings() }, 'Configurações'),
           el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'sair', onclick: () => actions.onQuit() }, 'Salvar e sair'),

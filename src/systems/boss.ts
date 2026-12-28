@@ -72,7 +72,8 @@ export interface BossFight {
 
 export interface BossStep {
   /** Raw damage to the player (before defense), one entry per hit. */
-  hits: Array<{ raw: number; attack: BossAttack | 'hazard' }>;
+  /** `who`: 0 = the player it aims at, k = others[k - 1] (co-op). */
+  hits: Array<{ raw: number; attack: BossAttack | 'hazard'; who: number }>;
   started: Telegraph[];
   landed: Telegraph[];
   phaseChanged: number | null;
@@ -122,7 +123,20 @@ export function insideTelegraph(t: Telegraph, px: number, pz: number): boolean {
 }
 
 /** One step of the fight. The wild's own AI (chase and bite) runs too, unless `rooted`. */
-export function stepBoss(f: BossFight, w: WildState, ctx: { px: number; pz: number; dt: number; rng: Rng; targetable: boolean }): BossStep {
+export interface BossCtx {
+  px: number;
+  pz: number;
+  dt: number;
+  rng: Rng;
+  targetable: boolean;
+  /** Co-op: the other players, who can be caught by the same marks. */
+  others?: ReadonlyArray<{ x: number; z: number; targetable: boolean }>;
+}
+
+/** Everyone who can be hit: the aimed player first, then the others. */
+const bodies = (ctx: BossCtx) => [{ x: ctx.px, z: ctx.pz, targetable: ctx.targetable }, ...(ctx.others ?? [])];
+
+export function stepBoss(f: BossFight, w: WildState, ctx: BossCtx): BossStep {
   const out: BossStep = { hits: [], started: [], landed: [], phaseChanged: null, summon: 0, rooted: false };
   if (w.mode === 'morto') {
     f.telegraphs = [];
@@ -178,7 +192,9 @@ export function stepBoss(f: BossFight, w: WildState, ctx: { px: number; pz: numb
       out.summon += Math.max(1, ph.summon);
       continue;
     }
-    if (ctx.targetable && insideTelegraph(t, ctx.px, ctx.pz)) out.hits.push({ raw: w.attack * ATTACK_POWER[t.attack], attack: t.attack });
+    bodies(ctx).forEach((b, who) => {
+      if (b.targetable && insideTelegraph(t, b.x, b.z)) out.hits.push({ raw: w.attack * ATTACK_POWER[t.attack], attack: t.attack, who });
+    });
     if (t.attack === 'investida') f.dash = { dx: t.dx, dz: t.dz, left: t.len };
     if (t.attack === 'chuva' && ph.hazard) f.hazards.push({ id: f.nextId++, kind: ph.hazard, x: t.x, z: t.z, r: t.r, ttl: HAZARD_TIME, tick: 0.5 });
   }
@@ -190,7 +206,9 @@ export function stepBoss(f: BossFight, w: WildState, ctx: { px: number; pz: numb
     h.tick -= dt;
     if (h.tick <= 0) {
       h.tick += 0.5;
-      if (ctx.targetable && Math.hypot(ctx.px - h.x, ctx.pz - h.z) < h.r + PLAYER_RADIUS) out.hits.push({ raw: w.attack * HAZARD_DPS * 0.5, attack: 'hazard' });
+      bodies(ctx).forEach((b, who) => {
+        if (b.targetable && Math.hypot(b.x - h.x, b.z - h.z) < h.r + PLAYER_RADIUS) out.hits.push({ raw: w.attack * HAZARD_DPS * 0.5, attack: 'hazard', who });
+      });
     }
     if (h.ttl <= 0) f.hazards.splice(i, 1);
   }

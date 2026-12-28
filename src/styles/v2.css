@@ -1121,3 +1121,85 @@ body.boss-on .quest-hud ~ .toasts, body.boss-on .toasts { top: calc(136px + var(
   body.boss-on .quest-tracker { display: none; }
   body.boss-on .quest-hud ~ .toasts, body.boss-on .toasts { top: calc(300px + var(--safe-top)); }
 }
+
+/* ---------- Phase 13: local co-op ---------- */
+/* J1's HUD shrinks into J1's view; each view gets a thin frame. */
+body[data-split='vertical'] .hud, body[data-split='vertical'] .quest-hud { right: 50%; }
+body[data-split='horizontal'] .hud, body[data-split='horizontal'] .quest-hud { bottom: 50%; }
+body[data-split='grid'] .hud, body[data-split='grid'] .quest-hud { right: 50%; bottom: 50%; }
+body[data-split='vertical'] .action-bar, body[data-split='grid'] .action-bar { left: 25%; transform: translateX(-50%) scale(0.78); transform-origin: bottom center; }
+body[data-split='horizontal'] .action-bar { bottom: calc(50% + 10px); transform: translateX(-50%) scale(0.78); transform-origin: bottom center; }
+body[data-split='grid'] .action-bar { bottom: calc(50% + 10px); }
+body[data-split='vertical'] .toasts, body[data-split='grid'] .toasts { left: 25%; }
+body[data-split='vertical'] .compass, body[data-split='grid'] .compass { width: min(300px, 40vw); }
+body[data-split='vertical'] .quest-tracker, body[data-split='grid'] .quest-tracker { width: min(240px, 22vw); }
+body:not([data-split='single'])[data-split] .hud-hint { display: none; }
+/* Side-by-side halves are narrow: place + compass go down above the action bar, toasts below the status card. */
+body[data-split='vertical'] .hud-location { top: auto; bottom: calc(84px + var(--safe-bottom)); }
+body[data-split='vertical'] .compass { top: auto; bottom: calc(126px + var(--safe-bottom)); }
+/* Four views: only the essentials in J1's quarter. */
+body[data-split='grid'] .compass, body[data-split='grid'] .quest-tracker, body[data-split='grid'] .hud-location { display: none; }
+body[data-split='vertical'] .toasts,
+body[data-split='vertical'] .quest-hud:not(.hidden) ~ .toasts { top: calc(224px + var(--safe-top)); max-width: min(46vw, 440px); }
+body[data-split='grid'] .toasts,
+body[data-split='grid'] .quest-hud:not(.hidden) ~ .toasts { top: calc(160px + var(--safe-top)); max-width: min(46vw, 420px); }
+body[data-split='grid'] .hud-status { transform: scale(0.82); transform-origin: top left; }
+
+.coop-hud { position: absolute; inset: 0; pointer-events: none; }
+.coop-view { position: absolute; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.coop-card {
+  position: absolute;
+  top: calc(10px + var(--safe-top));
+  left: 10px;
+  min-width: 170px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgba(8, 12, 22, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.coop-host .coop-card { display: none; }
+.coop-name { display: block; white-space: nowrap; }
+.coop-view[data-hero='1'] .coop-name { color: #8fd0ff; }
+.coop-view[data-hero='2'] .coop-name { color: #9be27a; }
+.coop-view[data-hero='3'] .coop-name { color: #ff9ed1; }
+.coop-bar { display: block; width: 160px; height: 6px; margin-top: 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.55); overflow: hidden; }
+.coop-bar i { display: block; height: 100%; background: linear-gradient(90deg, #e2474b, #ff7b6b); transition: width 0.15s; }
+.coop-bar.energy i { background: linear-gradient(90deg, #6a5cff, #a08cff); }
+.coop-duel {
+  margin-top: 5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  background: linear-gradient(90deg, rgba(255, 179, 71, 0.85) var(--duel, 100%), rgba(0, 0, 0, 0.55) var(--duel, 100%));
+}
+.coop-down {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(60, 8, 12, 0.78);
+  border: 1px solid rgba(255, 120, 120, 0.5);
+  text-align: center;
+  font-weight: 700;
+  color: #ffd6d6;
+  max-width: 90%;
+}
+.coop-revive { display: block; height: 7px; margin-top: 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.5); overflow: hidden; }
+.coop-revive-fill { display: block; height: 100%; width: 0; background: #8ff0a8; }
+.hero-tag { font-size: 0.8rem; font-weight: 800; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); white-space: nowrap; }
+.hero-tag.hero-1 { color: #8fd0ff; }
+.hero-tag.hero-2 { color: #9be27a; }
+.hero-tag.hero-3 { color: #ff9ed1; }
+
+.coop-players { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
+.coop-player { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
+.coop-player .btn { margin-left: auto; }
+.coop-add h3 { margin: 10px 0 6px; font-size: 0.9rem; }
+.coop-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.coop-pick.selected { outline: 2px solid var(--warm); outline-offset: 1px; }
+.coop-help { margin-top: 12px; font-size: 0.8rem; line-height: 1.45; }
+.coop-note { min-height: 1.2em; font-weight: 600; }

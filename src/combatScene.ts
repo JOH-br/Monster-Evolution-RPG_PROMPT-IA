@@ -9,6 +9,7 @@ import { CreatureModel } from './render/creatureModel';
 import { designGenome } from './systems/body';
 import type { Hit } from './systems/combat';
 import { setupBoss } from './systems/boss';
+import { nearestTarget, type CoopTarget } from './systems/coop';
 import { canBeElite, createWild, damageWild, makeElite, pickSpawnPoint, rollAffixes, spawnWildAt, stepWild, type SafeZone, type SpawnGround, type WildState } from './systems/wild';
 import { el } from './ui/dom';
 import type { WorldOverlay } from './ui/worldOverlay';
@@ -20,14 +21,17 @@ const FADE_TIME = 0.9;
 
 export interface CombatHooks {
   /** Damage of a spell hit on a wild (the game knows the monster's stats). */
-  spellHit(spell: SpellDef, w: WildState): Hit;
+  spellHit(spell: SpellDef, w: WildState, owner: number): Hit;
   /** A bite reached the player: raw damage before defense. */
-  bite(w: WildState, raw: number): void;
+  bite(w: WildState, raw: number, target: number): void;
   windup(w: WildState): void;
-  defeated(w: WildState): void;
+  /** `by`: the player who landed the last hit (co-op). */
+  defeated(w: WildState, by: number): void;
   hitSound(crit: boolean): void;
   /** Boss fights: runs before the wild AI; true keeps the boss still this step. */
   bossStep?(w: WildState, dt: number): boolean;
+  /** Duel (phase 13): a projectile reached another player. */
+  heroHit?(spell: SpellDef, owner: number, target: number): void;
 }
 
 /** Elites are a size bigger. */
@@ -52,6 +56,8 @@ interface Projectile {
   dx: number;
   dz: number;
   travelled: number;
+  /** Player who cast it. */
+  owner: number;
 }
 
 function disposeTree(root: THREE.Object3D): void {
@@ -75,6 +81,12 @@ export class CombatScene {
   private readonly effects = new Effects();
   private readonly views = new Map<number, WildView>();
   private readonly projectiles: Projectile[] = [];
+  /** Co-op: who hit each wild last (gets the defeat), and who put its status on (pair combos). */
+  private readonly lastHitBy = new Map<number, number>();
+  private readonly statusBy = new Map<number, number>();
+  private spawnTurn = 0;
+  /** Duel: players that projectiles can hit (null outside a duel). */
+  heroTargets: Array<{ index: number; x: number; y: number; z: number }> | null = null;
   private rng: Rng = mulberry32(1);
   private nextId = 1;
   private time = 0;
@@ -220,6 +232,8 @@ export class CombatScene {
 
   private removeWild(id: number): void {
     const v = this.views.get(id);
+    this.lastHitBy.delete(id);
+    this.statusBy.delete(id);
     if (!v) return;
     this.group.remove(v.model.root);
     if (v.hitbox) this.group.remove(v.hitbox);
@@ -255,7 +269,7 @@ export class CombatScene {
   // ---------- Hits ----------
 
   /** Applies a hit: number in the air, red flash, status effect, fainting. */
-  hit(w: WildState, hit: Hit, opts: Parameters<typeof damageWild>[2] = {}): void {
+  hit(w: WildState, hit: Hit, opts: Parameters<typeof damageWild>[2] = {}, by = 0): void {
     const v = this.views.get(w.id);
     const y = this.ground.heightAt(w.x, w.z) + 1.6 * sizeOf(w);
     if (w.invulnT > 0) {
@@ -266,14 +280,21 @@ export class CombatScene {
     this.overlay.float(`${hit.amount}${tag}`, hit.crit ? 'float-crit' : 'float-hit', w.x, y, w.z);
     v?.model.hurt();
     this.hooks.hitSound(hit.crit);
-    if (damageWild(w, hit.amount, opts)) this.hooks.defeated(w);
+    this.lastHitBy.set(w.id, by);
+    if (opts.effect) this.statusBy.set(w.id, by);
+    if (damageWild(w, hit.amount, opts)) this.hooks.defeated(w, by);
   }
 
-  launch(spell: SpellDef, x: number, y: number, z: number, yaw: number): void {
+  /** Who put the wild's current status on (co-op pair combos). */
+  statusOwner(id: number): number | undefined {
+    return this.statusBy.get(id);
+  }
+
+  launch(spell: SpellDef, x: number, y: number, z: number, yaw: number, owner = 0): void {
     const mesh = buildProjectileMesh(colorOf(spell));
     mesh.position.set(x, y, z);
     this.group.add(mesh);
-    this.projectiles.push({ spell, mesh, x, y, z, dx: Math.sin(yaw), dz: Math.cos(yaw), travelled: 0 });
+    this.projectiles.push({ spell, mesh, x, y, z, dx: Math.sin(yaw), dz: Math.cos(yaw), travelled: 0, owner });
   }
 
   ring(spell: SpellDef, x: number, y: number, z: number, radius: number): void {
@@ -286,16 +307,23 @@ export class CombatScene {
 
   // ---------- Frame ----------
 
-  /** `frozen`: menus and pause keep everything still but still draw. */
-  update(dt: number, px: number, pz: number, targetable: boolean, frozen: boolean): void {
+  /**
+   * `targets`: the players (co-op has several; each wild goes for the nearest one it can).
+   * `frozen`: menus and pause keep everything still but still draw.
+   */
+  update(dt: number, targets: readonly CoopTarget[], frozen: boolean): void {
     const step = frozen ? 0 : dt;
     this.time += step;
+    const home = targets[0] ?? { x: this.safe.x, z: this.safe.z, targetable: false };
+    const nearest = (x: number, z: number) => Math.min(...targets.map((t) => Math.hypot(t.x - x, t.z - z)), Infinity);
     if (this.enabled && !frozen) {
       this.spawnTimer -= dt;
       const alive = this.wilds.filter((w) => w.mode !== 'morto').length;
       if (this.spawnTimer <= 0 && alive < MAX_WILDS) {
         this.spawnTimer = SPAWN_EVERY;
-        this.trySpawn(px, pz);
+        // Spawns take turns around each player.
+        const at = targets[this.spawnTurn++ % Math.max(1, targets.length)] ?? home;
+        this.trySpawn(at.x, at.z);
       }
       this.updateProjectiles(dt);
     }
@@ -303,22 +331,26 @@ export class CombatScene {
     for (const [id, v] of this.views) {
       const w = v.state;
       if (this.enabled && !frozen) {
+        const ti = nearestTarget(w.x, w.z, targets);
+        const t = ti >= 0 ? targets[ti] : home;
         const rooted = w.boss ? (this.hooks.bossStep?.(w, dt) ?? false) : false;
-        const r = rooted ? {} : stepWild(
-          w,
-          { px, pz, playerTargetable: targetable, safeX: this.safe.x, safeZ: this.safe.z, zones: this.zones, aggroMult: this.aggroMult, dt, rng: this.rng },
-          this.ground,
-        );
-        if ('died' in r && r.died) this.hooks.defeated(w);
+        const r = rooted
+          ? {}
+          : stepWild(
+              w,
+              { px: t.x, pz: t.z, playerTargetable: ti >= 0, safeX: this.safe.x, safeZ: this.safe.z, zones: this.zones, aggroMult: this.aggroMult, dt, rng: this.rng },
+              this.ground,
+            );
+        if ('died' in r && r.died) this.hooks.defeated(w, this.lastHitBy.get(w.id) ?? 0);
         if ('windup' in r && r.windup) this.hooks.windup(w);
-        if ('bite' in r && r.bite) this.hooks.bite(w, r.bite);
-        const far = !w.boss && Math.hypot(w.x - px, w.z - pz) > DESPAWN_DISTANCE && w.mode !== 'perseguir';
+        if ('bite' in r && r.bite) this.hooks.bite(w, r.bite, Math.max(0, ti));
+        const far = !w.boss && nearest(w.x, w.z) > DESPAWN_DISTANCE && w.mode !== 'perseguir';
         if (far || (w.mode === 'morto' && w.deadT > FADE_TIME)) {
           this.removeWild(id);
           continue;
         }
       }
-      this.updateView(v, step, Math.hypot(v.state.x - px, v.state.z - pz) > LOD_DISTANCE);
+      this.updateView(v, step, nearest(v.state.x, v.state.z) > LOD_DISTANCE);
     }
     this.effects.update(step);
   }
@@ -334,14 +366,23 @@ export class CombatScene {
       p.y = Math.max(p.y, groundY + 0.5);
       p.mesh.position.set(p.x, p.y, p.z);
       p.mesh.rotation.y += dt * 8;
-      const target = this.wilds.find(
-        (w) => w.mode !== 'morto' && Math.hypot(w.x - p.x, w.z - p.z) < p.spell.radius + sizeOf(w) * 0.7,
-      );
+      const target = this.wilds.find((w) => w.mode !== 'morto' && Math.hypot(w.x - p.x, w.z - p.z) < p.spell.radius + sizeOf(w) * 0.7);
       if (target) {
-        this.hit(target, this.hooks.spellHit(p.spell, target), { effect: p.spell.effect, power: p.spell.power * 20, knock: p.spell.knock, fromX: p.x - p.dx, fromZ: p.z - p.dz });
+        this.hit(
+          target,
+          this.hooks.spellHit(p.spell, target, p.owner),
+          { effect: p.spell.effect, power: p.spell.power * 20, knock: p.spell.knock, fromX: p.x - p.dx, fromZ: p.z - p.dz },
+          p.owner,
+        );
         this.effects.burst(p.x, p.y, p.z, colorOf(p.spell), 0.8);
       }
-      if (target || p.travelled > p.spell.range || groundY > p.y + 0.3) {
+      // Duel: the other players are targets too.
+      const hero = !target && this.heroTargets ? this.heroTargets.find((t) => t.index !== p.owner && Math.hypot(t.x - p.x, t.z - p.z) < p.spell.radius + 0.7) : undefined;
+      if (hero) {
+        this.hooks.heroHit?.(p.spell, p.owner, hero.index);
+        this.effects.burst(p.x, p.y, p.z, colorOf(p.spell), 0.8);
+      }
+      if (target || hero || p.travelled > p.spell.range || groundY > p.y + 0.3) {
         if (!target) this.effects.burst(p.x, p.y, p.z, colorOf(p.spell), 0.5);
         this.group.remove(p.mesh);
         disposeTree(p.mesh);

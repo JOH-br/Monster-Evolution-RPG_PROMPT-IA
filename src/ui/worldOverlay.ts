@@ -52,9 +52,12 @@ export class WorldOverlay {
     for (const id of [...this.anchors.keys()]) this.remove(id);
   }
 
-  update(camera: THREE.Camera, dt: number): void {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+  /** `rect`: the part of the screen this camera draws to (split screen); the whole window by default. */
+  update(camera: THREE.Camera, dt: number, rect?: { x: number; y: number; w: number; h: number }): void {
+    const w = rect?.w ?? window.innerWidth;
+    const h = rect?.h ?? window.innerHeight;
+    const ox = rect?.x ?? 0;
+    const oy = rect?.y ?? 0;
     for (const [id, a] of this.anchors) {
       if (a.ttl !== undefined) {
         a.ttl -= dt;
@@ -72,8 +75,8 @@ export class WorldOverlay {
       const visible = this.v.z < 1 && this.v.z > -1 && dist < a.maxDistance;
       a.node.style.display = visible ? '' : 'none';
       if (!visible) continue;
-      const x = (this.v.x * 0.5 + 0.5) * w;
-      const y = (-this.v.y * 0.5 + 0.5) * h;
+      const x = ox + (this.v.x * 0.5 + 0.5) * w;
+      const y = oy + (-this.v.y * 0.5 + 0.5) * h;
       a.node.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
   }
