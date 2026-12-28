@@ -11,8 +11,7 @@ export interface SlotActions {
   back: () => void;
 }
 
-const when = (t: number) =>
-  new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const when = (t: number) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 /** Three save slots: play, start over, delete, export to a file or import one. */
 export class SlotScreen extends Screen {
@@ -35,7 +34,11 @@ export class SlotScreen extends Screen {
         msg,
         list,
         file,
-        el('div', { class: 'panel-actions' }, el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'voltar-slots', onclick: () => actions.back() }, 'Voltar')),
+        el(
+          'div',
+          { class: 'panel-actions' },
+          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'voltar-slots', onclick: () => actions.back() }, 'Voltar'),
+        ),
       ),
     );
     this.list = list;
@@ -85,24 +88,41 @@ export class SlotScreen extends Screen {
             { class: 'slot-head' },
             el('strong', {}, `Slot ${slot}`),
             summary
-              ? el('span', {}, `${summary.name}${summary.name !== summary.species ? ` (${summary.species})` : ''} · Nv ${summary.level} · ${when(summary.savedAt)}`)
+              ? el(
+                  'span',
+                  {},
+                  `${summary.name}${summary.name !== summary.species ? ` (${summary.species})` : ''} · Nv ${summary.level} · ${when(summary.savedAt)}`,
+                )
               : el('span', { class: 'muted' }, 'Vazio'),
           ),
           el(
             'div',
             { class: 'slot-actions' },
-            summary ? el('button', { class: 'btn btn-small btn-primary', type: 'button', 'data-action': 'jogar-slot', onclick: () => this.actions.play(slot) }, 'Jogar') : null,
+            summary
+              ? el(
+                  'button',
+                  { class: 'btn btn-small btn-primary', type: 'button', 'data-action': 'jogar-slot', onclick: () => this.actions.play(slot) },
+                  'Jogar',
+                )
+              : null,
             el(
               'button',
               {
                 class: 'btn btn-small',
                 type: 'button',
                 'data-action': 'novo-slot',
-                onclick: () => (summary ? ask('Apagar este monstro e começar outro?', 'Começar de novo', () => this.actions.fresh(slot)) : this.actions.fresh(slot)),
+                onclick: () =>
+                  summary ? ask('Apagar este monstro e começar outro?', 'Começar de novo', () => this.actions.fresh(slot)) : this.actions.fresh(slot),
               },
               'Novo jogo',
             ),
-            summary ? el('button', { class: 'btn btn-small', type: 'button', 'data-action': 'exportar-slot', onclick: () => this.actions.exportSlot(slot) }, 'Exportar') : null,
+            summary
+              ? el(
+                  'button',
+                  { class: 'btn btn-small', type: 'button', 'data-action': 'exportar-slot', onclick: () => this.actions.exportSlot(slot) },
+                  'Exportar',
+                )
+              : null,
             el(
               'button',
               {

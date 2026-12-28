@@ -43,7 +43,7 @@ export class QuestHud {
     this.trackDist = el('span', { class: 'tracker-dist' });
     this.tracker = el(
       'button',
-      { class: 'quest-tracker hidden', type: 'button', 'data-action': 'abrir-diario', title: 'Abrir o diário (J)', onclick: () => onTracker() },
+      { class: 'quest-tracker hidden', type: 'button', 'data-action': 'abrir-diario', title: 'Abrir o diário', onclick: () => onTracker() },
       this.trackTitle,
       this.trackLine,
       this.trackDist,

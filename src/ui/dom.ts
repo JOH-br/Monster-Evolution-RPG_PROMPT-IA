@@ -5,11 +5,7 @@ type AttrValue = string | number | boolean | null | undefined | ((e: Event) => v
  * Tiny element builder. `onclick: fn` adds a listener, `class` sets className,
  * `true` adds an empty attribute, `false`/null/undefined skip it.
  */
-export function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, AttrValue> = {},
-  ...children: Child[]
-): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, AttrValue> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
     if (value === undefined || value === null || value === false) continue;

@@ -46,7 +46,7 @@ import {
 import { InputManager } from './input/input';
 import { KeyboardMouse } from './input/keyboardMouse';
 import { TouchControls } from './input/touchControls';
-import { actionForCode, primaryKey, type ActionId } from './input/bindings';
+import { actionForCode, type ActionId } from './input/bindings';
 import { GamepadSource } from './input/gamepad';
 import { GameRenderer } from './render/gameRenderer';
 import { DecorField, PropField } from './render/scenery';
@@ -183,6 +183,12 @@ import {
 import { generateVeins, VEIN_REACH, type Vein } from './world/veins';
 import type { GearVisual } from './render/creatureModel';
 import { serviceStats, setSculptQuality } from './render/sculpt/sculptService';
+import { deviceOfPointer, promptFor, promptText, type InputDevice, type Prompt } from './input/prompts';
+import { ControlsScreen } from './ui/controlsScreen';
+import { TipBox } from './ui/tipBox';
+import { PadNavigator } from './ui/padNav';
+import { nextTip, parseSeen, TIPS_KEY, type TipContext } from './systems/tips';
+import { thermalState } from './systems/survival';
 import { formHint } from './systems/evolution';
 import { applyArchetype, applyMerge, MAX_MERGES, MERGE_LEVELS, mergePlan, offersFor, type MergeOffer, type MergePlan } from './systems/merge';
 import { PART_SLOT_LABEL, PARTS, type PartSlot } from './data/body';
@@ -317,9 +323,9 @@ const SANDBOX_POINTS: Array<{ id: string; label: string; x: number; z: number }>
 
 /** Message shown when a condition starts. */
 const CONDITION_TOAST: Partial<Record<Condition, [string, ToastKind]>> = {
-  faminto: ['Está com fome. Coma algo da bolsa (F).', 'warn'],
+  faminto: ['Está com fome. Coma algo da bolsa ({comer}).', 'warn'],
   inanicao: ['Inanição! Está perdendo vida.', 'bad'],
-  sedento: ['Está com sede. Beba (G) ou entre num lago.', 'warn'],
+  sedento: ['Está com sede. Beba ({beber}) ou entre num lago.', 'warn'],
   desidratado: ['Desidratado! Está perdendo vida. Procure água.', 'bad'],
   frio: ['Está com frio. A regeneração caiu.', 'warn'],
   hipotermia: ['Hipotermia! Saia do frio.', 'bad'],
@@ -390,6 +396,17 @@ export class Game {
   private readonly duelRing = buildDuelRing(DUEL_RING.r);
   private splitKey = 'single';
   private padKey = '';
+  /** Phase 20: the device last used drives every key prompt. */
+  private inputDevice: InputDevice = 'teclado';
+  private readonly tipBox = new TipBox((a) => this.promptOf(a));
+  private tipsSeen = new Set<string>();
+  private tipCheck = 2;
+  private playSeconds = 0;
+  /** Seconds of quiet (no fight, full bars, no input): the minimal HUD fades. */
+  private calmFor = 0;
+  private readonly padNav = new PadNavigator(() => this.back());
+  private controlsScreen!: ControlsScreen;
+  private controlsReturn: 'title' | 'pause' | 'settings' = 'pause';
   /** Phase 14, LAN: as host, the open invitation and the remote players; as remote, the link to the host. */
   private readonly lanScreen = new LanScreen();
   private readonly photoMode: PhotoMode;
@@ -506,6 +523,9 @@ export class Game {
     initialSettings: Settings,
   ) {
     this.settings = initialSettings;
+    this.inputDevice = device.touch ? 'toque' : 'teclado';
+    document.documentElement.dataset.input = this.inputDevice;
+    this.tipsSeen = parseSeen(store.get(TIPS_KEY));
     const preset = QUALITY_PRESETS[initialSettings.graphics.quality];
     if (migrateLegacy(store)) console.info('Save da versão 1 movido para o slot 1.');
 
@@ -592,6 +612,7 @@ export class Game {
       ['tc-skill2', '✦', 'habilidade2'],
       ['tc-dodge', '💨', 'esquivar'],
       ['tc-rest', '💤', 'descansar'],
+      ['tc-emote', '😀', 'emote'],
     ] as const) {
       this.touchButtons.set(action, touch.addButton(cls, label, action));
     }
@@ -609,6 +630,7 @@ export class Game {
       onNewGame: () => this.newGame(),
       onContinue: () => this.continueGame(),
       onSettings: () => this.openSettings('title'),
+      onControls: () => this.openControls('title'),
       onSlots: () => this.openSlots(),
       onSandbox: () => this.openSandboxGame(),
       onJoinRoom: () => this.openLanJoin(),
@@ -658,25 +680,27 @@ export class Game {
         this.coreSelect.show();
       },
     });
-    this.pause = new PauseMenu(
-      {
-        onResume: () => this.resume(),
-        onSettings: () => this.openSettings('pause'),
-        onTree: () => this.openTree('pause'),
-        onSkills: () => this.openSkills('pause'),
-        onEquip: () => this.openEquip('pause'),
-        onJournal: () => this.openFromPause(this.journal),
-        onMap: () => this.openFromPause(this.mapScreen),
-        onPhoto: () => this.openFromPause(this.photoMode),
-        onNgPlus: () => this.askNgPlus(),
-        onCoop: () => this.openFromPause(this.coopScreen),
-        onQuit: () => this.toTitle(),
-        onSandbox: () => {
-          if (this.sandbox && this.session) this.openFromPause(this.sandboxPanel);
-        },
+    this.pause = new PauseMenu({
+      onResume: () => this.resume(),
+      onSettings: () => this.openSettings('pause'),
+      onTree: () => this.openTree('pause'),
+      onSkills: () => this.openSkills('pause'),
+      onEquip: () => this.openEquip('pause'),
+      onJournal: () => this.openFromPause(this.journal),
+      onMap: () => this.openFromPause(this.mapScreen),
+      onPhoto: () => this.openFromPause(this.photoMode),
+      onNgPlus: () => this.askNgPlus(),
+      onCoop: () => this.openFromPause(this.coopScreen),
+      onQuit: () => this.toTitle(),
+      onControls: () => this.openControls('pause'),
+      onEmotes: () => {
+        this.resume();
+        if (!this.emoteBar.open) this.onAction('emote');
       },
-      device.touch,
-    );
+      onSandbox: () => {
+        if (this.sandbox && this.session) this.openFromPause(this.sandboxPanel);
+      },
+    });
     this.settingsPanel = new SettingsPanel({
       get: () => this.settings,
       change: (next) => this.applySettings(next),
@@ -685,6 +709,23 @@ export class Game {
         this.settingsPanel.render();
       },
       close: () => this.closeSettings(),
+      openControls: () => this.openControls('settings'),
+      resetTips: () => {
+        this.tipsSeen.clear();
+        this.store.set(TIPS_KEY, '[]');
+        this.playSeconds = 0;
+        this.toast('As dicas vão aparecer de novo.', 'info');
+      },
+    });
+    this.controlsScreen = new ControlsScreen({
+      bindings: () => this.settings.controls.bindings,
+      device: () => this.inputDevice,
+      onRemap: () => {
+        this.controlsScreen.hide();
+        this.controlsReturn = 'settings';
+        this.settingsPanel.show();
+      },
+      close: () => this.closeControls(),
     });
     this.inventoryScreen = new InventoryScreen({
       get: () => this.p1.requireSession(),
@@ -708,7 +749,7 @@ export class Game {
         const s = this.p1.requireSession();
         return { monster: s.monster, affinity: effectiveAffinity(s), free: this.sandbox, wallet: s.wallet };
       },
-      keys: () => (['magia1', 'magia2', 'habilidade1', 'habilidade2'] as ActionId[]).map((a) => primaryKey(this.settings.controls.bindings, a)),
+      keys: () => (['magia1', 'magia2', 'habilidade1', 'habilidade2'] as ActionId[]).map((a) => this.promptOf(a).text),
       learn: (id) => {
         const s = this.p1.requireSession();
         if (learnSkill(s.monster, id, effectiveAffinity(s))) {
@@ -813,6 +854,7 @@ export class Game {
       this.bossBar.root,
       this.coopHud.root,
       this.toasts.root,
+      this.tipBox.root,
       this.lanScreen.root,
       this.photoMode.root,
       this.confirmBox.root,
@@ -827,6 +869,7 @@ export class Game {
       this.shopScreen.root,
       this.pause.root,
       this.settingsPanel.root,
+      this.controlsScreen.root,
       this.evolutionScreen.root,
       this.treeScreen.root,
       this.skillScreen.root,
@@ -862,6 +905,18 @@ export class Game {
     });
 
     window.addEventListener('keydown', (e) => this.onGlobalKey(e));
+    window.addEventListener('keydown', () => this.setInputDevice('teclado'), true);
+    window.addEventListener(
+      'pointerdown',
+      (e) => {
+        const d = deviceOfPointer(e.pointerType);
+        if (d) this.setInputDevice(d);
+      },
+      true,
+    );
+    window.addEventListener('mousemove', (e) => {
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 8) this.setInputDevice('teclado');
+    });
     window.addEventListener('resize', () => this.gfx.resize());
     window.addEventListener('gamepadconnected', (e) => {
       this.pads.set(e.gamepad.index, this.pads.get(e.gamepad.index) ?? new GamepadSource(e.gamepad.index));
@@ -985,6 +1040,13 @@ export class Game {
       mode: this.mode,
       slot: h.slot,
       model: { ...h.model.debugInfo(), emoteBar: this.emoteBar.open, gear: h.model.gearCount, service: serviceStats() },
+      ui: {
+        input: this.inputDevice,
+        hud: this.settings.ui.hud,
+        calm: document.documentElement.dataset.calm ?? null,
+        tip: this.tipBox.current?.id ?? null,
+        tipsSeen: [...this.tipsSeen],
+      },
       villagers: [...this.npcCreatures.entries()].map(([id, c]) => ({ id, tris: c.debugInfo().tris, bones: c.debugInfo().bones })),
       pipoModel: { tris: this.pipoModel.debugInfo().tris, bones: this.pipoModel.debugInfo().bones },
       sandbox: this.sandbox,
@@ -1308,6 +1370,17 @@ export class Game {
   }
 
   /** Faints the monster now (checkpoint tests). */
+  /** Phase 20: pretend the last input came from this device. */
+  debugInputDevice(d: string): void {
+    if (d === 'teclado' || d === 'controle' || d === 'toque') this.setInputDevice(d);
+  }
+
+  /** Phase 20: jumps the tip clock (time-based tips). */
+  debugPlaySeconds(sec: number): void {
+    this.playSeconds = sec;
+    this.tipCheck = 0;
+  }
+
   debugEmote(id: string): void {
     this.playEmote(this.p1, id as EmoteId);
   }
@@ -1668,7 +1741,7 @@ export class Game {
     const name = this.evo.hero.requireSession().monster.name;
     this.evo = null;
     this.closeMenu();
-    this.toast(`${name} está mais forte. Veja a genealogia (T).`, 'good');
+    this.toast(`${name} está mais forte. Veja a genealogia (${this.keyText('arvore')}).`, 'good');
   }
 
   // ---------- Skills (K) ----------
@@ -2054,7 +2127,7 @@ export class Game {
             sbButton('Acender todos os totens', 'todos-totens', () => {
               s.world.totems = [...TOTEM_IDS];
               for (const t of this.totems.values()) t.setLit(true);
-              note('Todos os totens acesos: viaje pelo mapa (M).');
+              note(`Todos os totens acesos: viaje pelo mapa (${this.keyText('mapa')}).`);
             }),
           ),
           sbRow(
@@ -2146,7 +2219,7 @@ export class Game {
     this.input.keyboardMouse.releaseLock();
     this.refreshTouchVisibility();
     this.hud.setHint(null);
-    this.hud.setPrompt(null);
+    this.hud.setPrompt(null, null);
     show();
   }
 
@@ -2184,6 +2257,7 @@ export class Game {
     for (const s of [
       this.pause,
       this.settingsPanel,
+      this.controlsScreen,
       this.slotScreen,
       this.coreSelect,
       this.hatchScreen,
@@ -2206,7 +2280,8 @@ export class Game {
     for (const t of this.totems.values()) t.setLit(false);
     this.training?.cancel();
     this.hud.setVisible(false);
-    this.hud.setPrompt(null);
+    this.hud.setPrompt(null, null);
+    this.tipBox.close();
     this.toasts.clear();
     this.combat.clear();
     this.cheats = defaultCheats();
@@ -2229,6 +2304,43 @@ export class Game {
     (this.settingsReturn === 'pause' ? this.pause : this.title).show();
   }
 
+  /** Phase 20: every control on keyboard, pad and touch. */
+  private openControls(from: 'title' | 'pause' | 'settings'): void {
+    this.controlsReturn = from;
+    (from === 'title' ? this.title : from === 'pause' ? this.pause : this.settingsPanel).hide();
+    this.controlsScreen.show();
+  }
+
+  private closeControls(): void {
+    this.controlsScreen.hide();
+    if (this.controlsReturn === 'settings') this.settingsPanel.show();
+    else (this.controlsReturn === 'pause' && this.mode === 'paused' ? this.pause : this.mode === 'title' ? this.title : this.pause).show();
+  }
+
+  /** Keyboard, pad or touch: prompts, the action bar and the tip follow the last one used. */
+  private setInputDevice(d: InputDevice): void {
+    if (d === this.inputDevice) return;
+    this.inputDevice = d;
+    document.documentElement.dataset.input = d;
+    if (this.session) this.renderActionBar();
+    if (this.tipBox.current) this.tipBox.render(d);
+    if (this.controlsScreen?.visible) this.controlsScreen.render();
+    this.updateHint();
+  }
+
+  private promptOf(a: ActionId): Prompt {
+    return promptFor(this.inputDevice, this.settings.controls.bindings, a);
+  }
+
+  /** Replaces `{acao}` in a message with the cap of the device in use. */
+  private withKeys(text: string): string {
+    return text.replace(/\{(\w+)\}/g, (_, a: string) => this.keyText(a as ActionId));
+  }
+
+  private keyText(a: ActionId): string {
+    return promptText(this.inputDevice, this.settings.controls.bindings, a);
+  }
+
   applySettings(next: Settings): void {
     const prevQuality = this.settings.graphics.quality;
     this.settings = next;
@@ -2241,6 +2353,8 @@ export class Game {
     root.style.setProperty('--ui-scale', String(next.access.textScale));
     root.classList.toggle('reduce-motion', next.access.reduceMotion);
     root.classList.toggle('high-contrast', next.access.highContrast);
+    root.dataset.hud = next.ui.hud;
+    if (!next.ui.tips) this.tipBox?.close();
     this.combat.wildHpMult = DIFFICULTY_MODS[next.game.difficulty].wildHp;
     const preset = QUALITY_PRESETS[next.graphics.quality];
     setSculptQuality(next.graphics.quality === 'alta' ? 'alto' : next.graphics.quality === 'media' ? 'medio' : 'baixo');
@@ -2307,7 +2421,8 @@ export class Game {
       this.closeMenu();
       return;
     }
-    if (this.settingsPanel.visible) this.closeSettings();
+    if (this.controlsScreen.visible) this.closeControls();
+    else if (this.settingsPanel.visible) this.closeSettings();
     else if (this.slotScreen.visible) {
       this.slotScreen.hide();
       this.title.show();
@@ -2388,44 +2503,24 @@ export class Game {
         else if (f.buttons.includes(9)) this.back();
         continue;
       }
+      if (f.buttons.length || Math.hypot(f.moveX, f.moveY) > 0.4 || Math.abs(f.rightY) > 0.4) this.setInputDevice('controle');
       if (this.mode === 'playing') {
         for (const a of f.pressed) this.onAction(a);
         if (f.moveX || f.moveY || f.lookX || f.lookY || f.jump) out = f;
         else out ??= f;
       } else {
-        for (const b of f.buttons) this.menuButton(b);
+        for (const b of f.buttons) this.padNav.button(b);
+        this.padNav.sticks(f.moveX, f.moveY, f.rightY, dt);
       }
     }
     return out;
-  }
-
-  /** D-pad moves the focus, A presses, B goes back, Start pauses or resumes. */
-  private menuButton(button: number): void {
-    const screens = [...document.querySelectorAll<HTMLElement>('#ui .screen:not(.hidden)')];
-    const top = screens[screens.length - 1];
-    if (button === 1 || button === 9) {
-      this.back();
-      return;
-    }
-    if (!top) return;
-    const items = [...top.querySelectorAll<HTMLElement>('button:not([disabled]), input, select')].filter((n) => n.offsetParent !== null);
-    if (!items.length) return;
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    if (button === 0) {
-      (document.activeElement && i >= 0 ? (document.activeElement as HTMLElement) : items[0]).click();
-      return;
-    }
-    const step = button === 12 || button === 14 ? -1 : button === 13 || button === 15 ? 1 : 0;
-    if (!step) return;
-    const next = items[(Math.max(0, i) + step + items.length) % items.length];
-    next.focus();
-    next.scrollIntoView({ block: 'nearest' });
   }
 
   /** Actions from keys, gamepads, touch buttons and the HUD. */
   private onAction(action: string, h: Hero = this.p1): void {
     const s = h.session;
     if (!s || this.mode !== 'playing') return;
+    if (h === this.p1) this.calmFor = 0;
     if (this.net?.joined && h === this.p1) {
       this.netAction(action);
       return;
@@ -2440,7 +2535,11 @@ export class Game {
     }
     switch (action as ActionId) {
       case 'emote':
-        if (h === this.p1) this.emoteBar.toggle(this.unlockedEmotes());
+        if (h === this.p1)
+          this.emoteBar.toggle(
+            this.unlockedEmotes(),
+            this.inputDevice === 'toque' ? [] : (['atacar', 'magia1', 'magia2', 'habilidade1', 'habilidade2'] as ActionId[]).map((a) => this.promptOf(a).text),
+          );
         else this.playEmote(h, 'acenar');
         break;
       case 'interagir':
@@ -2581,22 +2680,19 @@ export class Game {
   }
 
   private interactLabel(t: Interactable): { desktop: string; touch: string } {
-    const key = primaryKey(this.settings.controls.bindings, 'interagir');
-    if (t.kind === 'npc') return { desktop: `${key} · Falar com ${NPCS[t.id].name}`, touch: 'Falar' };
-    if (t.kind === 'forge') return { desktop: `${key} · Usar a forja`, touch: 'Forja' };
-    if (t.kind === 'board') return { desktop: `${key} · Quadro de avisos`, touch: 'Quadro' };
-    if (t.kind === 'totem') return { desktop: `${key} · Totem: viagem rápida`, touch: 'Viajar' };
-    if (t.kind === 'altar') return { desktop: `${key} · Altar: ${BOSS_ARENAS[t.id].name}`, touch: 'Altar' };
-    if (t.kind === 'duelo') return { desktop: `${key} · Começar duelo`, touch: 'Duelo' };
-    if (t.kind === 'fenda') return { desktop: `${key} · Entrar na Fenda ${nextRiftTier(this.p1.requireSession())}`, touch: 'Fenda' };
-    if (t.kind === 'vein') return { desktop: `${key} · Minerar`, touch: 'Minerar' };
+    if (t.kind === 'npc') return { desktop: `Falar com ${NPCS[t.id].name}`, touch: 'Falar' };
+    if (t.kind === 'forge') return { desktop: `Usar a forja`, touch: 'Forja' };
+    if (t.kind === 'board') return { desktop: `Quadro de avisos`, touch: 'Quadro' };
+    if (t.kind === 'totem') return { desktop: `Totem: viagem rápida`, touch: 'Viajar' };
+    if (t.kind === 'altar') return { desktop: `Altar: ${BOSS_ARENAS[t.id].name}`, touch: 'Altar' };
+    if (t.kind === 'duelo') return { desktop: `Começar duelo`, touch: 'Duelo' };
+    if (t.kind === 'fenda') return { desktop: `Entrar na Fenda ${nextRiftTier(this.p1.requireSession())}`, touch: 'Fenda' };
+    if (t.kind === 'vein') return { desktop: `Minerar`, touch: 'Minerar' };
     if (t.kind === 'ground') {
       const g = GROUNDS[t.id];
-      return this.training?.active
-        ? { desktop: `${key} · Parar o treino`, touch: 'Parar' }
-        : { desktop: `${key} · Treino: ${g.name} (${g.trains})`, touch: 'Treinar' };
+      return this.training?.active ? { desktop: `Parar o treino`, touch: 'Parar' } : { desktop: `Treino: ${g.name} (${g.trains})`, touch: 'Treinar' };
     }
-    return { desktop: `${key} · Colher frutas`, touch: 'Colher' };
+    return { desktop: `Colher frutas`, touch: 'Colher' };
   }
 
   private interact(): void {
@@ -3002,7 +3098,7 @@ export class Game {
     for (const c of tick.conditions) {
       if (h.conditions.includes(c)) continue;
       const msg = CONDITION_TOAST[c];
-      if (msg) this.toast(msg[0], msg[1]);
+      if (msg) this.toast(this.withKeys(msg[0]), msg[1]);
     }
     h.conditions = tick.conditions;
 
@@ -3143,8 +3239,21 @@ export class Game {
     this.applyHpMod(h);
     if (h !== this.p1) return;
     this.actionBarReady = true;
-    const b = this.settings.controls.bindings;
-    const k = (a: ActionId) => primaryKey(b, a);
+    this.renderActionBar();
+    const slotAction: ActionId[] = ['magia1', 'magia2', 'habilidade1', 'habilidade2'];
+    next.forEach((sp, i) => {
+      const btn = this.touchButtons.get(slotAction[i]);
+      if (!btn) return;
+      const icon = sp?.icon ?? '·';
+      if (btn.textContent !== icon) btn.textContent = icon;
+      btn.classList.toggle('empty', !sp);
+    });
+  }
+
+  /** The desktop action bar, with the caps of the device in use. */
+  private renderActionBar(): void {
+    const k = (a: ActionId) => this.promptOf(a);
+    const next = this.p1.spells;
     const slotAction: ActionId[] = ['magia1', 'magia2', 'habilidade1', 'habilidade2'];
     const slots: ActionSlot[] = [
       { action: 'atacar', key: k('atacar'), icon: INVESTIDA.icon, label: INVESTIDA.name },
@@ -3160,13 +3269,6 @@ export class Game {
       { action: 'interagir', key: k('interagir'), icon: '💬', label: 'Interagir' },
     ];
     this.actionBar.setSlots(slots);
-    next.forEach((sp, i) => {
-      const btn = this.touchButtons.get(slotAction[i]);
-      if (!btn) return;
-      const icon = sp?.icon ?? '·';
-      if (btn.textContent !== icon) btn.textContent = icon;
-      btn.classList.toggle('empty', !sp);
-    });
   }
 
   /** Max HP with passives and keystones (Vidro Arcano lowers it). */
@@ -3298,14 +3400,13 @@ export class Game {
     const spell = h.spells[index];
     if (!s) return;
     if (!spell) {
-      this.toast(`Slot vazio. Aprenda habilidades em ${primaryKey(this.settings.controls.bindings, 'habilidades')}.`, 'info');
+      this.toast(`Slot vazio. Aprenda habilidades em ${this.keyText('habilidades')}.`, 'info');
       this.audio.denied();
       return;
     }
     const block = castBlock(s.energy, s.cooldowns[spell.id] ?? 0, spell);
     if (block) {
-      if (block === 'energia')
-        this.toast(`Sem energia para ${spell.name}. Descanse (${primaryKey(this.settings.controls.bindings, 'descansar')}) ou espere.`, 'warn');
+      if (block === 'energia') this.toast(`Sem energia para ${spell.name}. Descanse (${this.keyText('descansar')}) ou espere.`, 'warn');
       this.audio.denied();
       return;
     }
@@ -3894,6 +3995,59 @@ export class Game {
   }
 
   /** Face from the monster's state: hurt, hungry, fighting, sleepy at night. */
+  /** Phase 20: one first-time tip at a time, when its moment comes. */
+  private updateTips(dt: number): void {
+    const s = this.p1.session;
+    if (!s || this.mode !== 'playing' || this.sandbox || !this.settings.ui.tips || this.net?.joined) return;
+    this.playSeconds += dt;
+    this.tipCheck -= dt;
+    if (this.tipCheck > 0 || this.tipBox.current) return;
+    this.tipCheck = 1;
+    const m = s.monster;
+    const p = this.p1.body;
+    const near = this.combat.inRadius(p.x, p.z, 14);
+    const th = thermalState(m.survival.temperatura);
+    const ctx: TipContext = {
+      playSeconds: this.playSeconds,
+      wildNear: near.length > 0,
+      engaged: near.some((w) => w.mode === 'perseguir' || w.mode === 'preparar'),
+      hpRatio: m.hp / m.maxHp,
+      fome: m.survival.fome,
+      sede: m.survival.sede,
+      night: isNight(s.clock),
+      cold: th === 'frio' || th === 'hipotermia',
+      interact: !!this.interactTarget,
+      level: m.level,
+    };
+    const tip = nextTip(this.tipsSeen, ctx);
+    if (!tip) return;
+    this.tipsSeen.add(tip.id);
+    this.store.set(TIPS_KEY, JSON.stringify([...this.tipsSeen]));
+    this.tipBox.show(tip, this.inputDevice);
+  }
+
+  /** Phase 20: the minimal HUD hides the action bar while nothing is going on. */
+  private updateCalm(dt: number): void {
+    const s = this.p1.session;
+    if (!s || this.settings.ui.hud !== 'minimo') {
+      if (document.documentElement.dataset.calm) delete document.documentElement.dataset.calm;
+      return;
+    }
+    const m = s.monster;
+    const p = this.p1.body;
+    const busy =
+      this.mode !== 'playing' ||
+      m.hp < m.maxHp * 0.98 ||
+      m.survival.fome < 30 ||
+      m.survival.sede < 30 ||
+      this.p1.resting ||
+      !!this.interactTarget ||
+      this.combat.inRadius(p.x, p.z, 16).some((w) => w.mode === 'perseguir' || w.mode === 'preparar');
+    this.calmFor = busy ? 0 : this.calmFor + dt;
+    const calm = this.calmFor > 3 ? '1' : '0';
+    if (document.documentElement.dataset.calm !== calm) document.documentElement.dataset.calm = calm;
+  }
+
   private heroMood(h: Hero): string {
     const m = h.session?.monster;
     if (!m) return 'neutro';
@@ -5037,7 +5191,7 @@ export class Game {
     const found = discover(w, p.x, p.z);
     for (const t of found.totems) {
       this.totems.get(t)?.setLit(true);
-      this.toast(`🔥 Totem aceso: ${TOTEMS[t].name}. Viagem rápida pelo mapa (M).`, 'good');
+      this.toast(`🔥 Totem aceso: ${TOTEMS[t].name}. Viagem rápida pelo mapa (${this.keyText('mapa')}).`, 'good');
       this.audio.jump();
       this.questEvents({ type: 'totem', totem: t }, h);
     }
@@ -5046,7 +5200,7 @@ export class Game {
       const sp = wild.species;
       if (!isWildSpecies(sp) || w.seen.includes(sp) || Math.hypot(wild.x - p.x, wild.z - p.z) > 20) continue;
       w.seen.push(sp);
-      this.toast(`Bestiário: ${CREATURES[wild.species].name} registrado (J).`, 'info');
+      this.toast(`Bestiário: ${CREATURES[wild.species].name} registrado (${this.keyText('diario')}).`, 'info');
     }
     for (const d of questTick(s, p.x, p.z)) this.questReady(d);
     this.updateBoss(h);
@@ -5232,7 +5386,7 @@ export class Game {
           : null
         : this.findInteractable(h);
       const label = this.interactTarget ? this.interactLabel(this.interactTarget) : null;
-      this.hud.setPrompt(label && !this.device.touch ? label.desktop : null);
+      this.hud.setPrompt(this.promptOf('interagir'), label && this.inputDevice !== 'toque' ? label.desktop : null);
       this.input.touch.setInteract(label ? label.touch : null);
 
       this.saveTimer += dt;
@@ -5278,6 +5432,9 @@ export class Game {
     this.updateMusic(dt);
     this.updateHolds(dt);
     this.emoteBar.update(dt);
+    this.tipBox.update(dt);
+    this.updateTips(dt);
+    this.updateCalm(dt);
     this.updateAutoQuality(dt);
     this.updateBossView(dt);
     this.updateRift(dt);

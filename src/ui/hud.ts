@@ -1,14 +1,10 @@
 import { xpToNext } from '../systems/progression';
 import type { MonsterState } from '../systems/monster';
 import { archetypeName } from '../systems/merge';
-import {
-  BAD_CONDITIONS,
-  CONDITION_LABEL,
-  thermalState,
-  type Condition,
-  type ThermalState,
-} from '../systems/survival';
+import { BAD_CONDITIONS, CONDITION_LABEL, thermalState, type Condition, type ThermalState } from '../systems/survival';
+import type { Prompt } from '../input/prompts';
 import { el } from './dom';
+import { keyChip } from './keyChip';
 
 const THERMAL_LABEL: Record<ThermalState, string> = {
   hipotermia: 'Hipotermia',
@@ -26,13 +22,13 @@ interface Bar {
   value: HTMLElement;
 }
 
-function bar(kind: string, label: string): Bar {
+function bar(kind: string, label: string, icon: string): Bar {
   const fill = el('span', { class: 'bar-fill' });
   const value = el('span', { class: 'bar-value' });
   const row = el(
     'div',
     { class: `hud-bar bar-${kind}`, role: 'meter', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': 100 },
-    el('span', { class: 'bar-label' }, label),
+    el('span', { class: 'bar-label' }, el('i', { class: 'bar-ico', 'aria-hidden': 'true' }, icon), el('span', { class: 'bar-txt' }, label)),
     el('span', { class: 'bar-track' }, fill),
     value,
   );
@@ -45,11 +41,11 @@ export class Hud {
   private readonly name: HTMLElement;
   private readonly level: HTMLElement;
   private readonly species: HTMLElement;
-  private readonly hp = bar('hp', 'Vida');
-  private readonly xp = bar('xp', 'XP');
-  private readonly fome = bar('fome', 'Fome');
-  private readonly sede = bar('sede', 'Sede');
-  private readonly energia = bar('energia', 'Energia');
+  private readonly hp = bar('hp', 'Vida', '❤');
+  private readonly xp = bar('xp', 'XP', '★');
+  private readonly fome = bar('fome', 'Fome', '🍖');
+  private readonly sede = bar('sede', 'Sede', '💧');
+  private readonly energia = bar('energia', 'Energia', '⚡');
   private readonly temp: HTMLElement;
   private readonly tempValue: HTMLElement;
   private readonly tempState: HTMLElement;
@@ -70,7 +66,13 @@ export class Hud {
     this.species = el('span', { class: 'hud-species' });
     this.tempValue = el('span', { class: 'temp-value' });
     this.tempState = el('span', { class: 'temp-state' });
-    this.temp = el('div', { class: 'hud-temp-row', 'data-state': 'normal' }, el('span', { class: 'bar-label' }, 'Corpo'), this.tempValue, this.tempState);
+    this.temp = el(
+      'div',
+      { class: 'hud-temp-row', 'data-state': 'normal' },
+      el('span', { class: 'bar-label' }, el('i', { class: 'bar-ico', 'aria-hidden': 'true' }, '🌡'), el('span', { class: 'bar-txt' }, 'Corpo')),
+      this.tempValue,
+      this.tempState,
+    );
     this.conditions = el('div', { class: 'hud-conditions' });
     this.biomeDot = el('span', { class: 'hud-dot' });
     this.biomeName = el('span', { class: 'hud-biome-name' });
@@ -103,7 +105,11 @@ export class Hud {
         this.badge,
         this.fps,
         this.wallet,
-        el('button', { class: 'hud-icon-btn hud-bag', type: 'button', 'aria-label': 'Bolsa', title: 'Bolsa (I)', 'data-action': 'bolsa', onclick: () => onBag() }, '🎒'),
+        el(
+          'button',
+          { class: 'hud-icon-btn hud-bag', type: 'button', 'aria-label': 'Bolsa', title: 'Bolsa', 'data-action': 'bolsa', onclick: () => onBag() },
+          '🎒',
+        ),
         el('button', { class: 'hud-pause', type: 'button', 'aria-label': 'Pausar', 'data-action': 'pausar', onclick: () => onPause() }, el('span'), el('span')),
       ),
       this.hint,
@@ -111,10 +117,14 @@ export class Hud {
     );
   }
 
-  /** "E · Falar com Velho Tomo" near something you can interact with. */
-  setPrompt(text: string | null): void {
+  /** "[E] Falar com Velho Tomo" near something you can interact with; the cap follows the device. */
+  setPrompt(key: Prompt | null, text: string | null): void {
     this.prompt.classList.toggle('hidden', !text);
-    if (text && this.prompt.textContent !== text) this.prompt.textContent = text;
+    if (!text || !key) return;
+    const id = `${key.kind}:${key.text}|${text}`;
+    if (this.prompt.dataset.id === id) return;
+    this.prompt.dataset.id = id;
+    this.prompt.replaceChildren(keyChip(key), el('span', {}, text));
   }
 
   /** Small label like "SANDBOX" next to the wallet. */

@@ -84,7 +84,10 @@ export class CoopScreen extends Screen {
         )
       : null;
     if (v.touch) {
-      this.body.replaceChildren(el('p', {}, 'A tela dividida é só para computador, com controles. No celular cada um joga no seu aparelho.'), ...(lanBtn ? [lanBtn] : []));
+      this.body.replaceChildren(
+        el('p', {}, 'A tela dividida é só para computador, com controles. No celular cada um joga no seu aparelho.'),
+        ...(lanBtn ? [lanBtn] : []),
+      );
       return;
     }
     const full = v.players.length >= MAX_PLAYERS;

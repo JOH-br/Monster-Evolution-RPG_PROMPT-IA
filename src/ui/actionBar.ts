@@ -1,9 +1,12 @@
+import type { Prompt } from '../input/prompts';
 import { el } from './dom';
+import { keyChip } from './keyChip';
 
 export interface ActionSlot {
   /** Action sent to the game when pressed. */
   action: string;
-  key: string;
+  /** Key cap, pad button or touch hint (phase 20: follows the last device used). */
+  key: Prompt;
   icon: string;
   label: string;
   /** Energy cost, shown under the icon. */
@@ -36,7 +39,13 @@ export class ActionBar {
   setSlots(slots: ActionSlot[]): void {
     const same =
       slots.length === this.views.length &&
-      slots.every((s, i) => s.action === this.views[i].slot.action && s.icon === this.views[i].slot.icon && s.label === this.views[i].slot.label);
+      slots.every(
+        (s, i) =>
+          s.action === this.views[i].slot.action &&
+          s.icon === this.views[i].slot.icon &&
+          s.label === this.views[i].slot.label &&
+          s.key.text === this.views[i].slot.key.text,
+      );
     if (same) return;
     this.views = slots.map((slot) => {
       const icon = el('span', { class: 'ab-icon' }, slot.icon);
@@ -47,14 +56,14 @@ export class ActionBar {
         {
           class: 'ab-slot',
           type: 'button',
-          title: `${slot.label} (${slot.key})`,
+          title: `${slot.label} (${slot.key.text})`,
           'data-slot-action': slot.action,
           onclick: (e) => {
             (e.currentTarget as HTMLElement).blur();
             this.onAction(slot.action);
           },
         },
-        el('span', { class: 'ab-key' }, slot.key),
+        el('span', { class: 'ab-key' }, keyChip(slot.key)),
         icon,
         cost,
         label,

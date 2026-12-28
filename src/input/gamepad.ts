@@ -9,6 +9,8 @@ export interface PadFrame {
   moveY: number;
   lookX: number;
   lookY: number;
+  /** Right stick y after the dead zone, -1..1 (menu scrolling). */
+  rightY: number;
   sprint: boolean;
   jump: boolean;
   /** Actions whose button went down this frame. */
@@ -73,13 +75,14 @@ export class GamepadSource {
 
 /** Pure part of the polling, so it can be tested with a fake pad. Updates `prev` in place. */
 export function readPad(pad: PadLike | null, prev: boolean[], dt: number, sensitivity: number, enabled = true): PadFrame {
-  const out: PadFrame = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, sprint: false, jump: false, pressed: [], buttons: [] };
+  const out: PadFrame = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, rightY: 0, sprint: false, jump: false, pressed: [], buttons: [] };
   if (!pad || !pad.connected) {
     prev.length = 0;
     return out;
   }
   const [mx, my] = deadZone(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
   const [lx, ly] = deadZone(pad.axes[2] ?? 0, pad.axes[3] ?? 0);
+  out.rightY = ly;
   pad.buttons.forEach((b, i) => {
     const down = b.pressed || b.value > 0.5;
     if (down && !prev[i]) {

@@ -39,7 +39,14 @@ export function radarChart(axes: RadarAxis[], opts: RadarOptions): HTMLElement {
   const n = axes.length;
   const angle = (i: number) => -Math.PI / 2 + (i / n) * Math.PI * 2;
   const at = (i: number, v: number) => [c + Math.cos(angle(i)) * r * v, c + Math.sin(angle(i)) * r * v] as const;
-  const poly = (v: (i: number) => number) => axes.map((_, i) => at(i, v(i)).map((x) => x.toFixed(1)).join(',')).join(' ');
+  const poly = (v: (i: number) => number) =>
+    axes
+      .map((_, i) =>
+        at(i, v(i))
+          .map((x) => x.toFixed(1))
+          .join(','),
+      )
+      .join(' ');
 
   const root = svg('svg', { viewBox: `0 0 ${size} ${size}`, class: 'radar-svg', role: 'img', 'aria-label': opts.title });
   for (const ring of [0.25, 0.5, 0.75, 1]) root.append(svg('polygon', { points: poly(() => ring), class: 'radar-ring' }));

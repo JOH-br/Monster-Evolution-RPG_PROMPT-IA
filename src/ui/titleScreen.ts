@@ -8,6 +8,8 @@ export interface TitleActions {
   onSandbox: () => void;
   /** LAN (phase 14): take a monster into someone's room on the same network. */
   onJoinRoom: () => void;
+  /** Phase 20: the controls on every device. */
+  onControls: () => void;
 }
 
 export const GAME_VERSION = 'v2.0';
@@ -42,14 +44,25 @@ export class TitleScreen extends Screen {
           el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'novo-jogo', onclick: () => actions.onNewGame() }, 'Novo Jogo'),
           continueBtn,
           el('button', { class: 'btn', type: 'button', 'data-action': 'slots', onclick: () => actions.onSlots() }, 'Slots de save'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'sandbox', onclick: () => actions.onSandbox() }, 'Sandbox', el('small', { class: 'continue-info' }, 'Teste tudo sem mexer no seu save')),
+          el(
+            'button',
+            { class: 'btn', type: 'button', 'data-action': 'sandbox', onclick: () => actions.onSandbox() },
+            'Sandbox',
+            el('small', { class: 'continue-info' }, 'Teste tudo sem mexer no seu save'),
+          ),
           el(
             'button',
             { class: 'btn', type: 'button', 'data-action': 'galeria', onclick: () => window.location.assign('gallery.html') },
             'Galeria de modelos',
             el('small', { class: 'continue-info' }, 'Antes e depois da nova arte'),
           ),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'entrar-sala', onclick: () => actions.onJoinRoom() }, 'Entrar numa sala', el('small', { class: 'continue-info' }, 'Rede local, experimental')),
+          el(
+            'button',
+            { class: 'btn', type: 'button', 'data-action': 'entrar-sala', onclick: () => actions.onJoinRoom() },
+            'Entrar numa sala',
+            el('small', { class: 'continue-info' }, 'Rede local, experimental'),
+          ),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'controles', onclick: () => actions.onControls() }, 'Controles'),
           el('button', { class: 'btn', type: 'button', 'data-action': 'configuracoes', onclick: () => actions.onSettings() }, 'Configurações'),
         ),
       ),
@@ -65,9 +78,7 @@ export class TitleScreen extends Screen {
   setContinue(summary: { name: string; level: number; species: string } | null): void {
     this.continueBtn.disabled = !summary;
     this.continueBtn.title = summary ? '' : 'Nenhum jogo salvo ainda';
-    this.continueInfo.textContent = summary
-      ? `${summary.name}${summary.name !== summary.species ? ` (${summary.species})` : ''} · Nv ${summary.level}`
-      : '';
+    this.continueInfo.textContent = summary ? `${summary.name}${summary.name !== summary.species ? ` (${summary.species})` : ''} · Nv ${summary.level}` : '';
   }
 
   setCanContinue(can: boolean): void {

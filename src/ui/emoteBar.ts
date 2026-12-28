@@ -16,7 +16,8 @@ export class EmoteBar {
     return !this.root.classList.contains('hidden');
   }
 
-  toggle(unlocked: EmoteId[]): void {
+  /** `keys`: the cap of each of the first five slots on the device in use (empty on touch). */
+  toggle(unlocked: EmoteId[], keys: string[] = ['1', '2', '3', '4', '5']): void {
     if (this.open) return this.close();
     this.list = unlocked;
     this.root.replaceChildren(
@@ -25,7 +26,7 @@ export class EmoteBar {
           'button',
           { class: 'emote-btn', type: 'button', 'data-emote': id, title: EMOTES[id].name, onclick: () => this.pick(i) },
           el('span', { class: 'emote-icon' }, EMOTES[id].icon),
-          el('small', {}, i < 5 ? `${i + 1} · ${EMOTES[id].name}` : EMOTES[id].name),
+          el('small', {}, keys[i] ? `${keys[i]} · ${EMOTES[id].name}` : EMOTES[id].name),
         ),
       ),
     );

@@ -19,7 +19,10 @@ export class DialogBox extends Screen {
     const role = el('span', { class: 'dialog-role' });
     const text = el('p', { class: 'dialog-text' });
     const options = el('div', { class: 'dialog-options' });
-    super('dialog-screen', el('div', { class: 'dialog-box', role: 'dialog', 'aria-live': 'polite' }, el('div', { class: 'dialog-head' }, speaker, role), text, options));
+    super(
+      'dialog-screen',
+      el('div', { class: 'dialog-box', role: 'dialog', 'aria-live': 'polite' }, el('div', { class: 'dialog-head' }, speaker, role), text, options),
+    );
     this.speaker = speaker;
     this.role = role;
     this.text = text;

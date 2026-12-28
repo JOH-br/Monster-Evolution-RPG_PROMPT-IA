@@ -2,6 +2,8 @@ import { QUALITY_LABEL } from '../core/quality';
 import {
   DIFFICULTIES,
   DIFFICULTY_LABEL,
+  HUD_MODES,
+  HUD_MODE_LABEL,
   QUALITIES,
   SENSITIVITY_MAX,
   SENSITIVITY_MIN,
@@ -22,6 +24,9 @@ export interface SettingsActions {
   change: (next: Settings) => void;
   reset: () => void;
   close: () => void;
+  /** Phase 20: the controls screen and showing the tips again. */
+  openControls?: () => void;
+  resetTips?: () => void;
 }
 
 /** Settings modal: audio, graphics and controls. Every change applies at once and is saved. */
@@ -108,6 +113,38 @@ export class SettingsPanel extends Screen {
       el(
         'section',
         { class: 'settings-group' },
+        el('h3', {}, 'Interface'),
+        this.segmented(
+          'HUD',
+          'hud',
+          HUD_MODES.map((m) => ({ value: m, label: HUD_MODE_LABEL[m] })),
+          s.ui.hud,
+          (v) => this.update((n) => (n.ui.hud = v)),
+        ),
+        el('p', { class: 'hint' }, 'Compacto: painel menor, só ícones. Mínimo: só vida e energia, e a barra de ações some fora de combate.'),
+        this.toggle('Dicas na primeira vez', 'dicas', s.ui.tips, (v) => this.update((n) => (n.ui.tips = v))),
+        el(
+          'div',
+          { class: 'panel-actions settings-inline' },
+          this.actions.resetTips
+            ? el(
+                'button',
+                { class: 'btn btn-small btn-ghost', type: 'button', 'data-action': 'rever-dicas', onclick: () => this.actions.resetTips?.() },
+                'Rever as dicas',
+              )
+            : null,
+          this.actions.openControls
+            ? el(
+                'button',
+                { class: 'btn btn-small', type: 'button', 'data-action': 'ver-controles', onclick: () => this.actions.openControls?.() },
+                'Ver controles',
+              )
+            : null,
+        ),
+      ),
+      el(
+        'section',
+        { class: 'settings-group' },
         el('h3', {}, 'Controles'),
         this.range(
           'Sensibilidade da câmera',
@@ -127,7 +164,9 @@ export class SettingsPanel extends Screen {
           s.controls.touchControls,
           (v) => this.update((n) => (n.controls.touchControls = v)),
         ),
-        this.toggle('Correr com um toque (em vez de segurar)', 'correr-alternar', s.controls.sprintToggle, (v) => this.update((n) => (n.controls.sprintToggle = v))),
+        this.toggle('Correr com um toque (em vez de segurar)', 'correr-alternar', s.controls.sprintToggle, (v) =>
+          this.update((n) => (n.controls.sprintToggle = v)),
+        ),
         this.toggle('Travar alvo só enquanto segura a tecla', 'travar-segurando', s.controls.lockHold, (v) => this.update((n) => (n.controls.lockHold = v))),
         this.toggle('Segurar ataque ou ativa repete o golpe', 'segurar-repete', s.controls.holdRepeat, (v) => this.update((n) => (n.controls.holdRepeat = v))),
       ),
@@ -143,8 +182,12 @@ export class SettingsPanel extends Screen {
           (v) => this.update((n) => (n.game.difficulty = v)),
         ),
         el('p', { class: 'hint' }, 'Pode trocar a qualquer hora. Fácil: inimigos mais frágeis e menos dano recebido.'),
-        this.toggle('Alto contraste (painéis escuros e bordas brancas)', 'alto-contraste', s.access.highContrast, (v) => this.update((n) => (n.access.highContrast = v))),
-        this.toggle('Modo assistido (metade do dano e da fome e sede, mira mais ampla)', 'assistido', s.access.assist, (v) => this.update((n) => (n.access.assist = v))),
+        this.toggle('Alto contraste (painéis escuros e bordas brancas)', 'alto-contraste', s.access.highContrast, (v) =>
+          this.update((n) => (n.access.highContrast = v)),
+        ),
+        this.toggle('Modo assistido (metade do dano e da fome e sede, mira mais ampla)', 'assistido', s.access.assist, (v) =>
+          this.update((n) => (n.access.assist = v)),
+        ),
         this.range(
           'Tamanho do texto',
           'tamanho-texto',
@@ -155,17 +198,25 @@ export class SettingsPanel extends Screen {
           (v) => `${Math.round(v * 100)}%`,
           (v) => this.update((n) => (n.access.textScale = v)),
         ),
-        this.toggle('Reduzir movimento (sem giros e animações fortes)', 'reduzir-movimento', s.access.reduceMotion, (v) => this.update((n) => (n.access.reduceMotion = v))),
+        this.toggle('Reduzir movimento (sem giros e animações fortes)', 'reduzir-movimento', s.access.reduceMotion, (v) =>
+          this.update((n) => (n.access.reduceMotion = v)),
+        ),
         this.toggle('Tremor de câmera em impactos', 'tremor', s.access.screenShake, (v) => this.update((n) => (n.access.screenShake = v))),
         this.toggle('Brilho nas magias (bloom)', 'bloom', s.graphics.bloom, (v) => this.update((n) => (n.graphics.bloom = v))),
-        this.toggle('Qualidade automática (baixa sozinha se o jogo ficar lento)', 'qualidade-auto', s.graphics.autoQuality, (v) => this.update((n) => (n.graphics.autoQuality = v))),
+        this.toggle('Qualidade automática (baixa sozinha se o jogo ficar lento)', 'qualidade-auto', s.graphics.autoQuality, (v) =>
+          this.update((n) => (n.graphics.autoQuality = v)),
+        ),
       ),
       this.keysGroup(s),
       el(
         'section',
         { class: 'settings-group' },
         el('h3', {}, 'Controle (gamepad)'),
-        el('p', { class: 'hint' }, 'Analógico esquerdo move, direito gira a câmera. L3 alterna correr. Nos menus: direcional navega, A confirma, B volta.'),
+        el(
+          'p',
+          { class: 'hint' },
+          'Analógico esquerdo move, direito gira a câmera. L3 alterna correr. Nos menus: direcional ou analógico navega, A confirma, B volta, LB/RB trocam de aba.',
+        ),
         el(
           'ul',
           { class: 'pad-map' },
@@ -207,10 +258,15 @@ export class SettingsPanel extends Screen {
       el('div', { class: 'key-list' }, ...rows),
       el(
         'button',
-        { class: 'btn btn-small btn-ghost', type: 'button', 'data-action': 'teclas-padrao', onclick: () => {
+        {
+          class: 'btn btn-small btn-ghost',
+          type: 'button',
+          'data-action': 'teclas-padrao',
+          onclick: () => {
             this.update((n) => (n.controls.bindings = structuredClone(DEFAULT_BINDINGS)));
             this.render();
-          } },
+          },
+        },
         'Teclas padrão',
       ),
     );
@@ -255,11 +311,7 @@ export class SettingsPanel extends Screen {
   ): HTMLElement {
     const group = el('div', { class: 'segmented', role: 'radiogroup', 'aria-label': label, 'data-field': id });
     for (const opt of options) {
-      const btn = el(
-        'button',
-        { type: 'button', role: 'radio', 'aria-checked': String(opt.value === current), 'data-value': opt.value },
-        opt.label,
-      );
+      const btn = el('button', { type: 'button', role: 'radio', 'aria-checked': String(opt.value === current), 'data-value': opt.value }, opt.label);
       btn.addEventListener('click', () => {
         for (const b of group.querySelectorAll('button')) b.setAttribute('aria-checked', String(b === btn));
         onChange(opt.value);

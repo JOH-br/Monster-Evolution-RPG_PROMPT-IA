@@ -17,6 +17,10 @@ export const TEXT_SCALE_MIN = 0.85;
 export const TEXT_SCALE_MAX = 1.75;
 
 export const QUALITIES: readonly Quality[] = ['baixa', 'media', 'alta'];
+/** HUD layout (phase 20): everything, a slimmer card, or only what matters right now. */
+export type HudMode = 'completo' | 'compacto' | 'minimo';
+export const HUD_MODES: readonly HudMode[] = ['completo', 'compacto', 'minimo'];
+export const HUD_MODE_LABEL: Record<HudMode, string> = { completo: 'Completo', compacto: 'Compacto', minimo: 'Mínimo' };
 export const TOUCH_MODES: readonly TouchMode[] = ['auto', 'sempre', 'nunca'];
 
 export interface Settings {
@@ -45,6 +49,8 @@ export interface Settings {
     highContrast: boolean;
   };
   game: { difficulty: Difficulty };
+  /** Phase 20: HUD layout and first-time tips. */
+  ui: { hud: HudMode; tips: boolean };
 }
 
 export const SETTINGS_KEY = 'mer.settings.v1';
@@ -59,9 +65,18 @@ export function defaultSettings(device: DeviceInfo): Settings {
   return {
     audio: { master: 0.8, music: 0.5, sfx: 0.8 },
     graphics: { quality: device.touch ? 'baixa' : 'media', showFps: false, bloom: !device.touch, autoQuality: device.touch },
-    controls: { sensitivity: 1, invertY: false, touchControls: 'auto', sprintToggle: false, lockHold: false, holdRepeat: false, bindings: structuredClone(DEFAULT_BINDINGS) },
+    controls: {
+      sensitivity: 1,
+      invertY: false,
+      touchControls: 'auto',
+      sprintToggle: false,
+      lockHold: false,
+      holdRepeat: false,
+      bindings: structuredClone(DEFAULT_BINDINGS),
+    },
     access: { textScale: 1, reduceMotion: false, screenShake: true, assist: false, highContrast: false },
     game: { difficulty: 'normal' },
+    ui: { hud: 'completo', tips: true },
   };
 }
 
@@ -85,6 +100,7 @@ export function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
   const c = isRecord(r.controls) ? r.controls : {};
   const ac = isRecord(r.access) ? r.access : {};
   const gm = isRecord(r.game) ? r.game : {};
+  const ui = isRecord(r.ui) ? r.ui : {};
   const sens =
     typeof c.sensitivity === 'number' && Number.isFinite(c.sensitivity)
       ? Math.round(clamp(c.sensitivity, SENSITIVITY_MIN, SENSITIVITY_MAX) * 20) / 20
@@ -121,6 +137,7 @@ export function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
       highContrast: bool(ac.highContrast, fallback.access.highContrast),
     },
     game: { difficulty: oneOf(gm.difficulty, DIFFICULTIES, fallback.game.difficulty) },
+    ui: { hud: oneOf(ui.hud, HUD_MODES, fallback.ui.hud), tips: bool(ui.tips, fallback.ui.tips) },
   };
 }
 

@@ -17,7 +17,16 @@ export function sbNumber(label: string, id: string, value: number, min: number, 
 }
 
 /** Range with the current value next to it: applies while dragging. */
-export function sbRange(label: string, id: string, value: number, min: number, max: number, step: number, format: (v: number) => string, onSet: (v: number) => void): HTMLElement {
+export function sbRange(
+  label: string,
+  id: string,
+  value: number,
+  min: number,
+  max: number,
+  step: number,
+  format: (v: number) => string,
+  onSet: (v: number) => void,
+): HTMLElement {
   const out = el('output', {}, format(value));
   const input = el('input', { id: `sb-${id}`, type: 'range', min, max, step, value: String(value), 'data-sb': id });
   input.addEventListener('input', () => {
@@ -82,10 +91,19 @@ export class SandboxPanel extends Screen {
       el(
         'div',
         { class: 'panel panel-wide sb-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sb-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'sb-title' }, 'Sandbox'), el('span', { class: 'tag sb-tag' }, 'Save separado: nada aqui mexe nos seus slots')),
+        el(
+          'div',
+          { class: 'panel-head' },
+          el('h2', { id: 'sb-title' }, 'Sandbox'),
+          el('span', { class: 'tag sb-tag' }, 'Save separado: nada aqui mexe nos seus slots'),
+        ),
         log,
         body,
-        el('div', { class: 'panel-actions' }, el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-sandbox', onclick: () => onClose() }, 'Voltar ao jogo')),
+        el(
+          'div',
+          { class: 'panel-actions' },
+          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-sandbox', onclick: () => onClose() }, 'Voltar ao jogo'),
+        ),
       ),
     );
     this.body = body;
@@ -103,8 +121,6 @@ export class SandboxPanel extends Screen {
   }
 
   render(): void {
-    this.body.replaceChildren(
-      ...this.sections().map((s) => el('section', { class: 'sb-section' }, el('h3', {}, s.title), ...s.rows)),
-    );
+    this.body.replaceChildren(...this.sections().map((s) => el('section', { class: 'sb-section' }, el('h3', {}, s.title), ...s.rows)));
   }
 }

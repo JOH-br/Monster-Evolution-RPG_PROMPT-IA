@@ -57,7 +57,13 @@ export class TreeScreen extends Screen {
     const m = s.monster;
     const first = SPECIES[s.codex[0]] ?? speciesOf(m);
     const nodes: HTMLElement[] = [
-      el('li', { class: 'gen-node done' }, el('small', {}, 'Eclosão · nv 1'), el('strong', {}, first.stage === 1 ? first.name : 'Filhote'), el('span', {}, BASES[m.base].name)),
+      el(
+        'li',
+        { class: 'gen-node done' },
+        el('small', {}, 'Eclosão · nv 1'),
+        el('strong', {}, first.stage === 1 ? first.name : 'Filhote'),
+        el('span', {}, BASES[m.base].name),
+      ),
     ];
     for (let i = 0; i < MAX_MERGES; i++) {
       const r = m.history[i];
@@ -73,9 +79,25 @@ export class TreeScreen extends Screen {
           ),
         );
       } else if (i < m.merges) {
-        nodes.push(el('li', { class: 'gen-node done' }, el('small', {}, `Mesclagem ${i + 1}`), el('strong', {}, 'Antes da v2'), el('span', {}, 'Partes da forma antiga')));
+        nodes.push(
+          el(
+            'li',
+            { class: 'gen-node done' },
+            el('small', {}, `Mesclagem ${i + 1}`),
+            el('strong', {}, 'Antes da v2'),
+            el('span', {}, 'Partes da forma antiga'),
+          ),
+        );
       } else {
-        nodes.push(el('li', { class: `gen-node ahead ${i === m.merges ? 'next' : ''}` }, el('small', {}, `Mesclagem ${i + 1}`), el('strong', {}, `Nível ${MERGE_LEVELS[i]}`), el('span', {}, '?')));
+        nodes.push(
+          el(
+            'li',
+            { class: `gen-node ahead ${i === m.merges ? 'next' : ''}` },
+            el('small', {}, `Mesclagem ${i + 1}`),
+            el('strong', {}, `Nível ${MERGE_LEVELS[i]}`),
+            el('span', {}, '?'),
+          ),
+        );
       }
     }
     return el('ol', { class: 'gen-line', 'aria-label': 'Linha da genealogia' }, ...nodes);
@@ -140,7 +162,13 @@ export class TreeScreen extends Screen {
         'div',
         { class: 'care-meter', role: 'meter', 'aria-label': 'Cuidado', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct },
         el('span', { class: 'care-label' }, `Temperamento: ${TEMPER_LABEL[temperOf(m)]}`),
-        el('span', { class: 'care-track' }, el('span', { class: 'care-fill', style: `width:${pct}%` }), el('span', { class: 'care-mark m45' }), el('span', { class: 'care-mark m60' })),
+        el(
+          'span',
+          { class: 'care-track' },
+          el('span', { class: 'care-fill', style: `width:${pct}%` }),
+          el('span', { class: 'care-mark m45' }),
+          el('span', { class: 'care-mark m60' }),
+        ),
         el('small', {}, `Desmaios: ${m.care.desmaios} · Nobre puxa coroa, asas, carapaça; Bravio puxa espinhos, lâminas, ferrão`),
       ),
     );

@@ -143,14 +143,23 @@ export class InventoryScreen extends Screen {
       const useLabel = def.kind === 'runa' ? 'Equipar' : def.kind === 'consumivel' ? 'Usar' : null;
       const effect = effectText(def);
       this.detail.replaceChildren(
-        el('div', { class: 'inv-detail-head' }, el('span', { class: 'inv-detail-icon' }, def.icon), el('div', {}, el('strong', {}, def.name), el('span', { class: 'hint' }, `${st.qty}× · vende por ${sellPrice(st.id)} cada`))),
+        el(
+          'div',
+          { class: 'inv-detail-head' },
+          el('span', { class: 'inv-detail-icon' }, def.icon),
+          el('div', {}, el('strong', {}, def.name), el('span', { class: 'hint' }, `${st.qty}× · vende por ${sellPrice(st.id)} cada`)),
+        ),
         el('p', {}, def.description),
         ...(effect ? [el('p', { class: 'effect' }, effect)] : []),
         el(
           'div',
           { class: 'inv-buttons' },
           useLabel
-            ? el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'usar-item', onclick: () => this.say(this.actions.use(this.selected)) }, useLabel)
+            ? el(
+                'button',
+                { class: 'btn btn-primary', type: 'button', 'data-action': 'usar-item', onclick: () => this.say(this.actions.use(this.selected)) },
+                useLabel,
+              )
             : null,
           el(
             'button',
@@ -175,9 +184,17 @@ export class InventoryScreen extends Screen {
       statsRadar(s, 200),
       ...STAT_IDS.map((k) => {
         const bonus = eff[k] - s.monster.stats[k];
-        return el('div', { class: 'stat-row' }, el('span', {}, STAT_LABEL[k]), el('strong', {}, String(eff[k])), bonus ? el('span', { class: 'bonus' }, `+${bonus}`) : el('span'));
+        return el(
+          'div',
+          { class: 'stat-row' },
+          el('span', {}, STAT_LABEL[k]),
+          el('strong', {}, String(eff[k])),
+          bonus ? el('span', { class: 'bonus' }, `+${bonus}`) : el('span'),
+        );
       }),
-      ...s.buffs.map((b) => el('div', { class: 'stat-row buff' }, el('span', {}, BUFF_LABEL[b.id]), el('strong', {}, `${Math.ceil(b.remaining)} s`), el('span'))),
+      ...s.buffs.map((b) =>
+        el('div', { class: 'stat-row buff' }, el('span', {}, BUFF_LABEL[b.id]), el('strong', {}, `${Math.ceil(b.remaining)} s`), el('span')),
+      ),
     );
   }
 }

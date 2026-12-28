@@ -6,7 +6,7 @@ import { browserStore } from './core/storage';
 
 function detectDevice(): DeviceInfo {
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-  return { touch: coarse || navigator.maxTouchPoints > 0 && !window.matchMedia?.('(pointer: fine)').matches };
+  return { touch: coarse || (navigator.maxTouchPoints > 0 && !window.matchMedia?.('(pointer: fine)').matches) };
 }
 
 function boot(): void {
@@ -38,6 +38,8 @@ function boot(): void {
       endgame: (patch: { ng?: number; best?: number; bosses?: boolean; oneBoss?: boolean; level?: number }) => game.debugEndgame(patch),
       faint: () => game.debugFaint(),
       emote: (id: string) => game.debugEmote(id),
+      inputDevice: (d: string) => game.debugInputDevice(d),
+      playSeconds: (s: number) => game.debugPlaySeconds(s),
       clearWilds: () => game.debugClearWilds(),
       setEnergy: (v: number) => game.debugSetEnergy(v),
       xp: (n: number) => game.debugXp(n),
