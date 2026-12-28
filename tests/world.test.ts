@@ -106,3 +106,17 @@ describe('props', () => {
     expect(found).toBeGreaterThan(5);
   });
 });
+
+describe('fruit bushes placement', async () => {
+  const { generateBushes } = await import('../src/world/bushes');
+  const bushes = generateBushes(world);
+  it('are deterministic, on dry temperate land, one near the clearing', () => {
+    expect(generateBushes(world)).toEqual(bushes);
+    expect(bushes.length).toBeGreaterThan(20);
+    expect(Math.hypot(bushes[0].x, bushes[0].z)).toBeLessThan(12);
+    for (const b of bushes.slice(1)) {
+      expect(world.biomeAt(b.x, b.z)).toBe('verdejante');
+      expect(b.y).toBeGreaterThan(world.waterLevel);
+    }
+  });
+});

@@ -30,11 +30,28 @@ export interface Tolerance {
   heatLimit: number;
 }
 
-export function toleranceFor(affinity: Affinity): Tolerance {
+export function toleranceFor(affinity: Affinity, mods: ToleranceMods = NO_MODS): Tolerance {
   return {
-    coldLimit: 10 - affinity.fogo * 0.15 - affinity.terra * 0.05,
-    heatLimit: 30 + affinity.agua * 0.12 + affinity.vento * 0.08,
+    coldLimit: 10 - affinity.fogo * 0.15 - affinity.terra * 0.05 - mods.cold,
+    heatLimit: 30 + affinity.agua * 0.12 + affinity.vento * 0.08 + mods.heat,
   };
+}
+
+/** Extra tolerance in degrees from runes, drinks and the like. */
+export interface ToleranceMods {
+  cold: number;
+  heat: number;
+}
+const NO_MODS: ToleranceMods = { cold: 0, heat: 0 };
+
+/** Optional modifiers for one survival step. */
+export interface SurvivalOptions {
+  /** Affinity including runes (defaults to the monster's own). */
+  affinity?: Affinity;
+  mods?: ToleranceMods;
+  /** Multiplier on natural regeneration and the drain of hunger/thirst (resting). */
+  restRegen?: number;
+  restDrain?: number;
 }
 
 /** Body temperature the monster drifts towards in this environment. */
@@ -123,22 +140,23 @@ export interface SurvivalTick {
 }
 
 /** Advances hunger, thirst, body temperature and HP by dt seconds. Mutates the monster. */
-export function stepSurvival(m: MonsterState, env: Environment, dt: number): SurvivalTick {
+export function stepSurvival(m: MonsterState, env: Environment, dt: number, opts: SurvivalOptions = {}): SurvivalTick {
   const s = m.survival;
-  const tol = toleranceFor(m.affinity);
+  const tol = toleranceFor(opts.affinity ?? m.affinity, opts.mods);
+  const drain = opts.restDrain ?? 1;
   const thermalBefore = thermalState(s.temperatura);
   const cold = thermalBefore === 'frio' || thermalBefore === 'hipotermia';
   const hot = thermalBefore === 'calor' || thermalBefore === 'hipertermia';
   const effort = 0.8 + Math.max(0, env.exertion) * 0.2 + Math.max(0, env.exertion - 1) * 0.6;
 
-  s.fome = clamp(s.fome - FOME_DRAIN * effort * (cold ? 1.4 : 1) * dt, 0, 100);
+  s.fome = clamp(s.fome - FOME_DRAIN * effort * drain * (cold ? 1.4 : 1) * dt, 0, 100);
   if (env.drinking) s.sede = clamp(s.sede + DRINK_RATE * dt, 0, 100);
-  else s.sede = clamp(s.sede - SEDE_DRAIN * effort * (hot ? 1.6 : 1) * dt, 0, 100);
+  else s.sede = clamp(s.sede - SEDE_DRAIN * effort * drain * (hot ? 1.6 : 1) * dt, 0, 100);
 
   const target = targetBodyTemp(env, tol);
   s.temperatura += (target - s.temperatura) * (1 - Math.exp(-dt / BODY_TEMP_TAU));
 
-  const regen = regenMultiplier(s);
+  const regen = regenMultiplier(s) * (opts.restRegen ?? 1);
   const hpDelta = m.maxHp * 0.01 * regen * dt - damagePerSecond(s) * dt;
   m.hp = clamp(m.hp + hpDelta, 0, m.maxHp);
 

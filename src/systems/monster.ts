@@ -60,8 +60,8 @@ export function maxHpFor(stats: Stats, level: number): number {
   return Math.round(40 + stats.defesa * 2 + (level - 1) * 4);
 }
 
-/** Walking speed in m/s: faster monsters really are faster. */
-export const walkSpeedFor = (m: MonsterState): number => 5 + m.stats.velocidade * 0.08;
+/** Walking speed in m/s from the Velocidade stat (runes included by the caller). */
+export const walkSpeedFor = (stats: Stats): number => 5 + stats.velocidade * 0.08;
 
 /**
  * Hatches a monster from a core. The core only sets the odds: the species is random (seeded),

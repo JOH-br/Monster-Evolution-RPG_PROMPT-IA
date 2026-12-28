@@ -25,6 +25,7 @@ function boot(): void {
       simulate: (seconds: number) => game.debugSimulate(seconds),
       findWater: () => game.debugFindWater(),
       setSurvival: (patch: Record<string, number>) => game.debugSetSurvival(patch),
+      give: (id: string, qty: number) => game.debugGive(id, qty),
     };
   } catch (err) {
     console.error(err);

@@ -57,9 +57,11 @@ export class Hud {
   private readonly ambient: HTMLElement;
   private readonly fps: HTMLElement;
   private readonly hint: HTMLElement;
+  private readonly wallet: HTMLElement;
+  private readonly prompt: HTMLElement;
   private lastConditions = '';
 
-  constructor(onPause: () => void) {
+  constructor(onPause: () => void, onBag: () => void = () => undefined) {
     this.name = el('span', { class: 'hud-name' });
     this.level = el('span', { class: 'hud-level' });
     this.species = el('span', { class: 'hud-species' });
@@ -72,6 +74,8 @@ export class Hud {
     this.ambient = el('span', { class: 'hud-ambient' });
     this.fps = el('span', { class: 'hud-fps hidden' });
     this.hint = el('div', { class: 'hud-hint hidden' });
+    this.wallet = el('span', { class: 'hud-wallet', title: 'Brilhos' });
+    this.prompt = el('div', { class: 'hud-prompt hidden' });
     this.root = el(
       'div',
       { class: 'hud hidden' },
@@ -92,10 +96,24 @@ export class Hud {
         'div',
         { class: 'hud-top-right' },
         this.fps,
+        this.wallet,
+        el('button', { class: 'hud-icon-btn hud-bag', type: 'button', 'aria-label': 'Bolsa', title: 'Bolsa (I)', 'data-action': 'bolsa', onclick: () => onBag() }, '🎒'),
         el('button', { class: 'hud-pause', type: 'button', 'aria-label': 'Pausar', 'data-action': 'pausar', onclick: () => onPause() }, el('span'), el('span')),
       ),
       this.hint,
+      this.prompt,
     );
+  }
+
+  /** "E · Falar com Velho Tomo" near something you can interact with. */
+  setPrompt(text: string | null): void {
+    this.prompt.classList.toggle('hidden', !text);
+    if (text && this.prompt.textContent !== text) this.prompt.textContent = text;
+  }
+
+  setWallet(brilhos: number): void {
+    const t = `✦ ${brilhos}`;
+    if (this.wallet.textContent !== t) this.wallet.textContent = t;
   }
 
   setVisible(visible: boolean): void {
@@ -110,7 +128,7 @@ export class Hud {
     b.row.classList.toggle('low', pct < 25);
   }
 
-  setMonster(m: MonsterState, conditions: Condition[]): void {
+  setMonster(m: MonsterState, conditions: Condition[], buffs: Array<{ label: string; seconds: number }> = []): void {
     if (this.name.textContent !== m.name) this.name.textContent = m.name;
     this.level.textContent = `Nv ${m.level}`;
     const species = speciesOf(m).name;
@@ -129,14 +147,21 @@ export class Hud {
 
     // Thermal states already show on the body temperature row.
     const pills = conditions.filter((c) => !THERMAL.has(c));
-    const key = pills.join(',');
+    const buffText = buffs.map((b) => `${b.label} ${Math.ceil(b.seconds)}s`);
+    const key = pills.join(',') + '|' + buffs.map((b) => b.label).join(',');
     if (key !== this.lastConditions) {
       this.lastConditions = key;
       this.conditions.replaceChildren(
         ...pills.map((c) =>
           el('span', { class: `cond ${BAD_CONDITIONS.has(c) ? 'cond-bad' : c === 'bebendo' ? 'cond-good' : 'cond-warn'}` }, CONDITION_LABEL[c]),
         ),
+        ...buffText.map((t) => el('span', { class: 'cond cond-buff' }, t)),
       );
+    } else if (buffs.length) {
+      const nodes = this.conditions.querySelectorAll('.cond-buff');
+      buffText.forEach((t, i) => {
+        if (nodes[i] && nodes[i].textContent !== t) nodes[i].textContent = t;
+      });
     }
   }
 

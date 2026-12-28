@@ -23,15 +23,21 @@ export class TouchControls {
   private lookDY = 0;
   private jumpQueued = false;
   private sprintOn = false;
+  private readonly interactBtn: HTMLButtonElement;
 
-  constructor() {
+  constructor(private readonly onAction: (action: string) => void = () => undefined) {
     const moveZone = el('div', { class: 'tc-zone tc-move' });
     const lookZone = el('div', { class: 'tc-zone tc-look' });
     this.knob = el('div', { class: 'tc-knob' });
     this.base = el('div', { class: 'tc-base' }, this.knob);
     const jumpBtn = el('button', { class: 'tc-btn tc-jump', type: 'button', 'aria-label': 'Pular' }, 'Pular');
     this.sprintBtn = el('button', { class: 'tc-btn tc-sprint', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Correr' }, 'Correr');
-    this.root = el('div', { class: 'touch-controls hidden' }, moveZone, lookZone, this.base, jumpBtn, this.sprintBtn);
+    this.interactBtn = el('button', { class: 'tc-btn tc-interact hidden', type: 'button', 'data-action': 'interagir-toque' }, 'Interagir');
+    this.interactBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      this.onAction('interagir');
+    });
+    this.root = el('div', { class: 'touch-controls hidden' }, moveZone, lookZone, this.base, jumpBtn, this.sprintBtn, this.interactBtn);
 
     moveZone.addEventListener('pointerdown', (e) => {
       if (this.joyId !== null) return;
@@ -98,6 +104,23 @@ export class TouchControls {
       this.sprintOn = !this.sprintOn;
       this.sprintBtn.setAttribute('aria-pressed', String(this.sprintOn));
     });
+  }
+
+  /** Shows the contextual interact button with a label, or hides it. */
+  setInteract(label: string | null): void {
+    this.interactBtn.classList.toggle('hidden', !label);
+    if (label && this.interactBtn.textContent !== label) this.interactBtn.textContent = label;
+  }
+
+  /** Adds an extra action button (used by the action bar in phase 4). */
+  addButton(className: string, label: string, action: string): HTMLButtonElement {
+    const b = el('button', { class: `tc-btn ${className}`, type: 'button', 'data-action': `${action}-toque` }, label);
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      this.onAction(action);
+    });
+    this.root.append(b);
+    return b;
   }
 
   private setKnob(dx: number, dy: number): void {
