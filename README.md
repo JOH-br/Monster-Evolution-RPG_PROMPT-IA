@@ -16,6 +16,20 @@ npm run preview    # serve o dist/
 
 **No celular:** com `npm run dev` aberto no PC, acesse pelo celular o endereço "Network" que o Vite mostra (mesma rede Wi-Fi). Se não abrir, libere o Node no firewall do Windows.
 
+## Instalar (v2.0)
+
+- **Windows:** baixe `Monster-Evolution-2.0.0-portatil.exe` e abra; não precisa instalar. F11 alterna a tela cheia. O save fica no próprio computador.
+- **Android:** baixe `Monster-Evolution-2.0.0.apk` e abra no celular (o Android pede para permitir a instalação de apps fora da loja). É um APK de teste, assinado com a chave de depuração.
+
+Para gerar de novo:
+
+```bash
+npm run dist:win       # release/Monster-Evolution-<versão>-portatil.exe (Electron)
+npm run dist:android   # copia o dist/ para android/; depois, em android/: gradlew assembleDebug (JDK 21 e Android SDK)
+```
+
+O .exe usa o Electron e o .apk usa o Capacitor (ambos MIT), só como casca: o jogo é o mesmo `dist/` da versão web e não precisa de internet.
+
 ## Controles
 
 | | Desktop | Celular |
@@ -198,6 +212,8 @@ src/
   ui/        título, configurações, pausa, co-op local, rede local e cartões dos parceiros, HUD, bússola e rastreador, barra do chefe, diário, mapa, barra de ações, diálogo, bolsa, loja, evolução, árvore, habilidades, textos presos ao 3D
   trainingField.ts  campos de treino (a regra fica em systems/training)
   combatScene.ts  monstros selvagens, projéteis e efeitos (a regra fica em systems/combat e systems/wild)
+electron/    casca do .exe (Electron)
+android/     projeto do .apk (Capacitor)
 tests/       Vitest, quase só a lógica (o teste das aldeias monta as casas para checar o espaço livre)
 ```
 

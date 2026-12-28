@@ -1,22 +1,57 @@
 {
   "name": "monster-evolution-rpg",
   "private": true,
-  "version": "0.1.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "desktop": "npm run build && npx --yes electron@45.8.2 .",
+    "dist:win": "npm run build && npx --yes electron-builder@26.18.0 --win portable --x64",
+    "dist:android": "npm run build && npx --yes @capacitor/cli@9.2.1 sync android"
   },
   "dependencies": {
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "description": "RPG 3D de mundo aberto em que você é o monstro.",
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "io.github.monsterevolution.rpg",
+    "productName": "Monster Evolution",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Monster-Evolution-${version}-portatil.exe"
+    },
+    "portable": {
+      "artifactName": "Monster-Evolution-${version}-portatil.exe"
+    },
+    "npmRebuild": false,
+    "electronVersion": "45.8.2"
   }
 }
