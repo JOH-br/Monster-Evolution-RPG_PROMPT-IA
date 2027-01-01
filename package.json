@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "build:teste": "tsc --noEmit && vite build --mode teste --outDir dist-teste",
     "preview": "vite preview --host",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "test:browser": "python tests/browser/run_all.py",
     "desktop": "npm run build && npx --yes electron@45.8.2 .",
     "dist:win": "npm run build && npx --yes electron-builder@26.18.0 --win portable --x64",
     "dist:android": "npm run build && npx --yes @capacitor/cli@9.2.1 sync android"
