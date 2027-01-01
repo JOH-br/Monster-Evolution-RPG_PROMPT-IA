@@ -272,3 +272,44 @@ poças, adaptação e fúria. Semente fixa, 1000 combates por chefe e por build.
   - [ ] Depois de 75 s o chefe enfurece e os golpes especiais vêm mais rápido.
   - [ ] Monstro no nível recomendado com o elemento certo: a luta é difícil e dá para vencer; sem preparo, perde-se na maioria das vezes.
 
+
+## Fase 32: Combate 2.0 e equilíbrio (v4/rpg)
+
+Plano completo, números e API de integração: `docs/planos/fase-32.md`. Os sistemas estão prontos e testados, mas ainda não ligados à cena (o `game.ts` está sendo dividido; a ligação é da próxima onda). Os itens "em jogo" abaixo valem depois dela.
+
+**Troca de golpes contra o selvagem do bioma (contrato):** 1000 lutas por bioma, semente fixa, monstro no nível do selvagem, parado, sem esquiva, sem itens e sem equipamento (`tests/balance.test.ts`).
+
+| Bioma | Antes | Agora |
+| --- | --- | --- |
+| Verdejante (Rasteiro) | 100% | 55,0% |
+| Brasa (Escaldante) | 100% | 62,3% |
+| Gélido (Geadinho) | 100% | 55,9% |
+
+Do nível 1 ao 20 (500 lutas por ponto, mesmo nível): entre 48% e 68% em todas as espécies. A luta de troca de golpes dura de 4 a 6 s (antes, cerca de 1 s).
+
+**Chefes novos:** 1000 lutas por chefe e perfil, semente fixa, nível recomendado (`tests/chefes.test.ts`, simulação em `tests/helpers/simChefe.ts`). Perfis: *atento* (tenta se defender de 90% dos golpes, aperta 90 ± 70 ms antes, usa Quebra-guarda); *casual* (70%, 170 ± 130 ms, só golpe leve, modo assistido); *casual sem ajuda* (o mesmo, sem o assistido); *parado* (não se defende, só golpe leve e magias).
+
+| Chefe (nível) | Atento | Casual no assistido | Casual sem ajuda | Parado | Duração média (atento) |
+| --- | --- | --- | --- | --- | --- |
+| Brumagoa (12) | 55,1% | 61,3% | 26,4% | 0% | 44 s |
+| Altaneiro (18) | 62,4% | 63,5% | 16,9% | 0% | 45 s |
+| Grilhão (10) | 63,6% | 64,4% | 1,8% | 0% | 56 s |
+| Lumiara (20) | 75,8% | 62,5% | 14,2% | 0% | 62 s |
+
+Com outra semente (777001), o perfil atento muda no máximo 4,7 pontos (Altaneiro, 57,7%). O "casual sem ajuda" perde quase sempre para o Grilhão porque só usa golpe leve e a guarda deixa passar 15%: é o caso que o modo assistido (guarda deixa passar 70%) e as dicas do chefe resolvem.
+
+**Premissas da medição**
+- Uma vida só, sem itens nem equipamento, sem co-op.
+- O jogador fica sempre ao alcance (a simulação não anda); a área é evitada com uma esquiva dentro da janela.
+- Esquiva com a recarga do jogo (1,1 s). Aparar e esquivar passam pelas janelas reais do `combate2`.
+
+**Rostos dos chefes novos:** smoke `tools/smokes/smoke32.py` (Vite de desenvolvimento na porta do agente, página `tools/smokes/chefes.html`): os quatro rostos desenham e são diferentes entre si; fotos em `chefes_rostos_giro0.png` e `chefes_rostos_giro0.35.png` na pasta de saída.
+
+**Em jogo (aprovação do dono, depois da integração)**
+- [ ] Aparar no tempo certo (aviso amarelo) não tira vida e dá o brilho do contra-golpe; cedo demais, leva metade.
+- [ ] Esquiva perfeita (aviso vermelho) dá a câmera lenta curta; com "Reduzir movimento" ligado, não.
+- [ ] Leve, leve, pesado sai o Quebra-guarda; parar de apertar por mais de meio segundo recomeça a corrente.
+- [ ] Reação entre elementos mostra o nome (Vapor, Lama, Brasa, Tempestade...) e a primeira de cada tipo entra no diário.
+- [ ] Bando: só dois mordem ao mesmo tempo (um no assistido); o atirador se afasta; o curandeiro para de curar quando apanha; o escudeiro fica na frente; sem o líder, o bando foge.
+- [ ] Cada chefe novo é vencível com o monstro no nível recomendado, e também no modo assistido sem dominar aparar.
+- [ ] Um selvagem comum já não cai em um segundo: parado trocando golpes, a luta é disputada; esquivando, fica fácil.

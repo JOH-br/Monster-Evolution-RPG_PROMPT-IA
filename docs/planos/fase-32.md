@@ -102,7 +102,7 @@ Toda reação quebra o escudo elemental de um chefe (a regra de escudo não depe
 | Papel | Vida / mordida | Comportamento |
 | --- | --- | --- |
 | comum | ×1 / ×1 | a IA de sempre (`stepWild`), mas só morde com um token de ataque e ocupa um lugar em volta do jogador (não empilha) |
-| atirador | ×0,7 / ×0,8 | fica entre 7 e 10 m; foge se o jogador chega a 5 m; dispara a cada 2,8 s com 700 ms de aviso; o projétil pode ser aparado e volta para ele |
+| atirador | ×0,7 / ×0,8 | fica entre 7 e 10 m e recua se o jogador chega mais perto; não atira com o jogador a menos de 5 m; dispara a cada 2,8 s com 700 ms de aviso; o tiro pode ser aparado e volta para ele |
 | curandeiro | ×0,8 / ×0,5 | fica atrás dos aliados; canaliza 900 ms e cura 25% da vida de quem estiver abaixo de 60%; levar um golpe interrompe; sozinho, foge |
 | escudeiro | ×1,4 / ×0,9 | fica entre o jogador e o aliado mais frágil; de frente toma 30% do dano até a postura quebrar (Quebra-guarda, aparar ou Uivo); postura 60 + 3 por nível |
 | líder de bando | ×1,6 / ×1,2 | aliados a 8 m mordem 20% mais forte e andam 15% mais rápido; a cada 6 s ordena um cerco (dois vão pelos lados); se cai, o bando perde a moral e cada um foge com 50% de chance |
@@ -134,29 +134,108 @@ Os quatro ficam num registro próprio (`ChefeId`), fora de `BOSS_IDS`, para não
 
 Assistido: névoa, voo e escudo caem sozinhos depois de um tempo; a guarda deixa passar 50% em vez de 15%; os avisos duram 35% a mais; a janela de aparar e a de esquiva crescem. Ninguém fica travado por não dominar uma mecânica.
 
-## 4. Critérios de aceite (testáveis)
+## 4. Critérios de aceite (testáveis) e situação
 
 Do contrato:
-- [ ] Teste de cada regra (pilha, cancelamento, limite do preço, recuperação): já existiam e continuam passando.
-- [ ] Simulação com semente fixa: 1000 combates do monstro contra selvagem no nível do bioma dão vitória entre 40% e 70% nos três biomas (`tests/balance.test.ts`, sem `it.fails`).
-- [ ] Nenhum save antigo quebra (migração testada): `tests/save32v4.test.ts`.
+- [x] Teste de cada regra (pilha, cancelamento, limite do preço, recuperação): `tests/stacks.test.ts`, `tests/market.test.ts` (já existiam, passam).
+- [x] Simulação com semente fixa: 1000 combates do monstro contra selvagem no nível do bioma: 55,0% (verdejante), 62,3% (brasa), 55,9% (gélido) em `tests/balance.test.ts`. O `it.fails` saiu.
+- [x] Nenhum save antigo quebra: `tests/save32.test.ts` e `tests/save32v4.test.ts` (campos novos `world.chefes` e `world.reacoes`, com lixo virando padrão).
 
 Meus:
-- [ ] Janela de aparar medida em ms e testada nas bordas (159 ms aparou, 161 ms virou guarda; normal e assistido).
-- [ ] Janela de esquiva perfeita medida em ms e testada nas bordas; câmera lenta com fator, duração e recarga testados; sem câmera lenta com "Reduzir movimento".
-- [ ] Buffer de entrada: um comando apertado até 150 ms antes do fim da recuperação sai; com 151 ms, não.
-- [ ] Combos: cada corrente da tabela sai na sequência certa; passou da janela de emenda, volta ao começo.
-- [ ] A tabela de reações tem os 15 pares, sem repetição, e cada reação é testada (dano, estado, área).
-- [ ] Cada papel tem teste do comportamento; tokens de ataque nunca passam do limite; o bando foge quando o líder cai.
-- [ ] Cada chefe novo vence na simulação com o monstro no nível recomendado (perfil atento: de 50% a 80% de 1000 lutas) e no modo assistido (perfil casual: ao menos 60%).
-- [ ] Cada chefe novo tem nome original e rosto distinto dos outros (teste compara os descritores e as malhas do rosto).
-- [ ] `npx tsc --noEmit`, `npx vitest run` e `npx vite build` passam.
+- [x] Janela de aparar em ms, testada nas bordas: 160 aparou, 161 virou guarda, 401 acertou; assistido 280/281/581 (`tests/combate2.test.ts`).
+- [x] Janela de esquiva perfeita em ms: 130 perfeita, 131 comum, 361 acertou; assistido 240/241. Câmera lenta 0,35 por 450 ms, recarga 2500 ms, sem câmera lenta com "Reduzir movimento".
+- [x] Buffer: 150 ms guardou, 151 ignorou; 250 no assistido.
+- [x] Combos: as sete correntes na ordem; a emenda vale até 380 ms.
+- [x] 15 reações, sem repetir par, cada uma testada (`tests/reacoes.test.ts`).
+- [x] Cada papel testado; tokens nunca passam do limite; o bando foge com 50% quando o líder cai (`tests/bando.test.ts`).
+- [x] Cada chefe novo vencível no nível recomendado: atento 55,1% a 75,8%; casual no assistido 61,3% a 64,4%; quem não usa as mecânicas novas, 0% (`tests/chefes.test.ts`).
+- [x] Rostos distintos: dados (no máximo um traço igual entre dois chefes, nenhum enfeite repetido) e malhas (assinaturas diferentes), mais a foto do smoke `tools/smokes/smoke32.py`.
+- [x] `npx tsc --noEmit`, `npx vitest run` e `npx vite build` passam (contagem no relatório).
 
-## 5. API de integração (para a próxima onda, SOM e EFEITOS)
+Medidas completas e premissas: seção da fase 32 no `docs/QA.md`.
 
-Detalhada no fim do trabalho (seção 7), com os nomes finais de funções e eventos.
+## 5. API de integração (próxima onda: cena de combate, SOM e EFEITOS)
+
+Tudo é puro e fica em `src/systems` e `src/data`. A cena guarda um `Lutador` por herói, um `RegistroMarcas` por cena, um `Bando` por grupo e uma `LutaChefe` por chefe novo.
+
+### 5.1 Entrada do jogador → regra
+
+| Entrada (teclado / controle / toque) | Chamada | Observação |
+| --- | --- | --- |
+| Golpe leve (o botão do ataque básico de hoje) | `comandar(lutador, 'L')` | substitui `melee()`; o dano entra no evento `golpeAtivo` |
+| Golpe pesado (segurar o ataque, ou um botão novo) | `comandar(lutador, 'P')` | |
+| Aparar (botão novo; no toque, um botão ao lado da esquiva) | `comandar(lutador, 'aparar')` | |
+| Esquivar (o de hoje) | `comandar(lutador, 'esquivar')` | a esquiva do game.ts (dash e i-frames) continua; o lutador só mede a esquiva perfeita |
+| Cada quadro | `passo(lutador, dtReal)` | dt **real** em ms; devolve `golpeAtivo`, `golpe`, `aparoNoVazio` |
+| Velocidade do mundo | `escalaTempo(lutador)` | multiplica o dt do mundo (câmera lenta); o relógio do lutador continua real |
+| Golpe do jogador acertou | `gastarContra(lutador)` | multiplica o dano pelo contra-golpe, uma vez |
+| Pausa de impacto | `hitstopDe(passo, critico)` | ms de pausa do mundo (o evento `hitstop` também traz isso) |
+
+Dano de um golpe do combo (no `golpeAtivo`): `rollHit(meleePower × passoDe(corrente).dano × gastarContra(l), defesa, ...)`. Postura: `passo.postura` (dobrada com `quebraGuarda` contra guarda).
+
+### 5.2 Golpe inimigo → regra
+
+- Mordida de selvagem: quando `stepWild` devolve `bite`, chamar `resolverImpacto(lutador, { defesa: 'aparavel', acertaria: true })` e multiplicar o dano por `danoMult` (0 aparado, 0,5 guarda). Aparado: somar postura no selvagem (escudeiro: `golpeNoEscudeiro`).
+- Tiro de atirador: `passoBando` devolve `impactos`; resolver como aparável; se `aparado`, devolver `danoDevolvido(impacto)` ao atirador.
+- Chefe novo: `passoChefe(luta, dtJogo, rng, marcas)` devolve `impactos`; para cada um, `resolverImpacto` com `golpe.defesa` e depois `responderImpacto(luta, impacto, resultado)` (reflete, quebra espelho, revela, crava, expõe).
+- Golpe do jogador num chefe novo: `golpeNoChefe(luta, marcas, { dano, elemento, postura, quebraGuarda }, rng)` com o dano já mitigado; usar `resultado.dano`.
+
+### 5.3 Reações
+
+- Em `spellHit` (game.ts), trocar `elementCombo(w, el)` por `reacaoOuCombo(marcas, w, el, agoraMs)`. Com reação: `aplicarReacao(marcas, reacao, w, combat.inRadius(w.x, w.z, 5), poder, agoraMs)`, multiplicar o dano por `mult`, aplicar `area.fracao` aos `atingidos`, curar `curaAtacante × dano`, guardar o `campo` numa lista e chamar `passoCampos(campos, selvagens, agoraMs)` a cada quadro.
+- Primeira vez de cada reação: `registrarReacao(session.world, id)` devolve true → balão "Reação descoberta: Vapor!".
+
+### 5.4 Bandos
+
+- Ao criar selvagens próximos em grupo (spawn), `composicaoPorNivel(nivel, rng)` e `criarBando(id, selvagens, papeis, JANELAS[modo].tokens)`.
+- A cada quadro: `passoBando(bando, porId, { px, pz, dtMs, rng, golpeados })` e, para cada membro, `stepWild(w, ctxDoMembro(membro, ctxDeSempre), chao)`.
+- `vidaEmGrupo(n)` também deve valer para as ondas da Fenda e para os ajudantes chamados pelos guardiões, que hoje nascem com a dureza nova (ver §3.6).
+- Sinal visual do papel: `PAPEIS[papel].icone` sobre a cabeça e `acessorio` no corpo.
+
+### 5.5 Chefes novos
+
+- Registro: `CHEFES`, `CHEFE_IDS`, `CRIATURAS_CHEFES` (formato `WildSpeciesDef`, pronto para entrar no `CREATURES`). `posicao` é `null` até o MAPA preencher (arenas do pântano e do planalto em `docs/planos/fase-31.md`, branch `v4/mapa`; masmorras `carcereDeMusgo` e `galeriaDosEspelhos`).
+- Modelo: `SculptCreature` com `criatura.body` e `criatura.look`; rosto: `montarRosto(def.rosto, raioDaCabeca)` no osso da cabeça, no lugar do rosto genérico.
+- Efeitos: `criarNevoa`, `densidadeDaNevoa`, `criarEscudo`, `posicoesDosReflexos`, `COR_DEFESA` (aviso amarelo apara, vermelho esquiva, laranja área).
+- Vitória: `registrarVitoria(session.world, id)` (true na primeira).
+
+### 5.6 Eventos para SOM e EFEITOS (`src/systems/eventosCombate.ts`)
+
+A cena publica com `emitirCombate2(eventos)`; quem escuta usa `ouvirCombate2(fn)`.
+
+| Evento | Sugestão de som | Sugestão de efeito |
+| --- | --- | --- |
+| `golpe` (corrente, pesado, fim) | balanço leve ou pesado; o fim mais grave | trilha no membro |
+| `golpeAtivo` | — (o impacto vem do acerto) | quadro do impacto |
+| `hitstop` (ms) | — | pausa do mundo por `ms` |
+| `aparoPerfeito` | "tim" metálico brilhante | faísca branca e anel curto |
+| `guarda` | batida abafada | faísca pequena |
+| `aparoNoVazio` | clique seco | nenhum |
+| `esquivaPerfeita` | sopro invertido | rastro fantasma do monstro |
+| `cameraLenta` (fator, ms) | abafar o mix (filtro passa-baixa) por `ms` | vinheta leve |
+| `contraGolpe` | carga curta | brilho no corpo até o próximo golpe |
+| `posturaQuebrada` | vidro rachando grave | estrelas girando sobre o alvo |
+| `marcaElemental` | — | aro da cor do elemento no alvo |
+| `reacao` (id, x, z, raio) | som próprio por reação | `REACOES[id].cor` e o `raio` |
+| `aviso` (defesa, ms) | aviso por tipo de defesa | marca no chão com `COR_DEFESA[defesa]` |
+| `papel` (disparo, cura, curaInterrompida, proteger, ordem, fuga, moralQuebrada) | um som por ação | ícone do papel pisca |
+| `chefe` (fase, escondeu, revelou, voou, pousou, cravou, escudo, escudoQuebrado, espelhos, espelhoQuebrado, guardaQuebrada, exposto, marca) | deixa da música, rugido, vidro | névoa, bolha, reflexos |
 
 ## 6. O que NÃO foi feito nesta onda (restrição do orquestrador)
 
-- Não editei `src/game.ts` nem `src/main.ts`: ligar o Combate 2.0 à cena é da próxima onda. Os sistemas são puros e testados; a cena só precisa chamar a API da seção 7.
-- `README.md` e `CONTRATO.md` não foram tocados; o que deve entrar neles está na seção 8.
+- Não editei `src/game.ts` nem `src/main.ts`: ligar o Combate 2.0 à cena é da próxima onda (§5).
+- A dureza nova dos selvagens já vale no jogo (ela está em `wildStats`). Enquanto a cena não tiver aparar, combos e `vidaEmGrupo`, as ondas da Fenda e os ajudantes dos guardiões ficam mais duros que o planejado. Passo da integração: aplicar `vidaEmGrupo` nesses dois lugares.
+- Os guardiões antigos foram medidos com a Investida. Depois de ligar os combos e as reações, rodar de novo `tests/balance.test.ts` (parte dos chefes) e, se passarem da faixa, subir a vida deles.
+
+## 7. Arquivos
+
+Novos: `src/data/combate2.ts`, `src/data/reacoes.ts`, `src/data/papeis.ts`, `src/data/chefes.ts`, `src/systems/combate2.ts`, `src/systems/eventosCombate.ts`, `src/systems/reacoes.ts`, `src/systems/bando.ts`, `src/systems/chefes.ts`, `src/render/chefesNovos.ts`, `tools/smokes/chefes.html`, `tools/smokes/chefesPreview.ts`, `tools/smokes/smoke32.py`, `tests/combate2.test.ts`, `tests/reacoes.test.ts`, `tests/bando.test.ts`, `tests/chefes.test.ts`, `tests/chefesVisual.test.ts`, `tests/save32v4.test.ts`, `tests/helpers/simChefe.ts`.
+
+Alterados: `src/data/wild.ts` (dureza), `src/systems/combat.ts` (`wildStats`), `src/systems/wild.ts` (elite, `destino` e `semMordida` no contexto), `src/systems/quests.ts` e `src/systems/save.ts` (campos novos), `tests/balance.test.ts`, `tests/combat.test.ts`, `tests/boss.test.ts` (expectativas da dureza nova), `docs/QA.md` (seção nova no fim).
+
+## 8. O que o orquestrador deve juntar no README e no CONTRATO
+
+- README (arquitetura): `src/systems/combate2.ts` (aparar, esquiva perfeita, combos, buffer, postura), `src/systems/reacoes.ts` (marcas e 15 reações), `src/systems/bando.ts` (papéis e IA de grupo), `src/systems/chefes.ts` (chefes novos), `src/systems/eventosCombate.ts` (eventos para som e efeitos), `src/render/chefesNovos.ts` (rostos e efeitos dos chefes novos).
+- CONTRATO, fase 32: marcar os três critérios como cumpridos (números acima) e anotar que a simulação passou a cumprir a faixa com a dureza nova dos selvagens (vida ×5; mordida ×6,2, ×4 e ×2,7; crescimento 12%, 8% e 0,6).
+- CONTRATO, §14 (complemento da 32): aparar, esquiva perfeita, combos, reações, papéis e os quatro chefes entregues como regra pura com teste; a ligação à cena fica para a onda de integração.
+- Nenhuma dependência nova.

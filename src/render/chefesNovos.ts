@@ -80,13 +80,15 @@ function boca(def: RostoDef['boca'], r: number, cor: number): THREE.Group {
       break;
     }
     case 'bico': {
-      const geo = new THREE.ConeGeometry(r * 0.28 * def.largura, r * 0.9, 10);
+      const geo = new THREE.ConeGeometry(r * 0.42 * def.largura, r * 1.0, 10);
       geo.rotateX(Math.PI / 2);
       const m = new THREE.Mesh(geo, toon(0xd8b860));
       m.position.z = r * 0.35;
+      // Inclinado para baixo: de frente, o bico se lê como bico (e não como um ponto).
+      m.rotation.x = 0.55;
       // Ponta curva para baixo, de ave de rapina.
       const ponta = new THREE.Mesh(new THREE.ConeGeometry(r * 0.08, r * 0.3, 6), toon(0x3a2f26));
-      ponta.position.set(0, -r * 0.12, r * 0.78);
+      ponta.position.set(0, -r * 0.34, r * 0.72);
       ponta.rotation.x = Math.PI;
       g.add(m, ponta);
       break;
@@ -145,7 +147,7 @@ function extra(nome: RostoDef['extras'][number], r: number, d: RostoDef, olhos: 
       break;
     case 'cristaDePenas':
       for (let i = 0; i < 5; i++) {
-        const c = new THREE.Mesh(new THREE.ConeGeometry(r * 0.08, r * (0.5 + i * 0.08), 5), det);
+        const c = new THREE.Mesh(new THREE.ConeGeometry(r * 0.12, r * (0.6 + i * 0.1), 5), det);
         c.position.set(0, r * 0.9, r * (0.2 - i * 0.22));
         c.rotation.x = -0.5 - i * 0.12;
         g.add(c);
@@ -169,10 +171,10 @@ function extra(nome: RostoDef['extras'][number], r: number, d: RostoDef, olhos: 
       break;
     case 'veuDeLuz': {
       const v = new THREE.Mesh(
-        new THREE.PlaneGeometry(r * 1.8, r * 1.2),
-        new THREE.MeshBasicMaterial({ color: d.cores.detalhe, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }),
+        new THREE.CircleGeometry(r * 0.6, 20, Math.PI, Math.PI),
+        new THREE.MeshBasicMaterial({ color: 0xfff8e6, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }),
       );
-      v.position.set(0, -r * 0.35, r * 1.02);
+      v.position.set(0, -r * 0.12, r * 0.86);
       g.add(v);
       break;
     }

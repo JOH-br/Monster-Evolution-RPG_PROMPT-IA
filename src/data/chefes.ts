@@ -582,7 +582,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
       }),
     },
     rosto: {
-      olhos: { n: 4, forma: 'losango', tamanho: 0.14, espaco: 0.42, altura: 0.32, pupila: 'vertical', cor: 0xfff0a0, brilho: 0.7 },
+      olhos: { n: 4, forma: 'losango', tamanho: 0.17, espaco: 0.42, altura: 0.32, pupila: 'vertical', cor: 0xfff0a0, brilho: 0.7 },
       boca: { forma: 'fenda', largura: 0.5, dentes: 'nenhum' },
       extras: ['veuDeLuz', 'coroaDeEspelhos', 'lagrimasDeLuz'],
       pele: 'vidro',
