@@ -2,6 +2,7 @@ import { clamp } from '../core/math';
 import { mulberry32 } from '../core/rng';
 import { ELEMENT_IDS, STAT_IDS, type Affinity, type Stats } from '../data/elements';
 import { BUFF_EFFECT, ITEMS, RUNE_FAMILIES, type BuffId, type ItemId } from '../data/items';
+import { criarMundo, type MundoState } from './mundo';
 import { materialDoVeio, VEIN_REGROW, type Vein } from '../world/veins';
 import { GUIDE_GIFT } from '../data/npcs';
 import type { SpeciesId } from '../data/species';
@@ -48,6 +49,8 @@ export interface Session {
   world: WorldLog;
   /** Phase 32: how recent trades moved the merchant's prices (they recover with the days). */
   market: MarketState;
+  /** Fase 31: a Toca decorada, as masmorras feitas e os ovos de ninho. */
+  mundo: MundoState;
 }
 
 export const START_BRILHOS = 15;
@@ -69,6 +72,7 @@ export function createSession(monster: MonsterState): Session {
     gear: emptyGear(),
     world: emptyWorldLog(),
     market: emptyMarket(),
+    mundo: criarMundo(),
   };
 }
 

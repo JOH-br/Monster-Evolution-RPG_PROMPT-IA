@@ -38,6 +38,7 @@ import type { Buff, Session } from './session';
 import { BODY_TEMP_NORMAL } from './survival';
 import type { MarketState } from './market';
 import { MARKET } from '../data/market';
+import { mundoDoSave } from './mundo';
 
 export type SlotId = 1 | 2 | 3 | 'sandbox';
 export const SLOT_IDS: readonly SlotId[] = [1, 2, 3];
@@ -380,6 +381,8 @@ export function sanitizeSession(v: unknown): Session | null {
     gear: gearState(v.gear),
     world: worldLog(v.world, 0, 0),
     market: marketState(v.market),
+    // Fase 31: save antigo sem o campo abre com a Toca nova e nenhuma masmorra feita.
+    mundo: mundoDoSave(v.mundo),
   };
   s.energy = num(v.energy, 0, maxEnergyFor(m.stats), maxEnergyFor(m.stats));
   return s;
