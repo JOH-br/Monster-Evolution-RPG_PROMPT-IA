@@ -1,0 +1,13 @@
+import type { Game } from '../../game';
+import type { SistemaDoJogo } from '../sistema';
+import { qualidadeAutomatica } from './qualidadeAutomatica';
+
+/**
+ * Os sistemas ligados ao jogo, na ordem em que rodam a cada quadro.
+ * Para ligar um sistema novo: crie um arquivo nesta pasta que exporte uma fábrica
+ * (`export function meuSistema(): SistemaDoJogo<Game>`) e acrescente a chamada abaixo.
+ * Veja docs/planos/fase-35.md.
+ */
+export function criarSistemas(): SistemaDoJogo<Game>[] {
+  return [qualidadeAutomatica()];
+}

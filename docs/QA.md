@@ -445,3 +445,30 @@ Pendente (não feito nesta passada):
 - [ ] Galeria, vista "Comparar": o modelo GLB (direita) fica melhor ou igual ao esculpido (meio).
 - [ ] Galeria, vista "GLB: 5 bases" com "Silhueta": cada base se reconhece só pelo contorno.
 - [ ] No jogo (depois da integração): os monstros usam o GLB e, sem o arquivo, caem para o esculpido sem erro.
+
+## 19. Alicerce: FPS antes e depois da divisão do game.ts (fase 35)
+
+Notebook com placa integrada (Intel Iris Xe), Chrome sem janela com GPU (`--enable-gpu
+--ignore-gpu-blocklist --use-angle=d3d11`), 1366×768, qualidade Média, `tests/browser/perf_fps.py`.
+"Antes" é a `main` (commit fbe0e91) e "depois" é a branch da fase 35. As duas versões ficaram no ar
+ao mesmo tempo e foram medidas alternadas, seis vezes cada (A B A B, depois B A), com outros agentes
+usando a máquina. Por isso há quedas soltas nas duas colunas.
+
+| Cena | FPS mediano: antes → depois | Mínimo (mediana): antes → depois | Chamadas | Triângulos |
+| --- | --- | --- | --- | --- |
+| Clareira | 60 → 59 (média das 6: 56,3 → 58,7) | 48 → 52 | 437 → 436 | 325 mil → 323 mil |
+| Aldeia do Vale com todas as obras, fim de tarde | 60 → 59 (56,2 → 56,3) | 54 → 57 | 541 → 541 | 336 mil → 334 mil |
+| Defesa da Vila Geada | 60 → 60 (58,2 → 60,0) | 60 → 60 | 471 → 471 | 177 mil → 175 mil |
+| Luta com o Guardião do Vale | 60 → 60 (57,8 → 57,2) | 58 → 58 | 492 → 492 | 297 mil → 296 mil |
+| 8 selvagens em volta | 60 → 60 (60,0 → 57,5) | 57 → 60 | 472 → 470 | 391 mil → 390 mil |
+
+Resultado: **sem perda na Média**. As diferenças ficam dentro do ruído da máquina carregada, e a
+média das seis medidas sobe em três cenas e cai em duas. O que a placa desenha é o mesmo: chamadas
+e triângulos iguais. Por quadro, a divisão acrescenta só a passada pela lista de sistemas (hoje um
+sistema, a qualidade automática, que já rodava antes).
+
+Orçamento de desempenho: a partir desta fase, `tests/browser/smoke26_orcamento.py` reprova se uma
+dessas cenas passar do limite de `tests/browser/orcamento.json` (medida + 25%; memória JS + 40%).
+
+- [x] `game.ts` com menos de 1500 linhas (~580); smokes 07 a 26 e a conferência do build publicado: 21/21 (702 verificações).
+- [x] `window.__mer` ausente no build publicado (conferido no navegador e no pacote).
