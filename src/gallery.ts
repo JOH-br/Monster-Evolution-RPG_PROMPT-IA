@@ -10,6 +10,7 @@ import { CORE_IDS } from './data/cores';
 import { slotOrder } from './systems/body';
 import { genomeOf, hatch } from './systems/monster';
 import { CreatureModel } from './render/creatureModel';
+import { loadBipedGlb } from './render/bipedGlb';
 import { SCULPT_RES, type SculptDetail } from './render/sculpt/sculptModel';
 import { EMOTES, EXPRESSIONS, SculptCreature, type EmoteId, type Expression } from './render/sculpt/sculptCreature';
 import { acquireNow, release } from './render/sculpt/sculptService';
@@ -97,6 +98,8 @@ function genomeFor(base: BaseId, stage = S.stage): Genome {
 
 let olds: CreatureModel[] = [];
 let news: SculptCreature[] = [];
+let glbPreview: THREE.Object3D | null = null;
+let previewRequest = 0;
 const holder = new THREE.Group();
 scene.add(holder);
 const tags: HTMLDivElement[] = [];
@@ -104,6 +107,12 @@ let info = '';
 let lastWide = false;
 
 function rebuild(): void {
+  const request = ++previewRequest;
+  if (glbPreview) {
+    holder.remove(glbPreview);
+    disposeObject(glbPreview);
+    glbPreview = null;
+  }
   for (const o of olds) o.dispose();
   for (const n of news) n.dispose();
   holder.clear();
@@ -122,6 +131,8 @@ function rebuild(): void {
     controls.target.set(0, 0.7, 0);
   }
   if (S.view === 'comparar') {
+    camera.position.set(1.25, 1.6, 7.2);
+    controls.target.set(1.25, 0.7, 0);
     const g = genomeFor(S.base);
     const old = new CreatureModel(g, { outline: S.outline });
     place(old.root, -1.25);
@@ -130,6 +141,21 @@ function rebuild(): void {
     neu.wireframe = S.wire;
     place(neu.root, 1.25);
     news.push(neu);
+    if (S.base === 'bipede') {
+      loadBipedGlb().then((model) => {
+        if (request !== previewRequest) {
+          disposeObject(model.root);
+          return;
+        }
+        model.root.scale.setScalar(1.15);
+        model.root.position.set(3.75, 0, 0);
+        holder.add(model.root);
+        glbPreview = model.root;
+        tag('Piloto GLB (Bípede)', 3.75, true);
+      }).catch((error) => {
+        console.warn('Não foi possível carregar o piloto GLB do Bípede.', error);
+      });
+    }
     let oldTris = 0;
     old.root.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -160,6 +186,21 @@ function rebuild(): void {
       tag(BASES[b].name, x, true, 0.4);
     });
     info = 'Fileira da frente: novos modelos.\nAtrás, menores: os modelos da v2.';
+  }
+
+  function disposeObject(object: THREE.Object3D): void {
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    object.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      geometries.add(mesh.geometry);
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        if (material) materials.add(material);
+      }
+    });
+    geometries.forEach((geometry) => geometry.dispose());
+    materials.forEach((material) => material.dispose());
   }
   renderPanel();
 }
