@@ -61,6 +61,9 @@ export type ItemId =
   | 'areiaVitrea'
   | 'pedraFerro'
   | 'ambar'
+  | 'musgoBrejo'
+  | 'pedraVento'
+  | 'minerioEstelar'
   | RuneId;
 
 export const BUFF_LABEL: Record<BuffId, string> = { aquecido: 'Aquecido', refrescado: 'Refrescado' };
@@ -148,6 +151,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   areiaVitrea: material('areiaVitrea', 'Areia vítrea', '✨', 7, 'Brilha como vidro sob o sol.'),
   pedraFerro: material('pedraFerro', 'Pedra-ferro', '🪨', 5, 'Pesada e firme. Sai dos veios de pedra dos campos.'),
   ambar: material('ambar', 'Âmbar de brasa', '🟠', 12, 'Guarda o calor das dunas. Sai dos veios do sul.'),
+  musgoBrejo: material('musgoBrejo', 'Musgo do Brejo', '🟢', 10, 'Fibroso e úmido. Sai dos veios do Brejo das Brumas.'),
+  pedraVento: material('pedraVento', 'Pedra-Vento', '🪨', 11, 'Leve e furada pelo vento. Sai dos veios do Planalto dos Ventos.'),
+  minerioEstelar: material('minerioEstelar', 'Minério Estelar', '🌠', 60, 'Caiu do céu numa chuva de meteoros. Raro e brilhante.'),
   ...(Object.fromEntries(
     [
       ...runeFamily('runaBrasa', 'Runa de Brasa', '🔥', 60, 'Aguenta mais frio e fortalece o Fogo.', { cold: 8, affinity: { fogo: 5 } }),

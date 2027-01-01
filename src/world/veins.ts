@@ -3,6 +3,7 @@ import type { ItemId } from '../data/items';
 import type { BiomeId } from './biomes';
 import { CHUNK_SIZE } from './chunks';
 import { LEGACY_REACH } from './bushes';
+import type { RegiaoId } from './regioes';
 import type { WorldField } from './worldField';
 
 /** Ore veins: the forge's materials, one kind per biome. Deterministic per world. */
@@ -12,7 +13,22 @@ export interface Vein {
   y: number;
   z: number;
   biome: BiomeId;
+  /** Fase 31: material próprio (veios dos biomas novos e dos meteoros). Sem ele, vale o do bioma. */
+  material?: ItemId;
+  /** Fase 31: cor dos cristais (sRGB). Sem ela, vale a do bioma. */
+  cor?: number;
 }
+
+/** Fase 31: material e cor dos veios dos biomas novos. */
+export const VEIO_REGIAO: Record<RegiaoId, { material: ItemId; cor: number }> = {
+  pantano: { material: 'musgoBrejo', cor: 0x7fbf5a },
+  planalto: { material: 'pedraVento', cor: 0xe8d9a8 },
+};
+
+/** Material que um veio dá. */
+export const materialDoVeio = (v: Vein): ItemId => v.material ?? VEIN_MATERIAL[v.biome];
+/** Cor dos cristais de um veio. */
+export const corDoVeio = (v: Vein): number => v.cor ?? VEIN_COLOR[v.biome];
 
 export const VEIN_MATERIAL: Record<BiomeId, ItemId> = { verdejante: 'pedraFerro', gelido: 'cristalGelo', brasa: 'ambar' };
 export const VEIN_COLOR: Record<BiomeId, number> = { verdejante: 0x9aa0a8, gelido: 0xbfe6ff, brasa: 0xffa040 };
@@ -60,5 +76,7 @@ export function chunkVeins(world: WorldField, cx: number, cz: number): Vein[] {
   const biome = (Object.keys(s.weights) as BiomeId[]).reduce((b, k) => (s.weights[k] > s.weights[b] ? k : b), 'verdejante' as BiomeId);
   if (s.weights[biome] < 0.7) return [];
   if (s.height < world.waterLevel + 0.6 || world.slopeAt(x, z) > 0.9) return [];
+  const regiao: RegiaoId | null = s.regiao.pantano > 0.5 ? 'pantano' : s.regiao.planalto > 0.5 ? 'planalto' : null;
+  if (regiao) return [{ id: `veio-${cx}_${cz}`, x, y: s.height, z, biome, ...VEIO_REGIAO[regiao] }];
   return [{ id: `veio-${cx}_${cz}`, x, y: s.height, z, biome }];
 }

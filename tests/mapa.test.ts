@@ -91,7 +91,7 @@ describe('lugares dentro do mapa', () => {
 
   it('has the four new totems on dry land, beyond the v3 map', () => {
     const novos = ['cumeNorte', 'dunasLeste', 'ruinaSul', 'margemOeste'] as const;
-    expect(TOTEM_IDS.length).toBe(10);
+    expect(TOTEM_IDS.length).toBe(12);
     for (const id of novos) {
       const t = TOTEMS[id];
       expect(Math.max(Math.abs(t.x), Math.abs(t.z))).toBeGreaterThan(LEGACY_HALF);

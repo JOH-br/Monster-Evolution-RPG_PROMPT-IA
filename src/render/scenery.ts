@@ -160,6 +160,104 @@ function propGeometry(kind: PropKind): THREE.BufferGeometry {
         }),
         lumpy(new THREE.DodecahedronGeometry(0.45, 0), 0x737e88, { amp: 0.05, seed: 10, transform: (g) => g.translate(-0.9, -0.25, 0.3) }),
       ]);
+    case 'arvoreMorta': {
+      // Fase 31, pântano: tronco torto sem folhas, galhos secos e musgo pendurado.
+      const parts = [
+        lumpy(new THREE.CylinderGeometry(0.12, 0.3, 2.6, 6, 4), 0x4a3c2e, {
+          amp: 0.05,
+          seed: 11,
+          base: 0,
+          top: 2.6,
+          transform: (g) => {
+            g.translate(0, 1.3, 0);
+            g.rotateZ(0.12);
+          },
+        }),
+      ];
+      const galhos: Array<[number, number, number, number]> = [
+        [0.9, 1.8, 0.6, 0.9],
+        [-1.0, 2.2, 2.4, 0.75],
+        [0.7, 2.6, 4.2, 0.6],
+      ];
+      galhos.forEach(([rz, y, ry, len], i) =>
+        parts.push(
+          lumpy(new THREE.CylinderGeometry(0.035, 0.08, len, 5), 0x55463a, {
+            seed: 12 + i,
+            transform: (g) => {
+              g.translate(0, len / 2, 0);
+              g.rotateZ(rz);
+              g.rotateY(ry);
+              g.translate(0.15, y, 0);
+            },
+          }),
+        ),
+      );
+      [
+        [0.45, 1.75, 0.2],
+        [-0.55, 2.05, -0.3],
+      ].forEach(([x, y, z], i) =>
+        parts.push(
+          lumpy(new THREE.ConeGeometry(0.16, 0.7, 5), 0x6f7f4a, {
+            amp: 0.03,
+            seed: 20 + i,
+            transform: (g) => {
+              g.rotateX(Math.PI);
+              g.translate(x, y - 0.3, z);
+            },
+          }),
+        ),
+      );
+      return merge(parts);
+    }
+    case 'cogumelo':
+      // Fase 31, pântano: cogumelo gigante com chapéu largo e pintas claras.
+      return merge([
+        lumpy(new THREE.CylinderGeometry(0.2, 0.3, 1.5, 8, 2), 0xe6dcc0, { amp: 0.03, seed: 30, base: 0, top: 1.5, transform: (g) => g.translate(0, 0.75, 0) }),
+        lumpy(new THREE.SphereGeometry(0.95, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0x8e4d7a, {
+          amp: 0.05,
+          seed: 31,
+          transform: (g) => {
+            g.scale(1, 0.55, 1);
+            g.translate(0, 1.45, 0);
+          },
+        }),
+        ...[0, 1, 2, 3].map((i) =>
+          lumpy(new THREE.IcosahedronGeometry(0.11, 0), 0xf2e6c8, {
+            transform: (g) => {
+              const a = (i / 4) * Math.PI * 2 + 0.5;
+              g.scale(1, 0.4, 1);
+              g.translate(Math.cos(a) * 0.55, 1.78, Math.sin(a) * 0.55);
+            },
+          }),
+        ),
+        lumpy(new THREE.CylinderGeometry(0.1, 0.14, 0.6, 6), 0xe6dcc0, { transform: (g) => g.translate(0.55, 0.3, 0.25) }),
+        lumpy(new THREE.SphereGeometry(0.32, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0x9a5a86, {
+          transform: (g) => {
+            g.scale(1, 0.6, 1);
+            g.translate(0.55, 0.58, 0.25);
+          },
+        }),
+      ]);
+    case 'pilarVento':
+      // Fase 31, planalto: pilar de pedra esculpido pelo vento, mais fino no meio, com capim no topo.
+      return merge([
+        lumpy(new THREE.CylinderGeometry(0.75, 0.95, 1.2, 8, 2), 0xb08a5a, { amp: 0.08, seed: 40, base: 0, top: 4, transform: (g) => g.translate(0, 0.6, 0) }),
+        lumpy(new THREE.CylinderGeometry(0.85, 0.45, 1.6, 8, 2), 0xc29a66, {
+          amp: 0.1,
+          seed: 41,
+          base: 0,
+          top: 4,
+          transform: (g) => g.translate(0.08, 2.0, 0),
+        }),
+        lumpy(new THREE.CylinderGeometry(1.15, 0.9, 0.9, 8, 1), 0xb58e5e, {
+          amp: 0.1,
+          seed: 42,
+          base: 0,
+          top: 4,
+          topHex: 0xc8b46a,
+          transform: (g) => g.translate(0.18, 3.2, 0.05),
+        }),
+      ]);
   }
 }
 
@@ -189,6 +287,21 @@ function farGeometry(kind: PropKind): THREE.BufferGeometry {
       return merge([part(new THREE.ConeGeometry(1.0, 3.6, 5), 0x33664b, (g) => g.translate(0, 1.8, 0))]);
     case 'cacto':
       return merge([part(new THREE.CylinderGeometry(0.3, 0.34, 2.3, 5), 0x5f9a4a, (g) => g.translate(0, 1.15, 0))]);
+    case 'arvoreMorta':
+      return merge([
+        part(new THREE.CylinderGeometry(0.12, 0.28, 2.6, 4), 0x4a3c2e, (g) => g.translate(0, 1.3, 0)),
+        part(new THREE.CylinderGeometry(0.04, 0.08, 1.0, 3), 0x55463a, (g) => {
+          g.rotateZ(0.9);
+          g.translate(0.4, 2.0, 0);
+        }),
+      ]);
+    case 'cogumelo':
+      return merge([
+        part(new THREE.CylinderGeometry(0.2, 0.3, 1.5, 5), 0xe6dcc0, (g) => g.translate(0, 0.75, 0)),
+        part(new THREE.ConeGeometry(0.95, 0.6, 7), 0x8e4d7a, (g) => g.translate(0, 1.7, 0)),
+      ]);
+    case 'pilarVento':
+      return merge([part(new THREE.CylinderGeometry(1.0, 0.9, 3.6, 6), 0xb58e5e, (g) => g.translate(0, 1.8, 0))]);
     default:
       return propGeometry(kind);
   }
@@ -349,6 +462,40 @@ function decorGeometry(kind: DecorKind): THREE.BufferGeometry {
           g.translate(0.22, 0, 0.1);
         }),
       ]);
+    case 'junco': {
+      // Fase 31, pântano: juncos altos com a ponta marrom.
+      const hastes: THREE.BufferGeometry[] = [];
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const lean = ((i % 3) - 1) * 0.12;
+        hastes.push(
+          part(new THREE.CylinderGeometry(0.012, 0.025, 1.1 + (i % 2) * 0.3, 3), i % 2 ? 0x5f7a3a : 0x6f8a45, (g) => {
+            g.translate(0, 0.55, 0);
+            g.rotateZ(lean);
+            g.translate(Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1);
+          }),
+        );
+      }
+      hastes.push(
+        part(new THREE.CylinderGeometry(0.04, 0.04, 0.22, 5), 0x6b4a2e, (g) => g.translate(0.1, 1.25, 0)),
+        part(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 5), 0x6b4a2e, (g) => g.translate(-0.08, 1.05, 0.07)),
+      );
+      return merge(hastes);
+    }
+    case 'capim': {
+      // Fase 31, planalto: tufo de capim dourado inclinado pelo vento.
+      const folhas: THREE.BufferGeometry[] = [];
+      for (let i = 0; i < 5; i++) {
+        folhas.push(
+          part(new THREE.ConeGeometry(0.05, 0.8, 3), i % 2 ? 0xd8c27a : 0xbfa860, (g) => {
+            g.translate(0, 0.38, 0);
+            g.rotateZ(0.35 + (i % 3) * 0.08);
+            g.translate((i - 2) * 0.06, 0, ((i * 37) % 5) * 0.03 - 0.06);
+          }),
+        );
+      }
+      return merge(folhas);
+    }
   }
 }
 

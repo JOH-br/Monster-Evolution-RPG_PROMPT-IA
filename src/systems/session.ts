@@ -2,7 +2,7 @@ import { clamp } from '../core/math';
 import { mulberry32 } from '../core/rng';
 import { ELEMENT_IDS, STAT_IDS, type Affinity, type Stats } from '../data/elements';
 import { BUFF_EFFECT, ITEMS, RUNE_FAMILIES, type BuffId, type ItemId } from '../data/items';
-import { VEIN_MATERIAL, VEIN_REGROW, type Vein } from '../world/veins';
+import { materialDoVeio, VEIN_REGROW, type Vein } from '../world/veins';
 import { GUIDE_GIFT } from '../data/npcs';
 import type { SpeciesId } from '../data/species';
 import type { WildSpeciesId } from '../data/wild';
@@ -239,7 +239,7 @@ export function veinReady(s: Session, veinId: string): boolean {
 export function mineVein(s: Session, vein: Vein): Array<[ItemId, number]> {
   if (!veinReady(s, vein.id)) return [];
   const rng = mulberry32((Math.floor(s.clock * 10) ^ (vein.id.length * 104729) ^ Math.round(vein.x * 31)) >>> 0);
-  const want: Array<[ItemId, number]> = [[VEIN_MATERIAL[vein.biome], 1 + Math.floor(rng() * 2) + (s.monster.level >= 10 ? 1 : 0)]];
+  const want: Array<[ItemId, number]> = [[materialDoVeio(vein), 1 + Math.floor(rng() * 2) + (s.monster.level >= 10 ? 1 : 0)]];
   if (rng() < 0.05) want.push([RUNE_FAMILIES[Math.floor(rng() * RUNE_FAMILIES.length)], 1]);
   const got: Array<[ItemId, number]> = [];
   for (const [id, q] of want) {

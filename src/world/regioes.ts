@@ -104,6 +104,30 @@ export function alturaPantano(fino: number, largo: number): number {
   return 0.1 + fino * 2.6 + largo * 0.7;
 }
 
+/**
+ * Ilhas secas do pântano: montes baixos onde ficam o totem, a arena, a entrada da cisterna e os
+ * ninhos. Dentro do raio o chão sobe até pelo menos 1,6 m; a borda desce em 8 m até o brejo.
+ */
+export const ILHAS_PANTANO: ReadonlyArray<{ x: number; z: number; r: number }> = [
+  { x: 398, z: -32, r: 8 },
+  { x: 420, z: -142, r: 22 },
+  { x: 444, z: 18, r: 9 },
+  { x: 362, z: -172, r: 6 },
+  { x: 462, z: -78, r: 6 },
+];
+export const ILHA_BORDA = 8;
+export const ILHA_ALTURA = 1.6;
+
+/** Quanto (0 a 1) o ponto está numa ilha do pântano. */
+export function ilhaPantano(x: number, z: number): number {
+  let best = 0;
+  for (const i of ILHAS_PANTANO) {
+    const d = Math.hypot(x - i.x, z - i.z);
+    if (d < i.r + ILHA_BORDA) best = Math.max(best, 1 - smoothstep(i.r, i.r + ILHA_BORDA, d));
+  }
+  return best;
+}
+
 /** Degrau dos terraços do planalto (m). */
 export const DEGRAU_PLANALTO = 3;
 

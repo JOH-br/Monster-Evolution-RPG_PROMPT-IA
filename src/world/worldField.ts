@@ -5,6 +5,8 @@ import {
   alturaPantano,
   alturaPlanalto,
   biomaDominante,
+  ILHA_ALTURA,
+  ilhaPantano,
   BIOMAS,
   MASCARA,
   MASCARA_WARP,
@@ -124,7 +126,12 @@ export class WorldField {
     // Cordilheira da borda da v3; fora dos 480 m ela desce até sumir, para o terreno novo ser alcançável.
     h += smoothstep(0.8, 1, m / LEGACY_HALF) * 46 * (1 - smoothstep(LEGACY_HALF, RIDGE_END, m));
     // Biomas novos (fase 31): o relevo da região substitui o do clima, já com a cordilheira descida.
-    if (regiao.pantano > 0) h += (alturaPantano(this.detail.fbm(x * 0.04, z * 0.04, 3), this.relief.noise(x * 0.01 + 7, z * 0.01)) - h) * regiao.pantano;
+    if (regiao.pantano > 0) {
+      let hp = alturaPantano(this.detail.fbm(x * 0.04, z * 0.04, 3), this.relief.noise(x * 0.01 + 7, z * 0.01));
+      const ilha = ilhaPantano(x, z);
+      if (ilha > 0) hp += (Math.max(hp, ILHA_ALTURA) - hp) * ilha;
+      h += (hp - h) * regiao.pantano;
+    }
     if (regiao.planalto > 0)
       h += (alturaPlanalto(this.relief.fbm(x * 0.012 + 31, z * 0.012 - 5, 3), this.detail.noise(x * 0.08, z * 0.08)) - h) * regiao.planalto;
     // Borda do mapa atual.
