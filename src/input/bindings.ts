@@ -6,6 +6,7 @@ export type ActionId =
   | 'direita'
   | 'correr'
   | 'pular'
+  | 'voar'
   | 'atacar'
   | 'magia1'
   | 'magia2'
@@ -39,6 +40,7 @@ export const ACTION_LABEL: Record<ActionId, string> = {
   direita: 'Andar para a direita',
   correr: 'Correr',
   pular: 'Pular',
+  voar: 'Voar (segurar, no ar)',
   atacar: 'Atacar (Investida)',
   magia1: 'Ativa 1',
   magia2: 'Ativa 2',
@@ -75,6 +77,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   direita: ['KeyD', 'ArrowRight'],
   correr: ['ShiftLeft', 'ShiftRight'],
   pular: ['Space'],
+  voar: ['KeyV'],
   atacar: ['Digit1'],
   magia1: ['Digit2'],
   magia2: ['Digit3'],

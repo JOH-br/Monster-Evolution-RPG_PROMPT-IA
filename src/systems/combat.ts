@@ -46,9 +46,10 @@ export const knownSpells = (affinity: Affinity): SpellDef[] => topElements(affin
 
 export type CastBlock = 'energia' | 'recarga' | null;
 
-export function castBlock(energy: number, cooldownLeft: number, spell: SpellDef): CastBlock {
+/** `custo` deixa o jogo cobrar mais (magia no ar, fase 30); por padrão é o custo da magia. */
+export function castBlock(energy: number, cooldownLeft: number, spell: SpellDef, custo = spell.cost): CastBlock {
   if (cooldownLeft > 0) return 'recarga';
-  if (energy < spell.cost) return 'energia';
+  if (energy < custo) return 'energia';
   return null;
 }
 

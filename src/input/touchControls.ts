@@ -22,6 +22,8 @@ export class TouchControls {
   private lookDX = 0;
   private lookDY = 0;
   private jumpQueued = false;
+  /** Botão Pular segurado (voo, fase 30). */
+  private jumpHeld = false;
   private sprintOn = false;
   private readonly interactBtn: HTMLButtonElement;
 
@@ -98,7 +100,15 @@ export class TouchControls {
     jumpBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.jumpQueued = true;
+      this.jumpHeld = true;
+      // Captura o ponteiro para receber o fim do toque mesmo se o dedo sair do botão.
+      jumpBtn.setPointerCapture(e.pointerId);
     });
+    const releaseJump = () => {
+      this.jumpHeld = false;
+    };
+    jumpBtn.addEventListener('pointerup', releaseJump);
+    jumpBtn.addEventListener('pointercancel', releaseJump);
     this.sprintBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.sprintOn = !this.sprintOn;
@@ -136,7 +146,7 @@ export class TouchControls {
     if (!visible) this.reset();
   }
 
-  read(sensitivity: number): { moveX: number; moveY: number; lookX: number; lookY: number; sprint: boolean; jump: boolean } {
+  read(sensitivity: number): { moveX: number; moveY: number; lookX: number; lookY: number; sprint: boolean; jump: boolean; fly: boolean } {
     const out = {
       moveX: this.move.x,
       moveY: this.move.y,
@@ -144,6 +154,7 @@ export class TouchControls {
       lookY: this.lookDY * TOUCH_RAD_PER_PX * sensitivity,
       sprint: this.sprintOn,
       jump: this.jumpQueued,
+      fly: this.jumpHeld,
     };
     this.lookDX = this.lookDY = 0;
     this.jumpQueued = false;
@@ -156,6 +167,7 @@ export class TouchControls {
     this.move = { x: 0, y: 0 };
     this.lookDX = this.lookDY = 0;
     this.jumpQueued = false;
+    this.jumpHeld = false;
     this.base.classList.remove('active');
   }
 }

@@ -10,6 +10,8 @@ export interface FrameInput {
   zoom: number;
   sprint: boolean;
   jump: boolean;
+  /** Botão de voo segurado (fase 30). */
+  fly: boolean;
 }
 
 /** Merges desktop and touch input; whichever is being used drives the frame. */
@@ -41,6 +43,7 @@ export class InputManager {
       zoom: k.zoom,
       sprint: k.sprint || t.sprint,
       jump: k.jump || t.jump,
+      fly: k.fly || t.fly,
     };
   }
 }

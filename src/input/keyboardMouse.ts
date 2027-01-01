@@ -101,7 +101,7 @@ export class KeyboardMouse {
     return this.any(codes);
   }
 
-  read(sensitivity: number): { moveX: number; moveY: number; lookX: number; lookY: number; zoom: number; sprint: boolean; jump: boolean } {
+  read(sensitivity: number): { moveX: number; moveY: number; lookX: number; lookY: number; zoom: number; sprint: boolean; jump: boolean; fly: boolean } {
     const b = this.bindings;
     const moveX = (this.any(b.direita) ? 1 : 0) - (this.any(b.esquerda) ? 1 : 0);
     const moveY = (this.any(b.frente) ? 1 : 0) - (this.any(b.tras) ? 1 : 0);
@@ -114,6 +114,8 @@ export class KeyboardMouse {
       zoom: this.zoomDelta,
       sprint: this.sprintToggle ? this.sprintLatch : this.any(b.correr),
       jump: this.jumpQueued,
+      // Voar: segurar Voar ou segurar o pulo (o jogador decola a partir de 0,25 s no ar).
+      fly: this.any(b.voar) || this.any(b.pular),
     };
     this.lookX = this.lookY = this.zoomDelta = 0;
     this.jumpQueued = false;

@@ -158,7 +158,8 @@ import {
 } from './systems/combat';
 import { applyEffect, hasAffix, type WildState } from './systems/wild';
 import { elementCombo, SPREAD_RADIUS } from './systems/status';
-import { ensureEquipped, equippedActives, pruneSkills, skillMods } from './systems/skills';
+import { ensureEquipped, equippedActives, pruneSkills, skillMods, treeBranches } from './systems/skills';
+import { alcancaCorpoACorpo, bloqueioDoVoo, capacidadeFolego, corpoPodeVoar, estaVoando, FLIGHT } from './systems/flight';
 import { ActionBar, type ActionSlot, type SlotState } from './ui/actionBar';
 import { TrainingField } from './trainingField';
 import { DAY_SECONDS, dayOf, GROUNDS, MEDAL_ICON, MEDAL_LABEL, rewardRun, runSeed, runsToday, type GroundId } from './systems/training';
@@ -2596,7 +2597,7 @@ export class Game {
   }
 
   /** Gamepads: P1 uses every pad not taken by another player. Menus get d-pad navigation. */
-  private pollPads(dt: number): { moveX: number; moveY: number; lookX: number; lookY: number; sprint: boolean; jump: boolean } | null {
+  private pollPads(dt: number): { moveX: number; moveY: number; lookX: number; lookY: number; sprint: boolean; jump: boolean; fly: boolean } | null {
     for (const i of GamepadSource.connected()) if (!this.pads.has(i)) this.pads.set(i, new GamepadSource(i));
     let out: ReturnType<Game['pollPads']> = null;
     const key = [...this.pads.keys()].join(',');
@@ -2616,6 +2617,7 @@ export class Game {
           lookY: live ? f.lookY : 0,
           sprint: live && f.sprint,
           jump: live && f.jump,
+          fly: live && f.fly,
         });
         if (live) for (const a of f.pressed) this.onGuestAction(guest, a);
         // Start pauses and resumes for everyone; menus stay with J1.
@@ -3519,7 +3521,7 @@ export class Game {
     const mods = h.mods;
     const targets = this.combat.inCone(p.x, p.z, p.facing, range, INVESTIDA.arc);
     for (const w of targets) {
-      const hit = rollHit(meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)), w.defense, 1, critChance(stats) + (mods?.crit ?? 0), this.hitRng);
+      const hit = rollHit(meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h), w.defense, 1, critChance(stats) + (mods?.crit ?? 0), this.hitRng);
       this.combat.hit(w, hit, { fromX: p.x, fromZ: p.z, knock: 3 }, h.index);
       this.lifesteal(h, hit.amount);
       if (hasAffix(w, 'espinhoso')) this.thorns(h, hit.amount);
@@ -3552,7 +3554,7 @@ export class Game {
     const mods = h.mods;
     const level = s.monster.level;
     const physical = spell.uses === 'forca';
-    const base = physical ? meleePower(stats, level) * (1 + (mods?.melee ?? 0)) : spellPower(stats, level) * (1 + (mods?.spell ?? 0));
+    const base = physical ? meleePower(stats, level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h) : spellPower(stats, level) * (1 + (mods?.spell ?? 0));
     const elBonus = spell.element ? (mods?.element[spell.element] ?? 0) : 0;
     const sky = spell.element ? (WEATHER[this.weather].element[spell.element] ?? 0) : 0;
     let mult = elementMultiplier(spell.element, CREATURES[w.species].element) * (1 + elBonus) * (1 + sky);
@@ -3594,7 +3596,8 @@ export class Game {
       this.audio.denied();
       return;
     }
-    const block = castBlock(s.energy, s.cooldowns[spell.id] ?? 0, spell);
+    const custo = this.custoNoAr(h, spell);
+    const block = castBlock(s.energy, s.cooldowns[spell.id] ?? 0, spell, custo);
     if (block) {
       if (block === 'energia') this.toast(`Sem energia para ${spell.name}. Descanse (${this.keyText('descansar')}) ou espere.`, 'warn');
       this.audio.denied();
@@ -3674,7 +3677,7 @@ export class Game {
       }
     }
     h.resting = false;
-    s.energy -= spell.cost;
+    s.energy -= custo;
     s.cooldowns[spell.id] = spell.cooldown;
     if (spell.element) growAffinity(s.monster, spell.element);
     this.trainStat(h, spell.uses === 'forca' ? 'forca' : 'mente', TRAINING.spellCast);
@@ -3799,6 +3802,11 @@ export class Game {
     if (!s || this.mode !== 'playing' || isDown(h.downState)) return;
     if (h.invuln > 0) {
       this.overlay.float('Esquivou!', 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
+      return;
+    }
+    // Voar não dá imunidade, mas quem voa alto demais fica fora do alcance de um selvagem de perto.
+    if (!alcancaCorpoACorpo(h.body.flight.estado, h.body.altitude)) {
+      this.overlay.float('Voou alto!', 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
       return;
     }
     const m = s.monster;
@@ -4097,17 +4105,39 @@ export class Game {
     }
   }
 
+  /** Voo (fase 30): o corpo tem asas e o ramo "voo", e nenhum bloqueio de luta, Fenda, ringue, queda ou água está ativo. */
+  private podeVoar(h: Hero, s: Session): boolean {
+    if (!corpoPodeVoar(s.monster.base, s.monster.parts.costas.id, treeBranches(s.monster))) return false;
+    const p = h.body;
+    return bloqueioDoVoo({ luta: !!this.fight, fenda: !!this.rift, ringue: inRing(p.x, p.z), caido: isDown(h.downState), naAgua: p.inWater }) === null;
+  }
+
+  /** Voando, o golpe físico faz 0,75 do dano (fase 30). */
+  private danoNoAr(h: Hero): number {
+    return estaVoando(h.body.flight.estado) ? FLIGHT.danoCorpoArAr : 1;
+  }
+
+  /** Voando, magia e projétil custam 1,25 da energia (fase 30). Golpes físicos custam o normal. */
+  private custoNoAr(h: Hero, spell: SpellDef): number {
+    const magica = spell.uses !== 'forca';
+    return spell.cost * (magica && estaVoando(h.body.flight.estado) ? FLIGHT.custoMagiaNoAr : 1);
+  }
+
   /** Walking, running, jumping and swimming for one player. Returns the metres moved. */
-  private moveHero(h: Hero, inp: { moveX: number; moveY: number; sprint: boolean; jump: boolean }, simDt: number): number {
+  private moveHero(h: Hero, inp: { moveX: number; moveY: number; sprint: boolean; jump: boolean; fly?: boolean }, simDt: number): number {
     const s = h.requireSession();
     const p = h.body;
     const still = isDown(h.downState);
     const bm = baseMods(s.monster.base);
     p.applyBase(bm);
     p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival) * bm.speed * Math.max(0.5, 1 + (h.mods?.speed ?? 0));
+    p.flightAllowed = this.podeVoar(h, s);
+    p.flightCapacity = capacidadeFolego(effectiveStats(s).velocidade);
     const x0 = p.x;
     const z0 = p.z;
-    const move = still ? { x: 0, y: 0, sprint: false, jump: false } : { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump };
+    const move = still
+      ? { x: 0, y: 0, sprint: false, jump: false, fly: false }
+      : { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump, fly: !!inp.fly };
     p.update(simDt, move, h.rig.yaw, this.world, (x, z, r) => this.grid.resolve(x, z, r));
     const metres = Math.hypot(p.x - x0, p.z - z0);
     if (h.resting && (metres > 0.02 || move.jump)) {
@@ -5783,6 +5813,7 @@ export class Game {
         inp.lookY += pad.lookY;
         inp.sprint ||= pad.sprint;
         inp.jump ||= pad.jump;
+        inp.fly ||= pad.fly;
       }
       const invert = this.settings.controls.invertY ? -1 : 1;
       h.rig.rotate(inp.lookX, inp.lookY * invert);
@@ -5921,6 +5952,7 @@ export class Game {
       }
       this.pause.setNgPlus(!this.net && !this.sandbox && canStartNgPlus(s));
       this.hud.setEnergy(s.energy, maxEnergyFor(effectiveStats(s)));
+      this.hud.setFolego(h.body.flightAllowed || estaVoando(h.body.flight.estado), h.body.flight.folego, h.body.flightCapacity);
       this.refreshSpells(h);
       this.updateActionStates();
       this.hud.setFps(this.settings.graphics.showFps ? this.fps.value : null);

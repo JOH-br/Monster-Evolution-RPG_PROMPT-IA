@@ -35,6 +35,7 @@ export const TOUCH_HOW: Record<ActionId, string> = {
   direita: 'Polegar esquerdo',
   correr: 'Botão Correr',
   pular: 'Botão Pular',
+  voar: 'Segure Pular no ar',
   atacar: '💥',
   magia1: 'Ativa 1 (✦)',
   magia2: 'Ativa 2 (✦)',
