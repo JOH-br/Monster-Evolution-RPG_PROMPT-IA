@@ -1,5 +1,6 @@
 import { clamp, damp, lerpAngle } from '../core/math';
 import type { BaseMods } from '../data/body';
+import { FLIGHT, estaVoando, passoVoo, vooInicial, type VooEstado } from '../systems/flight';
 
 export interface MoveInput {
   /** Strafe: -1 left, +1 right. */
@@ -8,6 +9,8 @@ export interface MoveInput {
   y: number;
   sprint: boolean;
   jump: boolean;
+  /** Botão de voo segurado (fase 30): a partir de 0,25 s no ar, decola. */
+  fly?: boolean;
 }
 
 export interface Ground {
@@ -42,6 +45,12 @@ export class PlayerBody {
   /** Events of the last update, for sound and animation. */
   jumped = false;
   landed = false;
+  /** Voo (fase 30): estado da máquina de voo e fôlego. O jogo liga `flightAllowed` e `flightCapacity` a cada quadro. */
+  flight: VooEstado = vooInicial();
+  flightAllowed = false;
+  flightCapacity: number = FLIGHT.folegoBase;
+  /** Height above the ground at the last update (m). */
+  altitude = 0;
 
   readonly radius = 0.6;
   walkSpeed = 6;
@@ -88,6 +97,7 @@ export class PlayerBody {
     this.z = z;
     this.y = Math.max(ground.heightAt(x, z), this.waterWalk ? ground.waterLevel : ground.waterLevel - SWIM_DEPTH);
     this.vx = this.vy = this.vz = 0;
+    this.flight = vooInicial(this.flightCapacity);
     this.facing = facing;
     this.grounded = true;
     this.inWater = !this.waterWalk && ground.heightAt(x, z) < ground.waterLevel - SWIM_DEPTH;
@@ -109,8 +119,10 @@ export class PlayerBody {
     const dirX = -sin * my + cos * mx;
     const dirZ = -cos * my - sin * mx;
 
-    const speed =
-      this.walkSpeed * (input.sprint ? this.sprintMultiplier : 1) * (this.inWater ? this.swimMultiplier : 1);
+    const voando = estaVoando(this.flight.estado);
+    const speed = voando
+      ? FLIGHT.horizontal
+      : this.walkSpeed * (input.sprint ? this.sprintMultiplier : 1) * (this.inWater ? this.swimMultiplier : 1);
     if (this.dashT > 0) {
       this.dashT -= dt;
       this.vx = this.dashX;
@@ -131,6 +143,21 @@ export class PlayerBody {
     const swimFloor = ground.waterLevel - SWIM_DEPTH;
     const floor = this.waterWalk ? Math.max(terrain, ground.waterLevel) : Math.max(terrain, swimFloor);
     this.inWater = !this.waterWalk && terrain < swimFloor;
+    this.altitude = this.y - terrain;
+
+    const voo = passoVoo(
+      this.flight,
+      { noChao: this.grounded, segurando: !!input.fly, podeVoar: this.flightAllowed && !this.inWater, altura: this.altitude },
+      dt,
+      this.flightCapacity,
+    );
+    this.flight = voo.voo;
+    // No ar, a velocidade horizontal não passa de 8 m/s (a corrida no chão não sobra para o voo).
+    if (estaVoando(this.flight.estado) && this.speed > FLIGHT.horizontal) {
+      const k = FLIGHT.horizontal / this.speed;
+      this.vx *= k;
+      this.vz *= k;
+    }
 
     if (input.jump && this.grounded && !this.inWater) {
       this.vy = this.jumpSpeed;
@@ -138,7 +165,8 @@ export class PlayerBody {
       this.jumped = true;
     }
 
-    this.vy -= this.gravity * dt;
+    if (voo.vz !== null) this.vy = voo.vz;
+    else this.vy -= this.gravity * dt;
     this.y += this.vy * dt;
 
     if (this.y <= floor) {

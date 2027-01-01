@@ -46,6 +46,8 @@ export class Hud {
   private readonly fome = bar('fome', 'Fome', '🍖');
   private readonly sede = bar('sede', 'Sede', '💧');
   private readonly energia = bar('energia', 'Energia', '⚡');
+  /** Fôlego de voo (fase 30): só aparece em quem pode voar ou está no ar. */
+  private readonly folego = bar('folego', 'Fôlego', '🪽');
   private readonly temp: HTMLElement;
   private readonly tempValue: HTMLElement;
   private readonly tempState: HTMLElement;
@@ -92,6 +94,7 @@ export class Hud {
         this.species,
         this.hp.row,
         this.energia.row,
+        this.folego.row,
         this.xp.row,
         this.fome.row,
         this.sede.row,
@@ -152,6 +155,12 @@ export class Hud {
 
   setEnergy(energy: number, max: number): void {
     this.setBar(this.energia, energy / max, `${Math.floor(energy)}/${max}`);
+  }
+
+  /** Fôlego de voo em segundos: a barra some quando o monstro não pode voar. */
+  setFolego(visible: boolean, folego: number, max: number): void {
+    this.folego.row.classList.toggle('hidden', !visible);
+    if (visible) this.setBar(this.folego, folego / Math.max(0.1, max), `${folego.toFixed(1).replace('.', ',')} s`);
   }
 
   setMonster(m: MonsterState, conditions: Condition[], buffs: Array<{ label: string; seconds: number }> = []): void {

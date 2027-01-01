@@ -637,6 +637,8 @@ input[type='range'] {
 .bar-sede .bar-fill { background: linear-gradient(90deg, #2f86d6, #6cc4ff); }
 .bar-energia .bar-fill { background: linear-gradient(90deg, #7b5cff, #b9a2ff); }
 .bar-energia .bar-track { height: 5px; }
+.bar-folego .bar-fill { background: linear-gradient(90deg, #3fb6a8, #9ff0e2); }
+.bar-folego .bar-track { height: 5px; }
 
 .hud-bar.low .bar-fill {
   animation: blink 0.9s ease-in-out infinite;

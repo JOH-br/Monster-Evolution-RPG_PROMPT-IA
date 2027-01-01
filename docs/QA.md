@@ -145,3 +145,26 @@ e `tests/animacaoCorpo.test.ts` (ossos de três.js no Node: salto da ponta da m�
 - [ ] Os emotes seguem com o código antigo (o peso do clipe cai para zero durante o emote).
 - [ ] Metas de FPS da seção 10 medidas com a Média, nas cenas "8 selvagens em volta" e "Clareira, andando" (pendente: não medido nesta passada).
 - [ ] Pés no passo antigo (`poseLegs`): a regra de passo sem deslize (`pePlano`) está testada, mas ainda não foi ligada ao passo do jogo (pendente de ajuste de cadência).
+## 12. Voo com fôlego (fase 30)
+
+Regras em `src/systems/flight.ts`; testes automáticos em `tests/flight.test.ts`. Quem voa: base Bípede
+ou Nuvem, com Asas (ou Asas do Vazio) nas costas e o ramo Voo. Decola segurando o pulo no ar por 0,25 s
+(Espaço, V, A no controle ou Pular no toque). Teto de 10 m acima do terreno. Margem do teste de equilíbrio:
+o build voador pode ter até 5% a mais de poder que o terrestre com o mesmo status (fração no ar de 2/3).
+
+Automáticos (passam): fôlego de 4 s a 12 s conforme Velocidade, gasta 1 s por segundo só no ar, recupera 2 s
+por segundo no chão; velocidade horizontal de 8 m/s e teto de 10 m; bloqueios de voo (caído, luta de chefe,
+Fenda, ringue, água); selvagem de perto acerta só até 3 m; dano corpo a corpo no ar ×0,75; magia no ar ×1,25
+de energia; pulo de 1,5 m sem voo inalterado.
+
+Em jogo (aprovação do dono, com o número final de tuning dele):
+
+- [ ] Com Asas e ramo Voo, segurar Espaço no ar por um instante decola e sobe até o teto de 10 m.
+- [ ] Soltar o botão planam devagar; segurar de novo volta a subir.
+- [ ] O HUD mostra a barra Fôlego só em quem pode voar; ela esvazia no ar e enche no chão.
+- [ ] Com o fôlego zerado, o monstro desce a 4 m/s e pousa sem dano.
+- [ ] Sem asas, o pulo continua igual (1,5 m) e não decola.
+- [ ] Em luta de chefe, na Fenda, no ringue e na água, o voo não começa e aparece o aviso.
+- [ ] Selvagem de perto não acerta o voador acima de 3 m ("Voou alto!").
+- [ ] Controle: segurar A decola; toque: segurar o botão Pular decola.
+- [ ] Quadrúpede, Cauda e Lesma não voam, mesmo com asas.

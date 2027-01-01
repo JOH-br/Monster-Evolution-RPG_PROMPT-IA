@@ -40,6 +40,7 @@ A assinatura do APK lê `android/keystore.properties`, que fica fora do Git e ap
 | Câmera | Mouse (clique para capturar) · roda = zoom | Arrastar na metade direita |
 | Correr | Shift | Botão Correr (liga/desliga) |
 | Pular | Espaço | Botão Pular |
+| Voar (com asas; segure o pulo no ar) | Segure Espaço ou V no ar | Segure o botão Pular no ar |
 | Ataque básico | 1 ou clique esquerdo | Botão 💥 |
 | Habilidades ativas (4 na barra) | 2, 3, 4 e 5 (clique direito = a do 2) | Botões de magia e ✦ |
 | Esquivar (com invulnerabilidade) | C | Botão 💨 |

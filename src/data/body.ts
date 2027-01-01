@@ -20,6 +20,8 @@ export interface BaseMods {
   reach: number;
   /** Bonus to weapon power with two weapons equipped. */
   dualWeapon: number;
+  /** Can fly with wings (fase 30): needs the wings part and the "voo" branch too. */
+  flight: boolean;
 }
 
 export interface BaseDef {
@@ -41,6 +43,7 @@ const mods = (m: Partial<BaseMods>): BaseMods => ({
   waterWalk: false,
   reach: 0,
   dualWeapon: 0,
+  flight: false,
   ...m,
 });
 
@@ -51,7 +54,7 @@ export const BASES: Record<BaseId, BaseDef> = {
     icon: '🦶',
     description: 'Anda em duas pernas e fica de pé ao crescer.',
     trait: 'Usa duas armas melhor que ninguém.',
-    mods: mods({ dualWeapon: 0.15 }),
+    mods: mods({ dualWeapon: 0.15, flight: true }),
   },
   quadrupede: {
     id: 'quadrupede',
@@ -75,7 +78,7 @@ export const BASES: Record<BaseId, BaseDef> = {
     icon: '☁️',
     description: 'Flutua num corpo de névoa.',
     trait: 'Passa por cima da água, mas é mais lento.',
-    mods: mods({ speed: 0.86, sprint: 1.5, swim: 1, waterWalk: true }),
+    mods: mods({ speed: 0.86, sprint: 1.5, swim: 1, waterWalk: true, flight: true }),
   },
   lesma: {
     id: 'lesma',

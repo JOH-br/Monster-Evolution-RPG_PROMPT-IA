@@ -13,6 +13,8 @@ export interface PadFrame {
   rightY: number;
   sprint: boolean;
   jump: boolean;
+  /** Botão A (pulo) segurado: voa no ar (fase 30). */
+  fly: boolean;
   /** Actions whose button went down this frame. */
   pressed: ActionId[];
   /** Raw button edges (index), for menu navigation. */
@@ -75,7 +77,7 @@ export class GamepadSource {
 
 /** Pure part of the polling, so it can be tested with a fake pad. Updates `prev` in place. */
 export function readPad(pad: PadLike | null, prev: boolean[], dt: number, sensitivity: number, enabled = true): PadFrame {
-  const out: PadFrame = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, rightY: 0, sprint: false, jump: false, pressed: [], buttons: [] };
+  const out: PadFrame = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, rightY: 0, sprint: false, jump: false, fly: false, pressed: [], buttons: [] };
   if (!pad || !pad.connected) {
     prev.length = 0;
     return out;
@@ -99,5 +101,6 @@ export function readPad(pad: PadLike | null, prev: boolean[], dt: number, sensit
   out.lookY = ly * STICK_TURN * 0.6 * sensitivity * dt;
   out.sprint = !!pad.buttons[10]?.pressed;
   out.jump = out.pressed.includes('pular');
+  out.fly = !!pad.buttons[0] && (pad.buttons[0].pressed || pad.buttons[0].value > 0.5);
   return out;
 }
