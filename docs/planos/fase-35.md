@@ -113,7 +113,19 @@ Evite crescer o `frame()`. Lógica por quadro nova entra como sistema (seção 2
 - Executor: `python -I tests/browser/run_all.py`, ou `npm run test:browser` se o `python` do PATH tiver
   Playwright. Ele gera o build de teste, sobe o preview numa porta livre, roda todos os `smoke*.py`,
   confere o build publicado sem `__mer` e para o preview que ele mesmo subiu. Opções: `--only 07,26`,
-  `--skip-build`, `--software`, `--jobs N`, `--out pasta`.
+  `--skip-build`, `--software`, `--jobs N`, `--out pasta`, `--repetir N`, `--timeout S`.
+- Sem placa de vídeo (`--software`, o caso do GitHub), o WebGL por software roda o jogo a uns 4 FPS.
+  Com o passo limitado a 50 ms, o jogo andaria em câmera lenta e as verificações de tempo real falhariam.
+  Por isso, **só no build de teste**, o `mer_comum.py` grava `mer.teste.dtMax = 0.25` e o jogo aceita esse
+  teto maior (no build publicado a leitura nem existe). A verificação de FPS do smoke 07 vira informação
+  nesse modo: o FPS é medido com GPU pelo `perf_fps.py`.
+- Dez smokes dependem de tempo real a cada quadro e ficam marcados com `PRECISA_GPU = True`: 07, 10,
+  11, 12 e 17 (andam até alguém ou apertam algo e conferem o resultado logo no quadro seguinte), 13
+  (avisos que vivem 3,2 s), 14 (tela dividida com controles falsos), 15 (dois jogos com WebRTC), 16
+  (selvagens caçando: música e tremor) e 22 (menus por controle). Medido nesta máquina: sem GPU cada
+  um falhou em pelo menos uma de três rodadas. Com `--software` o executor os pula e diz quantos pulou;
+  com GPU eles rodam sempre. Um teste Vitest trava essa lista: marcar outro smoke pede mudar o teste,
+  de propósito.
 - Um smoke novo se chama `smokeNN_nome.py` e entra sozinho no executor. Copie o começo de um que já
   existe (as três linhas do `mer_comum`).
 
@@ -126,7 +138,9 @@ Evite crescer o `frame()`. Lógica por quadro nova entra como sistema (seção 2
 3. Vitest;
 4. build publicado;
 5. Python 3.12 com Playwright 1.64.1 e o Chromium dele;
-6. `run_all.py --software` (WebGL por software, porque a máquina do GitHub não tem placa de vídeo);
+6. `run_all.py --software --repetir 1 --timeout 1500` (WebGL por software, porque a máquina do GitHub
+   não tem placa de vídeo; uma segunda tentativa para falha de tempo; os 10 smokes `PRECISA_GPU` ficam
+   para a rodada local com GPU, `python -I tests/browser/run_all.py`, obrigatória antes de integrar);
 7. capturas e registros guardados como artefato.
 
 Só actions oficiais (`checkout`, `setup-node`, `setup-python`, `upload-artifact`), cada uma presa no
@@ -157,6 +171,8 @@ se alguma cena passar do limite de `tests/browser/orcamento.json`.
 | Tempo por smoke no executor | 900 s | O smoke mais longo (07) leva ~4 min com a máquina cheia |
 | Smokes em paralelo | 1 (padrão) | As verificações de FPS e de tempo de esquiva reprovam com a máquina carregada |
 | Node no GitHub | 26.8.1 | A mesma versão usada no desenvolvimento |
+| Teto do passo no build de teste sem GPU | 0,25 s (publicado: 0,05 s) | A ~4 FPS o jogo segue o relógio; com 0,4 s a esquiva (0,36 s de invulnerabilidade) cabia num quadro só e o smoke 10 falhava. Acima de 0,5 s o jogo recusa |
+| Tentativas extras no GitHub | 1 | Sem GPU, avisos e tempos de tela oscilam; uma falha real falha duas vezes |
 
 ## 8. Referências
 

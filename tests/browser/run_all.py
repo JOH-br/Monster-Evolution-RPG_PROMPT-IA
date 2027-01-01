@@ -8,7 +8,7 @@ Ordem:
   5. resume "N/M passed" e para o preview que ele mesmo subiu.
 
 Uso:
-  python -I tests/browser/run_all.py [--skip-build] [--only 07,12] [--out pasta] [--software] [--jobs N] [--timeout S]
+  python -I tests/browser/run_all.py [--skip-build] [--only 07,12] [--out pasta] [--software] [--jobs N] [--timeout S] [--repetir N]
 
 Sai com 0 só se todos os smokes passarem. Variáveis MER_CANAL e MER_SOFTWARE: veja mer_comum.py.
 """
@@ -164,6 +164,7 @@ def main() -> int:
     ap.add_argument('--software', action='store_true', help='WebGL por software (SwiftShader)')
     ap.add_argument('--jobs', type=int, default=1, help='smokes ao mesmo tempo (padrão 1: medidas de FPS ficam estáveis)')
     ap.add_argument('--timeout', type=int, default=900, help='segundos por smoke')
+    ap.add_argument('--repetir', type=int, default=0, help='roda de novo um smoke que falhou, até N vezes (no GitHub: 1, por causa do WebGL lento)')
     ap.add_argument('--sem-publicado', action='store_true', help='pula a conferência do build publicado')
     a = ap.parse_args()
 
@@ -179,6 +180,13 @@ def main() -> int:
         scripts = [s for s in scripts if any(s.stem.startswith('smoke' + f.zfill(2)) or f in s.stem for f in filtros)]
     if not scripts:
         raise SystemExit('nenhum smoke escolhido')
+    pulados = []
+    if a.software:
+        # Smokes marcados com PRECISA_GPU = True dependem de tempo real a cada quadro: sem GPU, ficam de fora.
+        pulados = [s for s in scripts if re.search(r'^PRECISA_GPU = True', s.read_text(encoding='utf-8'), re.M)]
+        scripts = [s for s in scripts if s not in pulados]
+        for s in pulados:
+            print(f'pulado {s.stem:24} (precisa de GPU)', flush=True)
 
     if not a.skip_build:
         build('teste', 'dist-teste')
@@ -188,8 +196,16 @@ def main() -> int:
     try:
         with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
             futuros = [ex.submit(rodar_smoke, s, pv.url, saida, extra, a.timeout) for s in scripts]
-            for f in futuros:
+            for s, f in zip(scripts, futuros):
                 r = f.result()
+                tentativa = 1
+                while not r['passou'] and tentativa <= a.repetir:
+                    print(f"       {r['nome']}: {r['ok']}/{r['total']}, repetindo (tentativa {tentativa + 1})", flush=True)
+                    for falha in r['falhas'][:8]:
+                        print('         ·', falha, flush=True)
+                    tentativa += 1
+                    r = rodar_smoke(s, pv.url, saida, extra, a.timeout)
+                    r['nome'] += f' (tentativa {tentativa})'
                 resultados.append(r)
                 marca = 'ok ' if r['passou'] else 'FALHOU'
                 print(f"{marca:6} {r['nome']:24} {r['ok']}/{r['total']}  ({r['seg']:.0f} s)", flush=True)
@@ -210,7 +226,8 @@ def main() -> int:
     passaram = sum(1 for r in resultados if r['passou'])
     checks = sum(r['ok'] for r in resultados)
     total_checks = sum(r['total'] for r in resultados)
-    print(f'\n{passaram}/{len(resultados)} passed  ({checks}/{total_checks} verificações)', flush=True)
+    extra_pulados = f', {len(pulados)} pulados sem GPU' if pulados else ''
+    print(f'\n{passaram}/{len(resultados)} passed  ({checks}/{total_checks} verificações{extra_pulados})', flush=True)
     return 0 if passaram == len(resultados) else 1
 
 

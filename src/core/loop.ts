@@ -1,8 +1,12 @@
 /**
  * Starts a requestAnimationFrame loop. `dt` is in seconds and capped at 50 ms so a stalled tab does not
  * teleport things (below 20 FPS the game runs in slow motion). `rawDt` is the real elapsed time.
+ * `maxDt` muda o teto; só o build de teste usa (testes no GitHub, sem placa de vídeo, rodam a ~5 FPS).
  */
-export function startLoop(frame: (dt: number, rawDt: number) => void): () => void {
+/** Teto do passo de simulação (s). */
+export const MAX_DT = 0.05;
+
+export function startLoop(frame: (dt: number, rawDt: number) => void, maxDt = MAX_DT): () => void {
   let last = performance.now();
   let raf = 0;
   let running = true;
@@ -10,7 +14,7 @@ export function startLoop(frame: (dt: number, rawDt: number) => void): () => voi
     if (!running) return;
     const rawDt = Math.max(0, (now - last) / 1000);
     last = now;
-    frame(Math.min(0.05, rawDt), rawDt);
+    frame(Math.min(maxDt, rawDt), rawDt);
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);

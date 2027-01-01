@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { AudioEngine } from './audio/audioEngine';
-import { FpsMeter, startLoop } from './core/loop';
+import { FpsMeter, MAX_DT, startLoop } from './core/loop';
 import { damp } from './core/math';
 import { QUALITY_PRESETS } from './core/quality';
 import { MoodTracker } from './systems/music';
@@ -323,7 +323,9 @@ export class Game {
     this.applySettings(initialSettings);
     this.showTitleScene();
     this.title.show();
-    startLoop((dt, rawDt) => this.frame(dt, rawDt));
+    // Build de teste sem GPU: o teste pode subir o teto do passo para o jogo seguir o relógio (veja tests/browser/mer_comum.py).
+    const tetoDeTeste = import.meta.env.MODE === 'teste' ? Number(this.store.get('mer.teste.dtMax')) : 0;
+    startLoop((dt, rawDt) => this.frame(dt, rawDt), tetoDeTeste > 0 && tetoDeTeste <= 0.5 ? tetoDeTeste : MAX_DT);
   }
 
   get p1(): Hero {

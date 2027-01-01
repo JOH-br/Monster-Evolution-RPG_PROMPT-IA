@@ -9,7 +9,11 @@ from playwright.sync_api import sync_playwright
 
 import os as _os
 sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
-from mer_comum import RESULTADOS, check, fim, lancar  # noqa: E402  (injeta NOLOCK_JS em toda página)
+from mer_comum import RESULTADOS, SOFTWARE, check, fim, lancar  # noqa: E402  (injeta NOLOCK_JS em toda página)
+
+# Sem GPU (WebGL por software, ~4 FPS) este smoke não é confiável: teleporta e confere o alvo de interação e o aviso logo no quadro seguinte, em dezenas de pontos.
+# O run_all.py com --software o pula; com GPU ele roda sempre.
+PRECISA_GPU = True
 
 
 URL = sys.argv[1]
@@ -276,13 +280,24 @@ def run_desktop(p):
     check("buff pill on HUD", page.locator(".cond-buff").count() >= 1)
 
     # Cold with rune + buff: warmer than without.
-    # Fase 35: o clima agora é sorteado por setor (fase 31) e pode nevar aqui; a conta é feita com céu limpo.
-    page.evaluate("window.__mer.world({weather: 'limpo'})")
+    # Fase 35: o clima agora é sorteado por setor (fase 31) e pode nevar aqui; a conta é feita com céu limpo,
+    # ao meio-dia (à noite o ar esfria mais, e a hora desta medida depende de quanto o teste demorou até aqui).
+    # O chá dura 120 s de jogo: um chá novo logo antes da conta (com a bolsa aberta o jogo para), para a medida
+    # não depender de quanto tempo as capturas de tela levaram (sem GPU, segundos).
+    page.evaluate("window.__mer.world({weather: 'limpo', hour: 12})")
     page.evaluate("window.__mer.teleport(20, -170)")
+    page.evaluate("window.__mer.give('chaQuente', 1)")
+    page.keyboard.press("KeyI")
+    page.wait_for_selector(".inventory-screen:not(.hidden)")
+    idx = [i for i, x in enumerate(st(page)["session"]["inventory"]["slots"]) if x and x["id"] == "chaQuente"][0]
+    page.click(f".inventory-screen [data-slot='{idx}']")
+    page.click("[data-action=usar-item]")
+    page.keyboard.press("KeyI")
     page.evaluate("window.__mer.setSurvival({temperatura: 37})")
     page.evaluate("window.__mer.simulate(100)")
-    warm = st(page)["monster"]["survival"]["temperatura"]
-    check("rune + buff resist the cold", warm > 36.0, f"{warm:.2f}")
+    s = st(page)
+    warm = s["monster"]["survival"]["temperatura"]
+    check("rune + buff resist the cold", warm > 36.0, f"{warm:.2f} buffs={[(b['id'], round(b['remaining'])) for b in s['session']['buffs']]}")
     page.evaluate("window.__mer.world({weather: null})")
 
     # Campfire warms
@@ -427,7 +442,10 @@ def run_desktop(p):
         page.evaluate(f"window.__mer.spawnWild('rasteiro', 1, {10 + i * 2})")
     time.sleep(2.5)
     fps = st(page)["fps"]
-    check("FPS with 8+ wilds on screen", fps >= 30, fps)
+    if SOFTWARE:
+        print(f"info FPS with 8+ wilds: {fps} (WebGL por software: o FPS é medido com GPU pelo perf_fps.py)", flush=True)
+    else:
+        check("FPS with 8+ wilds on screen", fps >= 30, fps)
     page.screenshot(path=str(OUT / "d17_many.png"))
     page.evaluate("window.__mer.clearWilds()")
 
@@ -583,6 +601,11 @@ def run_desktop(p):
     t0 = page.evaluate("JSON.parse(localStorage.getItem('mer.save.v2.slot1')).savedAt")
     time.sleep(21.5)
     t1 = page.evaluate("JSON.parse(localStorage.getItem('mer.save.v2.slot1')).savedAt")
+    # Sem GPU o jogo roda a poucos quadros e o relógio dele pode atrasar: espera até 40 s a mais.
+    fim_espera = time.time() + (40 if SOFTWARE else 0)
+    while t1 == t0 and time.time() < fim_espera:
+        time.sleep(2)
+        t1 = page.evaluate("JSON.parse(localStorage.getItem('mer.save.v2.slot1')).savedAt")
     check("autosave every 20 s", t1 > t0, (t0, t1))
 
     # ---- Phase 6: slots, export/import, sandbox, keys ----

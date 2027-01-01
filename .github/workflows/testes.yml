@@ -18,7 +18,7 @@ jobs:
   testes:
     name: Tipos, testes, build e navegador
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       # O Chromium do Playwright (o mesmo em toda máquina do GitHub) com WebGL por software.
       MER_CANAL: chromium
@@ -56,7 +56,9 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Testes de navegador (smokes, orçamento e build publicado sem __mer)
-        run: python -I tests/browser/run_all.py --software
+        # Sem GPU o jogo roda a poucos quadros: mais tempo por smoke e uma segunda tentativa para falhas de tempo.
+        # Os smokes marcados com PRECISA_GPU (tempo real a cada quadro) rodam só na máquina com placa de vídeo.
+        run: python -I tests/browser/run_all.py --software --repetir 1 --timeout 1500
 
       - name: Guardar capturas e registros
         if: always()

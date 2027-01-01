@@ -8,6 +8,8 @@ Todo smoke importa este módulo logo no começo. Ao importar:
 Variáveis de ambiente:
 - MER_CANAL: "chrome" (padrão, o Chrome instalado) ou "chromium" (o do Playwright, usado no GitHub).
 - MER_SOFTWARE=1 (ou --software na linha de comando): WebGL por software (SwiftShader), sem GPU.
+  Nesse modo o passo do jogo pode chegar a 0,25 s (só no build de teste), para a simulação seguir o
+  relógio, e as verificações de FPS viram informação. Os smokes com PRECISA_GPU = True são pulados.
 """
 import json
 import os
@@ -27,6 +29,11 @@ if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
 
+# Sem GPU o jogo roda a poucos quadros por segundo; com o passo limitado a 50 ms ele anda em câmera lenta
+# e as verificações de tempo real falham. O build de teste (só ele) aceita um teto maior por esta chave.
+RELOGIO_JS = "try { localStorage.setItem('mer.teste.dtMax', '0.25'); } catch (e) {}"
+
+
 def _nolock_patch():
     from playwright.sync_api import Browser
 
@@ -37,11 +44,15 @@ def _nolock_patch():
     def b_new_context(self, *a, **k):
         c = new_context(self, *a, **k)
         c.add_init_script(NOLOCK_JS)
+        if SOFTWARE:
+            c.add_init_script(RELOGIO_JS)
         return c
 
     def b_new_page(self, *a, **k):
         p = new_page(self, *a, **k)
         p.add_init_script(NOLOCK_JS)
+        if SOFTWARE:
+            p.add_init_script(RELOGIO_JS)
         return p
 
     Browser.new_context, Browser.new_page, Browser._nolock = b_new_context, b_new_page, True

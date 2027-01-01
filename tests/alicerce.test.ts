@@ -147,7 +147,7 @@ describe('API de depuração só no build de teste', () => {
 });
 
 describe('fluxo do GitHub (testes a cada envio)', () => {
-  const wf = readFileSync(join(__dirname, '..', '.github', 'workflows', 'testes.yml'), 'utf-8');
+  const wf = readFileSync(join(__dirname, '..', '.github', 'workflows', 'testes.yml'), 'utf-8').replace(/\r\n/g, '\n');
 
   it('roda em todo push e pull request', () => {
     expect(wf).toMatch(/^on:\n {2}push:\n {2}pull_request:\n/m);
@@ -201,5 +201,27 @@ describe('orçamento de desempenho', () => {
         expect(lim, `${cena}.${m}`).toBeLessThan(base * 1.6);
       }
     }
+  });
+});
+
+describe('smokes que só rodam com GPU', () => {
+  it('a lista é curta e conhecida (ninguém pula smoke sem querer)', () => {
+    const dir = join(__dirname, 'browser');
+    const marcados = readdirSync(dir)
+      .filter((f) => /^smoke\d+_.*\.py$/.test(f) && /^PRECISA_GPU = True/m.test(readFileSync(join(dir, f), 'utf-8')))
+      .sort();
+    // Dependem de tempo real a cada quadro: no GitHub (sem GPU) ficam de fora; na máquina com GPU rodam sempre.
+    expect(marcados).toEqual([
+      'smoke07_basico.py',
+      'smoke10_habilidades.py',
+      'smoke11_forja.py',
+      'smoke12_missoes.py',
+      'smoke13_chefes.py',
+      'smoke14_coop.py',
+      'smoke15_lan.py',
+      'smoke16_efeitos.py',
+      'smoke17_foto.py',
+      'smoke22_controles.py',
+    ]);
   });
 });

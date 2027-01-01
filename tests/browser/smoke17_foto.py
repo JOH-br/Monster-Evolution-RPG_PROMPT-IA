@@ -7,6 +7,10 @@ import os as _os
 sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from mer_comum import RESULTADOS, check, fim, lancar  # noqa: E402  (injeta NOLOCK_JS em toda página)
 
+# Sem GPU (WebGL por software, ~4 FPS) este smoke não é confiável: modo foto e avisos de tela lidos em tempo real.
+# O run_all.py com --software o pula; com GPU ele roda sempre.
+PRECISA_GPU = True
+
 
 URL = sys.argv[1]; OUT = Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
 results = RESULTADOS
