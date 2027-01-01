@@ -143,7 +143,7 @@ export function passoFogo(g: GradeFogo, amb: AmbienteFogo, seed: number, passo: 
         const favor = dirX * ux + dirZ * uz;
         const fatorVento = 1 + PESO_VENTO * favor * forcaVento;
         const p = clamp(CHANCE_FOGO * amb.combustivel[i] * (0.15 + 0.85 * secura) * fatorVento, 0, 0.95);
-        const r = hashCell(ix, iz, (seed ^ ((passo * 4 + k) * 0x9e3779b1)) >>> 0) / 4294967296;
+        const r = hashCell(ix, iz, (seed ^ (passo * 4 + k) * 0x9e3779b1) >>> 0) / 4294967296;
         if (r < p) {
           out.estado[i] = EM_CHAMAS;
           out.restante[i] = DURACAO_FOGO;
