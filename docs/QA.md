@@ -123,3 +123,12 @@ abaixo de 47 mesmo numa placa integrada.
 - **Bandeirolas da festa custavam 66 chamadas de desenho por aldeia.** Agora são uma só (instâncias), com o mesmo balanço.
 - **Sons iguais para momentos diferentes.** Subir de nível, conquista (por nível), missão entregue, obra pronta, ataque à aldeia, comer e beber e abrir menus ganharam sons próprios.
 - Os testes de navegador das fases antigas foram revistos para o que mudou na v3 (12 moradores e o resumo de conquistas no Diário). Todos passam: 19 roteiros com cerca de 670 verificações, mais 343 testes de regras.
+
+## 12. Corpo: modelagem e partes (fases 25–26)
+
+- [ ] Galeria (`gallery.html`), todas as bases, estágios 1 a 5: a silhueta de cada base se reconhece sem cor (regra de `docs/arte.md` §2). Aprovação do dono pendente.
+- [ ] Asas (`asas`) e barbatana-vela (`nadadeira`) aparecem nas costas, de frente e de lado, sem sumir no corpo.
+- [ ] Joelho e cotovelo dobram sem rasgar a pele na animação de andar e de correr.
+- [ ] Olhos sentados no rosto, sem brilho estranho nem cratera, com as pálpebras da fase 17.
+- [ ] Um save da v3 abre com a mesma base e as mesmas peças (o genoma não mudou).
+- [ ] Celular (nível baixo): os selvagens perto continuam leves (o teste mede até 4 mil triângulos no baixo).

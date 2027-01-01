@@ -276,7 +276,8 @@ export function recipe(g: Genome): SculptSpec {
   // Neck and head.
   const neck = B.bone('neck', chest, neckBase);
   const head = B.bone('head', neck, headPos);
-  B.limb(neck, neckBase, lerp3(neckBase, headPos, 0.7), torsoR * (upright ? 0.42 : 0.5), headR * 0.5, REGION.body, 0.06);
+  B.limb(neck, neckBase, lerp3(neckBase, headPos, 0.7), torsoR * (upright ? 0.5 : 0.56), headR * 0.56, REGION.body, 0.08);
+  B.ball(neck, neckBase, torsoR * (upright ? 0.56 : 0.6), REGION.body, 0.12);
   buildHead(B, g, head, headPos, headR, P);
 
   // Arms (upright bodies), tail, back.
@@ -319,9 +320,14 @@ function legs(
     const l = B.bone('legL', u, knee, side);
     const f = B.bone('foot', l, ankle, side);
     B.limb(u, add(hip, [0, 0.04, 0]), knee, r * 1.32, r * 0.98, REGION.body, 0.05);
+    // Joelho com volume e panturrilha: a perna dobra em dois pontos, não vira um cano.
+    B.ball(u, knee, r * 1.02, REGION.body, 0.1);
     B.limb(l, knee, ankle, r * 0.98, r * 0.78, REGION.body, 0.06);
+    B.ball(l, lerp3(knee, ankle, 0.38), r * 1.12, REGION.body, 0.08, [1, 1, 0.92]);
     const toe: V3 = add(ankle, [0, -r * 0.45, r * 1.25]);
     B.limb(f, add(ankle, [0, -r * 0.3, -r * 0.4]), toe, r * 0.72, r * 0.62, REGION.body, 0.06);
+    // Sola do pé: um elipsoide achatado, mais largo que o tornozelo.
+    B.ball(f, add(ankle, [0, -r * 0.5, r * 0.42]), r * 0.82, REGION.body, 0.06, [0.9, 0.5, 1.25]);
     // Toes with claws.
     for (const t of [-1, 0, 1]) {
       const base: V3 = add(toe, [t * r * 0.48, -r * 0.18, r * 0.25]);
@@ -344,7 +350,12 @@ function buildHead(B: Builder, g: Genome, bone: number, c: V3, r: number, P: num
   B.ball(bone, at(0, -0.42, 0.55), r * 0.5, REGION.belly, 0.12, [1.1, 0.6, 0.75], 0);
   // Big friendly eyes while small, narrower as they grow; they sit on the face (lids come in phase 17).
   const eyeR = r * (0.35 - 0.08 * P);
-  for (const s of [1, -1]) B.eyes.push({ bone, pos: at(s * 0.4, 0.1, 0.84), r: eyeR, side: s });
+  for (const s of [1, -1]) {
+    const pos = at(s * 0.4, 0.1, 0.84);
+    // Órbita: um corte raso, para o olho sentar no rosto sem virar uma cratera.
+    B.carve(bone, add(pos, [0, 0, eyeR * 0.3]), eyeR * 1.02, 0.04);
+    B.eyes.push({ bone, pos, r: eyeR, side: s });
+  }
 
   const jaw = B.bone('jaw', bone, at(0, -0.35, 0.2));
   switch (renderPart(headGene.id)) {
@@ -455,7 +466,7 @@ function buildArms(B: Builder, g: Genome, chest: number, sx: number, sy: number,
   const style = renderPart(g.parts.bracos.id);
   const shape = g.shape ?? { head: 1, limbs: 1, tail: 1 };
   const len = (0.24 + 0.3 * P) * shape.limbs;
-  const r = torsoR * 0.26 * (style === 'punhos' ? 1.25 : 1);
+  const r = torsoR * 0.3 * (style === 'punhos' ? 1.25 : 1);
   const accent = hexLinear(elementHex(g.parts.bracos, g.palette.accent));
   for (const side of [1, -1]) {
     const sh: V3 = [side * sx, sy, sz];
@@ -479,6 +490,7 @@ function buildArms(B: Builder, g: Genome, chest: number, sx: number, sy: number,
     }
     B.ball(u, sh, r * 1.35, REGION.body, 0.12);
     B.limb(u, sh, el, r * 1.15, r * 0.9, REGION.body, 0.07);
+    B.ball(u, el, r * 0.98, REGION.body, 0.1);
     B.limb(l, el, wr, r * 0.95, r * 0.78, REGION.body, 0.06);
     if (style === 'laminas')
       B.tube(
@@ -607,7 +619,12 @@ function buildBack(B: Builder, g: Genome, chest: number, hips: number, torsoR: n
         B.ball(chest, add(back(0.25 + i * 0.22), scl(out, torsoR * 0.38)), torsoR * 0.32, REGION.dark, 0.06, upright ? [1.3, 0.35, 0.35] : [1.3, 0.35, 0.5], 0);
       break;
     case 'nadadeira':
-      B.ball(chest, add(back(0.4), scl(out, torsoR * 0.45 * s)), torsoR * 0.75 * s, REGION.accent, 0.06, upright ? [0.16, 1, 0.8] : [0.16, 0.85, 1], 0);
+      // Barbatana-vela: discos finos (achatados no eixo x) em fileira pelas costas. A altura sobe no meio e desce nas pontas.
+      for (let i = 0; i < 5; i++) {
+        const t = 0.1 + i * 0.18;
+        const r = torsoR * (0.3 + 0.2 * Math.sin(Math.PI * (0.1 + t * 0.8))) * s;
+        B.ball(t < 0.5 ? chest : hips, add(back(t), scl(out, r * 0.7)), r, REGION.accent, 0.05, [0.26, 1, 0.95], 0);
+      }
       break;
     case 'chamas':
       for (let i = 0; i < 3; i++) {
@@ -623,13 +640,26 @@ function buildBack(B: Builder, g: Genome, chest: number, hips: number, torsoR: n
       break;
     case 'asas':
       for (const k of [1, -1]) {
-        const root = add(back(0.15), [k * torsoR * 0.4, 0, 0]);
+        // Asa de morcego: um osso de ombro, quatro dedos em leque e membrana entre eles (placas finas).
+        const root = add(back(0.15), [k * torsoR * 0.3, 0, 0]);
         const w = B.bone('wing', chest, root, k);
-        const tip = add(root, [k * torsoR * 2.1 * s, torsoR * 1.2 * s, -torsoR * 0.4]);
-        B.tube(w, [root, lerp3(root, tip, 0.5), tip], [torsoR * 0.1, torsoR * 0.07, torsoR * 0.02], B.colors[REGION.dark], { sides: 6, round: true });
-        for (let i = 0; i < 3; i++) {
-          const c = add(lerp3(root, tip, 0.35 + i * 0.22), [0, -torsoR * (0.35 + i * 0.12) * s, 0]);
-          B.ball(w, c, torsoR * (0.62 - i * 0.1) * s, REGION.accent, 0.12, [1, 1.1, 0.1], 0);
+        const fingers: V3[] = [
+          add(root, [k * torsoR * 2.5 * s, torsoR * 1.35 * s, -torsoR * 0.35]),
+          add(root, [k * torsoR * 2.2 * s, torsoR * 0.3 * s, -torsoR * 0.7]),
+          add(root, [k * torsoR * 1.6 * s, -torsoR * 0.55 * s, -torsoR * 0.8]),
+          add(root, [k * torsoR * 0.9 * s, -torsoR * 1.1 * s, -torsoR * 0.55]),
+        ];
+        for (const f of fingers) {
+          const mid = lerp3(root, f, 0.5);
+          B.tube(w, [root, mid, f], [torsoR * 0.09, torsoR * 0.06, torsoR * 0.022], B.colors[REGION.dark], { sides: 6 });
+        }
+        for (let i = 0; i + 1 < fingers.length; i++) {
+          const a = fingers[i];
+          const b = fingers[i + 1];
+          const chord = lerp3(a, b, 0.5);
+          const span = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 0.5;
+          // Uma placa por vão: a membrana tem duas faces, então cada placa custa triângulos.
+          B.ball(w, lerp3(root, chord, 0.6), span * 1.05, REGION.accent, 0.1, [1, 1, 0.14]);
         }
       }
       break;
