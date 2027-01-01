@@ -88,7 +88,11 @@ export const WILD_SPECIES: Record<WildSpeciesId, WildSpeciesDef> = {
       { id: 'escama', chance: 0.3, min: 1, max: 1 },
       { id: 'couro', chance: 0.25, min: 1, max: 1 },
     ],
-    body: { base: 'cauda', stage: 2, parts: { cabeca: 'redonda', chifres: 'crista', orelhas: 'barbatana', bracos: 'semBraco', costas: 'nadadeira', cauda: 'leque' } },
+    body: {
+      base: 'cauda',
+      stage: 2,
+      parts: { cabeca: 'redonda', chifres: 'crista', orelhas: 'barbatana', bracos: 'semBraco', costas: 'nadadeira', cauda: 'leque' },
+    },
     look: {
       body: 0xbfe6ff,
       belly: 0xffffff,
@@ -137,5 +141,20 @@ export const WILD_SPECIES: Record<WildSpeciesId, WildSpeciesDef> = {
 
 export const WILD_IDS = Object.keys(WILD_SPECIES) as WildSpeciesId[];
 
-export const wildOfBiome = (biome: BiomeId): WildSpeciesDef =>
-  WILD_IDS.map((id) => WILD_SPECIES[id]).find((w) => w.biome === biome) ?? WILD_SPECIES.rasteiro;
+/**
+ * Dureza (fase 32): multiplica a vida e a mordida de nível 1 de cada espécie. Sem isto, o monstro vencia 100% das
+ * trocas de golpes e a luta durava cerca de 1 s. Com isto, a simulação do contrato (1000 lutas, troca de golpes sem
+ * esquiva) fica entre 40% e 70% em todos os níveis; esquiva, aparar, equipamento e o modo assistido sobem essa
+ * taxa em jogo (docs/QA.md, seção da fase 32). O Rasteiro tem a mordida base mais fraca e luta no nível mais baixo,
+ * por isso o fator dele é maior.
+ */
+export const WILD_TUNING: Record<WildSpeciesId, { hp: number; attack: number }> = {
+  rasteiro: { hp: 5, attack: 6.2 },
+  geadinho: { hp: 5, attack: 2.7 },
+  escaldante: { hp: 5, attack: 4 },
+};
+
+/** Crescimento por nível acima do 1 (antes: vida +22%, mordida +16%, defesa +1,2, rápido demais para o monstro). */
+export const WILD_GROWTH = { hp: 0.12, attack: 0.08, defense: 0.6 } as const;
+
+export const wildOfBiome = (biome: BiomeId): WildSpeciesDef => WILD_IDS.map((id) => WILD_SPECIES[id]).find((w) => w.biome === biome) ?? WILD_SPECIES.rasteiro;

@@ -25,16 +25,7 @@ import {
 } from '../src/systems/combat';
 import { hatch } from '../src/systems/monster';
 import { createSession } from '../src/systems/session';
-import {
-  createWild,
-  damageWild,
-  pickSpawnPoint,
-  spawnWildAt,
-  stepWild,
-  type SpawnGround,
-  type WildContext,
-  type WildState,
-} from '../src/systems/wild';
+import { createWild, damageWild, pickSpawnPoint, spawnWildAt, stepWild, type SpawnGround, type WildContext, type WildState } from '../src/systems/wild';
 import { DEFAULT_WORLD, WorldField } from '../src/world/worldField';
 
 const flat: SpawnGround = {
@@ -120,14 +111,15 @@ describe('damage', () => {
     }
   });
 
-  it('a hatchling beats a level-1 wild in a handful of hits', () => {
+  // Fase 32: os selvagens ficaram 5 vezes mais duros (WILD_TUNING) para a troca de golpes cair entre 40% e 70%.
+  it('a hatchling needs a real fight against a level-1 wild: 8 to 24 basic hits', () => {
     const m = hatch('rubro', 3);
     for (const id of WILD_IDS) {
       const st = wildStats(WILD_SPECIES[id], 1);
       const perHit = mitigate(meleePower(m.stats, 1), st.defense);
       const hits = Math.ceil(st.maxHp / perHit);
-      expect(hits).toBeGreaterThanOrEqual(2);
-      expect(hits).toBeLessThanOrEqual(6);
+      expect(hits).toBeGreaterThanOrEqual(8);
+      expect(hits).toBeLessThanOrEqual(24);
     }
   });
 });

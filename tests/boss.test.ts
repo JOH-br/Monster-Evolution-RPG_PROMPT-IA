@@ -322,11 +322,11 @@ describe('elites', () => {
     expect(maxHigh).toBe(3);
   });
 
-  it('elites are tougher: 3-5x HP, and the affixes change the stats', () => {
+  it('elites are tougher: 2.25-2.75x HP (phase 32: the base is already 5x tougher), and the affixes change the stats', () => {
     const base = createWild(1, 'rasteiro', 10, 0, 0, mulberry32(1));
     const e = makeElite(createWild(2, 'rasteiro', 10, 0, 0, mulberry32(1)), ['blindado', 'furioso', 'veloz']);
-    expect(e.maxHp / base.maxHp).toBeGreaterThanOrEqual(4.4);
-    expect(e.maxHp / base.maxHp).toBeLessThanOrEqual(5.1);
+    expect(e.maxHp / base.maxHp).toBeGreaterThanOrEqual(2.7);
+    expect(e.maxHp / base.maxHp).toBeLessThanOrEqual(2.8);
     expect(e.hp).toBe(e.maxHp);
     expect(e.defense).toBeGreaterThan(base.defense);
     expect(e.attack).toBeGreaterThan(base.attack);
