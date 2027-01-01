@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignmentPositions, dataCodewords, dataStream, encodeQr, formatBits, pickVersion, rsRemainder, totalCodewords, versionBits } from '../src/net/qr';
+import { alignmentPositions, dataCodewords, dataStream, encodeQr, formatBits, isAlnum, pickVersion, rsRemainder, totalCodewords, versionBits } from '../src/net/qr';
 import {
   MAX_ACTIONS_PER_SECOND,
   MAX_MESSAGE,
@@ -11,7 +11,23 @@ import {
   readPose,
   takeToken,
 } from '../src/net/protocol';
-import { buildSdp, extractSignal, fromB64url, joinLink, packSignal, toB64url, unpackSignal } from '../src/net/signal';
+import {
+  buildSdp,
+  crc8,
+  decodeSignalBytes,
+  encodeSignalBytes,
+  extractSignal,
+  fromB64url,
+  fromBase32,
+  joinLink,
+  packSignal,
+  packSignalV1,
+  SIGNAL_VERSION,
+  toB64url,
+  toBase32,
+  unpackSignal,
+  type Signal,
+} from '../src/net/signal';
 
 const FP = Array.from({ length: 32 }, (_, i) => (i * 37 + 11) & 255);
 const FP_HEX = FP.map((b) => b.toString(16).padStart(2, '0').toUpperCase()).join(':');
@@ -51,16 +67,76 @@ describe('LAN signal codes', () => {
     ]);
   });
 
-  it('packs into a short code and back', () => {
+  it('packs into a short code and back (formato 2, base32)', () => {
     const s = extractSignal(SAMPLE_SDP, 'resposta');
     const code = packSignal(s);
-    expect(code.startsWith('MER1~r~')).toBe(true);
-    expect(code.length).toBeLessThan(200);
+    expect(code).toMatch(/^[A-Z2-7]+$/);
     expect(unpackSignal(code)).toEqual(s);
-    // Pasted with line breaks, spaces, or as the join link (also URL-encoded).
+    // Pasted with line breaks, spaces, typed in lower case, or as the join link (also URL-encoded).
     expect(unpackSignal(` ${code.slice(0, 20)}\n${code.slice(20)} `)).toEqual(s);
+    expect(unpackSignal(code.toLowerCase())).toEqual(s);
     expect(unpackSignal(joinLink('https://example.github.io/jogo/?x=1#old', code))).toEqual(s);
     expect(unpackSignal(`https://example.github.io/#sala=${encodeURIComponent(code)}`)).toEqual(s);
+  });
+
+  it('round-trips offer and answer, with every setup role and kind of candidate', () => {
+    const base = extractSignal(SAMPLE_SDP, 'oferta');
+    const candidateSets = [
+      base.candidates,
+      [{ address: '10.0.0.255', port: 65535 }],
+      [{ address: 'fe80::1', port: 1 }],
+      [{ address: '192.168.0.012', port: 7 }],
+      [{ address: '5f3a2c1e-7d1b-4c2e-9a8f-0b1c2d3e4f50.local', port: 2 }, { address: '10.1.2.3', port: 3 }, { address: 'host.lan', port: 4 }],
+    ];
+    for (const kind of ['oferta', 'resposta'] as const)
+      for (const setup of ['actpass', 'active', 'passive'] as const)
+        for (const candidates of candidateSets) {
+          const s: Signal = { ...base, kind, setup, candidates };
+          expect(unpackSignal(packSignal(s))).toEqual(s);
+        }
+    // The longest credentials the browsers use (ICE allows up to 256 characters).
+    const long: Signal = { ...base, ufrag: 'Zz09+/Zz', pwd: 'aB3+/'.repeat(51).slice(0, 256) };
+    expect(unpackSignal(packSignal(long))).toEqual(long);
+  });
+
+  it('still reads the old MER1 codes (and builds them for comparison)', () => {
+    const s = extractSignal(SAMPLE_SDP, 'resposta');
+    const old = packSignalV1(s);
+    expect(old.startsWith('MER1~r~')).toBe(true);
+    expect(unpackSignal(old)).toEqual(s);
+    expect(unpackSignal(joinLink('https://example.github.io/jogo/', old))).toEqual(s);
+  });
+
+  it('the new code is shorter than the old one, for the same signal (at least 10%)', () => {
+    const offer = extractSignal(SAMPLE_SDP, 'oferta');
+    const answer = extractSignal(SAMPLE_SDP, 'resposta');
+    for (const s of [offer, answer]) {
+      const before = packSignalV1(s).length;
+      const after = packSignal(s).length;
+      expect(after).toBeLessThan(before * 0.9);
+    }
+  });
+
+  it('base32 follows RFC 4648 and round-trips any length', () => {
+    expect(toBase32([...'foobar'].map((c) => c.charCodeAt(0)))).toBe('MZXW6YTBOI');
+    expect(toBase32([])).toBe('');
+    for (let n = 0; n < 40; n++) {
+      const bytes = Array.from({ length: n }, (_, i) => (i * 131 + n) & 255);
+      expect(fromBase32(toBase32(bytes))).toEqual(bytes);
+    }
+    expect(fromBase32('A')).toBeNull();
+    expect(fromBase32('AB!')).toBeNull();
+    expect(fromBase32('BQ')).toEqual([12]);
+    expect(fromBase32('BR')).toBeNull(); // the spare bits of the last character are not zero
+  });
+
+  it('the binary starts with the version byte and ends with a CRC-8', () => {
+    const s = extractSignal(SAMPLE_SDP, 'oferta');
+    const bytes = encodeSignalBytes(s);
+    expect(bytes[0]).toBe(SIGNAL_VERSION);
+    expect(bytes[bytes.length - 1]).toBe(crc8(bytes.slice(0, -1)));
+    expect(decodeSignalBytes(bytes)).toEqual(s);
+    expect(crc8([...'123456789'].map((c) => c.charCodeAt(0)))).toBe(0xf4); // CRC-8 (poly 0x07) check value
   });
 
   it('rebuilds an SDP the browser can read, with the same essentials', () => {
@@ -72,8 +148,8 @@ describe('LAN signal codes', () => {
     expect(extractSignal(sdp, 'oferta')).toEqual(s);
   });
 
-  it('refuses malformed or hostile codes', () => {
-    const good = packSignal(extractSignal(SAMPLE_SDP, 'oferta'));
+  it('refuses malformed or hostile codes (formato 1)', () => {
+    const good = packSignalV1(extractSignal(SAMPLE_SDP, 'oferta'));
     const parts = good.split('~');
     const swap = (i: number, v: string) => parts.map((p, k) => (k === i ? v : p)).join('~');
     for (const bad of [
@@ -95,6 +171,42 @@ describe('LAN signal codes', () => {
       expect(unpackSignal(bad)).toBeNull();
     }
     expect(() => extractSignal('v=0\r\n', 'oferta')).toThrow();
+  });
+
+  it('refuses malformed codes of the new format, and any single mistyped character', () => {
+    const s = extractSignal(SAMPLE_SDP, 'oferta');
+    const good = packSignal(s);
+    const body = encodeSignalBytes(s).slice(0, -1);
+    /** Rebuilds a code from changed bytes, with a valid CRC, so only the field being tested is wrong. */
+    const resealed = (b: number[]) => toBase32([...b, crc8(b)]);
+    const withFlags = (f: (x: number) => number) => resealed(body.map((b, i) => (i === 1 ? f(b) : b)));
+    expect(unpackSignal(good)).toEqual(s);
+    for (const bad of [
+      '',
+      'A',
+      good.slice(0, -1),
+      good + 'A',
+      `1${good.slice(1)}`,
+      `${good.slice(0, 10)}!${good.slice(11)}`,
+      'x'.repeat(2500),
+      resealed(body.map((b, i) => (i === 0 ? SIGNAL_VERSION + 1 : b))), // a version this reader does not know
+      resealed([...body, 0]), // extra byte
+      withFlags((f) => f | 0x60), // setup role 3
+      withFlags((f) => f & 0xe3), // zero candidates
+      withFlags((f) => f | 0x01), // reserved bits must be zero
+      withFlags((f) => (f & 0xe3) | 0x14), // five candidates
+      packSignal({ ...s, candidates: [{ address: '10.0.0.1', port: 0 }] }),
+    ]) {
+      expect(unpackSignal(bad)).toBeNull();
+    }
+    // A single character changed in the code (typing or pasting error) never goes unnoticed.
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    for (let i = 0; i < good.length; i++) {
+      const changed = alphabet[(alphabet.indexOf(good[i]) + 1) % 32];
+      expect(unpackSignal(good.slice(0, i) + changed + good.slice(i + 1))).toBeNull();
+    }
+    expect(() => packSignal({ ...s, candidates: [{ address: 'a'.repeat(81), port: 1 }] })).toThrow();
+    expect(decodeSignalBytes([SIGNAL_VERSION])).toBeNull();
   });
 
   it('base64url round-trips any length', () => {
@@ -147,6 +259,19 @@ describe('QR encoder', () => {
     expect(s.length).toBe(16);
     expect(s.slice(0, 3)).toEqual([0x40, 0x14, 0x10]);
     expect(s.slice(3, 7)).toEqual([0xec, 0x11, 0xec, 0x11]);
+  });
+
+  it('alphanumeric mode: HELLO WORLD matches the published 1-M example', () => {
+    const table = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+    const data = [...'HELLO WORLD'].map((ch) => table.indexOf(ch));
+    expect(dataStream(data, 1, 'M', 'alnum')).toEqual([32, 91, 11, 120, 209, 114, 220, 77, 67, 64, 236, 17, 236, 17, 236, 17]);
+    expect(pickVersion(11, 'M', 'alnum')).toBe(1);
+    expect(pickVersion(25, 'M', 'alnum')).toBe(2);
+    expect(isAlnum('HELLO WORLD $%*+-./:')).toBe(true);
+    expect(isAlnum('Hello')).toBe(false);
+    expect(isAlnum('MER1~o~x')).toBe(false);
+    expect(encodeQr('HELLO WORLD', 'M')!.mode).toBe('alnum');
+    expect(encodeQr('Hello', 'M')!.mode).toBe('byte');
   });
 
   it('picks the smallest version and draws the fixed patterns', () => {

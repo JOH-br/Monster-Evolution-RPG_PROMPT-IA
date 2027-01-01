@@ -1,10 +1,19 @@
 /**
- * QR code encoder (byte mode, error correction L or M, versions 1-40), written for this game from the
- * public QR specification (ISO/IEC 18004). Used to show the LAN join link so a phone camera can open it.
+ * QR code encoder (byte and alphanumeric modes, error correction L or M, versions 1-40), written for this
+ * game from the public QR specification (ISO/IEC 18004). The join link (with lower-case letters) is drawn in
+ * byte mode so a phone camera can open it; a code made only of 0-9, A-Z, space and $%*+-./: (the answer
+ * code of phase 33) is drawn in the denser alphanumeric mode, chosen automatically.
  * Pure: returns a matrix of booleans (true = dark), no drawing.
  */
 
 export type QrEcc = 'L' | 'M';
+export type QrMode = 'byte' | 'alnum';
+
+/** The 45 characters of the alphanumeric mode, in the order of their values (0-44). */
+const ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+
+/** True when the text fits the alphanumeric mode (no lower-case letters, no other symbols). */
+export const isAlnum = (text: string): boolean => [...text].every((ch) => ALNUM.includes(ch));
 
 // Error-correction codewords per block and number of blocks, by version (index 0 unused).
 const ECC_PER_BLOCK: Record<QrEcc, readonly number[]> = {
@@ -81,24 +90,43 @@ export function rsRemainder(data: readonly number[], degree: number): number[] {
 
 // ---------- Data ----------
 
-/** Smallest version that holds `bytes` in byte mode, or null when it does not fit in 40. */
-export function pickVersion(bytes: number, ecc: QrEcc): number | null {
+/** Bits of the length field, by version and mode. */
+function lengthBits(version: number, mode: QrMode): number {
+  if (mode === 'byte') return version < 10 ? 8 : 16;
+  return version < 10 ? 9 : version < 27 ? 11 : 13;
+}
+
+/** Bits of the data itself: n bytes, or n characters (two per 11 bits, a last one in 6). */
+function dataBits(n: number, mode: QrMode): number {
+  return mode === 'byte' ? n * 8 : Math.floor(n / 2) * 11 + (n % 2) * 6;
+}
+
+/** Smallest version that holds `n` bytes (or characters) in the mode, or null when it does not fit in 40. */
+export function pickVersion(n: number, ecc: QrEcc, mode: QrMode = 'byte'): number | null {
   for (let v = 1; v <= 40; v++) {
-    const bits = 4 + (v < 10 ? 8 : 16) + bytes * 8;
+    const bits = 4 + lengthBits(v, mode) + dataBits(n, mode);
     if (bits <= dataCodewords(v, ecc) * 8) return v;
   }
   return null;
 }
 
-/** Mode, length, data, terminator and padding as codewords. */
-export function dataStream(bytes: readonly number[], version: number, ecc: QrEcc): number[] {
+/**
+ * Mode, length, data, terminator and padding as codewords. In byte mode `data` holds bytes; in
+ * alphanumeric mode it holds the values of the characters (0-44, see ALNUM).
+ */
+export function dataStream(data: readonly number[], version: number, ecc: QrEcc, mode: QrMode = 'byte'): number[] {
   const bits: number[] = [];
   const put = (value: number, n: number) => {
     for (let i = n - 1; i >= 0; i--) bits.push((value >>> i) & 1);
   };
-  put(0b0100, 4);
-  put(bytes.length, version < 10 ? 8 : 16);
-  for (const b of bytes) put(b, 8);
+  put(mode === 'byte' ? 0b0100 : 0b0010, 4);
+  put(data.length, lengthBits(version, mode));
+  if (mode === 'byte') for (const b of data) put(b, 8);
+  else
+    for (let i = 0; i < data.length; i += 2) {
+      if (i + 1 < data.length) put(data[i] * 45 + data[i + 1], 11);
+      else put(data[i], 6);
+    }
   const capacity = dataCodewords(version, ecc) * 8;
   put(0, Math.min(4, capacity - bits.length));
   while (bits.length % 8) bits.push(0);
@@ -309,6 +337,8 @@ export interface QrCode {
   version: number;
   ecc: QrEcc;
   mask: number;
+  /** Mode chosen for the text: alphanumeric when it fits, byte otherwise. */
+  mode: QrMode;
   size: number;
   /** [row][column], true = dark. */
   modules: boolean[][];
@@ -317,12 +347,13 @@ export interface QrCode {
 /** UTF-8 bytes (TextEncoder exists in browsers and Node). */
 const utf8 = (text: string): number[] => [...new TextEncoder().encode(text)];
 
-/** Encodes text; null when it is too long even for version 40. */
+/** Encodes text (alphanumeric mode when it fits, byte mode otherwise); null when too long even for version 40. */
 export function encodeQr(text: string, ecc: QrEcc = 'M', forceMask?: number): QrCode | null {
-  const bytes = utf8(text);
-  const version = pickVersion(bytes.length, ecc);
+  const mode: QrMode = isAlnum(text) ? 'alnum' : 'byte';
+  const data = mode === 'alnum' ? [...text].map((ch) => ALNUM.indexOf(ch)) : utf8(text);
+  const version = pickVersion(data.length, ecc, mode);
   if (version === null) return null;
-  const codewords = interleave(dataStream(bytes, version, ecc), version, ecc);
+  const codewords = interleave(dataStream(data, version, ecc, mode), version, ecc);
   const size = version * 4 + 17;
   let best: { grid: Grid; mask: number; score: number } | null = null;
   for (let mask = 0; mask < 8; mask++) {
@@ -335,5 +366,5 @@ export function encodeQr(text: string, ecc: QrEcc = 'M', forceMask?: number): Qr
     const score = penalty(g.dark);
     if (!best || score < best.score) best = { grid: g, mask, score };
   }
-  return { version, ecc, mask: best!.mask, size, modules: best!.grid.dark };
+  return { version, ecc, mask: best!.mask, mode, size, modules: best!.grid.dark };
 }
