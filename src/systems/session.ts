@@ -10,6 +10,7 @@ import { baseMods } from './body';
 import { maxEnergyFor } from './combat';
 import { emptyGear, gearBonus, type GearBonus, type GearState } from './gear';
 import { emptyWorldLog, type WorldLog } from './quests';
+import { recursoPronto } from './ecologia';
 import { addItem, countOf, createInventory, equipRune, removeItem, runeBonus, spaceFor, type Inventory } from './inventory';
 import type { MonsterState } from './monster';
 import { emptyMarket, priceOf, tradeMarket, type MarketState } from './market';
@@ -218,8 +219,7 @@ export function takeGuideGift(s: Session): boolean {
 export const BUSH_REGROW = 90;
 
 export function bushReady(s: Session, bushId: string): boolean {
-  const t = s.harvested[bushId];
-  return t === undefined || s.clock - t >= BUSH_REGROW;
+  return recursoPronto(s.harvested[bushId], s.clock, BUSH_REGROW);
 }
 
 /** Picks 1-2 fruits from a ready bush. Returns how many went into the bag. */
@@ -232,8 +232,7 @@ export function harvestBush(s: Session, bushId: string): number {
 }
 
 export function veinReady(s: Session, veinId: string): boolean {
-  const t = s.harvested[veinId];
-  return t === undefined || s.clock - t >= VEIN_REGROW;
+  return recursoPronto(s.harvested[veinId], s.clock, VEIN_REGROW);
 }
 
 /** Mines a ready vein: 1-2 of its biome's material (one more from level 10), and now and then a rune. */

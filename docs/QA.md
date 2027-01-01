@@ -184,3 +184,22 @@ Em aberto:
 
 - [ ] Simulação de 1000 combates (40% a 70% de vitória): **não cumprida**. Medição com os números atuais: o monstro vence 100% nos três biomas, mesmo com o ataque corpo a corpo no ritmo real (0,55 s). Ver `tests/balance.test.ts` (`it.fails`, a trocar por `it` quando a faixa for cumprida). A dureza dos selvagens é decisão do dono.
 - [ ] Em jogo: a banca sobe e desce de preço, o refino aparece na forja, a regra do dia aparece ao entrar na Fenda e a escolha da festa abre a missão certa.
+## 12. Mapa de 1024 m, em blocos (fase 31)
+
+Testes automáticos (já passam): o centro de 480 m tem a mesma altura, bioma e temperatura da v3; os lugares e os totens ficam dentro do mapa com folga; a ecologia é determinística e migra só entre biomas vizinhos; blocos de 64 m, carga e descarga ao cruzar uma divisa, costura de borda entre blocos e entre níveis de detalhe; um save da v3 abre no mesmo lugar com a exploração migrada.
+
+Roteiro no jogo (a conferir a cada passada):
+
+- [ ] Andar até a borda do mapa: o terreno novo aparece em blocos, sem buraco, e a borda de montanha fecha o mapa.
+- [ ] Cruzar uma divisa de bloco andando em linha reta: nenhuma árvore ou pedra aparece sobre o jogador, e o chão não tem degrau visível.
+- [ ] Os quatro totens novos (Cume Gélido, Dunas do Leste, Ruína do Sul, Margem Oeste) acendem e viajam entre si.
+- [ ] Um save da v3 abre no mesmo lugar e com o mapa explorado no mesmo lugar.
+- [ ] Em algum setor de 256 m chove, neva ou há areia enquanto o setor vizinho está limpo.
+- [ ] Arbustos e veios dos blocos novos são colhidos e voltam depois do intervalo.
+
+Medições (a registrar com a placa de referência, Intel Iris Xe, qualidade Média):
+
+- [ ] 60 FPS andando pelo mapa novo. **Pendente:** não medido nesta passada.
+- [ ] Chamadas de desenho até 600. **Pendente:** não medido nesta passada.
+- [ ] Nenhuma travada acima de 50 ms ao cruzar um bloco. **Pendente:** não medido no navegador. Medido em Node: o terreno de um bloco leva cerca de 5 ms no nível perto (33 × 33 vértices, no worker), 1 ms no médio e menos de 0,5 ms no longe.
+- [ ] Até 120 geometrias de terreno no pico. Verificado por teste: com o raio de carga de 320 m e descarga um bloco além, nunca passam de 120 blocos.

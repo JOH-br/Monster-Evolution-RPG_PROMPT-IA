@@ -80,11 +80,12 @@ const WEATHER_TABLE: Record<BiomeId, Array<[WeatherId, number]>> = {
 export const WEATHER_PERIOD = 240;
 const BIOME_SALT: Record<BiomeId, number> = { verdejante: 11, gelido: 23, brasa: 37 };
 
-export function weatherAt(biome: BiomeId, clock: number): WeatherId {
+/** `sector` (fase 31) gives a sector its own roll; 0 is the map-wide weather of the biome. */
+export function weatherAt(biome: BiomeId, clock: number, sector = 0): WeatherId {
   const window = Math.floor(clock / WEATHER_PERIOD);
   // The first window of a new game is always clear.
   if (window === 0) return 'limpo';
-  const roll = (hashCell(window, BIOME_SALT[biome], 0x5eed) % 1000) / 1000;
+  const roll = (hashCell(window, BIOME_SALT[biome] + sector, 0x5eed) % 1000) / 1000;
   const table = WEATHER_TABLE[biome];
   const total = table.reduce((n, [, w]) => n + w, 0);
   let x = roll * total;

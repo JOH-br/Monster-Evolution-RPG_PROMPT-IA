@@ -27,9 +27,9 @@ export const VILLAGES: Record<VillageId, VillageDef> = {
   oasis: { id: 'oasis', name: 'Oásis Rubro', biome: 'brasa', x: -10, z: 120, radius: 16, chief: 'zaira', roof: 0xd9803a, gift: 'sandaliasAreia' },
 };
 
-/** Totem fires: found by walking close, then the map can travel between them. */
-export type TotemId = 'clareira' | 'vale' | 'geada' | 'oasis' | 'ruinaNorte' | 'ruinaOeste';
-export const TOTEM_IDS: readonly TotemId[] = ['clareira', 'vale', 'geada', 'oasis', 'ruinaNorte', 'ruinaOeste'];
+/** Totem fires: found by walking close, then the map can travel between them. The last four are on the land beyond the v3 map (fase 31). */
+export type TotemId = 'clareira' | 'vale' | 'geada' | 'oasis' | 'ruinaNorte' | 'ruinaOeste' | 'cumeNorte' | 'dunasLeste' | 'ruinaSul' | 'margemOeste';
+export const TOTEM_IDS: readonly TotemId[] = ['clareira', 'vale', 'geada', 'oasis', 'ruinaNorte', 'ruinaOeste', 'cumeNorte', 'dunasLeste', 'ruinaSul', 'margemOeste'];
 
 export interface TotemDef {
   id: TotemId;
@@ -45,6 +45,10 @@ export const TOTEMS: Record<TotemId, TotemDef> = {
   oasis: { id: 'oasis', name: 'Oásis Rubro', x: -4, z: 126 },
   ruinaNorte: { id: 'ruinaNorte', name: 'Ruína do Norte', x: 146, z: -96 },
   ruinaOeste: { id: 'ruinaOeste', name: 'Ruína do Oeste', x: -160, z: 50 },
+  cumeNorte: { id: 'cumeNorte', name: 'Cume Gélido', x: 340, z: -298 },
+  dunasLeste: { id: 'dunasLeste', name: 'Dunas do Leste', x: 440, z: 80 },
+  ruinaSul: { id: 'ruinaSul', name: 'Ruína do Sul', x: 288, z: 336 },
+  margemOeste: { id: 'margemOeste', name: 'Margem Oeste', x: -440, z: -218 },
 };
 
 export const TOTEM_FIND = 9;

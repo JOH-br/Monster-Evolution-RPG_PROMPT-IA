@@ -1,6 +1,8 @@
-import { mulberry32 } from '../core/rng';
+import { hashCell, mulberry32 } from '../core/rng';
 import type { ItemId } from '../data/items';
 import type { BiomeId } from './biomes';
+import { CHUNK_SIZE } from './chunks';
+import { LEGACY_REACH } from './bushes';
 import type { WorldField } from './worldField';
 
 /** Ore veins: the forge's materials, one kind per biome. Deterministic per world. */
@@ -39,4 +41,24 @@ export function generateVeins(world: WorldField, perBiome = 12): Vein[] {
   // One near the forge so the first pieces need no trip.
   out.unshift({ id: 'veio-clareira', x: -12, y: world.heightAt(-12, -14), z: -14, biome: 'verdejante' });
   return out;
+}
+
+/** Chance that a block beyond the v3 core has a vein at all. */
+const CHUNK_VEIN_CHANCE = 0.3;
+
+/**
+ * The vein of one block beyond the v3 core (fase 31), or none. Pure: the same seed and block always
+ * give the same vein, and its id holds the block, so the harvest state in the save still finds it.
+ */
+export function chunkVeins(world: WorldField, cx: number, cz: number): Vein[] {
+  const rng = mulberry32(hashCell(cx, cz, world.config.seed ^ 0x7e1a5));
+  const x = cx * CHUNK_SIZE + rng() * CHUNK_SIZE;
+  const z = cz * CHUNK_SIZE + rng() * CHUNK_SIZE;
+  if (rng() > CHUNK_VEIN_CHANCE) return [];
+  if (Math.hypot(x, z) < LEGACY_REACH) return [];
+  const s = world.sample(x, z);
+  const biome = (Object.keys(s.weights) as BiomeId[]).reduce((b, k) => (s.weights[k] > s.weights[b] ? k : b), 'verdejante' as BiomeId);
+  if (s.weights[biome] < 0.7) return [];
+  if (s.height < world.waterLevel + 0.6 || world.slopeAt(x, z) > 0.9) return [];
+  return [{ id: `veio-${cx}_${cz}`, x, y: s.height, z, biome }];
 }

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../src/core/rng';
-import { DEFAULT_WORLD, SPAWN_HEIGHT, WorldField, weightsFromClimate } from '../src/world/worldField';
+import { DEFAULT_WORLD, LEGACY_HALF, SPAWN_HEIGHT, WorldField, weightsFromClimate } from '../src/world/worldField';
 import { decorAt, generateProps, PropGrid, SPAWN_CLEAR_RADIUS } from '../src/world/props';
 import type { BiomeId } from '../src/world/biomes';
 
 const world = new WorldField(DEFAULT_WORLD);
 
-function grid(step: number, fn: (x: number, z: number) => void): void {
-  for (let z = -world.limit; z <= world.limit; z += step) for (let x = -world.limit; x <= world.limit; x += step) fn(x, z);
+function grid(step: number, fn: (x: number, z: number) => void, half = world.limit): void {
+  for (let z = -half; z <= half; z += step) for (let x = -half; x <= half; x += step) fn(x, z);
 }
 
 describe('world field', () => {
@@ -24,11 +24,20 @@ describe('world field', () => {
     expect(world.slopeAt(0, 0)).toBeLessThan(0.05);
   });
 
-  it('has the three biomes, cold north and hot south', () => {
+  it('has the three biomes, cold north and hot south (v3 core)', () => {
     const count: Record<BiomeId, number> = { gelido: 0, verdejante: 0, brasa: 0 };
-    grid(8, (x, z) => count[world.biomeAt(x, z)]++);
+    grid(8, (x, z) => count[world.biomeAt(x, z)]++, LEGACY_HALF);
     const total = count.gelido + count.verdejante + count.brasa;
     for (const id of Object.keys(count) as BiomeId[]) expect(count[id] / total).toBeGreaterThan(0.15);
+    expect(world.biomeAt(0, -LEGACY_HALF + 5)).toBe('gelido');
+    expect(world.biomeAt(0, LEGACY_HALF - 5)).toBe('brasa');
+  });
+
+  it('keeps all three biomes on the whole 1024 m map', () => {
+    const count: Record<BiomeId, number> = { gelido: 0, verdejante: 0, brasa: 0 };
+    grid(16, (x, z) => count[world.biomeAt(x, z)]++);
+    const total = count.gelido + count.verdejante + count.brasa;
+    for (const id of Object.keys(count) as BiomeId[]) expect(count[id] / total).toBeGreaterThan(0.05);
     expect(world.biomeAt(0, -world.limit + 5)).toBe('gelido');
     expect(world.biomeAt(0, world.limit - 5)).toBe('brasa');
   });
@@ -48,14 +57,25 @@ describe('world field', () => {
     expect(hot).toBeGreaterThan(32);
   });
 
-  it('has some lakes but is mostly land', () => {
+  it('has some lakes but is mostly land (v3 core)', () => {
     let water = 0;
     let total = 0;
     grid(6, (x, z) => {
       total++;
       if (world.heightAt(x, z) < world.waterLevel) water++;
-    });
+    }, LEGACY_HALF);
     expect(water / total).toBeGreaterThan(0.03);
+    expect(water / total).toBeLessThan(0.35);
+  });
+
+  it('has lakes and land on the whole map', () => {
+    let water = 0;
+    let total = 0;
+    grid(8, (x, z) => {
+      total++;
+      if (world.heightAt(x, z) < world.waterLevel) water++;
+    });
+    expect(water).toBeGreaterThan(0);
     expect(water / total).toBeLessThan(0.35);
   });
 
