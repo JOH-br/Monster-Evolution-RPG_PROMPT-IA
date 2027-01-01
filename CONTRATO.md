@@ -291,7 +291,7 @@ Versões conferidas no registro do npm nesta passada, em 2027-01-01. "Instalado"
 
 | Área | Escolha | Versão | Alternativas | Por que esta |
 | --- | --- | --- | --- | --- |
-| Modelagem | Blender (software livre) | atual, a fixar na fase 25 | Maya, 3ds Max, Substance, modelagem por código | Livre e completo (modelagem, esqueleto, shape keys e exportação glTF). Substituir a malha procedural por modelo feito à mão é o que o dono pediu. |
+| Modelagem | Blender (software livre) | 5.3.1 (instalado e verificado na fase 25) | Maya, 3ds Max, Substance, modelagem por código | Livre e completo (modelagem, esqueleto, shape keys e exportação glTF). Substituir a malha procedural por modelo feito à mão é o que o dono pediu. |
 | Formato de modelo | glTF 2.0 (GLB) | 2.0.1 (Khronos, 2021-10-11) | FBX, OBJ, USD | Formato aberto da Khronos, com esqueleto, animação e morph targets, e carregado nativamente pelo Three.js. |
 | Compressão | meshopt (`EXT_meshopt_compression`) | decodificador do Three.js; `meshoptimizer` 1.3.0 no npm | Draco (`KHR_draco_mesh_compression`) | O `GLTFLoader` suporta os dois. Escolhemos meshopt porque a página do `meshoptimizer` (MIT) afirma que compressores que buscam a maior taxa, como o Draco, podem desarranjar a ordem dos vértices e índices (prejudicando a GPU) ou deixar a decodificação lenta, e cita decodificação de 3 a 6 GB/s para vértices (sem comparação numérica com o Draco). Confirmar o ganho real na fase 25. |
 | Ferramenta de compressão | `@gltf-transform/core` | 4.5.1 (só ferramenta de build, não vai para o navegador) | Script próprio | Ferramenta de build para compactar e checar o GLB, sem código nosso. Uso exato (comando de meshopt) a confirmar na fase 25. |
@@ -307,6 +307,7 @@ Versões conferidas no registro do npm nesta passada, em 2027-01-01. "Instalado"
 | STUN e TURN | `coturn` (servidor próprio) | repositório ativo; licença BSD de três cláusulas (arquivo LICENSE conferido) | TURN de serviço pago | Um só servidor faz STUN e TURN. Licença permissiva. Custo de banda é o item a medir. |
 | Rede no navegador | WebRTC (`RTCPeerConnection`) | padrão do navegador | WebSocket com relay de dados | O jogo já usa WebRTC, e com TURN o tráfego passa cifrado pelo DTLS. O relay não vê o jogo. |
 | Descoberta na LAN | `dgram` ou mDNS no processo principal do Electron | Electron 45.8.2 (em `package.json`) | Descoberta no navegador (não existe) | Só código nativo consegue fazer descoberta na rede local. |
+| Tipos do Node (testes) | `@types/node` (devDependency, exata) | 24.19.5 | Sem tipos: ler o GLB do disco no teste de runtime, com `node:fs`, não tipa | Teste da fase 25 (`tests/bipedeGlb.test.ts`) lê `public/modelos/*.glb` pelo mesmo caminho do jogo. Linha 24 é a que o vitest 5.1.2 aceita como peer. |
 | Android | Capacitor 9.2.1 (instalado) | 9.2.1 | Reescrever em nativo | O APK já é Capacitor. A página de plugins não lista nenhuma API de descoberta local, então ela exigiria plugin próprio. |
 
 **Ficam de fora desta versão:** WebGPU (o jogo segue em WebGL, mais conhecido nos aparelhos alvo); motor de física (o movimento atual basta); retargeting de Mixamo ou de mocap (criaturas não são humanoides, e a licença de Mixamo não foi conferida nesta passada).

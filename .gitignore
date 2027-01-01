@@ -7,3 +7,10 @@ release/
 keystore.properties
 *.jks
 *.keystore
+
+# Pipeline de arte (fase 25): o .blend de origem fica fora do Git; o GLB intermediário é regenerável.
+*.blend
+*.blend1
+assets/modelos/build/
+__pycache__/
+*.pyc
