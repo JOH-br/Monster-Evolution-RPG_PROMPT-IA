@@ -4,54 +4,51 @@
 
 As 5 bases (Bípede, Quadrúpede, Cauda, Nuvem, Lesma) em GLB, com todas as partes do corpo de `src/data/body.ts` como peças presas aos ossos, expressões em shape keys e o rosto único (ver `rostos.md`) também nesse caminho. O genoma continua escolhendo base, parte, cor e proporção, então os saves não mudam de aparência.
 
-## 2. Arquitetura
+## 2. Arquitetura (como ficou)
 
 ```
-tools/pipeline/blender/build_bases.py   uma base por chamada: corpo (Skin + Subdivisão), cabeça com anéis,
-                                        esqueleto, pesos, shape keys e TODAS as peças variantes da base
-tools/pipeline/build_modelos.py         chama o Blender (-b) para as 5 bases e os 2 níveis, comprime (meshopt) e valida
-public/modelos/<base>.glb               alto
-public/modelos/<base>_baixo.glb         baixo (usado no médio, no baixo e no longe)
-public/modelos/manifesto.json           gerado: arquivo, base, nível, triângulos, ossos, KB, autor = projeto
-src/render/glb/glbPlan.ts               puro (sem three): genoma → plano de montagem (base, nível, peças visíveis,
-                                        escala dos ossos, cores por região, rosto). Testado no Node.
-src/render/glb/glbLibrary.ts            carrega e guarda cada GLB uma vez (GLTFLoader + MeshoptDecoder)
-src/render/glb/glbCreature.ts           GlbCreature: monta a criatura a partir do plano, com fallback
+src/render/glb/glbKit.ts        puro: receita canônica → esqueleto com nomes estáveis, corpo e peças por encaixe
+tools/pipeline/exportar_receitas.mjs   grava o kit das 5 bases para o Blender
+tools/pipeline/blender/build_bases.py  uma base e um nível por chamada (ver fase-25.md §2)
+tools/pipeline/build_modelos.py        tudo de uma vez: receitas, Blender em paralelo, meshopt, validação, manifesto
+public/modelos/<base>.glb, <base>_baixo.glb, manifesto.json
+src/render/glb/glbPlan.ts       puro: genoma → plano de montagem (peças, nível das peças, escala por papel de osso,
+                                rosto, assinatura)
+src/render/glb/glbMesh.ts       lê o GLB (readGlb) e monta a geometria de um genoma (buildFromGlb)
+src/render/glb/glbLibrary.ts    carrega cada GLB uma vez (GLTFLoader + meshopt) e liga a fonte de geometria
 ```
 
 ### 2.1 Peças
 
-Cada peça é um objeto de malha no GLB, chamado `parte.<encaixe>.<id>` (ex.: `parte.chifres.galhada`), com pesos no esqueleto da base. O jogo mostra só a peça de cada encaixe que o genoma pede (`renderPart`, então as peças de chefe usam a peça normal maior). O nível da peça (`tier`) vira escala no osso de encaixe da peça, igual ao `tierScale` da receita esculpida.
+Cada peça é um nó de malha no GLB, `parte.<encaixe>.<id>` (ex.: `parte.chifres.galhada`) ou `nariz.<estilo>` (`focinho`, `tromba`, `chato`: os narizes que mudam o contorno da cabeça). O corpo é `corpo`. O jogo mostra só a peça de cada encaixe que o genoma pede (`renderPart`: as exclusivas de chefe usam a peça normal, maior). Encaixes vazios (`semChifre`, `semBraco`, `lisa`, `redonda`) não têm peça. As orelhas e a cauda "vazias" (`orelha`, `curta`) têm peça, porque o corpo as mostra.
 
-| Encaixe | Peças | Osso |
+| Encaixe | Peças | Ossos |
 | --- | --- | --- |
-| cabeça | redonda, focinho, bico, mandíbula, elmo | `head` e `jaw` |
-| chifres | semChifre, chifres, antenas, crista, coroa, galhada | `head` |
-| orelhas | orelha, barbatana, asinha | `ear.L` e `ear.R` |
-| braços | semBraco, patinhas, garras, laminas, punhos, tentaculos | `armU`, `armL`, `hand` (sem braços no Quadrúpede, como no esculpido) |
-| costas | lisa, asas, espinhos, carapaca, nadadeira, chamas | `chest` e `wing.L/R` |
-| cauda | curta, clava, leque, ferrao, tocha | cadeia `tail.*` |
+| cabeça | focinho, bico, mandíbula, elmo | `head`, `jaw` |
+| chifres | chifres, antenas, crista, coroa, galhada | `head` |
+| orelhas | orelha, barbatana, asinha | `ear.L`, `ear.R` |
+| braços | patinhas, garras, lâminas, punhos, tentáculos (no Quadrúpede: garras e lâminas nas patas) | `armU`, `armL`, `hand` |
+| costas | asas, espinhos, carapaça, nadadeira, chamas | `chest`, `wing.L/R` |
+| cauda | curta, clava, leque, ferrão, tocha | cadeia `tail.*` |
 
 ### 2.2 Genoma → aparência
 
-- **Base**: escolhe o arquivo.
-- **Partes**: escolhem as peças visíveis.
-- **Cor**: o atributo `COLOR_0` do GLB traz a região; o jogo monta a cor por vértice com a paleta (mesma tabela de `recipes.ts`) e usa o mesmo material de pele do esculpido (`skinMaterial`: rampa toon, estampa, luz de borda, brilho).
-- **Proporção**: escala de ossos. Cabeça: `shape.head` e o estágio (cabeça grande no 1, proporcional no 5). Pernas e braços: `shape.limbs` e a postura (`postureOf`). Cauda: `shape.tail`. Tronco: `bulk`.
-- **Rosto**: `faceGenomeOf(genoma)`, o mesmo do esculpido; `FaceRig` preso ao osso `head` do GLB, com a superfície da cabeça lida da própria malha (raio da cabeça exportado em `extras`).
+- **Base**: escolhe o arquivo. **Partes**: escolhem as peças. **Nível da parte**: escala da peça em volta da base dela (o vértice mais perto do tronco, de cada lado).
+- **Proporção**: cada vértice vai para o esqueleto do genoma: Σ peso·(osso do genoma + k·(vértice − osso canônico)), com k do papel do osso (cabeça, tronco, braços, pernas, cauda). Assim estágio, `bulk` e `shape` mudam o corpo como no esculpido.
+- **Cor**: pintada na montagem a partir das primitivas do próprio genoma (região, estampa, brilho, oclusão), igual ao `paintVerts` do esculpido; tubos pegam a cor do tubo do genoma mais perto (elemento da parte). Os saves não mudam de cor.
+- **Esqueleto**: os índices de osso do GLB viram os do esqueleto do esculpido (mesmos nomes). O animador (IK, clipes, molas, emotes) é o mesmo.
+- **Rosto**: o mesmo `FaceRig` e o mesmo `faceGenomeOf`. No GLB não há órbita escavada: o olho sai até a pele lisa. As shape keys seguem a expressão (`boca` = boca aberta, `sorriso`, `bravo`, `surpresa`).
 
-### 2.3 API para a próxima onda (integração no jogo)
+### 2.3 API para a integração (próxima onda)
 
 ```ts
-import { GlbCreature } from './render/glb/glbCreature';
-const c = new GlbCreature(genome, { role: 'player', outline: true });
-// mesma interface pública do SculptCreature: root, anchors, setGenome, animate(dt, pose), attack, hurt,
-// celebrate, cast, playEmote, setGear, refreshDetail, debugInfo, dispose.
-await c.ready;        // resolve quando o GLB chegou (ou quando caiu no fallback)
-c.source;             // 'glb' ou 'esculpido' (fallback)
+import { ativarModelosGlb, desativarModelosGlb } from './render/glb/glbLibrary';
+await ativarModelosGlb();                // no boot (main.ts), antes dos monstros; em erro, fica o esculpido
+ativarModelosGlb({ carregar: false });   // só liga: cada base carrega quando aparece pela primeira vez
+desativarModelosGlb();                   // volta tudo para o esculpido
 ```
 
-O `GlbCreature` usa o `SculptCreature` como animador e fallback: o esqueleto do esculpido continua calculando pose (IK dos pés, clipes, molas e emotes) e o GLB copia as rotações osso a osso, convertidas da pose de descanso de um para a do outro. Se o GLB não carregar, o esculpido aparece e o jogo segue. Trocar `new SculptCreature` por `new GlbCreature` em `hero.ts`, `combatScene.ts` e `game.ts` é a integração da próxima onda (não mexo em `game.ts` nem em `main.ts` nesta passada).
+Não há classe nova: o `sculptService` ganhou uma **fonte de geometria** (`setGeometrySource`). Com os GLB ligados, `acquireNow`/`prepare` devolvem a geometria do GLB no mesmo formato; sem o GLB da base (falhou, ainda carregando), devolvem o esculpido. Então `hero.ts`, `combatScene.ts` e `game.ts` não precisam mudar: basta chamar `ativarModelosGlb()` no boot. `SculptCreature.source` diz `'glb'` ou `'esculpido'`; a opção `{ malha: 'esculpido' }` força o esculpido (a galeria compara os dois). Moradores (receitas à mão de `npcRecipes.ts`) continuam esculpidos.
 
 ## 3. Referências
 

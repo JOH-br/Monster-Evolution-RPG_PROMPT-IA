@@ -66,7 +66,7 @@ export const hexMix = (a: number, b: number, t: number): number => {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
 const elementHex = (g: PartGene, base: number) => (g.element ? hexMix(base, parseInt(ELEMENTS[g.element].color.slice(1), 16), 0.55) : base);
-const tierScale = (g: PartGene) => (1 + (Math.min(4, Math.max(1, g.tier)) - 1) * 0.14) * (EXCLUSIVE_PARTS.includes(g.id) ? 1.3 : 1);
+export const tierScale = (g: PartGene) => (1 + (Math.min(4, Math.max(1, g.tier)) - 1) * 0.14) * (EXCLUSIVE_PARTS.includes(g.id) ? 1.3 : 1);
 
 export class Builder {
   bones: BoneSpec[] = [];
@@ -93,7 +93,8 @@ export class Builder {
 }
 
 /** Builds the full spec for a genome. */
-export function recipe(g: Genome): SculptSpec {
+/** `faceGene` troca o rosto do genoma (o pipeline de arte usa um rosto neutro para modelar o corpo). */
+export function recipe(g: Genome, faceGene?: FaceGenome): SculptSpec {
   const P = postureOf(g.stage);
   const pal = g.palette;
   const shape = g.shape ?? { head: 1, limbs: 1, tail: 1 };
@@ -285,7 +286,7 @@ export function recipe(g: Genome): SculptSpec {
   const head = B.bone('head', neck, headPos);
   B.limb(neck, neckBase, lerp3(neckBase, headPos, 0.7), torsoR * (upright ? 0.5 : 0.56), headR * 0.56, REGION.body, 0.14);
   B.ball(neck, neckBase, torsoR * (upright ? 0.56 : 0.6), REGION.body, 0.18);
-  const fg = faceGenomeOf(g);
+  const fg = faceGene ?? faceGenomeOf(g);
   const anchors = buildHead(B, g, head, headPos, headR, P, fg);
 
   // Arms (upright bodies), tail, back.

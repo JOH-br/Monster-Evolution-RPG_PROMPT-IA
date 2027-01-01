@@ -5,16 +5,22 @@
 - Já existem: `tools/pipeline/validate_glb.py` (14 testes), `tools/pipeline/blender_validate.py`, `tools/pipeline/blender/build_biped.py`, `public/modelos/bipede_base.glb` (18 KB, 1232 triângulos, 6 ossos), `src/render/bipedGlb.ts` (carregador com fallback) e dois testes (`bipedGlb.test.ts`, `bipedeGlb.test.ts`).
 - O piloto é feito de primitivas unidas (esferas e cilindros). O próprio script diz que é placeholder. Faltam: arte autoral de verdade, esqueleto que anima, rosto e o critério "sem arquivo de terceiros" conferido.
 
-## 2. Plano
+## 2. Plano (como ficou)
 
-1. **Trocar a técnica de modelagem** do piloto: de primitivas coladas para o modificador **Skin** do Blender. Um grafo de vértices (o "esqueleto de modelagem", com raio por vértice) vira uma malha de quadriláteros com anéis de aresta em cada junta. Depois, Subdivisão (Catmull-Clark) e aplicação. É modelagem por script, autoral, sem nada importado.
-2. **Cabeça com anéis** em volta da órbita e da boca: a cabeça é modelada à parte (esfera de quads com órbitas rebaixadas), unida ao corpo, para que as shape keys de boca e bochecha deformem sem rasgar.
-3. **Esqueleto com os mesmos papéis** do modelo esculpido (`root`, `hips`, `chest`, `neck`, `head`, `jaw`, braços, pernas, cauda, orelhas). Nomes iguais nos 5 corpos, para o animador do jogo servir aos dois caminhos.
-4. **Pesos**: automáticos (`ARMATURE_AUTO`, calor), depois limpos por script: no máximo 4 ossos por vértice, pesos abaixo de 0,02 cortados, normalizados. Peças rígidas (chifres, garras) ganham peso 1 num osso só.
-5. **Cor por região** no atributo de cor do vértice (`COLOR_0`): o canal vermelho guarda a região (corpo, barriga, detalhe, escuro, núcleo). O jogo troca pela paleta do genoma. Assim um GLB serve a todas as cores.
-6. **Exportação** GLB sem compressão → `assets/modelos/build/` (ignorado pelo Git) → **meshopt** com glTF-Transform → `public/modelos/`.
-7. **Validação**: `validate_glb.py` passa a entender "peças variantes" (só uma por encaixe aparece de cada vez; o orçamento conta o corpo + a maior peça de cada encaixe) e a checar shape keys.
-8. **Um comando só**: `tools/pipeline/build_modelos.py` roda o Blender em segundo plano para as 5 bases, comprime e valida. Código de saída 1 se algo reprovar.
+1. **Receita única.** O corpo de cada base continua sendo a receita autoral do jogo (`src/render/sculpt/recipes.ts`). `tools/pipeline/exportar_receitas.mjs` roda essa receita pelo Vite para um genoma canônico (estágio 3, proporções 1, rosto neutro) e grava, por base: esqueleto com nomes estáveis (`head`, `legU.L`, `tail.3`, `legU.L#1` para o segundo par do Quadrúpede), primitivas do corpo e, separadas por encaixe, as primitivas e tubos de cada peça (`src/render/glb/glbKit.ts`). Nada de receita duplicada em Python.
+2. **Modelagem no Blender (segundo plano)**, `tools/pipeline/blender/build_bases.py`, uma base e um nível por chamada:
+   - cada peça vira volume (esferas, elipsoides e cápsulas afuniladas como malha), o **Remesh em voxels** tira só a casca de fora (sem dobras nem faces internas);
+   - **retopologia por projeção**: 14 rodadas de suavização (Laplace) + passo de Newton no campo de distância da escultura (a mesma união suave do jogo, em numpy). A pele fica lisa e com a forma exata da receita;
+   - **Decimação** por erro quadrático, **simétrica em X**, até o orçamento da peça, e projeção final;
+   - tubos (chifres, garras, espinhos, dentes) em anéis, como no jogo, com ponta fina ou redonda;
+   - **pesos** pela distância às primitivas (mesma fórmula do jogo), 4 ossos por vértice, corte em 0,02; tubo num osso só;
+   - **shape keys** na pele da cabeça: `boca`, `sorriso`, `bravo`, `surpresa`;
+   - `COLOR_0` com a cor neutra da região (para quem abre o GLB fora do jogo) e o atributo `_TUBO`;
+   - exporta GLB com esqueleto e salva o `.blend` de origem em `assets/modelos/` (fora do Git, regenerável).
+3. **Tentativas descartadas** (registradas para a próxima pessoa): o modificador **Skin** sobre um grafo das primitivas gerava dobras e faces cruzadas nas junções (ombro, quadril), visíveis como rasgos depois da projeção; o **QuadriFlow** do Blender 5.3 cancela sempre ("precisa ser manifold") mesmo com 0 arestas não-manifold. O caminho voxel → projeção → decimação ficou limpo em todas as bases.
+4. **Compressão**: glTF-Transform 4.5.1 (MIT, `npx` com versão exata, só na máquina de build) grava `EXT_meshopt_compression` em `public/modelos/`.
+5. **Validação**: `validate_glb.py` entende peças variantes (`parte.<encaixe>.<id>`, `nariz.<estilo>`): o orçamento conta o resto + a maior peça de cada encaixe. Teste novo no `test_validate_glb.py`.
+6. **Um comando só**: `python -I tools/pipeline/build_modelos.py` (receitas → Blender em paralelo → meshopt → validação → `public/modelos/manifesto.json` com SHA-256 e autor). Código 1 se algo reprovar.
 
 ## 3. Referências pesquisadas
 
@@ -33,7 +39,8 @@ Licença do Blender: GPL-2.0-ou-posterior para o programa. O que o Blender gera 
 
 | Item | Valor | Por quê |
 | --- | --- | --- |
-| Níveis de detalhe | 2 arquivos por base: `<base>.glb` (alto, Subdivisão 2) e `<base>_baixo.glb` (Subdivisão 1) | O médio (7,2 mil) usa o baixo. Subdivisão mantém os anéis de aresta; dizimar estragaria as shape keys. |
+| Níveis de detalhe | 2 arquivos por base: `<base>.glb` (alto) e `<base>_baixo.glb` (34% do orçamento por peça) | O médio, o baixo e o longe usam o `_baixo`. As shape keys são feitas depois da decimação, então não estragam. |
+| Orçamento por peça (alto) | corpo 5000, braços 2000, costas 1000, chifres 700, orelhas 700, cauda 700, cabeça 500, nariz 300 | Soma no pior caso 10,9 mil (alto) e 3,7 mil (baixo), abaixo de 12 mil e 4 mil. |
 | Triângulos | alto ≤ 12 000 e baixo ≤ 4 000, contando o corpo + a maior peça de cada encaixe | `docs/arte.md` §8 e `TRI_BUDGET` dos testes. |
 | Ossos | ≤ 64 por base | Contrato, fase 25. |
 | Peso do GLB comprimido | ≤ 400 KB por arquivo | Contrato (meta). |

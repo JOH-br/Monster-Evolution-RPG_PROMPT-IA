@@ -92,6 +92,17 @@ class ValidarGlb(unittest.TestCase):
         glb = montar_glb([("corpo", vg.ORCAMENTO["baixo"] + 1)])
         self.assertTrue(self.analisar(glb, "alto")["aprovado"])
 
+    def test_pecas_variantes_contam_so_a_maior_de_cada_encaixe(self):
+        # Corpo 3000 + chifres (máx. 900) + braços (máx. 2500) + nariz (máx. 200) = 6600, embora a soma seja 9700.
+        malhas = [("corpo", 3000), ("parte.chifres.a", 900), ("parte.chifres.b", 400), ("parte.bracos.a", 2500),
+                  ("parte.bracos.b", 2500), ("nariz.chato", 200), ("nariz.tromba", 200)]
+        r = self.analisar(montar_glb(malhas), "baixo")
+        self.assertEqual(r["triangulos"], 6600)
+        self.assertEqual(r["triangulos_todas_as_pecas"], 9700)
+        self.assertEqual(r["encaixes_variantes"], {"nariz": 200, "parte.bracos": 2500, "parte.chifres": 900})
+        self.assertFalse(r["aprovado"])
+        self.assertTrue(self.analisar(montar_glb(malhas), "medio")["aprovado"])
+
     def test_reprova_mais_de_64_ossos(self):
         r = self.analisar(montar_glb([("corpo", 4)], ossos=vg.MAX_OSSOS + 1))
         self.assertFalse(r["aprovado"])

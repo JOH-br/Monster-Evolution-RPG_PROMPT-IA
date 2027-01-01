@@ -77,7 +77,22 @@ def analisar(gltf, tamanho_bytes, nivel=None):
 
     tris_por_malha = [triangulos_da_malha(gltf, m) for m in malhas]
     # Cada malha conta uma vez: um personagem é uma malha com skin (o orçamento é por modelo, não por instância).
-    triangulos = sum(tris_por_malha)
+    # Peças variantes (fase 26): nós "parte.<encaixe>.<id>" e "nariz.<estilo>" trocam entre si; só uma por encaixe
+    # aparece de cada vez, então o orçamento conta o resto + a maior peça de cada encaixe.
+    variantes, fixas = {}, 0
+    vistas = set()
+    for no in gltf.get("nodes", []):
+        if "mesh" not in no or no["mesh"] in vistas:
+            continue
+        vistas.add(no["mesh"])
+        t = tris_por_malha[no["mesh"]]
+        casa = re.match(r"^(parte\.[^.]+|nariz)\.", no.get("name", ""))
+        if casa:
+            variantes[casa.group(1)] = max(variantes.get(casa.group(1), 0), t)
+        else:
+            fixas += t
+    fixas += sum(t for i, t in enumerate(tris_por_malha) if i not in vistas)
+    triangulos = fixas + sum(variantes.values())
 
     ossos = [len(s.get("joints", [])) for s in gltf.get("skins", [])]
     ossos_max = max(ossos, default=0)
@@ -133,6 +148,8 @@ def analisar(gltf, tamanho_bytes, nivel=None):
 
     return {
         "triangulos": triangulos,
+        "triangulos_todas_as_pecas": sum(tris_por_malha),
+        "encaixes_variantes": {k: v for k, v in sorted(variantes.items())},
         "limite": limite,
         "nivel": nivel,
         "ossos_max": ossos_max,

@@ -15,7 +15,7 @@ import { VILLAGER_FACES } from './render/sculpt/faceGenome';
 import type { VillagerId } from './render/sculpt/npcRecipes';
 import { genomeOf, hatch } from './systems/monster';
 import { CreatureModel } from './render/creatureModel';
-import { loadBipedGlb } from './render/bipedGlb';
+import { ativarModelosGlb, desativarModelosGlb, estadoModelos } from './render/glb/glbLibrary';
 import { SCULPT_RES, type SculptDetail } from './render/sculpt/sculptModel';
 import { EMOTES, EXPRESSIONS, SculptCreature, type EmoteId, type Expression } from './render/sculpt/sculptCreature';
 import { acquireNow, release } from './render/sculpt/sculptService';
@@ -50,11 +50,13 @@ const ground = new THREE.Mesh(new THREE.CircleGeometry(14, 64), new THREE.MeshTo
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
+const discs: THREE.Mesh[] = [];
 for (const x of [-1.25, 1.25]) {
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.06, 48), new THREE.MeshToonMaterial({ color: x < 0 ? 0x4d4f5c : 0x46557e }));
   disc.position.set(x, 0.03, 0);
   disc.receiveShadow = true;
   scene.add(disc);
+  discs.push(disc);
 }
 
 interface State {
@@ -65,11 +67,15 @@ interface State {
   core: (typeof CORE_IDS)[number];
   detail: SculptDetail;
   parts: Partial<Record<PartSlot, string>>;
-  view: 'comparar' | 'todas' | 'rostos';
+  view: 'comparar' | 'todas' | 'rostos' | 'glb';
   /** Rostos: página 0 = monstros sorteados, 1 = moradores e chefes. */
   facePage: number;
   faceSeed: number;
   painel: boolean;
+  /** Modelos GLB do Blender ligados (fases 25 e 26); desligado, tudo é esculpido. */
+  glb: boolean;
+  /** Tudo preto sobre fundo claro: confere se cada base se reconhece pela silhueta. */
+  silhueta: boolean;
   wire: boolean;
   anim: boolean;
   spin: boolean;
@@ -89,6 +95,8 @@ const S: State = {
   facePage: 0,
   faceSeed: 7,
   painel: true,
+  glb: true,
+  silhueta: false,
   wire: false,
   anim: true,
   spin: false,
@@ -110,8 +118,6 @@ function genomeFor(base: BaseId, stage = S.stage): Genome {
 
 let olds: CreatureModel[] = [];
 let news: SculptCreature[] = [];
-let glbPreview: THREE.Object3D | null = null;
-let previewRequest = 0;
 const holder = new THREE.Group();
 scene.add(holder);
 const tags: HTMLDivElement[] = [];
@@ -119,12 +125,6 @@ let info = '';
 let lastWide = false;
 
 function rebuild(): void {
-  const request = ++previewRequest;
-  if (glbPreview) {
-    holder.remove(glbPreview);
-    disposeObject(glbPreview);
-    glbPreview = null;
-  }
   for (const o of olds) o.dispose();
   for (const n of news) n.dispose();
   holder.clear();
@@ -147,48 +147,58 @@ function rebuild(): void {
   if (S.view === 'rostos') {
     buildFaceGrid(place);
   } else if (S.view === 'comparar') {
-    camera.position.set(1.25, 1.6, 7.2);
-    controls.target.set(1.25, 0.7, 0);
+    camera.position.set(-0.9, 1.7, 8.4);
+    controls.target.set(-0.9, 0.75, 0);
     const g = genomeFor(S.base);
     const old = new CreatureModel(g, { outline: S.outline });
-    place(old.root, -1.25);
+    old.root.scale.setScalar(0.75);
+    place(old.root, -3.6);
     olds.push(old);
-    const neu = new SculptCreature(g, { outline: S.outline, role: 'player', detail: S.detail });
+    const neu = new SculptCreature(g, { outline: S.outline, role: 'player', detail: S.detail, malha: 'esculpido' });
     neu.wireframe = S.wire;
-    place(neu.root, 1.25);
+    place(neu.root, -1.25);
     news.push(neu);
-    if (S.base === 'bipede') {
-      loadBipedGlb()
-        .then((model) => {
-          if (request !== previewRequest) {
-            disposeObject(model.root);
-            return;
-          }
-          model.root.scale.setScalar(1.15);
-          model.root.position.set(3.75, 0, 0);
-          holder.add(model.root);
-          glbPreview = model.root;
-          tag('Piloto GLB (Bípede)', 3.75, true);
-        })
-        .catch((error) => {
-          console.warn('Não foi possível carregar o piloto GLB do Bípede.', error);
-        });
-    }
+    const glb = new SculptCreature(g, { outline: S.outline, role: 'player', detail: S.detail });
+    glb.wireframe = S.wire;
+    place(glb.root, 1.25);
+    news.push(glb);
     let oldTris = 0;
     old.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh && m.geometry.index) oldTris += m.geometry.index.count / 3;
       else if (m.isMesh) oldTris += m.geometry.attributes.position.count / 3;
     });
-    tag('Antes (v2)', -1.25, false);
-    tag('Depois (v3 · esculpido)', 1.25, true);
+    tag('v2', -3.6, false);
+    tag('v3 · esculpido', -1.25, false);
+    tag(glb.source === 'glb' ? 'v4 · modelo GLB (Blender)' : 'v4 · GLB indisponível (esculpido)', 1.25, true);
     const lv = (Object.keys(SCULPT_RES) as SculptDetail[]).map((d) => {
       const got = acquireNow(g, d);
       release(got.geo);
       return `${d}: ${got.tris.toLocaleString('pt-BR')}`;
     });
     const di = neu.debugInfo();
-    info = `Antes: ${Math.round(oldTris).toLocaleString('pt-BR')} triângulos\nDepois: ${di.tris.toLocaleString('pt-BR')} triângulos · ${di.bones} ossos\nNíveis → ${lv.join(' · ')}`;
+    const dg = glb.debugInfo();
+    info = `v2: ${Math.round(oldTris).toLocaleString('pt-BR')} triângulos\nEsculpido: ${di.tris.toLocaleString('pt-BR')} triângulos · ${di.bones} ossos\nNíveis → ${lv.join(' · ')}\nGLB: ${dg.tris.toLocaleString('pt-BR')} triângulos · ${dg.bones} ossos · ${dg.source}`;
+  } else if (S.view === 'glb') {
+    camera.position.set(0, 4.2, 11.5);
+    controls.target.set(0, 0.8, -1.2);
+    BASE_IDS.forEach((b, i) => {
+      const x = (i - 2) * 2.1;
+      const g = genomeFor(b);
+      const neu = new SculptCreature(g, { outline: S.outline, role: 'player', detail: S.detail });
+      neu.wireframe = S.wire;
+      place(neu.root, x, 1.2);
+      news.push(neu);
+      tag(`${BASES[b].name} · ${neu.source === 'glb' ? 'GLB' : 'esculpido'}`, x, true, 1.2);
+      const sc = new SculptCreature(g, { outline: S.outline, role: 'player', detail: S.detail, malha: 'esculpido' });
+      sc.wireframe = S.wire;
+      place(sc.root, x, -3.4);
+      news.push(sc);
+    });
+    const est = estadoModelos();
+    info = `Frente: modelos GLB (Blender). Atrás: esculpido.\n${Object.entries(est)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join('\n')}`;
   } else {
     BASE_IDS.forEach((b, i) => {
       const x = (i - 2) * 1.55;
@@ -206,20 +216,6 @@ function rebuild(): void {
     info = 'Fileira da frente: novos modelos.\nAtrás, menores: os modelos da v2.';
   }
 
-  function disposeObject(object: THREE.Object3D): void {
-    const geometries = new Set<THREE.BufferGeometry>();
-    const materials = new Set<THREE.Material>();
-    object.traverse((child) => {
-      const mesh = child as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      geometries.add(mesh.geometry);
-      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        if (material) materials.add(material);
-      }
-    });
-    geometries.forEach((geometry) => geometry.dispose());
-    materials.forEach((material) => material.dispose());
-  }
   renderPanel();
 }
 
@@ -372,6 +368,7 @@ function renderPanel(): void {
       [
         ['comparar', 'Comparar', S.view === 'comparar'],
         ['todas', 'Todas as bases', S.view === 'todas'],
+        ['glb', 'GLB: 5 bases', S.view === 'glb'],
         ['rostos', 'Rostos', S.view === 'rostos' && S.facePage === 0],
         ['moradores', 'Moradores e chefes', S.view === 'rostos' && S.facePage === 1],
       ],
@@ -487,6 +484,8 @@ function renderPanel(): void {
     check('Animação de repouso', S.anim, (v) => (S.anim = v)),
     check('Girar sozinho', S.spin, (v) => (S.spin = v)),
     check('Contorno', S.outline, (v) => ((S.outline = v), rebuild())),
+    check('Modelos GLB (Blender)', S.glb, (v) => setGlb(v)),
+    check('Silhueta', S.silhueta, (v) => (S.silhueta = v)),
     check('Malha (wireframe)', S.wire, (v) => {
       S.wire = v;
       for (const n of news) n.wireframe = v;
@@ -497,6 +496,21 @@ function renderPanel(): void {
   st.id = 'stats';
   st.textContent = info;
   panel.appendChild(st);
+}
+
+const SILHUETA = new THREE.MeshBasicMaterial({ color: 0x111111 });
+const FUNDO = new THREE.Color(0x1a2338);
+const FUNDO_CLARO = new THREE.Color(0xf2efe6);
+
+/** Liga ou desliga os modelos GLB; ao ligar, espera os arquivos e remonta. */
+function setGlb(on: boolean): void {
+  S.glb = on;
+  if (!on) {
+    desativarModelosGlb();
+    rebuild();
+    return;
+  }
+  void ativarModelosGlb().then(() => rebuild());
 }
 
 const IDLE_POSE = { speedNorm: 0, grounded: true, swimming: false, landed: false };
@@ -526,11 +540,18 @@ function frame(): void {
   lookAt.x = camera.position.x;
   lookAt.y = camera.position.y;
   lookAt.z = camera.position.z;
+  const sil = S.silhueta && S.view !== 'rostos';
+  scene.overrideMaterial = sil ? SILHUETA : null;
+  scene.background = sil ? FUNDO_CLARO : FUNDO;
+  ground.visible = !sil;
+  for (const d of discs) d.visible = !sil && S.view === 'comparar';
   if (S.view === 'rostos') {
     renderFaces(w, h);
     requestAnimationFrame(frame);
     return;
   }
+  // A grade de rostos deixa o viewport no último quadro: volta para a tela toda.
+  renderer.setViewport(0, 0, w, h);
   renderer.render(scene, camera);
   for (const t of tags) {
     tmp.set(Number(t.dataset.x), 0, Number(t.dataset.z)).project(camera);
@@ -550,6 +571,8 @@ function frame(): void {
     signatures: news.map((n) => n.debugInfo().face),
     count: news.length,
     faces: news.map((n) => n.debugInfo()),
+    sources: news.map((n) => n.source),
+    modelos: estadoModelos(),
   }),
   cam: (x: number, y: number, z: number, ty = 0.75, tx = 0) => {
     camera.position.set(x, y, z);
@@ -563,3 +586,4 @@ function frame(): void {
 
 rebuild();
 frame();
+if (S.glb) setGlb(true);

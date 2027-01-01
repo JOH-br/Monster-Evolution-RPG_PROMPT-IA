@@ -154,7 +154,13 @@ export class SculptCreature {
   /** Quadro de um clipe (ex.: 'impacto' de uma habilidade). Quem usa decide o efeito; o tempo vem do clipe. */
   onClipEvent: ((clipe: string, e: ClipEvent) => void) | null = null;
 
-  constructor(genome?: Genome, opts: { outline?: boolean; role?: 'player' | 'wild' | 'boss'; detail?: SculptDetail; aura?: number } = {}) {
+  /** Só a malha esculpida, mesmo com os modelos GLB ligados (a galeria compara os dois lado a lado). */
+  private readonly plain: boolean;
+  constructor(
+    genome?: Genome,
+    opts: { outline?: boolean; role?: 'player' | 'wild' | 'boss'; detail?: SculptDetail; aura?: number; malha?: 'auto' | 'esculpido' } = {},
+  ) {
+    this.plain = opts.malha === 'esculpido';
     this.aura = opts.aura ?? null;
     this.rimBase = opts.aura ? 0.75 : this.roleRim(opts.role ?? 'player');
     this.forced = opts.detail ?? null;
@@ -216,6 +222,8 @@ export class SculptCreature {
     look: number;
     eyes: number;
     face: string;
+    /** De onde veio a malha: 'glb' (modelo do Blender, fase 26) ou 'esculpido' (campo de distância). */
+    source: 'glb' | 'esculpido';
   } {
     return {
       detail: this.detail,
@@ -230,7 +238,13 @@ export class SculptCreature {
       look: this.lookYaw,
       eyes: this.faceRig?.eyeCount ?? 0,
       face: this.faceRig ? faceSignature(this.faceRig.gene) : '',
+      source: this.source,
     };
+  }
+
+  /** 'glb' quando a malha veio do modelo do Blender (fase 26), senão 'esculpido'. */
+  get source(): 'glb' | 'esculpido' {
+    return this.geo?.userData.glb ? 'glb' : 'esculpido';
   }
 
   setGenome(g: Genome): void {
@@ -360,9 +374,9 @@ export class SculptCreature {
       this.byRole.set(b.role, list);
     });
     // Geometry: cached detail now; otherwise a light one now and the real one when ready.
-    const ready = !g || isCached(g, this.detail) || this.detail === 'longe';
+    const ready = !g || isCached(g, this.detail, this.plain) || this.detail === 'longe';
     const first = ready ? this.detail : 'longe';
-    const got = g ? acquireNow(g, first) : acquireSpecNow(key, spec, first);
+    const got = g ? acquireNow(g, first, this.plain) : acquireSpecNow(key, spec, first);
     this.geo = got.geo;
     this.tris = got.tris;
     this.shownDetail = first;
@@ -389,16 +403,22 @@ export class SculptCreature {
   private loadDetail(g: Genome): void {
     const want = this.detail;
     const key = this.key;
-    prepare(g, want, () => {
-      if (this.key !== key || this.detail !== want || !this.mesh) return;
-      const got = acquireNow(g, want);
-      if (this.geo) release(this.geo);
-      this.geo = got.geo;
-      this.tris = got.tris;
-      this.shownDetail = want;
-      this.mesh.geometry = got.geo;
-      if (this.outlineMesh) this.outlineMesh.geometry = got.geo;
-    });
+    prepare(
+      g,
+      want,
+      () => {
+        if (this.key !== key || this.detail !== want || !this.mesh) return;
+        const got = acquireNow(g, want, this.plain);
+        if (this.geo) release(this.geo);
+        this.geo = got.geo;
+        this.tris = got.tris;
+        this.shownDetail = want;
+        this.mesh.geometry = got.geo;
+        this.mesh.updateMorphTargets();
+        if (this.outlineMesh) this.outlineMesh.geometry = got.geo;
+      },
+      this.plain,
+    );
   }
 
   private boneOf(role: string, side = 0): THREE.Bone | undefined {
@@ -508,11 +528,21 @@ export class SculptCreature {
       const d = Math.hypot((p.a[0] + b[0]) / 2 - c[0], (p.a[1] + b[1]) / 2 - c[1], (p.a[2] + b[2]) / 2 - c[2]);
       return d < f.r * 2.6 + Math.max(p.r, p.r2 ?? 0) * (p.scale ? Math.max(...p.scale) : 1);
     });
+    // Malha do GLB: não tem órbita escavada, então o olho sai até a pele lisa (fica encaixado, não afundado).
+    const glb = !!this.geo?.userData.glb;
+    const solid = glb ? near.filter((p) => !p.carve) : near;
+    const eyes = glb
+      ? spec.eyes.map((e) => {
+          const skin = c[2] + frontSkin(solid, e.pos[0], e.pos[1], c[2], f.r);
+          const z = Math.max(e.pos[2], skin - e.r * 0.42);
+          return { ...e, pos: [e.pos[0], e.pos[1], z] as V3 };
+        })
+      : spec.eyes;
     this.faceRig = new FaceRig({
       head: this.bones[f.head],
       center: c,
       r: f.r,
-      eyes: spec.eyes,
+      eyes,
       gene,
       anchors: f.anchors ?? { mouthY: f.mouthY, noseTip: [0, f.mouthY + 0.3], muzzle: [0.3, f.mouthY + 0.12] },
       palette: pal,
@@ -520,7 +550,7 @@ export class SculptCreature {
       mouthY: f.mouthY,
       mouthZ: f.mouthZ,
       beak: f.beak,
-      probe: (x, y) => frontSkin(near, c[0] + x, c[1] + y, c[2], f.r),
+      probe: (x, y) => frontSkin(solid, c[0] + x, c[1] + y, c[2], f.r),
       lowDetail: this.detail === 'baixo' || this.detail === 'longe',
     });
   }
@@ -808,6 +838,17 @@ export class SculptCreature {
 
   private poseFace(_dt: number, gazeYaw: number, gazePitch: number): void {
     this.faceRig?.pose(this.faceState, this.blink, gazeYaw, gazePitch, this.saccX, this.saccY);
+    // Malha do GLB: as shape keys da pele acompanham a expressão (boca, bochechas, testa).
+    const inf = this.mesh?.morphTargetInfluences;
+    const dict = this.mesh?.morphTargetDictionary;
+    if (inf && dict && this.geo?.userData.glb) {
+      const f = this.faceState;
+      const set = (k: string, v: number) => dict[k] !== undefined && (inf[dict[k]] = clamp(v, 0, 1));
+      set('boca', f.open);
+      set('sorriso', Math.max(0, f.curve - 0.5) * 1.6 + Math.max(0, f.lower - 0.1) * 0.6);
+      set('bravo', Math.max(0, f.brow) * 1.8);
+      set('surpresa', Math.max(0, f.browY) * 9 + Math.max(0, -f.brow) * 0.6);
+    }
   }
 
   private poseLegs(dt: number, move: number, far: boolean): void {
