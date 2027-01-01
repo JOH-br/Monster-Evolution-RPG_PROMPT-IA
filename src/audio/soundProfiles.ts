@@ -128,10 +128,7 @@ export const ELEMENT_SOUNDS: Record<ElementId, SoundProfile> = {
   agua: perfil(
     'elemento:agua',
     [tom('sine', 900, 0.04, 0.12, { endFreq: 1200 })],
-    [
-      tom('sine', 380, 0.22, 0.16, { endFreq: 620, delay: 0.02 }),
-      tom('sine', 520, 0.16, 0.1, { endFreq: 300, delay: 0.12 }),
-    ],
+    [tom('sine', 380, 0.22, 0.16, { endFreq: 620, delay: 0.02 }), tom('sine', 520, 0.16, 0.1, { endFreq: 300, delay: 0.12 })],
     [ruido('bandpass', 1400, 0.3, 0.08, { q: 1.5 })],
   ),
   // Vento: estalo de ar, assobio que varre para cima e um rastro que some.
@@ -153,10 +150,7 @@ export const ELEMENT_SOUNDS: Record<ElementId, SoundProfile> = {
   luz: perfil(
     'elemento:luz',
     [tom('triangle', 2400, 0.03, 0.1)],
-    [
-      tom('triangle', 880, 0.3, 0.14, { endFreq: 1320 }),
-      tom('triangle', 1320, 0.25, 0.08, { delay: 0.06 }),
-    ],
+    [tom('triangle', 880, 0.3, 0.14, { endFreq: 1320 }), tom('triangle', 1320, 0.25, 0.08, { delay: 0.06 })],
     [ruido('highpass', 6000, 0.4, 0.06)],
   ),
   // Sombra: sopro escuro, queda grave em dente de serra e um eco oco.
@@ -191,10 +185,7 @@ export const ATTACK_SOUNDS: Record<SpellKind, SoundProfile> = {
   cura: perfil(
     'ataque:cura',
     [tom('triangle', 1200, 0.02, 0.08)],
-    [
-      tom('triangle', 523, 0.35, 0.12, { endFreq: 1046 }),
-      tom('triangle', 659, 0.3, 0.08, { delay: 0.08 }),
-    ],
+    [tom('triangle', 523, 0.35, 0.12, { endFreq: 1046 }), tom('triangle', 659, 0.3, 0.08, { delay: 0.08 })],
     [ruido('highpass', 5000, 0.4, 0.04)],
   ),
   // Dreno: mordida úmida, sucção que desce e a vida voltando em tom que sobe.
@@ -222,10 +213,7 @@ export const ATTACK_SOUNDS: Record<SpellKind, SoundProfile> = {
   buff: perfil(
     'ataque:buff',
     [tom('triangle', 660, 0.04, 0.1)],
-    [
-      tom('triangle', 440, 0.3, 0.12, { endFreq: 880 }),
-      tom('triangle', 660, 0.4, 0.08, { delay: 0.1 }),
-    ],
+    [tom('triangle', 440, 0.3, 0.12, { endFreq: 880 }), tom('triangle', 660, 0.4, 0.08, { delay: 0.1 })],
     [tom('sine', 1320, 0.45, 0.05, { delay: 0.2 })],
   ),
 };
@@ -244,10 +232,7 @@ export const SOUND: Record<'acerto' | 'critico' | 'passo' | 'asas' | 'clique' | 
   critico: perfil(
     'critico',
     [ruido('bandpass', 2200, 0.03, 0.4, { q: 2 })],
-    [
-      tom('square', 260, 0.12, 0.1, { endFreq: 110 }),
-      tom('triangle', 1320, 0.12, 0.06, { delay: 0.02 }),
-    ],
+    [tom('square', 260, 0.12, 0.1, { endFreq: 110 }), tom('triangle', 1320, 0.12, 0.06, { delay: 0.02 })],
     [ruido('highpass', 4000, 0.18, 0.1)],
   ),
   // Passo: calcanhar seco, baque grave curto e um grão de terra.
@@ -261,19 +246,11 @@ export const SOUND: Record<'acerto' | 'critico' | 'passo' | 'asas' | 'clique' | 
   asas: perfil(
     'asas',
     [ruido('highpass', 2000, 0.04, 0.18)],
-    [
-      ruido('bandpass', 1000, 0.12, 0.16, { endFreq: 500, q: 1.2 }),
-      ruido('bandpass', 1000, 0.12, 0.12, { endFreq: 500, delay: 0.16, q: 1.2 }),
-    ],
+    [ruido('bandpass', 1000, 0.12, 0.16, { endFreq: 500, q: 1.2 }), ruido('bandpass', 1000, 0.12, 0.12, { endFreq: 500, delay: 0.16, q: 1.2 })],
     [ruido('lowpass', 300, 0.3, 0.05, { delay: 0.1 })],
   ),
   // Clique de interface: tique, gota curta de triângulo que desce e um brilho.
-  clique: perfil(
-    'clique',
-    [ruido('highpass', 3000, 0.01, 0.15)],
-    [tom('triangle', 720, 0.07, 0.16, { endFreq: 540 })],
-    [tom('sine', 1440, 0.03, 0.03)],
-  ),
+  clique: perfil('clique', [ruido('highpass', 3000, 0.01, 0.15)], [tom('triangle', 720, 0.07, 0.16, { endFreq: 540 })], [tom('sine', 1440, 0.03, 0.03)]),
   // Evolução: faísca, arpejo que sobe em quatro notas e um brilho longo.
   evolucao: perfil(
     'evolucao',

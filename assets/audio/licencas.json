@@ -1,0 +1,135 @@
+{
+  "versao": 1,
+  "amostras": [
+    {
+      "id": "leito:verdejante",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, renderSoundscapeBed com a receita SOUNDSCAPES.verdejante de src/data/soundscapes.ts",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    },
+    {
+      "id": "leito:gelido",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, renderSoundscapeBed com a receita SOUNDSCAPES.gelido de src/data/soundscapes.ts",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    },
+    {
+      "id": "leito:brasa",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, renderSoundscapeBed com a receita SOUNDSCAPES.brasa de src/data/soundscapes.ts",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    },
+    {
+      "id": "leito:pantano",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, renderSoundscapeBed com a receita SOUNDSCAPES.pantano de src/data/soundscapes.ts",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    },
+    {
+      "id": "leito:planalto",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, renderSoundscapeBed com a receita SOUNDSCAPES.planalto de src/data/soundscapes.ts",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    },
+    {
+      "id": "leito:caverna",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, renderSoundscapeBed com a receita SOUNDSCAPES.caverna de src/data/soundscapes.ts",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    },
+    {
+      "id": "leito:aldeia",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, renderSoundscapeBed com a receita SOUNDSCAPES.aldeia de src/data/soundscapes.ts",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    },
+    {
+      "id": "camada:agua",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, renderOverlayBed com a receita OVERLAYS.agua de src/data/soundscapes.ts",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    },
+    {
+      "id": "camada:fogo",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, renderOverlayBed com a receita OVERLAYS.fogo de src/data/soundscapes.ts",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    },
+    {
+      "id": "camada:chuva",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, renderOverlayBed com a receita OVERLAYS.chuva de src/data/soundscapes.ts",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    },
+    {
+      "id": "camada:vento",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, renderOverlayBed com a receita OVERLAYS.vento de src/data/soundscapes.ts",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    },
+    {
+      "id": "ir:caverna-pc",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, impulseResponse com IR_SPEC.pc",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    },
+    {
+      "id": "ir:caverna-celular",
+      "arquivo": null,
+      "origem": "gerado",
+      "fonte": "src/audio/beds.ts, impulseResponse com IR_SPEC.celular",
+      "autor": "projeto Monster Evolution",
+      "licenca": "projeto",
+      "data": "2027-01-01",
+      "preload": false
+    }
+  ]
+}
