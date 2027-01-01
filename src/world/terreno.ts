@@ -10,7 +10,7 @@
  */
 
 /** Inclinação (altura por metro) acima da qual o solo cede. Abaixo disso a encosta fica como está. */
-export const TALUDE = 0.7;
+export const TALUDE = 1.6;
 /** Fração do excesso de altura que escorrega a cada passo (metade vai para cada lado do par). */
 export const TAXA_EROSAO = 0.4;
 /** Passos de erosão por bloco: poucos, para o custo caber no worker (ver o roteiro de QA). */

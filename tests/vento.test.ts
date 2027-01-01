@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SECTOR_SIZE } from '../src/systems/ecologia';
 import { FLIGHT, passoVoo, vooInicial } from '../src/systems/flight';
-import { derivaDoVento, fatorVentoDeFrente, FORCA_TETO, subidaDoVento, ventoEm } from '../src/world/vento';
+import { derivaDoVento, fatorVentoDeFrente, FORCA_TETO, subidaDoVento, subidaEmPonto, ventoEm } from '../src/world/vento';
 
 const SEED = 20261227;
 
@@ -99,5 +99,24 @@ describe('vento e voo', () => {
     expect(subidaDoVento(vento, 0)).toBe(0);
     expect(subidaDoVento(vento, 1)).toBeGreaterThan(0);
     expect(subidaDoVento({ vx: 0, vz: 0, forca: 0 }, 1)).toBe(0);
+  });
+});
+
+describe('subida do vento no terreno', () => {
+  it('lifts a body on a slope the wind climbs, and not on one it runs down', () => {
+    // Um instante com vento forte; a encosta sobe na direção do vento, e depois desce.
+    const t = 700;
+    const v = ventoEm(SEED, 0, 0, t);
+    expect(v.forca).toBeGreaterThan(0.5);
+    const ux = v.vx / v.forca;
+    const uz = v.vz / v.forca;
+    const subida = { heightAt: (x: number, z: number) => (x * ux + z * uz) * 0.5 };
+    const descida = { heightAt: (x: number, z: number) => -(x * ux + z * uz) * 0.5 };
+    expect(subidaEmPonto(subida, SEED, 0, 0, t)).toBeGreaterThan(0);
+    expect(subidaEmPonto(descida, SEED, 0, 0, t)).toBe(0);
+  });
+
+  it('is zero on flat ground', () => {
+    expect(subidaEmPonto({ heightAt: () => 4 }, SEED, 0, 0, 500)).toBe(0);
   });
 });

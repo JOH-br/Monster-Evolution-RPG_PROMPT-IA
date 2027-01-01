@@ -84,3 +84,19 @@ export function fatorVentoDeFrente(vento: Vento, dirX: number, dirZ: number): nu
 export function subidaDoVento(vento: Vento, inclinacao: number): number {
   return clamp(inclinacao, 0, 1) * Math.max(0, vento.forca) * 0.15;
 }
+
+/**
+ * Ar subindo num ponto do terreno (fase 31): o vento que sopra morro acima, numa encosta, sobe. Usa o
+ * gradiente da altura em volta do ponto; com vento de lado ou morro abaixo, não há subida.
+ */
+export function subidaEmPonto(terreno: { heightAt(x: number, z: number): number }, seed: number, x: number, z: number, clock: number): number {
+  const v = ventoEm(seed, x, z, clock);
+  if (v.forca === 0) return 0;
+  const gx = (terreno.heightAt(x + 1, z) - terreno.heightAt(x - 1, z)) / 2;
+  const gz = (terreno.heightAt(x, z + 1) - terreno.heightAt(x, z - 1)) / 2;
+  const gm = Math.hypot(gx, gz);
+  if (gm === 0) return 0;
+  // Cosseno entre o vento e a subida da encosta, vezes a inclinação: 1 = vento de frente numa parede.
+  const deFrente = (v.vx * gx + v.vz * gz) / (v.forca * gm);
+  return subidaDoVento(v, clamp(deFrente * gm, 0, 1));
+}

@@ -177,7 +177,7 @@ describe('dinâmica do bloco (buildChunkTerrain com dinamica)', () => {
     const base = buildChunkTerrain(world, 3, -2, 16, false);
     let worst = 0;
     for (let i = 0; i < 17 * 17; i++) worst = Math.max(worst, Math.abs(t.positions[i * 3 + 1] - base.positions[i * 3 + 1]));
-    expect(worst).toBeLessThan(3);
+    expect(worst).toBeLessThan(1.2);
     expect(worst).toBeGreaterThan(0);
   });
 

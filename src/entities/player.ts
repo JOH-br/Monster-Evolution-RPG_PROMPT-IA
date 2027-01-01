@@ -49,6 +49,8 @@ export class PlayerBody {
   flight: VooEstado = vooInicial();
   flightAllowed = false;
   flightCapacity: number = FLIGHT.folegoBase;
+  /** Ar subindo na posição (m/s), vindo do vento da região (fase 31). Definido pelo jogo antes de cada passo. */
+  subidaVento = 0;
   /** Height above the ground at the last update (m). */
   altitude = 0;
 
@@ -150,6 +152,7 @@ export class PlayerBody {
       { noChao: this.grounded, segurando: !!input.fly, podeVoar: this.flightAllowed && !this.inWater, altura: this.altitude },
       dt,
       this.flightCapacity,
+      this.subidaVento,
     );
     this.flight = voo.voo;
     // No ar, a velocidade horizontal não passa de 8 m/s (a corrida no chão não sobra para o voo).

@@ -203,3 +203,18 @@ Medições (a registrar com a placa de referência, Intel Iris Xe, qualidade Mé
 - [ ] Chamadas de desenho até 600. **Pendente:** não medido nesta passada.
 - [ ] Nenhuma travada acima de 50 ms ao cruzar um bloco. **Pendente:** não medido no navegador. Medido em Node: o terreno de um bloco leva cerca de 5 ms no nível perto (33 × 33 vértices, no worker), 1 ms no médio e menos de 0,5 ms no longe.
 - [ ] Até 120 geometrias de terreno no pico. Verificado por teste: com o raio de carga de 320 m e descarga um bloco além, nunca passam de 120 blocos.
+
+## 12. Dinâmicas do mapa (fase 31, segunda passada)
+
+Regras e limites: ver `docs/mapa.md`.
+
+Testes automáticos (já passam): erosão térmica com bordas fixas e massa conservada no interior; escoamento e poças sem água do nada e sem chegar à borda do bloco; chuva e evaporação que nunca deixam volume negativo; bloco com erosão igual nas divisas e desvio de até 1,2 m do campo; vento determinístico, sem costura entre setores e sem salto no tempo; subida do vento no voo, sem passar do teto; fogo que termina, nunca volta a verde, para na água e na chuva, e sopra mais para onde o vento vai; neve que acumula só no alto e com frio, e derrete; luz limitada entre 0 e 1, com sombra de copa só de dia e tocha com queda até o raio; densidade da floresta que volta em três dias depois do fogo.
+
+Roteiro no jogo (a conferir; nada disto foi visto no navegador nesta passada):
+
+- [ ] Um bloco com poça mostra a água pintada no fundo, sem degrau na divisa com o bloco vizinho.
+- [ ] Nas paredes mais íngremes, a malha erodida não parece cortada; um prop de rocha não flutua nem afunda mais de 1 m.
+- [ ] Voando numa encosta de frente para o vento, o voo sobe mais fácil que no plano, e não passa do teto.
+- [ ] Os blocos com poça (cerca de um terço) são os mesmos em todas as partidas com a mesma semente.
+
+Pendente (não feito nesta passada): fogo acendido pelo jogo; chuva enchendo as poças durante a partida; neve desenhada sobre os picos; luz ligada ao céu e às tochas; balanço de folhas e arbustos com o vento.
