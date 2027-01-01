@@ -53,8 +53,8 @@ export interface Arena31 {
 export const ARENAS_31: Record<Arena31Id, Arena31> = {
   arenaPantano: { id: 'arenaPantano', nome: 'Lagoa Turva', onde: 'mundo', bioma: 'pantano', x: 420, z: -142, raio: 18 },
   arenaPlanalto: { id: 'arenaPlanalto', nome: 'Mesa do Vendaval', onde: 'mundo', bioma: 'planalto', x: -400, z: 10, raio: 18 },
-  arenaForno: { id: 'arenaForno', nome: 'Coração do Forno', onde: 'masmorra', masmorra: 'fornoAntigo', bioma: 'brasa', x: 0, z: -8, raio: 7 },
-  arenaEstelar: { id: 'arenaEstelar', nome: 'Cúpula Estelar', onde: 'masmorra', masmorra: 'observatorio', bioma: 'gelido', x: 0, z: -9, raio: 7 },
+  arenaForno: { id: 'arenaForno', nome: 'Coração do Forno', onde: 'masmorra', masmorra: 'fornoAntigo', bioma: 'brasa', x: 0, z: -10, raio: 7 },
+  arenaEstelar: { id: 'arenaEstelar', nome: 'Cúpula Estelar', onde: 'masmorra', masmorra: 'observatorio', bioma: 'gelido', x: 0, z: -8, raio: 7 },
 };
 
 /** Entrada da Toca do monstro: uma gruta a leste da Clareira. */
