@@ -14,8 +14,8 @@ Agente: CONTEÚDO (branch `v4/conteudo`). Desafio da semana, corrida de chefes, 
 ## 2. Desafio da semana
 
 - Semana: `semanaDe(msUTC)` conta semanas desde a segunda-feira de 05/01/1970 (UTC). Não usa fuso nem idioma do aparelho, então é a mesma em qualquer lugar.
-- `desafioDaSemana(semana)`: só inteiros e o hash do projeto (`hashCell`), sem `Math.random`. Sai: a semente, 2 modificadores da Fenda (da lista da fase 32), 1 regra especial, o nível fixo dos selvagens (22, igual para todos) e 5 ondas.
-- Regras especiais (8): Sem cura, Só magia, Vida dividida, Relógio curto, Elite sempre, Selvagens velozes, Energia escassa e Um golpe a mais.
+- `desafioDaSemana(semana)`: só inteiros e o hash do projeto (`hashCell`), sem `Math.random`. Sai: a semente, 2 modificadores da Fenda (da lista da fase 32), 1 regra especial, o nível dos selvagens (22 mais o que os modificadores somam, igual para todos) e 5 ondas. As espécies saem de uma lista fixa (`ESPECIES_DESAFIO`: rasteiro, geadinho, escaldante), para que espécies novas de outras fases não mudem os desafios de semanas passadas.
+- Regras especiais (8): Sem cura, Só magia, Vida dividida, Relógio curto, Elite sempre, Selvagens velozes, Energia escassa e Um a mais.
 - Pontuação: 1000 por onda vencida + 5 por segundo que sobrou + 300 sem desmaio − 2 por ponto de vida perdido (mínimo 0).
 - Treino: dá para repetir, mas só a primeira tentativa da semana vai para o placar.
 
@@ -34,9 +34,9 @@ Agente: CONTEÚDO (branch `v4/conteudo`). Desafio da semana, corrida de chefes, 
 
 ## 5. Bestiário completo
 
-- Cada criatura (selvagens e chefes, de `CREATURES`) tem 3 marcos: visto, 10 derrotados (chefes: 1 vitória) e 25 derrotados (chefes: 3 vitórias).
-- Cada marco dá uma recompensa (Brilhos, itens, uma receita), resgatada na tela.
-- Bestiário inteiro no último marco: título "Naturalista" via conquista e o acessório Monóculo.
+- Cada criatura (selvagens e chefes, de `CREATURES`) tem 3 marcos: selvagens, visto, 10 e 25 derrotados; chefes, 1, 2 e 4 vitórias.
+- Cada marco dá uma recompensa (Brilhos e itens; o formato aceita receita), resgatada na tela, uma vez só.
+- Bestiário inteiro no último marco: conquista "Bestiário completo" (ouro), que libera o acessório Monóculo.
 
 ## 6. Placar local
 
@@ -56,18 +56,19 @@ Meus:
 - [x] A corrida de chefes soma o tempo e termina certo ao desmaiar.
 - [x] A Fenda sem fim soma modificadores a cada 5 andares e nunca passa dos limites (8 selvagens por onda, 240 s).
 - [x] Cada recompensa do bestiário só é resgatada uma vez.
+- [x] Telas de desafios e placar no smoke `tools/smokes/smoke_conteudo.py` (segunda tentativa é treino, corrida travada até vencer todos os chefes, resgate do bestiário paga, cabe no celular).
 - [ ] Integração no jogo (próxima onda): abrir os modos a partir do totem da Fenda.
 
 ## 8. API de integração
 
 | Quando | Chamada |
 | --- | --- |
-| Totem da Fenda | `FimDeJogoScreen` com as abas Desafio, Chefes, Sem fim e Bestiário. |
+| Totem da Fenda | `FimDeJogoScreen({ get → { s, agora, placar }, iniciarDesafio(d, valeParaPlacar), iniciarCorrida(), iniciarSemFim(), resgatar(id), fechar })`, com as abas Desafio da semana, Corrida de chefes, Fenda sem fim, Bestiário e Placar. Menu: `PlacarScreen({ get → { placar, semanaAtual }, fechar })`. |
 | Início do desafio | `desafioDaSemana(semanaDe(Date.now()))` → `planoDoDesafio(d)` (ondas como o `riftPlan`). As regras especiais: `regrasDoDesafio(d)` dá os multiplicadores (cura, dano, energia, velocidade). |
-| Fim do desafio | `pontuarDesafio(...)`; `registrarTentativa(s, semana, pontos)`; `registrarNoPlacar(placar, 'semana:<n>', entrada)`; `salvarPlacar(store, placar)`. |
-| Corrida de chefes | `iniciarCorrida(s)`, `vitoriaNaCorrida(c, segundos)`, `derrotaNaCorrida(c)`; `proximoChefe(c)`. |
-| Fenda sem fim | `planoSemFim(andar, semente, nivel)`; `recordeSemFim(s, andar)`. |
-| Bestiário | `marcosDoBestiario(s)`, `resgatarMarco(s, criatura, marco)`. |
+| Fim do desafio | `pontuarDesafio({ ondasVencidas, segundosSobrando, desmaiou, vidaPerdida })`; `const r = registrarTentativa(s, semana, pontos, nome, Date.now())`; se `r.recorde`, `registrarNoPlacar(placar, r.recorde)`; `salvarPlacar(browserStore(), placar)`. |
+| Corrida de chefes | `corridaLiberada(s)`; `const c = iniciarCorrida()`; `proximoChefe(c)` e `nivelNaCorrida(c.indice)`; `vitoriaNaCorrida(c, segundos)` (a vida: `vidaEntreChefes`); `derrotaNaCorrida(c)`; no fim `fecharCorrida(s, c, nome, Date.now())` → recorde para o placar. |
+| Fenda sem fim | `semFimLiberada(s)`; `planoSemFim(andar, semente, nivel)`; no fim `recordeSemFim(s, andarVencido, nome, Date.now())` → recorde para o placar. |
+| Bestiário | `marcosDoBestiario(s)`, `resgatarMarco(s, criatura)` (o próximo marco ainda não resgatado). |
 | Importar save | depois do `importSave`, `mesclarRecordesDoSave(placar, data.session)`. |
 
 ## 9. Para o README e o CONTRATO

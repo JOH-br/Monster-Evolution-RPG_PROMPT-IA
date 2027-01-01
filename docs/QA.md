@@ -272,3 +272,19 @@ poças, adaptação e fúria. Semente fixa, 1000 combates por chefe e por build.
   - [ ] Depois de 75 s o chefe enfurece e os golpes especiais vêm mais rápido.
   - [ ] Monstro no nível recomendado com o elemento certo: a luta é difícil e dá para vencer; sem preparo, perde-se na maioria das vezes.
 
+## Fases 36 a 38 (conteúdo): aparência, companheiro, culinária, atos 4 e 5, afinidade, lore e fim de jogo
+
+**Automático**
+
+- `npx tsc --noEmit` limpo; `npx vitest run`: 58 arquivos, 725 testes passando + 1 falha esperada (a mesma de antes).
+- Testes novos: `aparencia`, `companheiro`, `culinaria`, `missoesV4` (início e entrega de cada missão nova), `historia` (os quatro finais alcançáveis, escolhas no save, cenas contínuas, campanha sem depender de afinidade), `afinidade`, `lore`, `fimDeJogo` (desafio de uma semana gravado no teste), `placar`, `saveV4` (save da v3 abre com os extras vazios) e `telasV4`.
+- `npx vite build` passa. Smoke `tools/smokes/smoke_conteudo.py` na página `telas-v4.html` (servidor de desenvolvimento, Chrome headless): 31/31.
+
+**Em jogo (depois da integração; aprovação do dono)**
+
+- [ ] O editor de aparência muda o modelo 3D (cores, padrão e acessórios) e o rosto continua o do monstro.
+- [ ] Ajudar um selvagem ferido, faminto ou com sede; chamá-lo para o grupo; ele segue, luta, desmaia e volta; nunca há dois.
+- [ ] Cozinhar na fogueira da clareira e no caldeirão do Tomo; o efeito aparece no HUD e dura o tempo do livro.
+- [ ] Atos 4 e 5 até um dos quatro finais, com as cenas de câmera e o epílogo certo para as escolhas.
+- [ ] Presentes, corações e histórias dos moradores; páginas novas no diário de lore.
+- [ ] Desafio da semana, corrida de chefes, Fenda sem fim, resgate do bestiário e o placar local depois de importar um save.

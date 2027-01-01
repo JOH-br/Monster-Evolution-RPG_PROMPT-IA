@@ -104,10 +104,12 @@ Do contrato:
 
 Meus:
 - [x] As escolhas ficam no save, com migração testada de um save da v3 (`tests/saveV4.test.ts`).
-- [x] As histórias são originais, em português do Brasil, com o tom do jogo (revisão de texto e teste de que nenhum texto está vazio ou passa de 220 caracteres).
+- [x] As histórias são originais, em português do Brasil, com o tom do jogo (revisão de texto e teste de que nenhum texto está vazio nem passa do limite: 220 caracteres nas falas de missão e histórias, 260 nas páginas de lore).
 - [x] Opção de final sem condição cumprida é recusada na entrega.
 - [x] Afinidade: um presente por dia, faixas, repetição, dia favorito, corações e histórias (`tests/afinidade.test.ts`).
 - [x] Cena: a pose é contínua e a cena termina (`tests/historia.test.ts`).
+- [x] A campanha não depende de afinidade: o c4_circulo ensina a Torta de mel que o c4_vale pede (a Tita também ensina, com 3 corações).
+- [x] Telas: diário de lore e moradores (afinidade, gostos revelados aos poucos, histórias, pedido, presente) no smoke `tools/smokes/smoke_conteudo.py`.
 - [ ] Integração no jogo (próxima onda): cenas tocadas pela câmera, balbucio nas falas, telas no menu.
 
 ## 8. API de integração
@@ -120,7 +122,7 @@ Meus:
 | A cada segundo | `loreCheck(s)` → toast "Nova página no diário". |
 | Ao entrar numa masmorra ou ruína | `desbloquearLore(s, 'masmorra:<id>')`. |
 | Fenda vencida | questEvent `{ type: 'rift', tier, won }`. |
-| Menu | `MoradoresScreen` e `LoreScreen`. |
+| Menu | `LoreScreen({ get → { s }, fechar })`; `MoradoresScreen({ get → { s, perto }, presentear?(npc, item) → PresenteResult, fechar })` (com `perto` igual ao morador do diálogo, a tela mostra a bolsa para dar presente). |
 
 ## 9. Para o README e o CONTRATO
 

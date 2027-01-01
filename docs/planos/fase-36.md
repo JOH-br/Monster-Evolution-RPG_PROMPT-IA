@@ -22,7 +22,7 @@ Nada foi copiado: nomes, receitas, acessórios e textos são do projeto.
 - 24 amostras de cor fixas (o jogador escolhe entre elas, então todo save tem cores válidas e com contraste).
 - 7 padrões: liso, listras, pintas, manchas, escamas, anéis e degradê. Os 4 primeiros vêm liberados; escamas, anéis e degradê saem de conquistas.
 - Padrão com cor própria e intensidade de 20% a 100%, em passos de 10%.
-- 16 acessórios em 4 encaixes (cabeça, rosto, pescoço, costas e cauda contam como 5 encaixes; veja a tabela no código). Cada acessório nasce de uma conquista (`fonte`): o que não foi ganho aparece com cadeado e o nome da conquista.
+- 19 acessórios em 5 encaixes (cabeça, rosto, pescoço, costas e cauda). Cada acessório nasce de uma conquista (`fonte`): o que não foi ganho aparece com cadeado e o nome da conquista.
 
 **Regras** (`src/systems/aparencia.ts`):
 - `aparenciaPadrao()`: nenhuma cor trocada, padrão liso, sem acessórios.
@@ -101,11 +101,23 @@ Meus:
 | Menu (pausa ou bolsa) | `new AparenciaScreen({ get, salvar, fechar })`; `salvar(ap)` grava em `s.extras.aparencia` e chama `setGenome`. |
 | Ao criar um selvagem | `necessidadeDe(w.id, dayOf(s.clock))`: se vier, o selvagem fica manso e mostra um balão. |
 | Interagir com um selvagem necessitado | `itemParaNecessidade(especie, necessidade)`; `ajudarSelvagem(s, w, necessidade)`; questEvent `{ type: 'help' }`. |
-| Diálogo com um ajudado | `convidarCompanheiro(s, ajudadoId, trocar)`; `dispensarCompanheiro(s)`. |
+| Diálogo com um ajudado ou menu | `convidarCompanheiro(s, uid, px, pz, trocar)`; `dispensarCompanheiro(s)`; `renomearCompanheiro(c, nome)`. Tela: `CompanheiroScreen({ get, convidar, dispensar, renomear, fechar })`. O modelo 3D usa `c.genoma` (salvo; o rosto vem do agente ARTE a partir dele). |
 | A cada quadro | `passoCompanheiro(c, ctx)` → aplicar a mordida no alvo com o dano do combate; `ferirCompanheiro(c, dano)` quando um selvagem morde o companheiro. |
 | Ao subir de nível | `sincronizarNivel(c, m.level)`. |
-| Perto da fogueira ou do caldeirão | `estacaoPerto(x, z, s)`; tela `ReceitasScreen`; `cozinhar(s, receita, estacao)`; questEvent `{ type: 'cook', receita }`. |
+| Perto da fogueira ou do caldeirão | `estacaoPerto(s, x, z)`; tela `ReceitasScreen`; `cozinhar(s, receita, estacao)`; questEvent `{ type: 'cook', receita }`. |
 | A cada quadro (efeitos) | `modificadoresDeEfeito(s)`: `nado`, `visaoNoturna`, `dano`, `defesa`, `pulo`, `quedaLenta`, `fome`, `energia`, `regen`. |
+
+### Telas (src/ui) e página de teste
+
+Cada tela é uma `Screen` (de `ui/dom.ts`) que recebe um objeto de ações; o jogo só precisa pôr `tela.root` no `document.body`, chamar `show()`/`hide()` e ligar as ações às regras. Todas importam `src/styles/conteudo.css`.
+
+| Tela | Ações |
+| --- | --- |
+| `AparenciaScreen` | `get → { aparencia, perfil, genoma, nome }`, `salvar(ap \| null)`, `fechar()`. Prévia 2D em canvas; `null` quando igual à original. |
+| `ReceitasScreen` | `get → { s, estacao }`, `cozinhar(id) → CozinharResult`, `fechar()`. |
+| `CompanheiroScreen` | `get → { s }`, `convidar(uid, trocar)`, `dispensar()`, `renomear(nome)`, `fechar()`. |
+
+`telas-v4.html` + `src/telasV4.ts`: página de teste de todas as telas da v4 com uma sessão de exemplo e as regras de verdade (só no servidor de desenvolvimento: `npx vite --port 5206 --strictPort`; não entra no build). Smoke: `tools/smokes/smoke_conteudo.py <endereço> <pasta>` (31 verificações, Chrome headless, sem trava do ponteiro).
 
 ## 7. Para o README e o CONTRATO (o orquestrador junta)
 
