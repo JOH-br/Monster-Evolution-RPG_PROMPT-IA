@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { appendMesh, emptyMesh, fieldAt, sculpt, triCount, tube, type MeshData, type Prim } from '../src/render/sculpt/field';
+import { appendMesh, emptyMesh, fieldAt, sculpt, triCount, tube, type MeshData, type Prim, type V3 } from '../src/render/sculpt/field';
 import { recipe, type SculptSpec } from '../src/render/sculpt/recipes';
-import { SCULPT_RES } from '../src/render/sculpt/sculptService';
+import { SCULPT_RES, SIDES } from '../src/render/sculpt/sculptService';
 import { genomeOf, hatch } from '../src/systems/monster';
 import { designGenome, NEUTRAL_LOOK } from '../src/systems/body';
 import { BASE_IDS, EXCLUSIVE_PARTS, PART_IDS, PART_SLOTS, PARTS, type BaseId, type Genome, type PartId, type PartSlot } from '../src/data/body';
@@ -26,10 +26,9 @@ const genome = (base: BaseId, stage: number, seed = 5): Genome => {
 
 /** Malha completa de um genoma no nível pedido (igual ao worker de sculptService). */
 function meshOf(spec: SculptSpec, d: (typeof DETAILS)[number]): MeshData {
-  const sides = d === 'baixo' ? 5 : 0;
   const data = sculpt(spec.prims, { res: SCULPT_RES[d], colors: spec.colors });
   const t = emptyMesh();
-  for (const s of spec.tubes) tube({ ...s, sides: sides || s.sides }, t);
+  for (const s of spec.tubes) tube({ ...s, sides: SIDES[d] || s.sides }, t);
   appendMesh(data, t);
   return data;
 }
@@ -252,5 +251,46 @@ describe('geometria das criaturas: invariantes (fases 25-26)', () => {
     const plain = silhouette(recipe(designGenome(NEUTRAL_LOOK, 'quadrupede', 4, {})).prims, 'side');
     const spiky = silhouette(recipe(designGenome(NEUTRAL_LOOK, 'quadrupede', 4, { costas: 'asas', cauda: 'leque' })).prims, 'side');
     expect(iou(plain, spiky)).toBeLessThan(0.98);
+  });
+});
+
+describe('acabamento da pele e do rosto (fase V3)', () => {
+  it('a projeção põe os vértices na superfície sem mudar a topologia', { timeout: 120000 }, () => {
+    for (const base of BASE_IDS) {
+      const spec = recipe(genome(base, 3));
+      const raw = sculpt(spec.prims, { res: SCULPT_RES.medio, colors: spec.colors, relax: 0 });
+      const smooth = sculpt(spec.prims, { res: SCULPT_RES.medio, colors: spec.colors });
+      // Mesma malha (mesmos triângulos), só os vértices se mexem.
+      expect(smooth.idx, `${base} topologia`).toEqual(raw.idx);
+      expect(smooth.pos.length, `${base} vértices`).toBe(raw.pos.length);
+      const gap = (m: MeshData) => {
+        let worst = 0;
+        let sum = 0;
+        for (let i = 0; i < m.pos.length; i += 3) {
+          const d = Math.abs(fieldAt(spec.prims, m.pos[i], m.pos[i + 1], m.pos[i + 2]));
+          worst = Math.max(worst, d);
+          sum += d;
+        }
+        return { worst, mean: sum / (m.pos.length / 3) };
+      };
+      const g0 = gap(raw);
+      const g1 = gap(smooth);
+      // A média cai para uma fração de milímetro (a célula tem ~2 cm); o pior caso fica nas quinas.
+      expect(g1.mean, `${base} distância média à pele`).toBeLessThan(0.2 * g0.mean);
+      expect(g1.worst, `${base} pior distância à pele`).toBeLessThan(g0.worst);
+      expectSaneMesh(smooth, spec.bones.length, `${base} suavizada`);
+    }
+  });
+
+  it('a boca encosta na pele em cada base (não fica presa dentro do rosto)', () => {
+    for (const base of BASE_IDS) {
+      const { face } = recipe(genome(base, 3));
+      if (face.beak) continue;
+      const p: V3 = [face.c[0], face.c[1] + face.mouthY * face.r, face.c[2] + face.mouthZ * face.r - 0.06 * face.r];
+      const d = fieldAt(recipe(genome(base, 3)).prims, p[0], p[1], p[2]);
+      // Um pouco dentro da pele (o interior escuro aparece para fora), mas não enterrada.
+      expect(d, `${base} boca`).toBeLessThan(0.01);
+      expect(d, `${base} boca`).toBeGreaterThan(-0.12 * face.r);
+    }
   });
 });

@@ -6,7 +6,7 @@
 import { EXCLUSIVE_PARTS, renderPart, type Genome, type PartGene } from '../../data/body';
 import { ELEMENTS } from '../../data/elements';
 import { postureOf } from '../../systems/body';
-import { REGION, hexLinear, type Prim, type RegionColors, type RegionId, type TubeSpec, type V3 } from './field';
+import { REGION, fieldAt, hexLinear, type Prim, type RegionColors, type RegionId, type TubeSpec, type V3 } from './field';
 
 export type BoneRole =
   'root' | 'hips' | 'chest' | 'neck' | 'head' | 'jaw' | 'armU' | 'armL' | 'hand' | 'legU' | 'legL' | 'foot' | 'tail' | 'ear' | 'wing' | 'spine';
@@ -129,8 +129,8 @@ export function recipe(g: Genome): SculptSpec {
       const y1 = hipY + torsoLen + torsoR * 0.5;
       const ym = mix(y0, y1, 0.45);
       B.ball(hips, [0, y0, -0.01], torsoR * 1.02, REGION.body, 0.06, [1.04, 0.92, 0.94]);
-      B.limb(hips, [0, y0, -0.01], [0, ym, 0], torsoR * 1.0, torsoR * 0.94, REGION.body, 0.08);
-      B.limb(chest, [0, ym, 0], [0, y1, 0.02], torsoR * 0.94, torsoR * 0.8, REGION.body, 0.08);
+      B.limb(hips, [0, y0, -0.01], [0, ym, 0], torsoR * 1.0, torsoR * 0.94, REGION.body, 0.12);
+      B.limb(chest, [0, ym, 0], [0, y1, 0.02], torsoR * 0.94, torsoR * 0.8, REGION.body, 0.12);
       B.ball(chest, [0, hipY + torsoLen * 0.55 + torsoR * 0.42, torsoR * 0.36], torsoR * 0.74, REGION.belly, 0.06, [0.86, 1.08 + P * 0.25, 0.62]);
       shoulderY = hipY + torsoLen + torsoR * 0.78;
       neckBase = [0, hipY + torsoLen + torsoR * 1.25, 0.02];
@@ -241,7 +241,7 @@ export function recipe(g: Genome): SculptSpec {
           [Math.cos(a) * torsoR * ring, y + Math.sin(i * 2.3) * torsoR * 0.35, Math.sin(a) * torsoR * ring * 0.9],
           torsoR * (0.48 + (i % 3) * 0.07),
           REGION.body,
-          0.07,
+          0.1,
         );
       }
       B.ball(hips, [0, y - torsoR * 0.55, 0.05], torsoR * 0.55, REGION.belly, 0.2, [1.3, 0.6, 1.2], 0);
@@ -276,8 +276,8 @@ export function recipe(g: Genome): SculptSpec {
   // Neck and head.
   const neck = B.bone('neck', chest, neckBase);
   const head = B.bone('head', neck, headPos);
-  B.limb(neck, neckBase, lerp3(neckBase, headPos, 0.7), torsoR * (upright ? 0.5 : 0.56), headR * 0.56, REGION.body, 0.08);
-  B.ball(neck, neckBase, torsoR * (upright ? 0.56 : 0.6), REGION.body, 0.12);
+  B.limb(neck, neckBase, lerp3(neckBase, headPos, 0.7), torsoR * (upright ? 0.5 : 0.56), headR * 0.56, REGION.body, 0.14);
+  B.ball(neck, neckBase, torsoR * (upright ? 0.56 : 0.6), REGION.body, 0.18);
   buildHead(B, g, head, headPos, headR, P);
 
   // Arms (upright bodies), tail, back.
@@ -288,10 +288,26 @@ export function recipe(g: Genome): SculptSpec {
 
   const jaw = B.bones.findIndex((b) => b.role === 'jaw');
   const snout = renderPart(g.parts.cabeca.id);
-  const face = { head, c: headPos, r: headR, jaw, beak: snout === 'bico', mouthY: snout === 'focinho' ? -0.66 : -0.42, mouthZ: snout === 'focinho' ? 1.06 : 0.99 };
+  // A boca fica logo à frente da pele de verdade (a união suave pode empurrar o rosto para fora).
+  const mouthY = snout === 'focinho' ? -0.66 : -0.42;
+  const skinZ = frontSkin(B.prims, headPos[0], headPos[1] + mouthY * headR, headPos[2], headR);
+  const face = { head, c: headPos, r: headR, jaw, beak: snout === 'bico', mouthY, mouthZ: skinZ / headR + 0.03 };
   const legR = g.base === 'bipede' || g.base === 'quadrupede' ? (0.1 + 0.035 * P) * Math.max(0.85, g.bulk) : 0;
   const dims = { headR, torsoR, upright, armR: torsoR * 0.26, legR };
   return { bones: B.bones, prims: B.prims, tubes: B.tubes, eyes: B.eyes, colors, hover, pattern: PATTERN_OF[g.base], face, dims };
+}
+
+/** Distância da pele à frente do centro (em metros), numa altura dada: bisseção no campo. */
+function frontSkin(prims: Prim[], x: number, y: number, z0: number, r: number): number {
+  let lo = 0;
+  let hi = 2 * r;
+  if (fieldAt(prims, x, y, z0 + hi) <= 0) return hi;
+  for (let i = 0; i < 28; i++) {
+    const mid = (lo + hi) / 2;
+    if (fieldAt(prims, x, y, z0 + mid) < 0) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
 }
 
 // ---------- legs ----------
@@ -319,11 +335,11 @@ function legs(
     const u = B.bone('legU', parent, hip, side);
     const l = B.bone('legL', u, knee, side);
     const f = B.bone('foot', l, ankle, side);
-    B.limb(u, add(hip, [0, 0.04, 0]), knee, r * 1.32, r * 0.98, REGION.body, 0.05);
+    B.limb(u, add(hip, [0, 0.04, 0]), knee, r * 1.32, r * 0.98, REGION.body, 0.1);
     // Joelho com volume e panturrilha: a perna dobra em dois pontos, não vira um cano.
-    B.ball(u, knee, r * 1.02, REGION.body, 0.1);
-    B.limb(l, knee, ankle, r * 0.98, r * 0.78, REGION.body, 0.06);
-    B.ball(l, lerp3(knee, ankle, 0.38), r * 1.12, REGION.body, 0.08, [1, 1, 0.92]);
+    B.ball(u, knee, r * 1.02, REGION.body, 0.16);
+    B.limb(l, knee, ankle, r * 0.98, r * 0.78, REGION.body, 0.1);
+    B.ball(l, lerp3(knee, ankle, 0.38), r * 1.12, REGION.body, 0.14, [1, 1, 0.92]);
     const toe: V3 = add(ankle, [0, -r * 0.45, r * 1.25]);
     B.limb(f, add(ankle, [0, -r * 0.3, -r * 0.4]), toe, r * 0.72, r * 0.62, REGION.body, 0.06);
     // Sola do pé: um elipsoide achatado, mais largo que o tornozelo.
@@ -333,7 +349,7 @@ function legs(
       const base: V3 = add(toe, [t * r * 0.48, -r * 0.18, r * 0.25]);
       const tip: V3 = add(base, [t * r * 0.15, -r * 0.2, r * (clawy ? 0.75 : 0.42)]);
       B.limb(f, add(base, [0, 0.01, -r * 0.3]), base, r * 0.3, r * 0.26, REGION.body, 0.04);
-      B.tube(f, [base, lerp3(base, tip, 0.5), tip], [r * 0.2, r * 0.14, clawy ? 0.002 : r * 0.07], B.colors[REGION.dark], { sides: 6, round: !clawy });
+      B.tube(f, [base, lerp3(base, tip, 0.5), tip], [r * 0.2, r * 0.14, clawy ? 0.002 : r * 0.07], B.colors[REGION.dark], { sides: 10, round: !clawy });
     }
   }
 }
@@ -344,9 +360,9 @@ function buildHead(B: Builder, g: Genome, bone: number, c: V3, r: number, P: num
   const headGene = g.parts.cabeca;
   const ts = tierScale(headGene);
   const at = (x: number, y: number, z: number): V3 => [c[0] + x * r, c[1] + y * r, c[2] + z * r];
-  B.ball(bone, c, r, REGION.body, 0.045, [1, 0.94, 0.96]);
+  B.ball(bone, c, r, REGION.body, 0.12, [1, 0.94, 0.96]);
   // Cheeks and brow give the face planes instead of a plain ball.
-  for (const s of [1, -1]) B.ball(bone, at(s * 0.5, -0.3, 0.38), r * 0.42, REGION.body, 0.18);
+  for (const s of [1, -1]) B.ball(bone, at(s * 0.5, -0.3, 0.38), r * 0.42, REGION.body, 0.28);
   B.ball(bone, at(0, -0.42, 0.55), r * 0.5, REGION.belly, 0.12, [1.1, 0.6, 0.75], 0);
   // Big friendly eyes while small, narrower as they grow; they sit on the face (lids come in phase 17).
   const eyeR = r * (0.35 - 0.08 * P);
@@ -367,18 +383,18 @@ function buildHead(B: Builder, g: Genome, bone: number, c: V3, r: number, P: num
     }
     case 'bico': {
       const accent = hexLinear(elementHex(headGene, g.palette.accent));
-      B.tube(bone, [at(0, -0.16, 0.72), at(0, -0.24, 1.05), at(0, -0.36, 1.18 + 0.3 * (ts - 1))], [r * 0.32, r * 0.2, 0.004], accent, { sides: 8 });
-      B.tube(jaw, [at(0, -0.34, 0.74), at(0, -0.4, 0.98)], [r * 0.24, 0.004], accent, { sides: 8 });
+      B.tube(bone, [at(0, -0.16, 0.72), at(0, -0.24, 1.05), at(0, -0.36, 1.18 + 0.3 * (ts - 1))], [r * 0.32, r * 0.2, 0.004], accent, { sides: 10 });
+      B.tube(jaw, [at(0, -0.34, 0.74), at(0, -0.4, 0.98)], [r * 0.24, 0.004], accent, { sides: 10 });
       break;
     }
     case 'mandibula': {
       B.limb(jaw, at(-0.48, -0.6, 0.35), at(0.48, -0.6, 0.35), r * 0.24 * ts, r * 0.24 * ts, REGION.body, 0.14);
-      for (const s of [1, -1]) B.tube(jaw, [at(s * 0.32, -0.5, 0.7), at(s * 0.34, -0.22, 0.8)], [r * 0.08, 0.003], B.colors[REGION.light], { sides: 5 });
+      for (const s of [1, -1]) B.tube(jaw, [at(s * 0.32, -0.5, 0.7), at(s * 0.34, -0.22, 0.8)], [r * 0.08, 0.003], B.colors[REGION.light], { sides: 10 });
       break;
     }
     case 'elmo': {
       const accent = hexLinear(elementHex(headGene, g.palette.accent));
-      B.tube(bone, [at(-0.85 * ts, 0.42, 0.2), at(0, 0.7, 0.55), at(0.85 * ts, 0.42, 0.2)], [r * 0.16, r * 0.24, r * 0.16], accent, { sides: 8, round: true });
+      B.tube(bone, [at(-0.85 * ts, 0.42, 0.2), at(0, 0.7, 0.55), at(0.85 * ts, 0.42, 0.2)], [r * 0.16, r * 0.24, r * 0.16], accent, { sides: 10, round: true });
       B.ball(bone, at(0, 0.62, 0.1), r * 0.74, REGION.accent, 0.08, [1.12, 0.5, 1.05], 0);
       break;
     }
@@ -399,14 +415,14 @@ function horns(B: Builder, g: Genome, bone: number, at: (x: number, y: number, z
       for (const k of [1, -1]) {
         const p0 = at(k * 0.45, 0.72, 0.05);
         const pts: V3[] = [p0, at(k * 0.62, 1.05 * s, -0.05), at(k * 0.72, 1.3 * s, -0.3), at(k * 0.66, 1.42 * s, -0.55 * s)];
-        B.tube(bone, pts, [r * 0.17, r * 0.13, r * 0.08, 0.003], col, { sides: 8 });
-        B.tube(bone, [pts[2], pts[3]], [r * 0.085, 0.002], tip, { sides: 8 });
+        B.tube(bone, pts, [r * 0.17, r * 0.13, r * 0.08, 0.003], col, { sides: 10 });
+        B.tube(bone, [pts[2], pts[3]], [r * 0.085, 0.002], tip, { sides: 10 });
       }
       break;
     case 'antenas':
       for (const k of [1, -1]) {
         const top = at(k * 0.6, 1.55 * s, 0.25);
-        B.tube(bone, [at(k * 0.3, 0.82, 0.1), at(k * 0.45, 1.25 * s, 0.05), top], [r * 0.05, r * 0.035, r * 0.03], col, { sides: 6 });
+        B.tube(bone, [at(k * 0.3, 0.82, 0.1), at(k * 0.45, 1.25 * s, 0.05), top], [r * 0.05, r * 0.035, r * 0.03], col, { sides: 10 });
         B.ball(bone, top, r * 0.16 * s, REGION.core, 0.02);
       }
       break;
@@ -417,7 +433,7 @@ function horns(B: Builder, g: Genome, bone: number, at: (x: number, y: number, z
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2 + Math.PI / 5;
         const b = at(Math.sin(a) * 0.55, 0.78, Math.cos(a) * 0.45);
-        B.tube(bone, [b, add(b, [0, r * 0.5 * s, 0])], [r * 0.1, 0.003], B.colors[REGION.core], { sides: 6, glow: 1 });
+        B.tube(bone, [b, add(b, [0, r * 0.5 * s, 0])], [r * 0.1, 0.003], B.colors[REGION.core], { sides: 10, glow: 1 });
       }
       B.limb(bone, at(0, 0.8, 0), at(0, 0.84, 0), r * 0.6, r * 0.58, REGION.accent, 0.06, 0);
       break;
@@ -426,13 +442,13 @@ function horns(B: Builder, g: Genome, bone: number, at: (x: number, y: number, z
         const a = at(k * 0.45, 0.75, -0.05);
         const m = at(k * 0.95, 1.35 * s, -0.15);
         const t = at(k * 1.25, 1.9 * s, -0.25);
-        B.tube(bone, [a, lerp3(a, m, 0.5), m, t], [r * 0.1, r * 0.085, r * 0.07, r * 0.02], col, { sides: 6, round: true });
+        B.tube(bone, [a, lerp3(a, m, 0.5), m, t], [r * 0.1, r * 0.085, r * 0.07, r * 0.02], col, { sides: 10, round: true });
         for (const [f, dx, dy] of [
           [0.55, 0.25, 0.4],
           [0.8, -0.2, 0.5],
         ]) {
           const b = lerp3(m, t, f - 0.5);
-          B.tube(bone, [b, add(b, [k * dx * r, dy * r * s, 0.05])], [r * 0.055, r * 0.015], col, { sides: 5, round: true });
+          B.tube(bone, [b, add(b, [k * dx * r, dy * r * s, 0.05])], [r * 0.055, r * 0.015], col, { sides: 10, round: true });
         }
       }
       break;
@@ -488,10 +504,10 @@ function buildArms(B: Builder, g: Genome, chest: number, sx: number, sy: number,
       for (let i = 0; i < 4; i++) B.ball(i < 2 ? l : h, add(lerp3(el, pts[3], 0.2 + i * 0.25), [0, 0, r * 0.55]), r * 0.18, REGION.belly, 0.02, undefined, 0);
       continue;
     }
-    B.ball(u, sh, r * 1.35, REGION.body, 0.12);
-    B.limb(u, sh, el, r * 1.15, r * 0.9, REGION.body, 0.07);
-    B.ball(u, el, r * 0.98, REGION.body, 0.1);
-    B.limb(l, el, wr, r * 0.95, r * 0.78, REGION.body, 0.06);
+    B.ball(u, sh, r * 1.35, REGION.body, 0.2);
+    B.limb(u, sh, el, r * 1.15, r * 0.9, REGION.body, 0.12);
+    B.ball(u, el, r * 0.98, REGION.body, 0.16);
+    B.limb(l, el, wr, r * 0.95, r * 0.78, REGION.body, 0.1);
     if (style === 'laminas')
       B.tube(
         l,
@@ -515,11 +531,11 @@ function buildArms(B: Builder, g: Genome, chest: number, sx: number, sy: number,
       B.limb(h, m, t, fr * 0.9, fr * 0.8, REGION.body, 0.02);
       if (clawed)
         B.tube(h, [t, add(t, [0, -fl * 0.25, fl * 0.3]), add(t, [0, -fl * 0.6, fl * 0.35])], [fr * 0.75, fr * 0.45, 0.002], B.colors[REGION.dark], {
-          sides: 6,
+          sides: 10,
         });
       else
         B.tube(h, [add(t, [0, fr * 0.2, -fr * 0.15]), add(t, [0, -fr * 0.25, fr * 0.2])], [fr * 0.55, fr * 0.5], B.colors[REGION.dark], {
-          sides: 6,
+          sides: 10,
           round: true,
         });
     }
@@ -560,7 +576,7 @@ function tailTip(B: Builder, g: Genome, bone: number, p: V3, dir: V3, r: number,
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
         const n: V3 = [Math.cos(a), Math.sin(a), 0.2];
-        B.tube(bone, [add(p, scl(n, r * 2.2 * s)), add(p, scl(n, r * 3.6 * s))], [r * 0.6, 0.003], B.colors[REGION.dark], { sides: 5 });
+        B.tube(bone, [add(p, scl(n, r * 2.2 * s)), add(p, scl(n, r * 3.6 * s))], [r * 0.6, 0.003], B.colors[REGION.dark], { sides: 10 });
       }
       break;
     }
@@ -573,7 +589,7 @@ function tailTip(B: Builder, g: Genome, bone: number, p: V3, dir: V3, r: number,
         [p, add(p, add(scl(dir, r * 3 * s), [0, r * 1.5, 0])), add(p, add(scl(dir, r * 4.5 * s), [0, r * 3.2 * s, 0]))],
         [r * 1.2, r * 0.7, 0.002],
         col,
-        { sides: 7 },
+        { sides: 10 },
       );
       break;
     case 'tocha':
@@ -609,7 +625,7 @@ function buildBack(B: Builder, g: Genome, chest: number, hips: number, torsoR: n
           [add(b, scl(out, -0.03)), add(b, scl(out, len * 0.55)), add(b, add(scl(out, len), [0, len * 0.15, -len * 0.15]))],
           [torsoR * 0.14, torsoR * 0.08, 0.002],
           col,
-          { sides: 6 },
+          { sides: 10 },
         );
       }
       break;
@@ -634,7 +650,7 @@ function buildBack(B: Builder, g: Genome, chest: number, hips: number, torsoR: n
           [b, add(b, scl(out, torsoR * 0.5 * s)), add(b, add(scl(out, torsoR * 0.95 * s), [0, torsoR * 0.3, 0]))],
           [torsoR * 0.22, torsoR * 0.13, 0.004],
           B.colors[REGION.core],
-          { sides: 7, glow: 1 },
+          { sides: 10, glow: 1 },
         );
       }
       break;
@@ -651,7 +667,7 @@ function buildBack(B: Builder, g: Genome, chest: number, hips: number, torsoR: n
         ];
         for (const f of fingers) {
           const mid = lerp3(root, f, 0.5);
-          B.tube(w, [root, mid, f], [torsoR * 0.09, torsoR * 0.06, torsoR * 0.022], B.colors[REGION.dark], { sides: 6 });
+          B.tube(w, [root, mid, f], [torsoR * 0.09, torsoR * 0.06, torsoR * 0.022], B.colors[REGION.dark], { sides: 10 });
         }
         for (let i = 0; i + 1 < fingers.length; i++) {
           const a = fingers[i];

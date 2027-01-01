@@ -111,3 +111,55 @@ Partes com elemento são tingidas 55% na cor do elemento.
 - **Orçamento**: as peças de chefe são um tamanho acima e saem no nível alto. Asas custam triângulos, então cada vão tem uma placa só.
 - **Topologia**: a malha da forma fecha sem bordas abertas. Algumas arestas são compartilhadas por três faces onde duas placas se encostam (até 4 por malha, medido); isso é limite do surface nets e não aparece a olho.
 - Os testes de geometria ficam em `tests/creatureGeometry.test.ts`. A aprovação do dono é na galeria, como nas fases de visual.
+
+## 11. V3: acabamento da malha (fase V3)
+
+Problema da v2 da escultura: os corpos pareciam amontoados de esferas e cápsulas. Na
+galeria, dava para ver o chanfro do surface nets, as juntas com bolhas e as pontas das
+antenas quadradas (tubos de 6 lados).
+
+**Fontes usadas** (pesquisa curta, sem nada baixado para o jogo):
+
+- Inigo Quilez, *smooth minimum*: https://iquilezles.org/articles/smin/
+  - Usado: o smin polinomial já é a união suave do campo. O artigo confirma que `k` é a
+    espessura do pescoço da união e a folga da caixa de limites.
+- Mikola Lysenko / 0fps, *Smooth voxel terrain* (parte 2): https://0fps.net/2012/07/12/smooth-voxel-terrain-part-2/
+  - Usado: o surface nets com a média das arestas deixa um chanfro. Assentar os vértices na
+    superfície e relaxar a malha (elástico) tira esse efeito. Foi o que se implementou.
+- three.js, *MeshToonMaterial* (gradientMap com NearestFilter): https://threejs.org/docs/pages/MeshToonMaterial.html
+  - Já era o sombreado toon. Mantido.
+- gkjohnson/three-mesh-bvh: https://github.com/gkjohnson/three-mesh-bvh
+  - Avaliado e não usado: serve para raycast e consultas espaciais, e aqui não há nenhum.
+- Busca de skills e repositórios no GitHub (`gh search`): não achou skill de modelagem 3D
+  útil. Os resultados de Blender + Claude eram servidores MCP de 0 a 1 estrela, sem nada para
+  modelar criaturas procedurais.
+
+**Blender**: não foi instalado. A criatura é gerada por código, e a regra deste documento
+é não baixar modelo pronto. Um pipeline glTF traria arquivos binários de fora e uma etapa
+manual a cada ajuste. O ganho visual veio do mesmo campo SDF, sem Blender.
+
+**O que mudou**:
+
+- **Projeção na superfície** (`relaxVerts` em `field.ts`): duas rodadas de suavização
+  Laplace (peso 0,5) seguidas de um passo de Newton no campo. A topologia fica igual; o
+  desvio médio da pele cai uns 20 vezes (medido: de ~0,002 m para ~0,0001 m por vértice).
+- **Uniões mais macias** (`recipes.ts`): `k` maior nas juntas do tronco, pescoço, joelho,
+  cotovelo, panturrilha e nas bochechas, para as peças se fundirem em vez de empilhar.
+- **Tubos com mais lados**: 8 no alto, 6 no médio, 5 no baixo (`SIDES` em `sculptService.ts`,
+  usado pelo worker, pelo cache e pelos testes).
+- **Boca no rosto** (`frontSkin` em `recipes.ts`): a profundidade da boca vem do próprio
+  campo, por bisseção. Antes ela era fixa e, com as uniões mais macias, ficava enterrada.
+- **Escamas da cauda**: contraste e relevo menores (`textures.ts`, `sculptCreature.ts`).
+
+**Orçamento** (medido neste PC, estágios 1, 3 e 5, semente 5): alto de 7,6 mil a 11,6 mil
+triângulos (limite de 12 mil), médio de 4,7 mil a 7,2 mil (limite de 7,2 mil; a nuvem no estágio 5
+chega perto), baixo de 2,6 mil a 3,8 mil. A malha leva de 0,2 s a 0,4 s por monstro no alto, com
+a projeção incluída. A geração continua no worker.
+
+**Imagens** (`docs/img/corpo-v3/`, estágio 3, vista de corpo inteiro): `antes-*.png` e
+`depois-*.png` para as cinco bases.
+
+**Limites que sobraram**: a nuvem ainda é uma massa macia, sem os tufos de nuvem (as
+esferas se fundem com a união mais alta). As escamas da cauda ainda leem como um mosaico de
+círculos, mesmo com menos contraste. Os aldeões (`npcRecipes.ts`) usam a mesma malha, mas
+não foram revistos de perto.

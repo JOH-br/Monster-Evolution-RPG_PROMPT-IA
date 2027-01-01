@@ -11,7 +11,8 @@ import { recipe, type SculptSpec } from './recipes';
 
 export const SCULPT_RES = { alto: 56, medio: 44, baixo: 32, longe: 20 } as const;
 export type SculptDetail = keyof typeof SCULPT_RES;
-const SIDES: Record<SculptDetail, number> = { alto: 0, medio: 0, baixo: 5, longe: 4 };
+/** Lados dos tubos por nível (0 = o que a receita pede; 8 no alto, para o chefe caber no orçamento). */
+export const SIDES: Record<SculptDetail, number> = { alto: 8, medio: 6, baixo: 5, longe: 4 };
 
 interface Arrays {
   pos: ArrayLike<number>;
