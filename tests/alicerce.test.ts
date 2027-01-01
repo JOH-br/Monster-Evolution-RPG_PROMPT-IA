@@ -146,6 +146,42 @@ describe('API de depuração só no build de teste', () => {
   });
 });
 
+describe('fluxo do GitHub (testes a cada envio)', () => {
+  const wf = readFileSync(join(__dirname, '..', '.github', 'workflows', 'testes.yml'), 'utf-8');
+
+  it('roda em todo push e pull request', () => {
+    expect(wf).toMatch(/^on:\n {2}push:\n {2}pull_request:\n/m);
+  });
+
+  it('usa só actions oficiais presas num commit exato', () => {
+    const usos = [...wf.matchAll(/uses: (\S+)(.*)$/gm)];
+    expect(usos.length).toBeGreaterThanOrEqual(3);
+    for (const [, alvo, resto] of usos) {
+      expect(alvo, alvo).toMatch(/^actions\/[a-z-]+@[0-9a-f]{40}$/);
+      expect(resto, alvo).toMatch(/# v\d+\.\d+\.\d+$/);
+    }
+  });
+
+  it('roda tipos, testes, build e os testes de navegador, nessa ordem', () => {
+    const passos = ['npm ci', 'npm run typecheck', 'npx vitest run', 'npm run build', 'tests/browser/run_all.py'];
+    const posicoes = passos.map((p) => (wf.indexOf(`run: ${p}`) >= 0 ? wf.indexOf(`run: ${p}`) : wf.indexOf(p)));
+    for (const [i, p] of posicoes.entries()) expect(p, passos[i]).toBeGreaterThan(0);
+    expect([...posicoes].sort((a, b) => a - b)).toEqual(posicoes);
+  });
+
+  it('YAML sem tabulação e com recuo de dois em dois', () => {
+    for (const linha of wf.split('\n')) {
+      expect(linha).not.toContain('\t');
+      const recuo = linha.length - linha.trimStart().length;
+      if (linha.trim()) expect(recuo % 2, linha).toBe(0);
+    }
+  });
+
+  it('o Playwright do fluxo tem versão exata', () => {
+    expect(wf).toMatch(/playwright==\d+\.\d+\.\d+/);
+  });
+});
+
 describe('orçamento de desempenho', () => {
   const orc = JSON.parse(readFileSync(join(__dirname, 'browser', 'orcamento.json'), 'utf-8')) as {
     medida_base: Record<string, Record<string, number>>;

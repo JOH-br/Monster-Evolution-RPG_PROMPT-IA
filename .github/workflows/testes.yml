@@ -1,0 +1,68 @@
+# Fase 35: a cada envio (push) e pedido de integração (pull request), roda tipos, testes de regras,
+# build e os testes de navegador (Chrome sem janela, WebGL por software).
+# Só actions oficiais, presas no commit exato (o comentário diz a versão).
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    name: Tipos, testes, build e navegador
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      # O Chromium do Playwright (o mesmo em toda máquina do GitHub) com WebGL por software.
+      MER_CANAL: chromium
+      MER_SOFTWARE: '1'
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.8.1'
+          cache: npm
+
+      - name: Dependências (npm ci)
+        run: npm ci
+
+      - name: Tipos (tsc)
+        run: npm run typecheck
+
+      - name: Testes de regras (Vitest)
+        run: npx vitest run
+
+      - name: Build publicado
+        run: npm run build
+
+      - name: Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Playwright e Chromium
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.64.1
+          python -m playwright install --with-deps chromium
+
+      - name: Testes de navegador (smokes, orçamento e build publicado sem __mer)
+        run: python -I tests/browser/run_all.py --software
+
+      - name: Guardar capturas e registros
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: testes-de-navegador
+          path: tests/browser/saida/
+          if-no-files-found: ignore
+          retention-days: 14
