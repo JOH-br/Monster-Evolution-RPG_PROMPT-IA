@@ -155,7 +155,10 @@ import {
   spellPower,
   train,
   TRAINING,
+  emitirCombate,
+  ouvirCombate,
 } from './systems/combat';
+import { visualDeHabilidade } from './data/vfx';
 import { applyEffect, hasAffix, type WildState } from './systems/wild';
 import { elementCombo, SPREAD_RADIUS } from './systems/status';
 import { ensureEquipped, equippedActives, pruneSkills, skillMods } from './systems/skills';
@@ -561,6 +564,7 @@ export class Game {
     initialSettings: Settings,
   ) {
     this.settings = initialSettings;
+    this.ligarAnimacaoDeCombate();
     this.inputDevice = device.touch ? 'toque' : 'teclado';
     document.documentElement.dataset.input = this.inputDevice;
     this.tipsSeen = parseSeen(store.get(TIPS_KEY));
@@ -3584,6 +3588,30 @@ export class Game {
     return spell.power * 20 * (1 + (h.mods?.statusPower ?? 0));
   }
 
+  /**
+   * A animação e os efeitos escutam os eventos de combate (fase 28). Quem decide dano é o fluxo de sempre;
+   * aqui só se toca o clipe do ramo e se agenda o efeito de impacto para o quadro 'impacto' do clipe.
+   */
+  private ligarAnimacaoDeCombate(): void {
+    ouvirCombate((e) => {
+      if (e.tipo === 'golpeSofrido') {
+        this.heroes.find((x) => x.index === e.alvo)?.model.hurt();
+        return;
+      }
+      const h = this.heroes.find((x) => x.index === e.ator);
+      if (!h) return;
+      const clipe = visualDeHabilidade(e.habilidade).clipe;
+      // Preparo e impacto saem dos quadros do clipe, não do momento do comando.
+      h.model.onClipEvent = (nome, ev) => {
+        if (nome !== clipe) return;
+        const [x, y, z] = [h.body.x, h.body.y + 0.8, h.body.z];
+        if (ev.nome === 'preparo') this.combat.skillPrep(e.habilidade, x, y, z);
+        else if (ev.nome === 'impacto') this.combat.skillImpact(e.habilidade, x, y, z);
+      };
+      h.model.cast(e.habilidade);
+    });
+  }
+
   /** Uses the active in action slot `index` (0..3). */
   private cast(h: Hero, index: number): void {
     const s = h.session;
@@ -3679,6 +3707,7 @@ export class Game {
     if (spell.element) growAffinity(s.monster, spell.element);
     this.trainStat(h, spell.uses === 'forca' ? 'forca' : 'mente', TRAINING.spellCast);
     h.model.attack();
+    emitirCombate({ tipo: 'habilidade', ator: h.index, habilidade: spell });
     this.audio.cast(spell.element ?? 'terra');
     this.training?.onAction(h, 'ativa');
     this.refreshSpells(h);
@@ -3808,7 +3837,7 @@ export class Game {
     const def = stats.defesa * (1 + baseMods(m.base).defense + (h.mods?.defense ?? 0));
     const hit = rollHit(raw * (h.casco > 0 ? 0.5 : 1), def, mult, 0.05, this.hitRng);
     h.resting = false;
-    h.model.hurt();
+    emitirCombate({ tipo: 'golpeSofrido', alvo: h.index });
     this.audio.hurt();
     h.shake = Math.min(1, h.shake + 0.45);
     if (this.sandbox && this.cheats.god) {

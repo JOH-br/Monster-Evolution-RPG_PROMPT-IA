@@ -42,3 +42,15 @@ export function gaitTarget(phase: number, stride: number, lift: number): { z: nu
   const swing = Math.cos(phase) > 0;
   return { z: s * stride, y: swing ? Math.cos(phase) * lift : 0 };
 }
+
+/**
+ * Pé de passo sem deslize (fase 27). A fase vai de 0 a 2π: na metade de 0 a π o pé sobe e vai para a frente;
+ * na outra metade ele está no chão e anda para trás a uma velocidade constante. `curso` é o caminho
+ * (m) de uma meia volta de chão. Se a velocidade do corpo for `curso * ω / π`, o pé no chão fica parado no mundo.
+ */
+export function pePlano(fase: number, curso: number, altura: number): { z: number; y: number } {
+  const tau = Math.PI * 2;
+  const f = ((fase % tau) + tau) % tau;
+  if (f < Math.PI) return { z: (-curso / 2) * Math.cos(f), y: Math.sin(f) * altura };
+  return { z: curso / 2 - (curso * (f - Math.PI)) / Math.PI, y: 0 };
+}

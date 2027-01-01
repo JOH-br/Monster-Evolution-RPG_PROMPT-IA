@@ -158,3 +158,26 @@ export function train(m: MonsterState, stat: StatId, amount: number): number {
 
 /** Resting (standing still with R): faster healing and slower hunger and thirst. */
 export const REST = { regen: 3, drain: 0.6, energy: 2 };
+
+// ---------- Eventos de combate (fase 28) ----------
+
+/**
+ * O que a animação e os efeitos escutam. Quem emite é o fluxo de combate (game.ts): a regra não muda,
+ * só avisa. Assim a animação nunca decide dano e o combate não sabe de clipes.
+ */
+export type EventoDeCombate = { tipo: 'habilidade'; ator: number; habilidade: SpellDef } | { tipo: 'golpeSofrido'; alvo: number };
+
+type OuvinteDeCombate = (e: EventoDeCombate) => void;
+const ouvintesDeCombate = new Set<OuvinteDeCombate>();
+
+/** Passa a receber os eventos. Devolve a função que cancela a inscrição. */
+export function ouvirCombate(fn: OuvinteDeCombate): () => void {
+  ouvintesDeCombate.add(fn);
+  return () => {
+    ouvintesDeCombate.delete(fn);
+  };
+}
+
+export function emitirCombate(e: EventoDeCombate): void {
+  for (const fn of ouvintesDeCombate) fn(e);
+}
