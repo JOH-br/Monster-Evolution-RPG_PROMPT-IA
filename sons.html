@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d1220" />
+    <title>Monster Evolution · Sala de som</title>
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <style>
+      html, body { margin: 0; background: #0d1220; color: #e8ecf4; font: 14px/1.4 system-ui, sans-serif; }
+      main { max-width: 980px; margin: 0 auto; padding: 16px; box-sizing: border-box; }
+      h1 { font-size: 20px; margin: 4px 0; }
+      h2 { font-size: 14px; margin: 18px 0 6px; color: #a9b4cc; text-transform: uppercase; letter-spacing: 0.04em; }
+      p { margin: 0 0 10px; color: #a9b4cc; font-size: 13px; }
+      .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+      button { background: #1c2640; color: #e8ecf4; border: 1px solid #33406a; border-radius: 8px; padding: 7px 11px; cursor: pointer; font: inherit; font-size: 13px; min-height: 36px; }
+      button[aria-pressed='true'] { background: #3b5bd9; border-color: #6d8cff; }
+      button.start { background: #2f7a4a; border-color: #58c785; font-size: 15px; padding: 10px 16px; }
+      select, input[type='text'] { background: #1c2640; color: #e8ecf4; border: 1px solid #33406a; border-radius: 8px; padding: 6px; font: inherit; font-size: 13px; }
+      input[type='text'] { width: min(100%, 520px); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 16px; }
+      label { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+      input[type='range'] { flex: 1; }
+      pre { background: #121a2e; border: 1px solid #2a3552; border-radius: 8px; padding: 10px; font-size: 12px; white-space: pre-wrap; max-height: 260px; overflow: auto; }
+      .back { color: #9fb6ff; }
+    </style>
+  </head>
+  <body>
+    <main id="app">
+      <h1>Sala de som</h1>
+      <p>Página de teste da fase 29: toque cada camada da música, cada paisagem, cada passo e cada voz. Tudo é gerado pelo próprio jogo, na hora. <a class="back" href="./index.html">Voltar ao jogo</a></p>
+      <div class="btns"><button class="start" id="iniciar">Ligar o som</button></div>
+      <div id="painel" hidden></div>
+    </main>
+    <script type="module" src="/src/sons.ts"></script>
+  </body>
+</html>

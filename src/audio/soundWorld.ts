@@ -84,6 +84,8 @@ export class SoundWorld {
   private musicWanted = false;
   private last: MusicOutput | null = null;
   private readonly stingerLog: StingerKind[] = [];
+  /** Controle manual da música (página de teste): substitui a saída do diretor. */
+  private manual: MusicOutput | null = null;
 
   /** Liga o mundo ao grafo de áudio (no primeiro gesto do jogador). */
   attach(w: WorldWiring): void {
@@ -128,6 +130,11 @@ export class SoundWorld {
     this.director.marcador(kind);
   }
 
+  /** Página de teste: toca o tema e as camadas pedidas, ignorando o diretor; null devolve o controle. */
+  forcarMusica(out: MusicOutput | null): void {
+    this.manual = out;
+  }
+
   startMusic(): void {
     this.musicWanted = true;
     this.music?.start();
@@ -167,7 +174,7 @@ export class SoundWorld {
       this.stingerLog.push(k);
       if (this.stingerLog.length > 20) this.stingerLog.shift();
     }
-    if (this.musicWanted) this.music.apply(out, () => this.director.nextVariant());
+    if (this.musicWanted) this.music.apply(this.manual ?? out, () => this.director.nextVariant());
     const paisagem = this.paisagem;
     const camadas: Partial<Record<OverlayId, number>> = {
       agua: s.agua,

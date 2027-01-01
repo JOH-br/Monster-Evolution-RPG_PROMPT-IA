@@ -17,10 +17,13 @@ export const BED_FADE = 0.5;
 /** Leitos guardados ao mesmo tempo (os menos usados saem). */
 export const BED_CACHE = 5;
 
-/** Resposta de impulso da caverna: PC e celular (mais curta, convolução mais barata). */
+/**
+ * Resposta de impulso da caverna: PC e celular (mais curta, convolução mais barata). A taxa real
+ * é a do AudioContext (o ConvolverNode exige a mesma); aqui fica o pior caso comum, 48 kHz.
+ */
 export const IR_SPEC = {
-  pc: { seconds: 2.6, rt60: 2.2, rate: 22050 },
-  celular: { seconds: 1.6, rt60: 1.4, rate: 22050 },
+  pc: { seconds: 2.6, rt60: 2.2, rate: 48000 },
+  celular: { seconds: 1.6, rt60: 1.4, rate: 48000 },
 } as const;
 
 /** Memória máxima das amostras geradas (cache de leitos + IR), em bytes de Float32. */

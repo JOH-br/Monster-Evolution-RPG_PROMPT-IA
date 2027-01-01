@@ -143,7 +143,8 @@ export class AudioEngine {
     this.limiter.ratio.value = p.limiter.ratio;
     this.limiter.attack.value = p.limiter.attack;
     this.limiter.release.value = p.limiter.release;
-    const spec = IR_SPEC[p.irPerfil];
+    // O ConvolverNode exige a taxa do contexto.
+    const spec = { ...IR_SPEC[p.irPerfil], rate: ctx.sampleRate };
     this.reverb.buffer = toAudioBuffer(ctx, impulseResponse(spec), spec.rate);
   }
 
@@ -164,9 +165,9 @@ export class AudioEngine {
     const ctx = this.ctx;
     if (!ctx || !this.master) return;
     const t = ctx.currentTime;
-    this.master.gain.setTargetAtTime(masterVolume(v), t, 0.05);
     const cv = categoryVolumes(v);
-    for (const c of CATEGORIES) this.cat[c].gain.setTargetAtTime(cv[c], t, 0.05);
+    rampTo(this.master.gain, masterVolume(v), t, 0.05);
+    for (const c of CATEGORIES) rampTo(this.cat[c].gain, cv[c], t, 0.05);
   }
 
   /** Abaixa categorias por um motivo, por alguns segundos (volta devagar). */
@@ -174,15 +175,17 @@ export class AudioEngine {
     const ctx = this.ctx;
     if (!ctx) return;
     const now = ctx.currentTime;
+    const before = duckFactors(this.duckState.active(now));
     this.duckState.add(reason, now, seconds);
     const f = duckFactors(this.duckState.active(now));
     const end = this.duckState.endsAt(now);
     for (const c of CATEGORIES) {
       const g = this.duck[c].gain;
-      g.cancelScheduledValues(now);
-      g.setValueAtTime(g.value, now);
-      g.setTargetAtTime(f[c], now, DUCK_ATTACK);
-      if (f[c] < 1) g.setTargetAtTime(1, end, DUCK_RELEASE);
+      rampTo(g, f[c], now, DUCK_ATTACK, before[c]);
+      if (f[c] < 1) {
+        g.setValueAtTime(f[c], end);
+        g.linearRampToValueAtTime(1, end + DUCK_RELEASE);
+      }
     }
   }
 
@@ -454,8 +457,8 @@ export class AudioEngine {
     const now = ctx?.currentTime ?? 0;
     return {
       perfil: this.profile,
-      volumes: ctx ? (Object.fromEntries(CATEGORIES.map((c) => [c, this.cat[c].gain.value])) as Record<Category, number>) : null,
-      mestre: this.master?.gain.value ?? null,
+      volumes: ctx ? (Object.fromEntries(CATEGORIES.map((c) => [c, targetOf(this.cat[c].gain)])) as Record<Category, number>) : null,
+      mestre: this.master ? targetOf(this.master.gain) : null,
       ducking: this.duckState.active(now),
       mundo: this.mundo.snapshot(),
       vozes: this.voz.ativas(),
@@ -467,6 +470,25 @@ export class AudioEngine {
     };
   }
 }
+
+/**
+ * Rampa linear até `value` em `seconds`. Rampa linear (e não `setTargetAtTime`) porque o Chrome
+ * não avança a automação exponencial de um nó parado (sem som passando): o volume ficaria velho
+ * até o próximo som, e o primeiro som depois de zerar o controle ainda sairia alto.
+ */
+function rampTo(p: AudioParam, value: number, now: number, seconds: number, from = lastTarget.get(p) ?? p.value): void {
+  // Parte do último alvo pedido (o `.value` de um nó parado também fica velho no Chrome).
+  p.cancelScheduledValues(now);
+  p.setValueAtTime(from, now);
+  p.linearRampToValueAtTime(value, now + seconds);
+  lastTarget.set(p, value);
+}
+
+/** Último alvo de cada parâmetro controlado por `rampTo`. */
+const lastTarget = new WeakMap<AudioParam, number>();
+
+/** Valor efetivo de um parâmetro: o último alvo pedido, ou o valor do nó. */
+const targetOf = (p: AudioParam): number => lastTarget.get(p) ?? p.value;
 
 export interface AudioDebug {
   perfil: OutputProfile;
