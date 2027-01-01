@@ -1750,7 +1750,7 @@ export class Game {
     h.resting = false;
     this.evo = { t: 0, plan, revealed: false, done: false, pulse: 0, hero: h, probe: null, slot: null, offers: [] };
     this.openMenuScreen(this.evolutionScreen, () => this.evolutionScreen.begin(m.name));
-    this.audio.cast('luz');
+    this.audio.evolve();
   }
 
   private updateEvolution(dt: number): void {
@@ -3679,7 +3679,7 @@ export class Game {
     if (spell.element) growAffinity(s.monster, spell.element);
     this.trainStat(h, spell.uses === 'forca' ? 'forca' : 'mente', TRAINING.spellCast);
     h.model.attack();
-    this.audio.cast(spell.element ?? 'terra');
+    this.audio.skill(spell);
     this.training?.onAction(h, 'ativa');
     this.refreshSpells(h);
   }
@@ -6228,7 +6228,12 @@ export class Game {
 
   private playMovementSounds(h: Hero, dt: number): void {
     const p = h.body;
-    if (p.jumped) this.audio.jump();
+    // Monstro com asas nas costas bate as asas ao pular, em vez do pulo simples.
+    const back = h.monster?.parts.costas.id;
+    if (p.jumped) {
+      if (back === 'asas' || back === 'asasVazio') this.audio.flap();
+      else this.audio.jump();
+    }
     if (p.landed) this.audio.land();
     if (p.inWater && !h.wasInWater) this.audio.splash();
     h.wasInWater = p.inWater;
