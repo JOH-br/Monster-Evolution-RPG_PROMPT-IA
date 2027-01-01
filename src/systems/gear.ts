@@ -7,6 +7,11 @@ import { ELEMENT_IDS, STAT_IDS, emptyAffinity, type Affinity, type ElementId, ty
 import {
   AFFIXES,
   AFFIX_IDS,
+  FORGE_REFINO,
+  materialGradeOf,
+  REFINO_LEVELS,
+  REFINO_LUCK,
+  type MaterialGrade,
   fuseCost,
   GEAR_BAG,
   GEAR_BASE_IDS,
@@ -43,6 +48,8 @@ export interface GearItem {
   level: number;
   affixes: Affix[];
   sockets: Array<RuneId | null>;
+  /** Phase 32: the grade of the material that refined it (1 = plain). */
+  grau: MaterialGrade;
 }
 
 export interface GearState {
@@ -97,7 +104,7 @@ export function rollGear(baseId: GearBaseId, level: number, rarity: Rarity, uid:
   }
   const [smin, smax] = r.sockets;
   const sockets = Array.from({ length: smin + Math.floor(rng() * (smax - smin + 1)) }, () => null);
-  return { uid, base: baseId, rarity, level: clampLevel(level), affixes, sockets };
+  return { uid, base: baseId, rarity, level: clampLevel(level), affixes, sockets, grau: 1 };
 }
 
 // ---------- Reading a piece ----------
@@ -320,14 +327,26 @@ export function craft(s: Session, id: GearBaseId, rng: Rng, free = false): Actio
   const block = craftBlock(s, id, free);
   if (block) return { ok: false, message: block };
   const b = GEAR_BASES[id];
+  // Phase 32: a refining material in the bag is spent too, and the piece comes out at its grade.
+  const ref = free ? null : refinoOf(s, id);
   if (!free) {
     for (const [mat, q] of b.materials) removeItem(s.inventory, mat, q);
     s.wallet -= b.brilhos;
+    if (ref) removeItem(s.inventory, ref.item, ref.qty);
   }
-  const luck = Math.min(0.5, s.monster.level / 60);
-  const item = rollGear(id, s.monster.level, rollRarity(rng, luck), s.gear.nextUid++, rng);
+  const grau: MaterialGrade = ref ? materialGradeOf(ref.item) : 1;
+  const luck = Math.min(0.5, s.monster.level / 60) + (grau - 1) * REFINO_LUCK;
+  const item = rollGear(id, s.monster.level + (grau - 1) * REFINO_LEVELS, rollRarity(rng, luck), s.gear.nextUid++, rng);
+  item.grau = grau;
   s.gear.bag.push(item);
-  return { ok: true, message: `Forjou: ${gearName(item)} (${RARITIES[item.rarity].name}).`, item };
+  const refined = ref ? `, refinada com ${ITEMS[ref.item].name}` : '';
+  return { ok: true, message: `Forjou: ${gearName(item)} (${RARITIES[item.rarity].name}${refined}).`, item };
+}
+
+/** Phase 32: the refining material of a recipe, when the bag holds enough of it. */
+export function refinoOf(s: Session, id: GearBaseId): { item: ItemId; qty: number } | null {
+  const r = FORGE_REFINO[id];
+  return r && countOf(s.inventory, r.item) >= r.qty ? r : null;
 }
 
 export function learnRecipe(g: GearState, id: GearBaseId): boolean {

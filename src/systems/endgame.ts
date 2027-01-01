@@ -1,4 +1,6 @@
+import { hashCell } from '../core/rng';
 import { BOSS_IDS } from '../data/bosses';
+import { RIFT_MODIFIER_IDS, RIFT_MODIFIERS, type RiftModifierDef, type RiftModifierId } from '../data/riftModifiers';
 import { WILD_IDS, type WildSpeciesId } from '../data/wild';
 import { emptyWorldLog } from './quests';
 import type { Session } from './session';
@@ -39,6 +41,7 @@ export function startNgPlus(s: Session): number {
   w.builds = Object.fromEntries(Object.entries(old.builds).map(([v, list]) => [v, [...(list ?? [])]]));
   w.defended = [...old.defended];
   w.gifts = { ...old.gifts };
+  w.estilos = { ...old.estilos };
   s.world = w;
   return w.ng;
 }
@@ -66,22 +69,31 @@ export interface RiftPlan {
   /** Time for every wave together. */
   seconds: number;
   reward: { brilhos: number; xp: number };
+  /** Phase 32: the rule of the day, or null for the plain tier. */
+  modifier: RiftModifierDef | null;
 }
 
 /** The next tier to try. */
 export const nextRiftTier = (s: Session): number => s.world.rift.best + 1;
 
+/** Phase 32: the day's rule for the Fendas. Same for everyone on the same in-game day. */
+export const riftModifierOf = (day: number): RiftModifierId => RIFT_MODIFIER_IDS[hashCell(day, 3, 0xf3d1) % RIFT_MODIFIER_IDS.length];
+
 /**
  * A tier, the same every time (no dice): more foes, higher levels and elites as it climbs.
  * Levels follow the monster (a little below it at tier 1) plus the Novo Jogo+ cycle.
+ * The day's modifier (phase 32) changes the plan, and nothing else.
  */
-export function riftPlan(tier: number, monsterLevel: number, cycle: number): RiftPlan {
+export function riftPlan(tier: number, monsterLevel: number, cycle: number, modifier: RiftModifierId | null = null): RiftPlan {
+  const mod = modifier ? RIFT_MODIFIERS[modifier] : null;
   const t = Math.max(1, Math.floor(tier));
-  const level = Math.min(60, Math.max(1, monsterLevel - 2 + t + ngLevelBonus(cycle)));
+  const level = Math.min(60, Math.max(1, monsterLevel - 2 + t + ngLevelBonus(cycle) + (mod?.foeLevel ?? 0)));
+  const cap = 8 + Math.max(0, mod?.foesPerWave ?? 0);
   const waves: RiftFoe[][] = [];
   for (let wave = 0; wave < RIFT_WAVES; wave++) {
-    const count = Math.min(8, 2 + wave + Math.floor(t / 2));
-    const elites = wave === RIFT_WAVES - 1 ? (t >= 6 ? 2 : t >= 3 ? 1 : 0) : 0;
+    const count = Math.max(1, Math.min(cap, 2 + wave + Math.floor(t / 2) + (mod?.foesPerWave ?? 0)));
+    const tierElites = wave === RIFT_WAVES - 1 ? (t >= 6 ? 2 : t >= 3 ? 1 : 0) : 0;
+    const elites = Math.min(count, tierElites + (mod?.elitesPerWave ?? 0));
     const foes: RiftFoe[] = [];
     for (let i = 0; i < count; i++) {
       foes.push({ species: WILD_IDS[(t + wave + i) % WILD_IDS.length], level: level + (wave === RIFT_WAVES - 1 ? 1 : 0), elite: i < elites });
@@ -92,8 +104,12 @@ export function riftPlan(tier: number, monsterLevel: number, cycle: number): Rif
   return {
     tier: t,
     waves,
-    seconds: Math.min(240, 50 + total * 12),
-    reward: { brilhos: Math.round((30 + 20 * t) * (1 + cycle * 0.25)), xp: Math.round((40 + 30 * t) * (1 + cycle * 0.25)) },
+    seconds: Math.min(240, Math.round((50 + total * 12) * (mod?.timeMult ?? 1))),
+    reward: {
+      brilhos: Math.round((30 + 20 * t) * (1 + cycle * 0.25) * (mod?.brilhosMult ?? 1)),
+      xp: Math.round((40 + 30 * t) * (1 + cycle * 0.25) * (mod?.xpMult ?? 1)),
+    },
+    modifier: mod,
   };
 }
 

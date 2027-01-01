@@ -24,17 +24,20 @@ import {
   STARTER_RECIPES,
   type GearBaseId,
   type GearSlot,
+  type MaterialGrade,
   type Rarity,
 } from '../data/gear';
 import type { Affix, GearItem, GearState } from './gear';
 import { emptyWorldLog, FOG_N, questDef, type QuestState, type WorldLog } from './quests';
 import { TOTEM_IDS, VILLAGE_IDS, REP_MAX, type TotemId, type VillageId } from '../data/places';
 import { ACHIEVEMENTS } from '../data/achievements';
-import { VILLAGE_BUILDS } from '../data/villageLife';
+import { ESTILO_INFO, VILLAGE_BUILDS } from '../data/villageLife';
 import { BOSS_IDS, isBossId } from '../data/bosses';
 import { MAX_LEVEL } from './progression';
 import type { Buff, Session } from './session';
 import { BODY_TEMP_NORMAL } from './survival';
+import type { MarketState } from './market';
+import { MARKET } from '../data/market';
 
 export type SlotId = 1 | 2 | 3 | 'sandbox';
 export const SLOT_IDS: readonly SlotId[] = [1, 2, 3];
@@ -132,6 +135,18 @@ function skillState(v: unknown): SkillState {
   const eq = Array.isArray(o.equipped) ? o.equipped.slice(0, 4) : [];
   const equipped = [0, 1, 2, 3].map((i) => (typeof eq[i] === 'string' && /^[a-z]:[A-Za-z]+$/.test(eq[i] as string) ? (eq[i] as string) : null));
   return { ranks, equipped, bonus: int(o.bonus, 0, 999, 0) };
+}
+
+/** Phase 32: old saves start with a calm market (no deviation from the base prices). */
+function marketState(v: unknown): MarketState {
+  const o = obj(v);
+  const pressure: MarketState['pressure'] = {};
+  for (const [k, n] of Object.entries(obj(o.pressure))) {
+    if (!isItemId(k)) continue;
+    const p = num(n, -MARKET.limit, MARKET.limit, 0);
+    if (p !== 0) pressure[k] = p;
+  }
+  return { day: int(o.day, 0, 1e7, 0), pressure };
 }
 
 function trainingLog(v: unknown): TrainingLog {
@@ -236,7 +251,8 @@ function gearItem(v: unknown, seen: Set<number>): GearItem | null {
   const sockets = (Array.isArray(v.sockets) ? v.sockets : [])
     .slice(0, 3)
     .map((r) => (isItemId(r) && ITEMS[r].kind === 'runa' ? r : null)) as GearItem['sockets'];
-  return { uid, base: v.base, rarity, level: int(v.level, 1, MAX_LEVEL, 1), affixes, sockets };
+  // Phase 32: pieces from before the refining grades are plain (grade 1).
+  return { uid, base: v.base, rarity, level: int(v.level, 1, MAX_LEVEL, 1), affixes, sockets, grau: int(v.grau, 1, 3, 1) as MaterialGrade };
 }
 
 /** Old saves (before phase 10) start with no equipment and the starter patterns. */
@@ -311,6 +327,13 @@ function worldLog(v: unknown, x: number, z: number): WorldLog {
     const d = obj(o.gifts)[vid];
     if (typeof d === 'number') w.gifts[vid] = int(d, 0, 1e7, 0);
   }
+  // Phase 32: the style a quest choice gave to a build (only real builds and real styles; old saves get none).
+  for (const [key, estilo] of Object.entries(obj(o.estilos))) {
+    const [vid, build] = key.split(':');
+    if (VILLAGE_IDS.includes(vid as VillageId) && (VILLAGE_BUILDS[vid as VillageId] as readonly string[]).includes(build) && typeof estilo === 'string' && ESTILO_INFO[estilo]) {
+      w.estilos[key] = estilo;
+    }
+  }
   return w;
 }
 
@@ -356,6 +379,7 @@ export function sanitizeSession(v: unknown): Session | null {
     kills,
     gear: gearState(v.gear),
     world: worldLog(v.world, 0, 0),
+    market: marketState(v.market),
   };
   s.energy = num(v.energy, 0, maxEnergyFor(m.stats), maxEnergyFor(m.stats));
   return s;

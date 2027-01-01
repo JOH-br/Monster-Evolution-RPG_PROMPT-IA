@@ -180,5 +180,8 @@ export const MERCHANT_STOCK: readonly ItemId[] = [
   'runaCasca',
 ];
 
+/** Parte do preço-base que a mercadora paga quando você vende. */
+export const SELL_SHARE = 0.4;
+
 export const buyPrice = (id: ItemId): number => ITEMS[id].value;
-export const sellPrice = (id: ItemId): number => Math.max(1, Math.floor(ITEMS[id].value * 0.4));
+export const sellPrice = (id: ItemId): number => Math.max(1, Math.floor(ITEMS[id].value * SELL_SHARE));

@@ -168,3 +168,19 @@ Em jogo (aprovação do dono, com o número final de tuning dele):
 - [ ] Selvagem de perto não acerta o voador acima de 3 m ("Voou alto!").
 - [ ] Controle: segurar A decola; toque: segurar o botão Pular decola.
 - [ ] Quadrúpede, Cauda e Lesma não voam, mesmo com asas.
+## 12. Sistemas de RPG (fase 32)
+
+Conferido por teste automático (regras puras, com save antigo):
+
+- [x] Resistências numéricas por monstro: a espécie e a linhagem dão a base, a afinidade soma (`tests/resistance.test.ts`).
+- [x] Estados empilham até 3 golpes; duração, cancelamento e efeito por pilha estão em `src/data/statusRules.ts` (`tests/stacks.test.ts`).
+- [x] Missão com ramificação: a festa do Vale abre uma de duas missões, muda a reputação e o estilo da festa (`tests/branching.test.ts`).
+- [x] Preço da banca reage às compras e às vendas, limitado a ±30%, e volta em 3 dias do jogo (`tests/market.test.ts`).
+- [x] Forja com graus de material: um refino na bolsa dá uma peça de grau maior (`tests/forge.test.ts`).
+- [x] Modificador diário nas Fendas, uma regra por dia (`tests/rift.test.ts`).
+- [x] Saves da fase 23 abrem e recebem os padrões dos campos novos (`tests/save32.test.ts`).
+
+Em aberto:
+
+- [ ] Simulação de 1000 combates (40% a 70% de vitória): **não cumprida**. Medição com os números atuais: o monstro vence 100% nos três biomas, mesmo com o ataque corpo a corpo no ritmo real (0,55 s). Ver `tests/balance.test.ts` (`it.fails`, a trocar por `it` quando a faixa for cumprida). A dureza dos selvagens é decisão do dono.
+- [ ] Em jogo: a banca sobe e desce de preço, o refino aparece na forja, a regra do dia aparece ao entrar na Fenda e a escolha da festa abre a missão certa.

@@ -22,6 +22,8 @@ import {
   createSession,
   effectiveStats,
   harvestBush,
+  precoCompra,
+  precoVenda,
   sell,
   START_BRILHOS,
   takeGuideGift,
@@ -125,9 +127,14 @@ describe('economy (phase 3 acceptance)', () => {
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 400; i++) {
       const id = MERCHANT_STOCK[Math.floor(rnd() * MERCHANT_STOCK.length)];
+      // Phase 32: prices move with every trade, so the expected amount uses the price of that moment.
       if (rnd() < 0.55) {
-        if (buy(s, id).ok) expected -= buyPrice(id);
-      } else if (sell(s, id).ok) expected += sellPrice(id);
+        const price = precoCompra(s, id);
+        if (buy(s, id).ok) expected -= price;
+      } else {
+        const price = precoVenda(s, id);
+        if (sell(s, id).ok) expected += price;
+      }
       expect(s.wallet).toBe(expected);
       expect(s.wallet).toBeGreaterThanOrEqual(0);
     }

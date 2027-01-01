@@ -76,6 +76,12 @@ export const VILLAGE_BUILDS: Record<VillageId, readonly string[]> = {
   oasis: ['cisterna', 'toldos', 'festa'],
 };
 
+/** Phase 32: the style an obra takes when a quest choice decides it. */
+export const ESTILO_INFO: Record<string, { name: string; perk: string }> = {
+  lanternas: { name: 'Lanternas', perk: 'Luzes penduradas por toda a aldeia.' },
+  fogueira: { name: 'Fogueira', perk: 'Roda de história ao redor do fogo.' },
+};
+
 export const BUILD_INFO: Record<string, { name: string; perk: string }> = {
   celeiro: { name: 'Celeiro', perk: 'Uma cesta de frutas por dia com o Grão.' },
   moinho: { name: 'Moinho', perk: 'O Vale fica mais bonito e a reputação sobe mais rápido.' },
@@ -221,10 +227,47 @@ export const VILLAGE_QUESTS: QuestDef[] = [
     choice: {
       prompt: 'E a festa, como vai ser? Lanternas a noite toda ou uma fogueira enorme?',
       options: [
-        { label: 'Lanternas', reply: 'Lanternas! Vai ficar lindo de longe.', rewards: { xp: 40, brilhos: 0 } },
-        { label: 'Fogueira', reply: 'Fogueira! Todo mundo em volta, contando história.', rewards: { xp: 0, brilhos: 40 } },
+        {
+          label: 'Lanternas',
+          reply: 'Lanternas! Vai ficar lindo de longe.',
+          rewards: { xp: 40, brilhos: 0, rep: { oasis: 3 } },
+          obra: { village: 'vale', build: 'festa', estilo: 'lanternas' },
+        },
+        {
+          label: 'Fogueira',
+          reply: 'Fogueira! Todo mundo em volta, contando história.',
+          rewards: { xp: 0, brilhos: 40, rep: { geada: 3 } },
+          obra: { village: 'vale', build: 'festa', estilo: 'fogueira' },
+        },
       ],
     },
+  }),
+  // Ramificação: cada escolha da festa abre uma missão diferente.
+  q({
+    id: 'v_lanternas',
+    title: 'Lanternas para a noite',
+    kind: 'lateral',
+    village: 'vale',
+    giver: 'moleiro',
+    summary: 'Traga 6 Fibras para fazer as lanternas da festa.',
+    intro: 'Lanternas, então! Cada uma leva fibra trançada e um pouco de paciência. Seis fibras e a noite vai brilhar.',
+    done: 'Olha as luzes subindo! O Oásis deve estar vendo também.',
+    objective: { type: 'entregar', item: 'fibra', count: 6 },
+    rewards: { xp: 60, brilhos: 30, rep: { vale: 4 } },
+    requiresChoice: [{ quest: 'v_festa', option: 0 }],
+  }),
+  q({
+    id: 'v_fogueira',
+    title: 'Capas para a roda',
+    kind: 'lateral',
+    village: 'vale',
+    giver: 'trigal',
+    summary: 'Traga 4 Couros para as capas da roda da fogueira.',
+    intro: 'Fogueira grande pede gente agasalhada em volta. Quatro couros para as capas, e a roda vai até de madrugada.',
+    done: 'Que roda! A Mestra Trigal cantou até rouquejar.',
+    objective: { type: 'entregar', item: 'couro', count: 4 },
+    rewards: { xp: 60, brilhos: 30, rep: { vale: 4 } },
+    requiresChoice: [{ quest: 'v_festa', option: 1 }],
   }),
 
   // ---------- Geada ----------

@@ -18,3 +18,16 @@ export type Stats = Record<StatId, number>;
 export type Affinity = Record<ElementId, number>;
 
 export const emptyAffinity = (): Affinity => ({ fogo: 0, agua: 0, vento: 0, terra: 0, luz: 0, sombra: 0 });
+
+/**
+ * Resistências numéricas (phase 32), em pontos de porcentagem: a espécie traz a do próprio elemento
+ * e a dos elementos da linhagem; a afinidade atual soma um pouco mais (`perAffinity` por ponto de afinidade).
+ * Valor negativo = fraqueza. Limites para o dano não virar zero nem infinito.
+ */
+export const RESIST = {
+  own: 10,
+  lineage: 5,
+  perAffinity: 0.1,
+  min: -30,
+  max: 60,
+} as const;

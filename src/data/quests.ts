@@ -38,6 +38,14 @@ export interface QuestRewards {
   recipe?: GearBaseId;
 }
 
+/** Phase 32: an option may also set a build's style (an obra) in its village; the rewards (rep may be negative) apply too. */
+export interface QuestChoiceOption {
+  label: string;
+  reply: string;
+  rewards: QuestRewards;
+  obra?: { village: VillageId; build: string; estilo: string };
+}
+
 export interface QuestDef {
   id: string;
   title: string;
@@ -60,7 +68,9 @@ export interface QuestDef {
   /** Phase 22: the village whose quest line this belongs to. */
   village?: VillageId;
   /** Phase 22: a choice on turn-in; the chosen option's rewards come on top. */
-  choice?: { prompt: string; options: Array<{ label: string; reply: string; rewards: QuestRewards }> };
+  choice?: { prompt: string; options: QuestChoiceOption[] };
+  /** Phase 32: only offered after these choices were made (quest id → option index). Branches of a quest line. */
+  requiresChoice?: Array<{ quest: string; option: number }>;
 }
 
 const q = (d: QuestDef): QuestDef => d;

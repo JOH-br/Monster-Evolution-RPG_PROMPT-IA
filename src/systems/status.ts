@@ -1,8 +1,9 @@
 import type { ElementId } from '../data/elements';
 import type { SpellEffect } from '../data/spells';
+import { BLIND_MISS_BY_STACK, CONTROL_STATUS, SLOW_BY_STACK, STACK_TIME_BONUS, STATUS_RULES, type StatusId } from '../data/statusRules';
 import type { WildState } from './wild';
 
-export type StatusId = 'queimando' | 'encharcado' | 'congelado' | 'atordoado' | 'cego' | 'envenenado';
+export type { StatusId } from '../data/statusRules';
 
 export const STATUS_LABEL: Record<StatusId, string> = {
   queimando: 'Queimando',
@@ -32,17 +33,58 @@ export const EFFECT_STATUS: Partial<Record<SpellEffect, StatusId>> = {
   envenenar: 'envenenado',
 };
 
+/** The timer (seconds left) of each status on a wild. */
+export const STATUS_TIMER: Record<StatusId, 'burnT' | 'slowT' | 'freezeT' | 'stunT' | 'blindT' | 'poisonT'> = {
+  queimando: 'burnT',
+  encharcado: 'slowT',
+  congelado: 'freezeT',
+  atordoado: 'stunT',
+  cego: 'blindT',
+  envenenado: 'poisonT',
+};
+
 /** Statuses a wild has right now. */
 export function statusesOf(w: WildState): StatusId[] {
-  const out: StatusId[] = [];
-  if (w.burnT > 0) out.push('queimando');
-  if (w.slowT > 0) out.push('encharcado');
-  if (w.freezeT > 0) out.push('congelado');
-  if (w.stunT > 0) out.push('atordoado');
-  if (w.blindT > 0) out.push('cego');
-  if (w.poisonT > 0) out.push('envenenado');
-  return out;
+  return (Object.keys(STATUS_TIMER) as StatusId[]).filter((id) => w[STATUS_TIMER[id]] > 0);
 }
+
+/** Stacks a status has right now (at least 1 while it is active, 0 when it is not). */
+export function stackOf(w: WildState, id: StatusId): number {
+  return w[STATUS_TIMER[id]] > 0 ? Math.max(1, w.stacks[id]) : 0;
+}
+
+/** Removes a status and its stacks. */
+export function clearStatus(w: WildState, id: StatusId): void {
+  w[STATUS_TIMER[id]] = 0;
+  w.stacks[id] = 0;
+}
+
+/**
+ * Puts a status on a wild, following its rule in data: the statuses it cancels go, the stacks grow
+ * (up to maxStacks), and the timer is renewed. Control statuses last longer with each extra stack.
+ * Returns the stacks after the hit.
+ */
+export function landStatus(w: WildState, id: StatusId): number {
+  const rule = STATUS_RULES[id];
+  for (const c of rule.cancels) clearStatus(w, c);
+  const prev = stackOf(w, id);
+  const stacks = Math.min(rule.maxStacks, prev + 1);
+  w.stacks[id] = stacks;
+  const extra = CONTROL_STATUS.includes(id) ? 1 + STACK_TIME_BONUS * (stacks - 1) : 1;
+  w[STATUS_TIMER[id]] = rule.seconds * extra;
+  return stacks;
+}
+
+/** Forgets the stacks of every status whose timer has run out. */
+export function expireStacks(w: WildState): void {
+  for (const id of Object.keys(STATUS_TIMER) as StatusId[]) if (w[STATUS_TIMER[id]] <= 0) w.stacks[id] = 0;
+}
+
+/** Speed left to an encharcado wild with `stacks` stacks (1 when it is not wet). */
+export const slowFactor = (stacks: number): number => SLOW_BY_STACK[Math.min(SLOW_BY_STACK.length - 1, Math.max(0, stacks))];
+
+/** Chance that a blind wild misses a bite with `stacks` stacks. */
+export const blindMiss = (stacks: number): number => BLIND_MISS_BY_STACK[Math.min(BLIND_MISS_BY_STACK.length - 1, Math.max(0, stacks))];
 
 export interface Combo {
   name: string;
@@ -64,14 +106,14 @@ export const SPREAD_RADIUS = 4;
 export function elementCombo(w: WildState, element: ElementId | null): Combo | null {
   if (!element) return null;
   if (element === 'fogo' && w.slowT > 0) {
-    w.slowT = 0;
+    clearStatus(w, 'encharcado');
     return { name: 'Vapor', mult: 1.5 };
   }
   if (element === 'agua' && w.slowT > 0 && w.freezeT <= 0) {
     return { name: 'Congelou', mult: 1, effect: 'congelar' };
   }
   if (element === 'terra' && w.freezeT > 0) {
-    w.freezeT = 0;
+    clearStatus(w, 'congelado');
     return { name: 'Estilhaçar', mult: 2 };
   }
   if (element === 'vento' && w.burnT > 0) {
@@ -81,7 +123,7 @@ export function elementCombo(w: WildState, element: ElementId | null): Combo | n
     return { name: 'Emboscada', mult: 1.6 };
   }
   if (element === 'luz' && w.poisonT > 0) {
-    w.poisonT = 0;
+    clearStatus(w, 'envenenado');
     return { name: 'Purificação', mult: 1.8 };
   }
   return null;
