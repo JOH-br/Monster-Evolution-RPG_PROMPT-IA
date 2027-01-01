@@ -243,7 +243,7 @@ O dono disse que os monstros são muito mais fortes que em outros jogos com voo,
 - [ ] Simulação com semente fixa: 1000 combates do monstro contra selvagem no nível do bioma dão vitória entre 40% e 70%. Se a simulação sair disso, o número é revisado antes de fechar a fase.
 - [ ] Nenhum save antigo quebra (migração testada).
 
-### Fase 33: conexão entre aparelhos
+### Fase 33: conexão entre aparelhos (adiada pelo dono em 2027-01-01)
 
 Três níveis, do mais simples ao mais ambicioso. O primeiro nível já está feito (QR, fase 24).
 
@@ -365,7 +365,7 @@ Motivo de A continuar como reserva: ele não depende de servidor, e o dono pode 
 34 ──► depois de tudo
 ```
 
-Ordem recomendada: 25, 26, 27, depois 28 e 29 em paralelo, depois 30. A fase 31 pode começar em paralelo com 27. A 32 e a 33a são independentes e podem ser puxadas antes se o dono preferir conexão primeiro.
+Ordem recomendada (revista na seção 14): 35 (alicerce) antes de continuar, depois 25, 26, 27, depois 28 e 29 em paralelo, depois 30. A fase 31 pode começar em paralelo com 27. A 32 e a 33a são independentes e podem ser puxadas antes se o dono preferir conexão primeiro.
 
 ---
 
@@ -376,7 +376,7 @@ Ordem recomendada: 25, 26, 27, depois 28 e 29 em paralelo, depois 30. A fase 31 
 - Versão para iPhone (iOS) e loja de aplicativos (Play Store, Microsoft Store, Steam).
 - Retargeting ou captura de movimento (mocap). Criaturas não são humanoides.
 - Inteligência artificial para gerar histórias, sons ou modelos.
-- Tradução para outros idiomas além do português.
+- Tradução para idiomas além de português, inglês e espanhol (inglês e espanhol entram na fase 39).
 - Mudança do motor (Three.js fica) e do Vite.
 - Assinatura do APK (chave do dono, fora do projeto).
 - Monetização.
@@ -437,3 +437,80 @@ Ordem recomendada: 25, 26, 27, depois 28 e 29 em paralelo, depois 30. A fase 31 
 
 - Fase 24: leitura de QR dentro do app (`src/net/qrScan.ts`, `src/ui/qrScanner.ts`, `src/ui/lanScreen.ts`, `tests/qrScan.test.ts`), dependência jsQR 1.4.0 fixada, permissão de câmera no Android e textos do README e de `docs/arte.md` atualizados.
 - Este contrato (`CONTRATO.md`).
+
+---
+
+## 14. Proposta V4 encaixada (aprovada pelo dono em 2027-01-01)
+
+O dono aprovou uma segunda proposta de v4, escrita antes deste arquivo. Em vez de trocar um plano pelo outro, as duas foram juntadas: as fases 24 a 34 acima ficam com os mesmos números, o que se sobrepõe vira complemento da fase equivalente, e o que é novo entra como fases 35 a 39.
+
+Decisões do dono sobre a proposta:
+- Jogar pela internet (fase 33) e publicação na Play Store: ficam para depois.
+- Idiomas: inglês e espanhol.
+- A ordem da proposta fica como está: o alicerce vem primeiro.
+
+**Complementos das fases existentes**
+
+| Fase | O que a proposta acrescenta |
+| --- | --- |
+| 29 Sons em camadas | Música que entra e sai com o perigo, a hora e o lugar; ambiente por bioma (vento, água, caverna com eco); passos por superfície; voz por espécie; volume por categoria e compressor para o celular. |
+| 31 Mapa maior | Dois biomas novos (pântano com névoa e planalto de vento); cavernas e masmorras curtas com quebra-cabeças (alavanca, placa de pressão, elemento que abre caminho); interior das casas e a Toca do monstro, decorável; eventos do mundo (chuva de meteoros com minério raro, migração, ninhos). |
+| 32 Sistemas de RPG | Aparar no tempo certo e esquiva perfeita com câmera lenta curta; combos leves e pesados; reações entre elementos; selvagens com papéis (atirador, curandeiro, escudeiro, líder de bando); 4 chefes novos que pedem essas mecânicas. O modo assistido continua. |
+
+**Fases novas**
+
+### Fase 35: alicerce (vem antes da fase 26)
+- `src/game.ts` dividido em módulos (mundo, combate, aldeias, menus, rede, perfil), sem mudar o jogo.
+- Testes de navegador dentro do repositório, rodando no GitHub a cada envio junto com testes, tipos e build.
+- Orçamento de desempenho que reprova o teste: chamadas de desenho, triângulos e memória.
+- A API de depuração (`window.__mer`) só existe no build de teste, não no jogo publicado.
+
+Critérios:
+- [ ] `game.ts` abaixo de 1500 linhas; os testes e os smokes de navegador passam sem mudar as expectativas.
+- [ ] O fluxo do GitHub roda testes, tipos, build e smokes a cada envio.
+- [ ] No build publicado, `window.__mer` não existe.
+- [ ] Relatório de FPS antes e depois no `docs/QA.md`, sem perda na Média.
+
+### Fase 36: monstro do jeito do jogador
+- Editor de aparência: cor por parte, padrões (listras, pintas) e acessórios ganhos em conquistas.
+- Companheiro: um selvagem que o jogador ajudou passa a seguir e lutar junto, um de cada vez.
+- Culinária e poções com efeito de verdade (resistir ao frio, nadar mais, ver no escuro).
+
+Critérios:
+- [ ] Teste: a aparência escolhida vai no save e volta igual; um save da v3 abre sem aparência escolhida.
+- [ ] Teste: o companheiro segue, luta, desmaia e volta; nunca há mais de um.
+- [ ] Teste de cada receita e da duração dos efeitos.
+
+### Fase 37: histórias e moradores
+- Atos 4 e 5 da campanha, com cenas de câmera e um final que muda com as escolhas.
+- Afinidade com cada morador: presentes, pedidos pessoais e uma história curta por morador.
+- Vozes geradas na hora (balbucio com timbre próprio por personagem), sem gravação.
+- Diário de lore que se desbloqueia no bestiário, nas ruínas e nas masmorras.
+
+Critérios:
+- [ ] Cerca de 30 missões novas, cada uma com teste de início e de entrega.
+- [ ] Teste: cada final é alcançável e as escolhas que o decidem ficam no save.
+
+### Fase 38: fim de jogo
+- Desafio da semana com a mesma semente para todos (Fenda com regras especiais).
+- Corrida de chefes, Fenda sem fim com modificadores, bestiário completo com recompensas.
+- Placar só local. Placar online depende da fase 33 e fica para depois.
+
+Critérios:
+- [ ] Teste: a mesma semana gera o mesmo desafio em qualquer aparelho.
+- [ ] Teste: o placar local ordena, empata e sobrevive a um save importado.
+
+### Fase 39: mais gente jogando
+- Inglês e espanhol: todos os textos saem do código para arquivos de tradução, com o idioma nas Configurações.
+- Acessibilidade: modos para daltonismo, legenda para sons importantes, toque reorganizável e vibração.
+- Exportar e importar o save em arquivo. Nuvem e Play Store ficam de fora (seção 9 e decisão do dono).
+- Versão instalável pelo navegador (PWA) e aviso de versão nova no PC.
+
+Critérios:
+- [ ] Teste: nenhum texto visível fica fora dos arquivos de tradução; as três línguas têm as mesmas chaves.
+- [ ] Teste: cada modo de daltonismo passa a checagem de contraste das cores de status.
+- [ ] A fase 34 (fechamento) passa a valer depois desta.
+
+**Ordem final:** 35, depois 25 (em andamento), 26, 27, 28 e 29, 30, 31, 32, 36, 37, 38, 39 e, por último, 34. A fase 33 fica parada até o dono decidir.
+
+**Sobre o lançamento v4.0.0:** a versão publicada em 2027-01-01 traz só a fase 24 e o começo da 25. Ela foi marcada como versão de teste no GitHub, e a v3.0.0 segue como a versão estável até a fase 34 fechar.
