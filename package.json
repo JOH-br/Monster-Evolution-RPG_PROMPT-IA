@@ -14,6 +14,7 @@
     "dist:android": "npm run build && npx --yes @capacitor/cli@9.2.1 sync android"
   },
   "dependencies": {
+    "jsqr": "1.4.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

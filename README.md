@@ -196,7 +196,7 @@ A tela **Controles** (na tela inicial e na pausa) mostra todos os comandos no te
   - No celular não há tela dividida.
 - **Rede local (v2, experimental):** dois aparelhos na mesma rede (Wi-Fi ou cabo) jogam juntos, cada um na sua tela, sem servidor nenhum.
   - Quem hospeda: Pausa › Co-op local › Convidar pela rede › Gerar convite. Mande o código (ou mostre o QR, que abre o jogo direto na tela de entrar).
-  - Quem entra: na tela inicial, Entrar numa sala › escolha o monstro de um slot › cole o código › Gerar resposta. Quem hospeda cola a resposta e toca em Conectar.
+  - Quem entra: na tela inicial, Entrar numa sala › escolha o monstro de um slot › Ler QR do convite (a câmera lê o QR da tela de quem hospeda; sem câmera, escolha uma foto) ou cole o código › Gerar resposta. Quem hospeda lê o QR da resposta (ou cola) e toca em Conectar.
   - Quem hospeda decide tudo: selvagens, dano, saque, chefes e a hora. Quem entra só move o próprio monstro; um salto impossível é recusado e o monstro volta para onde estava.
   - O save de quem entra continua no aparelho dele e é regravado a cada 2 s com o que quem hospeda manda. Antes de entrar, o jogo guarda uma cópia do save como estava.
   - Na sala, os menus do monstro (habilidades, equipamento, árvore) e as mesclagens ficam para quando cada um jogar o próprio save.

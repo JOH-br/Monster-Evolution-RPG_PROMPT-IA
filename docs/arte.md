@@ -1,7 +1,8 @@
 # Bíblia de arte — Monster Evolution (v3)
 
 Regras que todo modelo novo segue. Tudo é gerado por código: nenhum arquivo de
-imagem ou modelo pronto, nada baixado. A única biblioteca é o three (MIT).
+imagem ou modelo pronto, nada baixado. A biblioteca de desenho é o three (MIT); o
+leitor de QR da conexão é o jsQR (Apache-2.0), que não mexe na arte.
 
 ## 1. Estilo em uma frase
 

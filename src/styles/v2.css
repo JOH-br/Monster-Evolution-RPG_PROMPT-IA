@@ -1235,7 +1235,14 @@ body[data-split='grid'] .hud-status { transform: scale(0.82); transform-origin: 
   .lan-qr { width: 168px; height: 168px; }
 }
 
-/* ---------- Phase 15: photo mode, monster card, high contrast ---------- */
+/* ---------- Leitura de QR dentro do app (câmera ou foto) ---------- */
+.lan-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.qr-scan { z-index: 6; background: rgba(6, 10, 18, 0.72); backdrop-filter: blur(3px); }
+.qr-panel { width: min(460px, 100%); text-align: center; }
+.qr-panel h2 { margin: 0 0 8px; }
+.qr-video { display: block; width: 100%; max-height: 52vh; object-fit: cover; border-radius: 8px; background: #000; }
+.qr-note { min-height: 1.3em; margin: 10px 0; color: var(--warm); font-size: 0.9rem; }
+
 body.photo-mode #ui > :not(.photo-screen) {
   display: none !important;
 }

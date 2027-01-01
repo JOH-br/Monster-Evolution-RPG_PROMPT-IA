@@ -1,5 +1,7 @@
 import { encodeQr } from '../net/qr';
+import { unpackSignal } from '../net/signal';
 import { el, Screen } from './dom';
+import { QrScanner } from './qrScanner';
 
 export interface LanHostActions {
   /** Starts an invitation: the code to send and the link a phone camera can open. */
@@ -75,6 +77,8 @@ export class LanScreen extends Screen {
   private readonly body: HTMLElement;
   private readonly status: HTMLElement;
   private readonly title: HTMLElement;
+  /** Reads the QR codes of the invite and of the answer with the camera (or a photo). */
+  private readonly scanner: QrScanner;
   private onCloseBtn: () => void = () => undefined;
   private busy = false;
 
@@ -97,11 +101,19 @@ export class LanScreen extends Screen {
     this.body = body;
     this.status = status;
     this.title = title;
+    this.scanner = new QrScanner();
+    this.root.append(this.scanner.root);
     closeBtn.addEventListener('click', () => this.onCloseBtn());
   }
 
   setStatus(text: string): void {
     this.status.textContent = text;
+  }
+
+  /** Closing this screen also turns the camera off. */
+  override hide(): void {
+    this.scanner.close();
+    super.hide();
   }
 
   /** Host: invite one more player. */
@@ -118,7 +130,19 @@ export class LanScreen extends Screen {
       spellcheck: 'false',
     }) as HTMLTextAreaElement;
     const connectBtn = el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'conectar', disabled: true }, 'Conectar') as HTMLButtonElement;
-    const step2 = el('div', { class: 'lan-step hidden' }, el('h3', {}, '2. A resposta'), answer, connectBtn);
+    const scanAnswer = el('button', { class: 'btn', type: 'button', 'data-action': 'ler-qr-resposta' }, 'Ler QR da resposta') as HTMLButtonElement;
+    scanAnswer.addEventListener('click', () =>
+      this.scanner.open({
+        title: 'Ler a resposta do parceiro',
+        accept: (text) => unpackSignal(text)?.kind === 'resposta',
+        onFound: (text) => {
+          answer.value = text;
+          connectBtn.disabled = answer.value.trim().length < 20;
+          this.setStatus('Resposta lida. Toque em Conectar.');
+        },
+      }),
+    );
+    const step2 = el('div', { class: 'lan-step hidden' }, el('h3', {}, '2. A resposta'), answer, el('div', { class: 'lan-row' }, scanAnswer, connectBtn));
     const startBtn = el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'gerar-convite' }, 'Gerar convite') as HTMLButtonElement;
     invite.copyBtn.addEventListener('click', () => void copy(invite.area).then((ok) => this.setStatus(ok ? 'Código copiado.' : 'Selecione o código e copie.')));
     startBtn.addEventListener('click', () => {
@@ -211,6 +235,17 @@ export class LanScreen extends Screen {
     }) as HTMLTextAreaElement;
     room.value = prefill;
     const answerBtn = el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'gerar-resposta' }, 'Gerar resposta') as HTMLButtonElement;
+    const scanInvite = el('button', { class: 'btn', type: 'button', 'data-action': 'ler-qr-convite' }, 'Ler QR do convite') as HTMLButtonElement;
+    scanInvite.addEventListener('click', () =>
+      this.scanner.open({
+        title: 'Ler o convite da sala',
+        accept: (text) => unpackSignal(text)?.kind === 'oferta',
+        onFound: (text) => {
+          room.value = text;
+          this.setStatus('Convite lido. Escolha o monstro e toque em Gerar resposta.');
+        },
+      }),
+    );
     const reply = codeBox('resposta', 'Código de resposta');
     reply.copyBtn.addEventListener(
       'click',
@@ -251,7 +286,7 @@ export class LanScreen extends Screen {
             slotRow,
             el('h3', {}, 'Convite'),
             room,
-            answerBtn,
+            el('div', { class: 'lan-row' }, scanInvite, answerBtn),
             reply.box,
           )
         : el('p', {}, 'Crie um monstro primeiro (Novo Jogo): é ele que entra na sala.'),
