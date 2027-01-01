@@ -6,7 +6,7 @@ import { expect } from 'vitest';
 import { LUGARES_NOVOS, type LugarNovoId } from '../src/data/missoesV4';
 import { NPCS } from '../src/data/npcs';
 import { VILLAGES } from '../src/data/places';
-import type { QuestDef } from '../src/data/quests';
+import { QUEST_MAP, type QuestDef } from '../src/data/quests';
 import { RECEITAS } from '../src/data/receitas';
 import { ajudarSelvagem, convidarCompanheiro } from '../src/systems/companheiro';
 import { cozinhar } from '../src/systems/culinaria';
@@ -42,9 +42,15 @@ export function comLugar(id: LugarNovoId, x = 300, z = -300): () => void {
 
 /** Deixa a missão pronta para ser aceita: pré-requisitos entregues, escolhas feitas, corações e nível. */
 export function prepararInicio(s: Session, d: QuestDef): void {
-  for (const r of d.requires ?? []) s.world.quests[r] = { id: r, state: 'entregue', progress: 1 };
+  for (const r of d.requires ?? []) {
+    s.world.quests[r] = { id: r, state: 'entregue', progress: 1 };
+    // A receita que a missão anterior ensina (como a torta de mel do c4_circulo) vem junto.
+    const receita = QUEST_MAP.get(r)?.rewards.receita;
+    if (receita && !s.extras.receitas.includes(receita)) s.extras.receitas.push(receita);
+  }
   for (const c of d.requiresChoice ?? []) s.world.choices[c.quest] = c.option;
-  if (d.minAfinidade && d.giver in NPCS) s.extras.afinidade[d.giver as keyof typeof NPCS] = { pontos: d.minAfinidade * 20, conversa: -1, presente: -1, ultimos: [], marcos: [] };
+  if (d.minAfinidade && d.giver in NPCS)
+    s.extras.afinidade[d.giver as keyof typeof NPCS] = { pontos: d.minAfinidade * 20, conversa: -1, presente: -1, ultimos: [], marcos: [] };
   if (d.minLevel) s.monster.level = Math.max(s.monster.level, d.minLevel);
 }
 
@@ -70,7 +76,8 @@ export function cumprir(s: Session, d: QuestDef): boolean {
       break;
     case 'cozinhar': {
       const id = o.receita ?? 'espetoFruta';
-      if (!s.extras.receitas.includes(id)) s.extras.receitas.push(id);
+      // Na campanha a receita tem de vir do próprio jogo (recompensa de uma missão anterior), não da ajuda.
+      if (d.kind !== 'campanha' && !s.extras.receitas.includes(id)) s.extras.receitas.push(id);
       for (let i = 0; i < o.count; i++) {
         for (const [item, n] of RECEITAS[id].ingredientes) addItem(s.inventory, item, n);
         const r = cozinhar(s, id, RECEITAS[id].estacao);
@@ -93,7 +100,8 @@ export function cumprir(s: Session, d: QuestDef): boolean {
       tick(0, 0);
       break;
     case 'cacar':
-      for (let i = 0; i < o.count; i++) questEvent(s, { type: 'kill', species: o.species ?? 'rasteiro', level: Math.max(30, o.minLevel ?? 1), biome: o.biome ?? 'verdejante' });
+      for (let i = 0; i < o.count; i++)
+        questEvent(s, { type: 'kill', species: o.species ?? 'rasteiro', level: Math.max(30, o.minLevel ?? 1), biome: o.biome ?? 'verdejante' });
       break;
     case 'chefe':
       questEvent(s, { type: 'boss', boss: o.boss });

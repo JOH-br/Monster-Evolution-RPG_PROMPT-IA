@@ -24,7 +24,12 @@ export const FINAIS: Record<FinalId, FinalDef> = {
   circulo: { id: 'circulo', nome: 'O Círculo restaurado', resumo: 'As pedras voltaram ao anel, e os elementos dormem tranquilos.', cena: 'final_circulo' },
   eco: { id: 'eco', nome: 'O Eco acolhido', resumo: 'A sombra que sobrou do Vazio ganhou um nome e um canto na clareira.', cena: 'final_eco' },
   liberdade: { id: 'liberdade', nome: 'O Círculo partido', resumo: 'Sem anel, cada aldeia aprendeu a cuidar do próprio equilíbrio.', cena: 'final_liberdade' },
-  vigilia: { id: 'vigilia', nome: 'A vigília do Tomo', resumo: 'O velho guia virou pedra e selo. A clareira ganhou uma estátua que sorri.', cena: 'final_vigilia' },
+  vigilia: {
+    id: 'vigilia',
+    nome: 'A vigília do Tomo',
+    resumo: 'O velho guia virou pedra e selo. A clareira ganhou uma estátua que sorri.',
+    cena: 'final_vigilia',
+  },
 };
 
 /** As missões de fragmento: opção 0 = o fragmento fica na aldeia; opção 1 = vai para o Círculo. */
@@ -74,45 +79,137 @@ const CLAREIRA = { x: 5, z: -10 };
 
 export const CENAS: Record<string, CenaDef> = {
   eco_foge: cena('eco_foge', 'O Eco foge', [
-    { cam: volta(FENDA.x, FENDA.z, 200, 22, 9), alvo: [FENDA.x, 1, FENDA.z], dur: 3, fala: { quem: 'narrador', texto: 'Onde a Fenda fechou, a grama ainda não cresce.' } },
+    {
+      cam: volta(FENDA.x, FENDA.z, 200, 22, 9),
+      alvo: [FENDA.x, 1, FENDA.z],
+      dur: 3,
+      fala: { quem: 'narrador', texto: 'Onde a Fenda fechou, a grama ainda não cresce.' },
+    },
     { cam: volta(FENDA.x, FENDA.z, 240, 9, 2.5), alvo: [FENDA.x + 2, 0.6, FENDA.z + 1], dur: 3, fala: { quem: 'eco', texto: '…' }, efeito: 'escurecer' },
-    { cam: volta(FENDA.x, FENDA.z, 300, 14, 4), alvo: [FENDA.x + 9, 0.6, FENDA.z + 6], dur: 2.5, fala: { quem: 'narrador', texto: 'Uma sombra do tamanho de um gato corre para o mato.' } },
+    {
+      cam: volta(FENDA.x, FENDA.z, 300, 14, 4),
+      alvo: [FENDA.x + 9, 0.6, FENDA.z + 6],
+      dur: 2.5,
+      fala: { quem: 'narrador', texto: 'Uma sombra do tamanho de um gato corre para o mato.' },
+    },
   ]),
   pedras_acendem: cena('pedras_acendem', 'As pedras acendem', [
-    { cam: volta(RUINA_OESTE.x, RUINA_OESTE.z, 90, 16, 6), alvo: [RUINA_OESTE.x, 1.5, RUINA_OESTE.z], dur: 3, fala: { quem: 'narrador', texto: 'As marcas nas pedras formam um anel quebrado em sete.' } },
-    { cam: volta(RUINA_OESTE.x, RUINA_OESTE.z, 140, 6, 2), alvo: [RUINA_OESTE.x, 1.2, RUINA_OESTE.z], dur: 3, efeito: 'clarao', fala: { quem: 'guia', texto: 'O Círculo… eu era mais novo que você quando ele rachou.' } },
+    {
+      cam: volta(RUINA_OESTE.x, RUINA_OESTE.z, 90, 16, 6),
+      alvo: [RUINA_OESTE.x, 1.5, RUINA_OESTE.z],
+      dur: 3,
+      fala: { quem: 'narrador', texto: 'As marcas nas pedras formam um anel quebrado em sete.' },
+    },
+    {
+      cam: volta(RUINA_OESTE.x, RUINA_OESTE.z, 140, 6, 2),
+      alvo: [RUINA_OESTE.x, 1.2, RUINA_OESTE.z],
+      dur: 3,
+      efeito: 'clarao',
+      fala: { quem: 'guia', texto: 'O Círculo… eu era mais novo que você quando ele rachou.' },
+    },
   ]),
   aurora_lago: cena('aurora_lago', 'A aurora no lago', [
-    { cam: volta(LAGO.x, LAGO.z, 20, 24, 3), alvo: [LAGO.x, 14, LAGO.z - 30], dur: 4, efeito: 'aurora', fala: { quem: 'nevasco', texto: 'Hm. Meu pai dizia que a aurora é o gelo sonhando.' } },
-    { cam: volta(LAGO.x, LAGO.z, 60, 8, 2), alvo: [LAGO.x, 1, LAGO.z], dur: 3, fala: { quem: 'nevasco', texto: 'A pedra está no fundo do lago. Sempre esteve.' } },
+    {
+      cam: volta(LAGO.x, LAGO.z, 20, 24, 3),
+      alvo: [LAGO.x, 14, LAGO.z - 30],
+      dur: 4,
+      efeito: 'aurora',
+      fala: { quem: 'nevasco', texto: 'Hm. Meu pai dizia que a aurora é o gelo sonhando.' },
+    },
+    {
+      cam: volta(LAGO.x, LAGO.z, 60, 8, 2),
+      alvo: [LAGO.x, 1, LAGO.z],
+      dur: 3,
+      fala: { quem: 'nevasco', texto: 'A pedra está no fundo do lago. Sempre esteve.' },
+    },
   ]),
   eco_campina: cena('eco_campina', 'O Eco na campina', [
-    { cam: volta(CAMPINA.x, CAMPINA.z, 180, 14, 5), alvo: [CAMPINA.x, 0.8, CAMPINA.z], dur: 3, efeito: 'escurecer', fala: { quem: 'narrador', texto: 'O Eco come o brilho das flores, uma por uma.' } },
+    {
+      cam: volta(CAMPINA.x, CAMPINA.z, 180, 14, 5),
+      alvo: [CAMPINA.x, 0.8, CAMPINA.z],
+      dur: 3,
+      efeito: 'escurecer',
+      fala: { quem: 'narrador', texto: 'O Eco come o brilho das flores, uma por uma.' },
+    },
     { cam: volta(CAMPINA.x, CAMPINA.z, 220, 5, 1.2), alvo: [CAMPINA.x, 0.6, CAMPINA.z], dur: 3, fala: { quem: 'eco', texto: 'fome… frio… sozinho…' } },
   ]),
   chamado: cena('chamado', 'O chamado', [
-    { cam: volta(RUINA_SUL.x, RUINA_SUL.z, 0, 30, 14), alvo: [RUINA_SUL.x, 2, RUINA_SUL.z], dur: 4, fala: { quem: 'narrador', texto: 'Debaixo da Ruína do Sul, algo bate. Devagar, como um coração.' } },
+    {
+      cam: volta(RUINA_SUL.x, RUINA_SUL.z, 0, 30, 14),
+      alvo: [RUINA_SUL.x, 2, RUINA_SUL.z],
+      dur: 4,
+      fala: { quem: 'narrador', texto: 'Debaixo da Ruína do Sul, algo bate. Devagar, como um coração.' },
+    },
     { cam: volta(CORACAO.x, CORACAO.z, 45, 10, 3), alvo: [CORACAO.x, 1, CORACAO.z], dur: 3, efeito: 'tremor' },
   ]),
   sombra_inteira: cena('sombra_inteira', 'A sombra inteira', [
-    { cam: volta(FENDA.x, FENDA.z, 180, 26, 12), alvo: [FENDA.x, 4, FENDA.z], dur: 3, efeito: 'tremor', fala: { quem: 'narrador', texto: 'Os Ecos se juntam. O Vazio tem forma outra vez.' } },
-    { cam: volta(FENDA.x, FENDA.z, 200, 12, 3), alvo: [FENDA.x, 3, FENDA.z], dur: 3, fala: { quem: 'guia', texto: 'Não é raiva, pequeno. É fome. Lembre disso.' } },
+    {
+      cam: volta(FENDA.x, FENDA.z, 180, 26, 12),
+      alvo: [FENDA.x, 4, FENDA.z],
+      dur: 3,
+      efeito: 'tremor',
+      fala: { quem: 'narrador', texto: 'Os Ecos se juntam. O Vazio tem forma outra vez.' },
+    },
+    {
+      cam: volta(FENDA.x, FENDA.z, 200, 12, 3),
+      alvo: [FENDA.x, 3, FENDA.z],
+      dur: 3,
+      fala: { quem: 'guia', texto: 'Não é raiva, pequeno. É fome. Lembre disso.' },
+    },
   ]),
   final_circulo: cena('final_circulo', 'O Círculo restaurado', [
-    { cam: volta(CORACAO.x, CORACAO.z, 0, 18, 8), alvo: [CORACAO.x, 1, CORACAO.z], dur: 4, efeito: 'clarao', fala: { quem: 'narrador', texto: 'As pedras sobem do chão e se encaixam. O anel se fecha.' } },
-    { cam: volta(CORACAO.x, CORACAO.z, 90, 7, 2), alvo: [CORACAO.x, 1.5, CORACAO.z], dur: 4, fala: { quem: 'guia', texto: 'Eu fugi uma vez. Agora fico. Obrigado por me trazer de volta.' } },
+    {
+      cam: volta(CORACAO.x, CORACAO.z, 0, 18, 8),
+      alvo: [CORACAO.x, 1, CORACAO.z],
+      dur: 4,
+      efeito: 'clarao',
+      fala: { quem: 'narrador', texto: 'As pedras sobem do chão e se encaixam. O anel se fecha.' },
+    },
+    {
+      cam: volta(CORACAO.x, CORACAO.z, 90, 7, 2),
+      alvo: [CORACAO.x, 1.5, CORACAO.z],
+      dur: 4,
+      fala: { quem: 'guia', texto: 'Eu fugi uma vez. Agora fico. Obrigado por me trazer de volta.' },
+    },
   ]),
   final_eco: cena('final_eco', 'O Eco acolhido', [
     { cam: volta(CORACAO.x, CORACAO.z, 180, 8, 2), alvo: [CORACAO.x, 0.6, CORACAO.z], dur: 4, fala: { quem: 'eco', texto: 'não… sozinho?' } },
-    { cam: volta(CLAREIRA.x, CLAREIRA.z, 45, 12, 4), alvo: [CLAREIRA.x, 0.6, CLAREIRA.z], dur: 4, fala: { quem: 'narrador', texto: 'Na clareira, uma sombrinha dorme perto da fogueira. Ninguém tem medo dela.' } },
+    {
+      cam: volta(CLAREIRA.x, CLAREIRA.z, 45, 12, 4),
+      alvo: [CLAREIRA.x, 0.6, CLAREIRA.z],
+      dur: 4,
+      fala: { quem: 'narrador', texto: 'Na clareira, uma sombrinha dorme perto da fogueira. Ninguém tem medo dela.' },
+    },
   ]),
   final_liberdade: cena('final_liberdade', 'O Círculo partido', [
-    { cam: volta(CORACAO.x, CORACAO.z, 270, 16, 6), alvo: [CORACAO.x, 1, CORACAO.z], dur: 4, efeito: 'tremor', fala: { quem: 'narrador', texto: 'As pedras rolam para longe, cada uma para um canto do mundo.' } },
-    { cam: volta(CORACAO.x, CORACAO.z, 320, 30, 18), alvo: [CORACAO.x, 0, CORACAO.z], dur: 4, fala: { quem: 'guia', texto: 'Sem anel, sem dono. Talvez seja assim que tinha de ser.' } },
+    {
+      cam: volta(CORACAO.x, CORACAO.z, 270, 16, 6),
+      alvo: [CORACAO.x, 1, CORACAO.z],
+      dur: 4,
+      efeito: 'tremor',
+      fala: { quem: 'narrador', texto: 'As pedras rolam para longe, cada uma para um canto do mundo.' },
+    },
+    {
+      cam: volta(CORACAO.x, CORACAO.z, 320, 30, 18),
+      alvo: [CORACAO.x, 0, CORACAO.z],
+      dur: 4,
+      fala: { quem: 'guia', texto: 'Sem anel, sem dono. Talvez seja assim que tinha de ser.' },
+    },
   ]),
   final_vigilia: cena('final_vigilia', 'A vigília do Tomo', [
-    { cam: volta(CORACAO.x, CORACAO.z, 30, 6, 1.8), alvo: [CORACAO.x, 1.4, CORACAO.z], dur: 4, fala: { quem: 'guia', texto: 'Não chore, pequeno. Pedra também escuta.' } },
-    { cam: volta(CLAREIRA.x, CLAREIRA.z, 120, 10, 3), alvo: [CLAREIRA.x + 2, 1.5, CLAREIRA.z + 3], dur: 4, efeito: 'clarao', fala: { quem: 'narrador', texto: 'Na clareira, uma estátua do Velho Tomo aponta o caminho para quem acaba de nascer.' } },
+    {
+      cam: volta(CORACAO.x, CORACAO.z, 30, 6, 1.8),
+      alvo: [CORACAO.x, 1.4, CORACAO.z],
+      dur: 4,
+      fala: { quem: 'guia', texto: 'Não chore, pequeno. Pedra também escuta.' },
+    },
+    {
+      cam: volta(CLAREIRA.x, CLAREIRA.z, 120, 10, 3),
+      alvo: [CLAREIRA.x + 2, 1.5, CLAREIRA.z + 3],
+      dur: 4,
+      efeito: 'clarao',
+      fala: { quem: 'narrador', texto: 'Na clareira, uma estátua do Velho Tomo aponta o caminho para quem acaba de nascer.' },
+    },
   ]),
 };
 
@@ -167,9 +264,9 @@ export const QUESTS_HISTORIA: QuestDef[] = [
     giver: 'guia',
     summary: 'Leia as pedras da Ruína do Oeste.',
     intro: 'Tem uma coisa que eu nunca te contei. Antes dos guardiões, havia um Círculo. As pedras da Ruína do Oeste lembram. Vá ler.',
-    done: 'Sete pedras. Três foram parar nas aldeias, como herança. As outras… no Coração. Eu devia ter contado antes.',
+    done: 'Sete pedras. Três foram parar nas aldeias, como herança. As outras… no Coração. Leve a receita da torta de mel: no Vale, quem chega com torta é ouvido.',
     objective: { type: 'explorar', x: -160, z: 50, radius: 10, label: 'Pedras da Ruína do Oeste' },
-    rewards: { xp: 320, brilhos: 120, skillPoints: 1 },
+    rewards: { xp: 320, brilhos: 120, skillPoints: 1, receita: 'tortaMel' },
     requires: ['c4_silencio'],
     cena: { fim: 'pedras_acendem' },
   }),
@@ -189,7 +286,11 @@ export const QUESTS_HISTORIA: QuestDef[] = [
       prompt: 'O fragmento protege o trigal desde a minha avó. Ele fica aqui, ou vai com você para o Círculo?',
       options: [
         { label: 'Fica no Vale', reply: 'Obrigada por entender. O Vale vai cuidar bem dela.', rewards: { xp: 0, brilhos: 0, rep: { vale: 10 } } },
-        { label: 'Vai para o Círculo', reply: 'Leve. Se é para o mundo inteiro ficar bem, o trigal aguenta.', rewards: { xp: 60, brilhos: 0, items: [['runaForca2', 1]] } },
+        {
+          label: 'Vai para o Círculo',
+          reply: 'Leve. Se é para o mundo inteiro ficar bem, o trigal aguenta.',
+          rewards: { xp: 60, brilhos: 0, items: [['runaForca2', 1]] },
+        },
       ],
     },
   }),
@@ -231,7 +332,11 @@ export const QUESTS_HISTORIA: QuestDef[] = [
       prompt: 'A Sarça diz que a pedra guia as caravanas. Fica no Oásis ou vai para o Círculo?',
       options: [
         { label: 'Fica no Oásis', reply: 'As caravanas vão agradecer. E eu também.', rewards: { xp: 0, brilhos: 0, rep: { oasis: 10 } } },
-        { label: 'Vai para o Círculo', reply: 'A Sarça sorriu. Disse que esperou a vida toda por alguém para levar.', rewards: { xp: 60, brilhos: 0, items: [['runaMare2', 1]] } },
+        {
+          label: 'Vai para o Círculo',
+          reply: 'A Sarça sorriu. Disse que esperou a vida toda por alguém para levar.',
+          rewards: { xp: 60, brilhos: 0, items: [['runaMare2', 1]] },
+        },
       ],
     },
   }),
@@ -251,7 +356,11 @@ export const QUESTS_HISTORIA: QuestDef[] = [
     choice: {
       prompt: 'O Eco treme na sua frente, com fome e com frio. O que você faz?',
       options: [
-        { label: 'Poupar o Eco', reply: 'Ele fugiu, mas olhou para trás. Isso quer dizer alguma coisa.', rewards: { xp: 0, brilhos: 0, afinidade: { guia: 4 } } },
+        {
+          label: 'Poupar o Eco',
+          reply: 'Ele fugiu, mas olhou para trás. Isso quer dizer alguma coisa.',
+          rewards: { xp: 0, brilhos: 0, afinidade: { guia: 4 } },
+        },
         { label: 'Dissipar o Eco', reply: 'Virou fumaça. As flores vão voltar a brilhar. Espero que tenha sido o certo.', rewards: { xp: 80, brilhos: 0 } },
       ],
     },
@@ -287,7 +396,11 @@ export const QUESTS_HISTORIA: QuestDef[] = [
     choice: {
       prompt: 'O Eco está do tamanho de um lobo agora, e não foge. O que você faz desta vez?',
       options: [
-        { label: 'Poupar de novo', reply: 'Ele sentou. Como um bicho que não sabe o que é carinho, mas quer saber.', rewards: { xp: 0, brilhos: 0, afinidade: { guia: 4 } } },
+        {
+          label: 'Poupar de novo',
+          reply: 'Ele sentou. Como um bicho que não sabe o que é carinho, mas quer saber.',
+          rewards: { xp: 0, brilhos: 0, afinidade: { guia: 4 } },
+        },
         { label: 'Dissipar', reply: 'Mais fumaça. Mas o zumbido não parou de todo.', rewards: { xp: 100, brilhos: 0 } },
       ],
     },
@@ -342,7 +455,13 @@ export const QUESTS_HISTORIA: QuestDef[] = [
           cond: 'fragmentosMuitos',
           final: 'circulo',
         },
-        { label: 'Acolher o Eco', reply: 'O Eco chega perto. Você abre espaço. Ele entra.', rewards: { xp: 0, brilhos: 0 }, cond: 'ecoPoupadoSempre', final: 'eco' },
+        {
+          label: 'Acolher o Eco',
+          reply: 'O Eco chega perto. Você abre espaço. Ele entra.',
+          rewards: { xp: 0, brilhos: 0 },
+          cond: 'ecoPoupadoSempre',
+          final: 'eco',
+        },
         {
           label: 'Deixar o Círculo partido',
           reply: 'Você solta as pedras. Cada uma rola para um lado.',

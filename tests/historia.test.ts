@@ -187,3 +187,15 @@ describe('fase 37: cenas de câmera', () => {
     }
   });
 });
+
+describe('fase 37: a campanha não depende de afinidade', () => {
+  it('o c4_circulo ensina a torta de mel que o c4_vale pede (sem precisar dos corações da Tita)', () => {
+    const s = novaSessao();
+    s.world.quests.c3_vazio = { id: 'c3_vazio', state: 'entregue', progress: 1 };
+    expect(s.extras.receitas).not.toContain('tortaMel');
+    for (const id of ['c4_silencio', 'c4_circulo']) expect(jogarMissao(s, QUEST_MAP.get(id)!, 0).ok).toBe(true);
+    expect(s.extras.receitas).toContain('tortaMel');
+    expect(s.extras.afinidade.colmeia?.pontos ?? 0).toBe(0);
+    expect(jogarMissao(s, QUEST_MAP.get('c4_vale')!, 0).ok).toBe(true);
+  });
+});

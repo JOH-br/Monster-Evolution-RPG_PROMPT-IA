@@ -76,7 +76,7 @@ export const RECEITAS: Record<ReceitaId, ReceitaDef> = {
     ],
     resultado: 'tortaMel',
     nota: 'A Tita jura que cura até tristeza.',
-    ondeAprende: 'Afinidade com a Tita Colmeia (3 corações).',
+    ondeAprende: 'Campanha (Ato 4) ou afinidade com a Tita Colmeia (3 corações).',
   }),
   saladaGelada: r({
     id: 'saladaGelada',
