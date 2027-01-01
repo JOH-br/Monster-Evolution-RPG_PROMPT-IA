@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d1220" />
+    <title>Monster Evolution · Teste do mapa em blocos</title>
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #0d1220; color: #e8ecf4; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+      canvas { display: block; width: 100%; height: 100%; }
+      .hud { position: fixed; top: 12px; left: 12px; width: 300px; background: rgba(13, 18, 32, 0.85); border: 1px solid #2a3552; border-radius: 12px; padding: 10px 12px; white-space: pre-line; font-size: 12.5px; }
+      .hud h1 { font-size: 15px; margin: 0 0 6px; white-space: normal; }
+      .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .btns button { background: #1c2640; color: #e8ecf4; border: 1px solid #33406a; border-radius: 8px; padding: 5px 9px; cursor: pointer; font: inherit; font-size: 12.5px; }
+      .back { position: fixed; top: 12px; right: 12px; background: #1c2640; color: #e8ecf4; border: 1px solid #33406a; border-radius: 8px; padding: 7px 12px; text-decoration: none; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view" aria-label="Mapa em blocos"></canvas>
+    <div class="hud" id="hud"></div>
+    <a class="back" href="./index.html">Voltar ao jogo</a>
+    <script type="module" src="/src/mundoTeste.ts"></script>
+  </body>
+</html>

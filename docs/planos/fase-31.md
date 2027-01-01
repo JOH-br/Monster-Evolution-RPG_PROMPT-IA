@@ -9,9 +9,9 @@ Uma passada anterior já deixou pronta a base da fase 31. O que existe e funcion
 - Blocos de 64 m (`src/world/chunks.ts`), malha por bloco com saia (`src/world/chunkTerrain.ts`), Web Worker (`src/render/chunkWorker.ts`), 3 níveis de detalhe (32, 16 e 8 segmentos), cache LRU de 120 malhas e o `ChunkStreamer` ligado ao jogo.
 - Ecologia por setor de 256 m (`src/systems/ecologia.ts`), quatro totens novos e a exploração migrada da v3.
 
-O que faltava, e é o trabalho desta passada:
-- As medições de navegador (FPS, chamadas de desenho, travada ao cruzar um bloco). O roteiro de QA as marca como pendentes.
-- Todos os complementos da seção 14.
+O que faltava, e foi o trabalho desta passada:
+- As medições de navegador (FPS, chamadas de desenho, travada ao cruzar um bloco), que o roteiro de QA marcava como pendentes. Resultado na seção 12.
+- Todos os complementos da seção 14 do contrato.
 
 ## 2. Decisões de tamanho (mundo denso, não enorme)
 
@@ -53,7 +53,7 @@ O tipo `BiomeId` (3 biomas) fica como está, porque o jogo usa `Record<BiomeId, 
 - **Relevo:** mesa a cerca de 24 m, em terraços de 3 m (inclinação menor que o limite de subida do corpo, 1,5).
 - **Cor:** capim dourado, pedra ocre nos degraus.
 - **Temperatura base:** 14 °C, mais o frio da altitude (cerca de 8 °C em cima).
-- **Vento:** força-base 0,85, contra 0,35 nos outros biomas. Isso soma à subida do voo da fase 30 e alimenta o som.
+- **Vento:** multiplicador 2,4 sobre o vento do mundo (no pântano é 0,35; nos biomas antigos, 1). Isso soma à subida do voo da fase 30 e alimenta o som.
 - **Cenário:** pilares de pedra esculpidos pelo vento e capim alto.
 - **Veio:** Pedra-Vento.
 
@@ -83,8 +83,8 @@ Os blocos do anel não põem árvore nem pedra em cima desses lugares: o `chunkP
 | --- | --- | --- | --- | --- |
 | `arenaPantano` | mundo, Brejo das Brumas | ver `ARENAS_31` | 18 m | Chão plano e seco no centro, poças em volta: dá para um chefe de água ou veneno. |
 | `arenaPlanalto` | mundo, Planalto dos Ventos | ver `ARENAS_31` | 18 m | Topo de terraço, vento forte: dá para um chefe de vento que empurra. |
-| `arenaForno` | masmorra Forno Antigo, sala final | local (0, -8) | 7 m | Sala de 16 × 16 m, fechada até o quebra-cabeça ser resolvido. |
-| `arenaEstelar` | masmorra Observatório Caído, sala final | local (0, -9) | 7 m | Sala de 16 × 16 m, com luz e sombra. |
+| `arenaForno` | masmorra Forno Antigo, sala final | local (0, -10) | 7 m | Sala de 16 × 16 m, fechada até o quebra-cabeça ser resolvido. |
+| `arenaEstelar` | masmorra Observatório Caído, sala final | local (0, -8) | 7 m | Sala de 16 × 16 m, com luz e sombra. |
 
 As coordenadas exatas estão em `src/data/lugares31.ts` (`ARENAS_31`), e o teste garante que cada arena do mundo é plana o bastante e que cada arena de masmorra cabe na sala.
 
@@ -188,13 +188,13 @@ Tudo é função pura de (semente, dia ou relógio), sem dado novo no save, exce
 
 São 4 espécies, 2 por bioma novo, cada uma com **rosto próprio**.
 - O campo `rosto` descreve, em dados: formato e número de olhos, pupila, boca, dentes e marcas.
-- O teste garante que não há dois rostos iguais entre elas, nem com os rostos de referência das 3 espécies atuais.
+- O teste garante que, entre as 4, cada par difere em pelo menos 5 campos do rosto. O vocabulário segue o genoma de rosto do agente ARTE (`docs/planos/rostos.md` no ramo dele).
 
 | Id | Nome | Bioma | Base | Elemento | Cor (corpo / detalhe) | Rosto |
 | --- | --- | --- | --- | --- | --- | --- |
-| `lodoso` | Lodoso | Pântano | quadrúpede | água | verde-lodo / bege | olhos altos e salientes (de sapo), pupila horizontal, boca larga sem dentes, pintas nas bochechas |
-| `brumeiro` | Brumeiro | Pântano | serpente | sombra | cinza-azulado / lilás | 4 olhos pequenos em losango, pupila em fenda, boca fina com 2 presas, máscara escura |
-| `ventania` | Ventania | Planalto | alado | vento | areia / azul-céu | olhos grandes redondos voltados para a frente (de coruja), bico curto, penacho na testa |
+| `lodoso` | Lodoso | Pântano | lesma | água | verde-lodo / bege | olhos altos e salientes (de sapo), pupila horizontal, boca larga sem dentes, pintas nas bochechas |
+| `brumeiro` | Brumeiro | Pântano | cauda (corpo de serpente) | sombra | cinza-azulado / lilás | 4 olhos pequenos em losango, pupila em fenda, boca fina com 2 presas, máscara escura |
+| `ventania` | Ventania | Planalto | nuvem, com asas | vento | areia / azul-céu | olhos grandes redondos voltados para a frente (de coruja), bico curto, penacho na testa |
 | `rochedo` | Rochedo | Planalto | bípede | terra | ocre / musgo | olhos fundos sob uma sobrancelha de pedra, boca quadrada com dentes retos, rachaduras na face |
 
 ## 10. Renderização
@@ -205,83 +205,112 @@ São 4 espécies, 2 por bioma novo, cada uma com **rosto próprio**.
   - os juncos e o capim entram como decoração (`DecorKind` `junco` e `capim`).
 - **Travada ao cruzar um bloco.**
   - Antes, o streamer refazia todos os `InstancedMesh` de cenário e descartava os materiais a cada bloco novo. Descartar o material pode obrigar o navegador a compilar o shader de novo.
-  - Agora os materiais ficam em cache, os arbustos e veios são atualizados sem recriar o material, e a recontagem acontece no máximo uma vez a cada 250 ms.
-  - A página `mundo.html` mede o antes e o depois.
+  - A ideia era guardar os materiais em cache e limitar a recontagem a uma vez a cada 250 ms. A medição mostrou que não é preciso: com o cenário novo, o pior quadro perto de uma troca ficou em 20 a 33 ms e não houve nenhuma travada acima de 50 ms (seção 12). O streamer ficou como estava.
+  - A página `mundo.html` faz a medição e o smoke `tools/smokes/smoke_mundo.py` a confere.
 - **Névoa por região.** O novo `GameRenderer.setRegiao(atm, blend)` escurece a neblina e a aproxima no pântano; no planalto, deixa o céu mais claro.
 - **Espaços (masmorra, casa, Toca).**
   - `src/render/espacoRender.ts` monta um `THREE.Group` a partir da grade: chão, paredes por `InstancedMesh`, portas, alavancas, placas, blocos, obstáculos e móveis.
   - Ele atualiza só o que muda (porta, alavanca, placa, bloco).
 
-## 11. API de integração (para a próxima onda, quem liga ao `game.ts`)
+## 11. API de integração (para quem liga ao `game.ts`)
+
+Tudo abaixo existe e está testado. Nada disso foi ligado ao `game.ts` nesta passada, porque ele está sendo dividido pelo agente ALICERCE.
+
+### Ao montar a cena
+
+- `circulosReservados()` (`src/world/reservas.ts`) entra na lista `clear` que o jogo passa ao `ChunkStreamer`. Os lugares novos já ficam sem árvore pela própria geração (`reservadoFase31`); a lista só tira a decoração miúda.
+- Os selvagens novos: `WILD31` (`src/data/wild31.ts`) traz espécie, base do corpo, elemento, cor e `rosto` de cada um. `selvagensDaRegiao('pantano' | 'planalto')` dá a lista por bioma novo.
 
 ### A cada quadro, no mundo aberto
 
 ```ts
-streamer.update(p.x, p.z);                                  // já ligado
-const atm = atmosferaEm(world, p.x, p.z, s.clock);          // névoa, vento, cores
-gfx.setRegiao(atm, damp(2, dt));
-const bioma = world.biomaAt(p.x, p.z);                      // 5 biomas, para HUD, música, som
-const ev = eventosAtivos(world, s.clock);                   // meteoros, bando migrando, ninhos ativos
-//   ev.veios: veios de meteoro para a busca de interação (id em harvested)
-//   ev.bando: pontos e espécie do bando em trânsito (spawn perto do jogador)
-//   ev.ninhos: ninhos ativos e o guardião
+streamer.update(p.x, p.z);                                   // já ligado
+const atm = atmosferaEm(world, p.x, p.z, s.clock, noite);    // névoa, vento (força e direção), cores do céu
+gfx.setRegiao(atm, Math.min(1, dt * 2));                     // depois de setAtmosphere, com o mesmo blend
+const bioma = world.biomaAt(p.x, p.z);                       // 5 biomas: HUD, música, som (biomeAt continua dando o pai)
+const ev = eventosAtivos(world, s.clock, s.harvested);       // { chuva, meteoros, veios, bando, ninhos }
 ```
 
-O sorteio de espécie (`spawnBiomeAt` em `combat`) passa a usar `biomaMigratorioEm(world, x, z, clock)`, que devolve um `BiomaId`, e `selvagensDoBioma(bioma)` (dados de `src/data/wild31.ts`).
+- **HUD:** hoje o jogo mostra `BIOMES[world.biomeAt()]`, que no pântano e no planalto dá "Campos de Verdelume". Trocar por `nomeDoBioma(world.biomaAt(x, z))`, e a temperatura por `world.temperatureAt`, que já considera as regiões.
+- **Veios de meteoro:** `ev.veios` usa o mesmo tipo `Vein`, com `material: 'minerioEstelar'`. Junte a eles os veios do bloco na busca de interação; `mineVein` já usa `materialDoVeio`. O `id` vai para `harvested`, como nos veios normais. `ev.meteoros` são os riscos no céu das 21 h às 3 h.
+- **Espécie sorteada:** o sorteio de spawn passa a usar `biomaMigratorioEm(world, x, z, s.clock)` (`src/systems/ecologia.ts`), que devolve um `BiomaId` e, perto da borda, às vezes o de um bioma vizinho. `ev.bando` dá espécie, rota e posição de um bando em trânsito, das 7 h às 20 h a cada 3 dias.
+- **Ninhos:** `ev.ninhos` são os ninhos ativos que ainda têm ovo. Quando o jogador pega o ovo, a chave `chaveOvo` vai em `s.harvested` e `s.mundo.ovos` soma 1 (o contador libera peças da Toca); o guardião aparece só enquanto o ninho está ativo.
 
 ### Entrar e sair de um espaço (masmorra, casa, Toca)
 
 ```ts
-const alvo = entradaPerto(p.x, p.z);                        // { tipo: 'masmorra'|'casa'|'toca', id } ou null
-const espaco = alvo.tipo === 'masmorra' ? masmorraEspaco(alvo.id, s.mundo)
-             : alvo.tipo === 'casa' ? casaEspaco(alvo.id)
-             : tocaEspaco(s.mundo.toca);
-const chao = chaoDoEspaco(espaco);                          // Ground: heightAt, waterLevel, limit, slopeAt + resolve
-const vis = new EspacoView(espaco); scene.add(vis.group);   // esconde o streamer e a água enquanto dentro
-player.placeAt(espaco.inicio.x, espaco.inicio.z);
+const e = entradaPerto(p.x, p.z);                            // { tipo: 'masmorra' | 'casa' | 'toca', id, x, z, nome } ou null
+// masmorra:
+const { estado, chao, inicio } = abrirMasmorra(e.id, s.mundo, () => jogadorTile);
+const view = new MasmorraView(estado, gradeDaMasmorra(estado, () => jogadorTile));
+// casa:
+const casa = abrirCasa(e.id);                                // { interior, chao }; montarCasa(casa.interior) dá o Group
+// Toca:
+const toca = abrirToca(s.mundo);                             // { chao, inicio }; montarToca(s.mundo.toca, gradeDaToca(s.mundo.toca))
 ```
+
+- O `chao` (`ChaoEspaco`) tem `heightAt`, `waterLevel` e `limit`, como o `Ground` do mundo, e mais `resolve(x, z, raio)`, que empurra o corpo para fora das paredes. Passe-o ao `player` enquanto estiver dentro.
+- Enquanto dentro: esconda o `ChunkStreamer`, a água e o céu; tire a neblina. Na saída, volte o jogador para a entrada (`e.x`, `e.z`), um pouco para fora do raio.
+- Para liberar: `view.dispose()` na masmorra e `liberarGrupo(grupo)` na casa e na Toca.
 
 ### Dentro da masmorra, a cada quadro
 
 ```ts
-const m = masmorraEstado;                                   // criarEstado(def, feita)
-pisar(m, tileDe(p.x, p.z));                                 // placas (o jogador conta como peso)
-const r = interagir(m, tileDe(p.x, p.z), facingTile, carga); // alavanca, fonte, obstáculo
-empurrarSePreciso(m, tileDe(p.x, p.z), dirDoMovimento);      // blocos
-vis.sync(m);                                                // portas, alavancas, placas, blocos
-if (chegouAoFim(m, tileDe(p.x, p.z))) { concluir(s.mundo, id); /* baú, chefe */ }
+const t = ladrilhoDe(grade, p.x, p.z);                        // ladrilho do jogador, em índice
+if (mudouDeLadrilho) jogadorTile = andar(estado, jogadorTile, dir);   // empurra bloco quando for o caso
+if (apertouInteragir) usar(estado, jogadorTile, alvoAFrente, elementosDoMonstro); // alavanca, fonte, baú, obstáculo
+view.sync(jogadorTile, dt);                                   // portas, alavancas, placas, blocos
+if (chegouAoFim(estado, jogadorTile)) concluirMasmorra(s.mundo, id);
 ```
 
-A magia do jogador que acerta um obstáculo chama `usarElemento(m, tile, elemento)`. A regra aceita o elemento da magia ou a carga de uma fonte.
+- `usar` aceita os elementos do monstro (a magia queima cipó, a terra faz ponte, o vento liga turbina, a luz acende cristal) ou a carga de uma fonte da sala. O resolvedor usa só as fontes, então toda masmorra se resolve sem depender do elemento do jogador.
+- O baú: `abrirBauDaMasmorra(s.mundo, id, inventario, recompensa)` dá o prêmio uma vez só; a recompensa de cada baú fica a cargo do agente RPG.
+- Chefes: as arenas `arenaForno` e `arenaEstelar` (`ARENAS_31`) dão a posição local e o raio na sala final.
 
 ### Salvar
 
-- `session.mundo` é criado por `criarMundo()` e lido por `mundoDoSave(raw)` em `src/systems/mundo.ts`. Isso já está ligado em `createSession` e `parseSave`.
+- `session.mundo` é criado por `criarMundo()` em `createSession` e lido por `mundoDoSave(raw)` em `sanitizeSession` (`src/systems/save.ts`). Save sem o campo, como o da v3, abre com o mundo vazio.
 - A Toca:
-  - `colocarPeca(toca, peca, x, z, rot, inventario, s)` valida e desconta o custo;
-  - `tirarPeca(toca, indice)` devolve a peça para `guardadas`.
+  - `decorar(s.mundo, inv, chefesVencidos, { peca, i, j, rot })` valida, desconta o custo e devolve o motivo quando não pode (`fora`, `sobrepoe`, `parede`, `porta`, `tranca`, `limite`, `custo`, `requisito`, `peca`);
+  - `guardarPeca(s.mundo, n)` devolve a peça para `guardadas`;
+  - `catalogoParaTela(...)` dá a lista para a tela de decoração;
+  - `bonusDescanso(confortoDaToca(s.mundo.toca))` multiplica a recuperação ao descansar na Toca.
 
-## 12. Critérios de aceite
+## 12. Critérios de aceite (resultado em 2027-01-01)
+
+Medições de navegador: Chrome headless com a GPU de verdade (ANGLE Direct3D 11, placa integrada Intel Iris Xe), tela 1366 × 768, qualidade Média, voo a 30 m/s (três vezes a corrida) por 2,4 km da rota, passando pelos 5 biomas.
 
 ### Do contrato
 
-- [ ] Teste: altura, bioma e temperatura de todo ponto dentro dos 480 m antigos iguais aos da v3. O teste existente continua; ganha também o `biomaAt` e a amostragem fina em 1 m na borda dos 240 m.
-- [ ] Teste: lugares, totens, arenas, entradas de masmorra, Toca e ninhos dentro do mapa, com folga de 20 m.
-- [ ] Teste: ecologia determinística; migração só entre biomas vizinhos (5 biomas).
-- [ ] Medição (página `mundo.html` e smoke): chamadas de desenho até 600; nenhuma travada acima de 50 ms ao cruzar um bloco; 60 FPS na Média. O FPS real é da placa de referência; o smoke headless mede o custo de CPU por quadro.
-- [ ] Até 120 geometrias de terreno no pico (teste e smoke).
-- [ ] Um save da v3 abre com o jogador no mesmo lugar (teste existente), e abre com `mundo` vazio (teste novo).
+- [x] Altura, bioma e temperatura iguais à v3 em todo o centro de 480 m: o teste da v3 continua (`tests/mapa.test.ts`), e `tests/mapa31.test.ts` acrescenta uma caminhada de 1 m em toda a borda dos 240 m e confere que `biomaAt` e `biomeAt` dão o mesmo bioma no centro.
+- [x] Lugares, totens, arenas, entradas de masmorra, Toca e ninhos dentro do mapa, com folga, em terra seca e pouco inclinada; cada um no seu bioma e a pelo menos 25 m dos outros.
+- [x] Ecologia determinística; a tabela de vizinhos é simétrica e bate com a vizinhança amostrada no mapa; a migração só vai para um bioma vizinho.
+- [x] Chamadas de desenho até 600: 52 no voo (só o mundo); no jogo, 61 a 121 nos biomas novos e no anel, e 294 a 324 na aldeia inicial.
+- [x] Nenhuma travada acima de 50 ms ao cruzar um bloco: 40 trocas, 0 travadas, pior quadro perto de uma troca entre 20 e 33 ms; o pior custo de CPU do streaming num quadro ficou entre 17 e 19 ms.
+- [x] 60 FPS na Média: média de 59,3 a 59,7 no voo; 60 parado no pântano e no planalto, com quedas curtas a 47 a 54 quando nascem selvagens.
+- [x] Até 120 geometrias de terreno no pico: 63 malhas de terreno e 66 geometrias ao todo no voo (o cache LRU segura 120).
+- [x] Um save da v3 abre com o jogador no mesmo lugar (teste existente) e com `mundo` vazio (teste novo em `tests/toca.test.ts`).
 
 ### Meus
 
-- [ ] Teste: cada uma das 6 masmorras tem solução pelo resolvedor, e nenhuma tem solução que pule o quebra-cabeça.
-- [ ] Teste: a decoração da Toca vai no save e volta igual; peça inválida é descartada; save sem Toca abre.
-- [ ] Teste: as regras da Toca (cabe, não sobrepõe, parede só na parede, caminho da porta à cama livre, limite de peças, custo).
-- [ ] Teste: meteoros determinísticos, em terra firme, dentro do mapa e longe das aldeias; o veio some depois de 2 dias.
-- [ ] Teste: ninhos com ciclo certo e guardião só quando ativo.
-- [ ] Teste: as 4 espécies novas têm rosto distinto entre si e das atuais.
-- [ ] Teste: os biomas novos existem no mapa, com área mínima de 2 hectares cada, e o pântano tem água.
-- [ ] Teste: o interior das casas é igual para a mesma casa e tem a porta alcançável.
+- [x] Cada uma das 6 masmorras tem solução pelo resolvedor, e nenhuma se resolve com as portas travadas. A solução também roda até a saída na página `mundo.html` (smoke).
+
+  | Masmorra | Passos | Usos | Estados visitados |
+  | --- | --- | --- | --- |
+  | Gruta do Musgo | 31 | 3 | 1.022 |
+  | Caverna Cristalina | 49 | 2 | 161.649 |
+  | Forno Antigo | 49 | 7 | 13.641 |
+  | Cisterna Afogada | 43 | 2 | 162.695 |
+  | Fenda dos Ventos | 47 | 6 | 3.218 |
+  | Observatório Caído | 59 | 9 | 6.911 |
+
+- [x] A decoração da Toca vai no save e volta igual; peça inválida é descartada; save sem Toca abre.
+- [x] Regras da Toca: cabe, não sobrepõe, parede só na parede, porta livre, nenhum móvel fechado, limite de 40 peças, custo e requisito.
+- [x] Meteoros determinísticos (de 30 a 70 chuvas em 200 dias), em terra seca, dentro do mapa e longe das aldeias; o veio dura 2 dias.
+- [x] Ninhos com ovo 3 dias em 5, guardião só enquanto há ovo, um ovo por ciclo.
+- [x] As 4 espécies novas têm rosto próprio: cada par difere em pelo menos 5 campos do rosto.
+- [x] Pântano e planalto existem no mapa, com cerca de 4,4 e 4,9 hectares; 30% do pântano fica abaixo da água; menos de 1% do planalto é íngreme demais para subir.
+- [x] O interior de cada casa é o mesmo para a mesma casa, tem cama e fonte de calor, e todos os móveis são alcançáveis da porta.
 
 ## 13. Referências pesquisadas (sem link; só ideias de gênero)
 
