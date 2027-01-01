@@ -165,6 +165,18 @@ function propGeometry(kind: PropKind): THREE.BufferGeometry {
 
 const material = (): THREE.MeshLambertMaterial => new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 
+/** Prop geometry is built once per kind and shared by every field that draws it (the chunks rebuild often). */
+const propGeoCache = new Map<string, THREE.BufferGeometry>();
+function cachedPropGeometry(kind: PropKind, far: boolean): THREE.BufferGeometry {
+  const key = `${far ? 'longe' : 'perto'}-${kind}`;
+  let g = propGeoCache.get(key);
+  if (!g) {
+    g = far ? farGeometry(kind) : propGeometry(kind);
+    propGeoCache.set(key, g);
+  }
+  return g;
+}
+
 /** The shape a prop takes far away (phase 15): one or two pieces instead of three or four. */
 function farGeometry(kind: PropKind): THREE.BufferGeometry {
   switch (kind) {
@@ -190,7 +202,7 @@ function farGeometry(kind: PropKind): THREE.BufferGeometry {
 export class PropField {
   readonly group = new THREE.Group();
   readonly counts = { near: 0, far: 0 };
-  private readonly kinds: { list: Prop[]; near: THREE.InstancedMesh; far: THREE.InstancedMesh; matrices: THREE.Matrix4[]; tints: THREE.Color[] }[] = [];
+  private kinds: { list: Prop[]; near: THREE.InstancedMesh; far: THREE.InstancedMesh; matrices: THREE.Matrix4[]; tints: THREE.Color[] }[] = [];
   private lastX = Number.NaN;
   private lastZ = Number.NaN;
 
@@ -200,6 +212,35 @@ export class PropField {
     private view: number,
   ) {
     this.group.name = 'props';
+    this.build(props);
+  }
+
+  /** Replaces every prop (the chunks of the map, fase 31). Geometry is reused; the instances are rebuilt. */
+  setProps(props: readonly Prop[]): void {
+    this.clear();
+    this.build(props);
+    this.lastX = Number.NaN;
+  }
+
+  /** Frees the instances and their materials. The shared geometry stays in the cache. */
+  dispose(): void {
+    this.clear();
+  }
+
+  private clear(): void {
+    for (const k of this.kinds) {
+      for (const m of [k.near, k.far]) {
+        this.group.remove(m);
+        (m.material as THREE.Material).dispose();
+        m.dispose();
+      }
+    }
+    this.kinds = [];
+    this.counts.near = 0;
+    this.counts.far = 0;
+  }
+
+  private build(props: readonly Prop[]): void {
     const q = new THREE.Quaternion();
     const s = new THREE.Vector3();
     const p = new THREE.Vector3();
@@ -207,8 +248,8 @@ export class PropField {
     for (const kind of PROP_KINDS) {
       const list = props.filter((pr) => pr.kind === kind);
       if (list.length === 0) continue;
-      const near = new THREE.InstancedMesh(propGeometry(kind), material(), list.length);
-      const far = new THREE.InstancedMesh(farGeometry(kind), material(), list.length);
+      const near = new THREE.InstancedMesh(cachedPropGeometry(kind, false), material(), list.length);
+      const far = new THREE.InstancedMesh(cachedPropGeometry(kind, true), material(), list.length);
       near.castShadow = true;
       near.receiveShadow = true;
       far.receiveShadow = true;

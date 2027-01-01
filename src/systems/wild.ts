@@ -74,6 +74,8 @@ export interface WildGround {
 export interface SpawnGround extends WildGround {
   slopeAt(x: number, z: number): number;
   biomeAt(x: number, z: number): BiomeId;
+  /** Biome used to pick the species at spawn time; the border strips move with the day (fase 31). */
+  spawnBiomeAt?(x: number, z: number): BiomeId;
 }
 
 export interface WildContext {
@@ -440,7 +442,7 @@ export function pickSpawnPoint(
 
 /** Species follow the biome; level follows the distance from the clearing. */
 export function spawnWildAt(id: number, ground: SpawnGround, x: number, z: number, safeX: number, safeZ: number, rng: Rng): WildState {
-  const def = wildOfBiome(ground.biomeAt(x, z));
+  const def = wildOfBiome(ground.spawnBiomeAt ? ground.spawnBiomeAt(x, z) : ground.biomeAt(x, z));
   const level = wildLevelAt(Math.hypot(x - safeX, z - safeZ), rng);
   return createWild(id, def.id, level, x, z, rng);
 }

@@ -34,6 +34,7 @@ import {
   turnInQuest,
   ESCORT_WAIT,
 } from '../src/systems/quests';
+import { FOG_N } from '../src/systems/quests';
 import { makeSave, parseSave } from '../src/systems/save';
 import { createSession, type Session } from '../src/systems/session';
 import { DAY_SECONDS, dayOf } from '../src/systems/training';
@@ -285,7 +286,7 @@ describe('exploration', () => {
     expect(isExplored(w, fogIndex(0, 0))).toBe(true);
     expect(isExplored(w, fogIndex(200, 200))).toBe(false);
     expect(revealAround(w, 0, 0)).toBe(0);
-    expect(exploredShare(w)).toBeCloseTo(n / 1600, 6);
+    expect(exploredShare(w)).toBeCloseTo(n / (FOG_N * FOG_N), 6);
   });
 
   it('finds totems and villages close by', () => {

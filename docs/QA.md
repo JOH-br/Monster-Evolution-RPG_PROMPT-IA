@@ -123,3 +123,23 @@ abaixo de 47 mesmo numa placa integrada.
 - **Bandeirolas da festa custavam 66 chamadas de desenho por aldeia.** Agora são uma só (instâncias), com o mesmo balanço.
 - **Sons iguais para momentos diferentes.** Subir de nível, conquista (por nível), missão entregue, obra pronta, ataque à aldeia, comer e beber e abrir menus ganharam sons próprios.
 - Os testes de navegador das fases antigas foram revistos para o que mudou na v3 (12 moradores e o resumo de conquistas no Diário). Todos passam: 19 roteiros com cerca de 670 verificações, mais 343 testes de regras.
+
+## 12. Mapa de 1024 m, em blocos (fase 31)
+
+Testes automáticos (já passam): o centro de 480 m tem a mesma altura, bioma e temperatura da v3; os lugares e os totens ficam dentro do mapa com folga; a ecologia é determinística e migra só entre biomas vizinhos; blocos de 64 m, carga e descarga ao cruzar uma divisa, costura de borda entre blocos e entre níveis de detalhe; um save da v3 abre no mesmo lugar com a exploração migrada.
+
+Roteiro no jogo (a conferir a cada passada):
+
+- [ ] Andar até a borda do mapa: o terreno novo aparece em blocos, sem buraco, e a borda de montanha fecha o mapa.
+- [ ] Cruzar uma divisa de bloco andando em linha reta: nenhuma árvore ou pedra aparece sobre o jogador, e o chão não tem degrau visível.
+- [ ] Os quatro totens novos (Cume Gélido, Dunas do Leste, Ruína do Sul, Margem Oeste) acendem e viajam entre si.
+- [ ] Um save da v3 abre no mesmo lugar e com o mapa explorado no mesmo lugar.
+- [ ] Em algum setor de 256 m chove, neva ou há areia enquanto o setor vizinho está limpo.
+- [ ] Arbustos e veios dos blocos novos são colhidos e voltam depois do intervalo.
+
+Medições (a registrar com a placa de referência, Intel Iris Xe, qualidade Média):
+
+- [ ] 60 FPS andando pelo mapa novo. **Pendente:** não medido nesta passada.
+- [ ] Chamadas de desenho até 600. **Pendente:** não medido nesta passada.
+- [ ] Nenhuma travada acima de 50 ms ao cruzar um bloco. **Pendente:** não medido no navegador. Medido em Node: o terreno de um bloco leva cerca de 5 ms no nível perto (33 × 33 vértices, no worker), 1 ms no médio e menos de 0,5 ms no longe.
+- [ ] Até 120 geometrias de terreno no pico. Verificado por teste: com o raio de carga de 320 m e descarga um bloco além, nunca passam de 120 blocos.

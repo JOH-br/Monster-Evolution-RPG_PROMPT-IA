@@ -56,11 +56,17 @@ export interface WorldLog {
 
 // ---------- Exploration (fog of war) ----------
 
-export const WORLD_HALF = 240;
-export const FOG_CELL = 12;
+/** Half of the map (fase 31: 1024 m). */
+export const WORLD_HALF = 512;
+export const FOG_CELL = 16;
 export const FOG_N = (WORLD_HALF * 2) / FOG_CELL;
 export const REVEAL_RADIUS = 34;
 const FOG_HEX = Math.ceil((FOG_N * FOG_N) / 4);
+/** Grid of the v3 map (480 m, cells of 12 m): its saves keep the same bits, moved to the new grid. */
+const LEGACY_HALF = 240;
+const LEGACY_CELL = 12;
+const LEGACY_N = (LEGACY_HALF * 2) / LEGACY_CELL;
+const LEGACY_HEX = Math.ceil((LEGACY_N * LEGACY_N) / 4);
 
 export const emptyWorldLog = (): WorldLog => ({
   quests: {},
@@ -119,6 +125,31 @@ export function revealAround(w: WorldLog, x: number, z: number, radius = REVEAL_
   }
   if (added) w.explored = chars.join('');
   return added;
+}
+
+/**
+ * The explored bitset of a save, in the grid of this version. Saves from v3 (40 × 40 cells of 12 m)
+ * are moved cell by cell: a new cell is explored when its centre was in an explored v3 cell.
+ * Anything with another length is read as nothing explored.
+ */
+export function exploredFromSave(hex: string): string {
+  if (hex.length === FOG_HEX && /^[0-9a-f]+$/.test(hex)) return hex;
+  if (hex.length !== LEGACY_HEX || !/^[0-9a-f]+$/.test(hex)) return '0'.repeat(FOG_HEX);
+  const bit = (h: string, i: number) => ((parseInt(h[i >> 2], 16) >> (i & 3)) & 1) === 1;
+  const nibbles = new Array<number>(FOG_HEX).fill(0);
+  for (let cz = 0; cz < FOG_N; cz++) {
+    for (let cx = 0; cx < FOG_N; cx++) {
+      const mx = (cx + 0.5) * FOG_CELL - WORLD_HALF;
+      const mz = (cz + 0.5) * FOG_CELL - WORLD_HALF;
+      const ox = Math.floor((mx + LEGACY_HALF) / LEGACY_CELL);
+      const oz = Math.floor((mz + LEGACY_HALF) / LEGACY_CELL);
+      if (ox < 0 || oz < 0 || ox >= LEGACY_N || oz >= LEGACY_N) continue;
+      if (!bit(hex, oz * LEGACY_N + ox)) continue;
+      const i = cz * FOG_N + cx;
+      nibbles[i >> 2] |= 1 << (i & 3);
+    }
+  }
+  return nibbles.map((v) => v.toString(16)).join('');
 }
 
 export function exploredShare(w: WorldLog): number {

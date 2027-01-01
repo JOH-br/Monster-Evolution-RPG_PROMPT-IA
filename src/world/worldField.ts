@@ -9,7 +9,14 @@ export interface WorldConfig {
   waterLevel: number;
 }
 
-export const DEFAULT_WORLD: WorldConfig = { seed: 20261227, size: 480, waterLevel: 0 };
+/**
+ * Meia-largura do mapa da v3 (480 m). Clima e cordilheira antiga usam esta medida, assim o centro
+ * de 480 m fica idêntico ao da v3 (mesma semente, mesma altura, mesmo bioma e mesma temperatura).
+ */
+export const LEGACY_HALF = 240;
+
+/** Mapa da fase 31: 1024 m, em blocos de 64 m (ver `src/world/chunks.ts`). */
+export const DEFAULT_WORLD: WorldConfig = { seed: 20261227, size: 1024, waterLevel: 0 };
 
 /** Height of the flat spawn clearing at the centre of the map. */
 export const SPAWN_HEIGHT = 3;
@@ -37,7 +44,8 @@ export function biomeFromClimate(climate: number): BiomeId {
 /**
  * The whole open world as pure functions of (x, z): height, biome and temperature.
  * North (-z) is cold, south (+z) is hot, the middle band is temperate and holds the spawn.
- * Mountains ring the border so the edge of the map reads as natural.
+ * Mountains ring the border so the edge of the map reads as natural. The v3 map (480 m) keeps its
+ * own ridge at its old edge, which slopes down to the new land beyond it (fase 31).
  */
 export class WorldField {
   readonly half: number;
@@ -58,7 +66,7 @@ export class WorldField {
   }
 
   climateAt(x: number, z: number): number {
-    return (z / this.half) * 1.15 + this.climateNoise.fbm(x * 0.005, z * 0.005, 3) * 0.35;
+    return (z / LEGACY_HALF) * 1.15 + this.climateNoise.fbm(x * 0.005, z * 0.005, 3) * 0.35;
   }
 
   sample(x: number, z: number): WorldSample {
@@ -75,8 +83,11 @@ export class WorldField {
     const r = Math.hypot(x, z);
     h = lerp(SPAWN_HEIGHT, h, smoothstep(14, 46, r));
 
-    const edge = Math.max(Math.abs(x), Math.abs(z)) / this.half;
-    h += smoothstep(0.8, 1, edge) * 46;
+    const m = Math.max(Math.abs(x), Math.abs(z));
+    // Cordilheira da borda da v3; fora dos 480 m ela desce até sumir, para o terreno novo ser alcançável.
+    h += smoothstep(0.8, 1, m / LEGACY_HALF) * 46 * (1 - smoothstep(LEGACY_HALF, LEGACY_HALF + 160, m));
+    // Borda do mapa atual.
+    h += smoothstep(0.8, 1, m / this.half) * 46;
 
     return { height: h, climate, weights: w };
   }

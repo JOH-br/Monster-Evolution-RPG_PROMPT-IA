@@ -27,7 +27,7 @@ import {
   type Rarity,
 } from '../data/gear';
 import type { Affix, GearItem, GearState } from './gear';
-import { emptyWorldLog, FOG_N, questDef, type QuestState, type WorldLog } from './quests';
+import { emptyWorldLog, exploredFromSave, questDef, type QuestState, type WorldLog } from './quests';
 import { TOTEM_IDS, VILLAGE_IDS, REP_MAX, type TotemId, type VillageId } from '../data/places';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { VILLAGE_BUILDS } from '../data/villageLife';
@@ -271,8 +271,8 @@ function worldLog(v: unknown, x: number, z: number): WorldLog {
   w.tracked = typeof o.tracked === 'string' && w.quests[o.tracked] ? o.tracked : null;
   for (const vid of VILLAGE_IDS) w.rep[vid] = int(obj(o.rep)[vid], 0, REP_MAX, 0);
   w.seen = (Array.isArray(o.seen) ? o.seen : []).filter((id): id is WildSpeciesId => WILD_IDS.includes(id as WildSpeciesId));
-  const hexLen = Math.ceil((FOG_N * FOG_N) / 4);
-  if (typeof o.explored === 'string' && o.explored.length === hexLen && /^[0-9a-f]+$/.test(o.explored)) w.explored = o.explored;
+  // Saves from v3 have a 40 × 40 grid; exploredFromSave moves them to the grid of this version.
+  if (typeof o.explored === 'string') w.explored = exploredFromSave(o.explored);
   w.totems = [...new Set<TotemId>(['clareira', ...(Array.isArray(o.totems) ? o.totems : []).filter((t): t is TotemId => TOTEM_IDS.includes(t as TotemId))])];
   w.villages = [...new Set((Array.isArray(o.villages) ? o.villages : []).filter((t): t is VillageId => VILLAGE_IDS.includes(t as VillageId)))];
   w.achievements = [

@@ -123,7 +123,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // ---------- Mundo e aldeias ----------
   a('aldeias', '🏘️', 'Viajante', 'Visite as 3 aldeias.', 'bronze', 'mundo', 3, title('viajante')),
   a('naturalista', '📖', 'Naturalista', 'Encontre todas as espécies selvagens.', 'prata', 'mundo', 1, frame('folhas')),
-  a('totens', '🔥', 'Acendedor de totens', 'Acenda todos os totens.', 'prata', 'mundo', 6),
+  a('totens', '🔥', 'Acendedor de totens', 'Acenda todos os totens.', 'prata', 'mundo', 10),
   a('cartografo', '🗺️', 'Explorador', 'Revele 40% do mapa.', 'bronze', 'mundo', 40),
   a('cartografo80', '🧭', 'Cartógrafo', 'Revele 80% do mapa.', 'ouro', 'mundo', 80, title('cartografo')),
   a('amigos', '🤝', 'Amigo de todos', 'Seja Amigo das 3 aldeias.', 'prata', 'mundo', 3),

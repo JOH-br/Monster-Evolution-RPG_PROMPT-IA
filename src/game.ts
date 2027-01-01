@@ -52,7 +52,9 @@ import { actionForCode, type ActionId } from './input/bindings';
 import { GamepadSource } from './input/gamepad';
 import { GameRenderer } from './render/gameRenderer';
 import { DecorField, PropField } from './render/scenery';
-import { buildTerrainMesh, buildWaterMesh } from './render/terrainMesh';
+import { buildWaterMesh } from './render/terrainMesh';
+import { ChunkStreamer } from './render/chunkStreamer';
+import { loadRadiusFor } from './world/chunks';
 import { buildForge, BushField, Campfire, VeinField } from './render/villageModels';
 import { SculptCreature } from './render/sculpt/sculptCreature';
 import { addItem } from './systems/inventory';
@@ -280,7 +282,8 @@ import {
 } from './data/villageLife';
 import { AchievementsScreen, type ChoosableKind } from './ui/achievementsScreen';
 import { buildVillageBoard, buildVillageUpgrade, type VillageUpgrade } from './render/worldModels';
-import { clockText, hourOf, isNight, nightChill, skyLook, START_HOUR, WEATHER, weatherAt, type WeatherId } from './systems/worldtime';
+import { clockText, hourOf, isNight, nightChill, skyLook, START_HOUR, WEATHER, type WeatherId } from './systems/worldtime';
+import { biomaMigratorio, climaDoSetor, setorDe } from './systems/ecologia';
 import { buildBoard, buildVillage as buildVillageModel, Totem, WeatherFx } from './render/worldModels';
 import { QuestHud, type CompassMarker } from './ui/questHud';
 import { JournalScreen } from './ui/journalScreen';
@@ -462,8 +465,8 @@ export class Game {
   /** Player 1 is heroes[0]; co-op adds more. */
   private readonly heroes: Hero[] = [new Hero(0)];
   private readonly gfx: GameRenderer;
-  private terrain: THREE.Mesh;
-  private terrainSegments: number;
+  /** The map in blocks of 64 m (fase 31): terrain, props, bushes and veins around the player. */
+  private readonly streamer: ChunkStreamer;
   private readonly decor: DecorField;
   private readonly blobShadow: THREE.Mesh;
   private readonly bushes: Bush[];
@@ -577,8 +580,6 @@ export class Game {
       zoom: (d) => this.p1.rig.zoom(d),
       close: () => this.closeMenu(),
     });
-    this.terrainSegments = preset.terrainSegments;
-    this.terrain = buildTerrainMesh(this.world, this.terrainSegments);
     // Trees and rocks give way to the villages, the totems and the board.
     const clear = [
       ...VILLAGE_IDS.map((id) => ({ x: VILLAGES[id].x, z: VILLAGES[id].z, r: VILLAGES[id].radius + 2 })),
@@ -594,6 +595,12 @@ export class Game {
     this.veins = generateVeins(this.world);
     this.veinField = new VeinField(this.veins);
     this.grid = new PropGrid([...props, ...this.villageColliders()]);
+    this.streamer = new ChunkStreamer(this.world, this.grid, {
+      loadRadius: loadRadiusFor(preset.viewDistance),
+      propDetail: preset.propDetail,
+      view: preset.viewDistance,
+      keepOut: (x, z) => clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r),
+    });
     this.decor = new DecorField(this.world, preset.decorRadiusCells);
     this.propField = new PropField(props, preset.propDetail, preset.viewDistance);
     this.blobShadow = new THREE.Mesh(
@@ -601,7 +608,7 @@ export class Game {
       new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }),
     );
     this.gfx.scene.add(
-      this.terrain,
+      this.streamer.group,
       buildWaterMesh(this.world),
       this.propField.group,
       this.decor.group,
@@ -620,6 +627,7 @@ export class Game {
         heightAt: (x, z) => this.world.heightAt(x, z),
         slopeAt: (x, z) => this.world.slopeAt(x, z),
         biomeAt: (x, z) => this.world.biomeAt(x, z),
+        spawnBiomeAt: (x, z) => biomaMigratorio(this.world.config.seed, this.world.climateAt(x, z), setorDe(x, z), this.session?.clock ?? 0),
         waterLevel: this.world.waterLevel,
         limit: this.world.limit,
         resolve: (x, z, r) => this.grid.resolve(x, z, r),
@@ -1046,12 +1054,28 @@ export class Game {
     }
     this.campfire.group.position.set(CAMPFIRE.x, this.world.heightAt(CAMPFIRE.x, CAMPFIRE.z), CAMPFIRE.z);
     this.gfx.scene.add(this.campfire.group);
-    this.bushField.setReady(() => true);
+    this.setBushReady(() => true);
     this.forgeModel.position.set(FORGE.x, this.world.heightAt(FORGE.x, FORGE.z), FORGE.z);
     this.forgeModel.rotation.y = 0.5;
     this.overlay.set('forja', el('div', { class: 'npc-tag forge-tag' }, '⚒️ Bancada', el('small', {}, 'Forja')), 24);
     this.overlay.move('forja', FORGE.x, this.forgeModel.position.y + 1.9, FORGE.z);
-    this.veinField.setReady(() => true);
+    this.setVeinReady(() => true);
+  }
+
+  /** Bushes and veins: the map's own and the ones of the loaded blocks. */
+  private setBushReady(isReady: (id: string) => boolean): void {
+    this.bushField.setReady(isReady);
+    this.streamer.setBushReady(isReady);
+  }
+
+  private setVeinReady(isReady: (id: string) => boolean): void {
+    this.veinField.setReady(isReady);
+    this.streamer.setVeinReady(isReady);
+  }
+
+  /** Weather of the sector the player is in (fase 31): a regional event can cover this sector alone. */
+  private weatherHere(x: number, z: number, clock: number): WeatherId {
+    return climaDoSetor(this.world.config.seed, this.world.biomeAt(x, z), setorDe(x, z), clock);
   }
 
   /** Villages, totems, the quest board, the escort follower and the weather particles. */
@@ -1664,7 +1688,7 @@ export class Game {
     this.pause.setSandbox(this.sandbox);
     this.hud.setBadge(this.sandbox ? 'SANDBOX' : null);
     this.refreshSpells(h);
-    this.bushField.setReady((id) => bushReady(s, id));
+    this.setBushReady((id) => bushReady(s, id));
     this.enterLivingWorld(s);
     this.startPlaying();
   }
@@ -2406,7 +2430,7 @@ export class Game {
     this.cheats = defaultCheats();
     this.combat.setHitboxes(false);
     this.refreshTouchVisibility();
-    this.bushField.setReady(() => true);
+    this.setBushReady(() => true);
     this.showTitleScene();
     this.refreshTitle();
     if (showTitle) this.title.show();
@@ -2480,6 +2504,7 @@ export class Game {
     for (const h of this.players ?? []) h.model.refreshDetail();
     this.combat.refreshDetail();
     this.propField.setRange(preset.propDetail, preset.viewDistance);
+    this.streamer.setRange(preset.propDetail, preset.viewDistance);
     // Bloom: magic is drawn brighter than white so it alone crosses the threshold.
     const bloom = next.graphics.bloom;
     this.gfx.setBloom(bloom);
@@ -2489,17 +2514,10 @@ export class Game {
     parts.setBoost(bloom ? 2.4 : 1);
     parts.density = next.access.reduceMotion ? 0.5 : 1;
     if (!next.graphics.autoQuality) this.autoQuality.reset();
-    if (next.graphics.quality !== prevQuality || preset.terrainSegments !== this.terrainSegments) {
+    if (next.graphics.quality !== prevQuality) {
       this.gfx.applyQuality(preset);
       this.decor.setRadius(preset.decorRadiusCells);
-      if (preset.terrainSegments !== this.terrainSegments) {
-        this.gfx.scene.remove(this.terrain);
-        this.terrain.geometry.dispose();
-        (this.terrain.material as THREE.Material).dispose();
-        this.terrainSegments = preset.terrainSegments;
-        this.terrain = buildTerrainMesh(this.world, this.terrainSegments);
-        this.gfx.scene.add(this.terrain);
-      }
+      this.streamer.setLoadRadius(loadRadiusFor(preset.viewDistance));
     }
     if (!next.graphics.showFps) this.hud.setFps(null);
     this.refreshTouchVisibility();
@@ -2790,7 +2808,7 @@ export class Game {
         if ((s.world.bossWins[id] ?? 0) > 0 && Math.hypot(BOSS_ARENAS[id].x - p.x, BOSS_ARENAS[id].z - p.z) < NPC_REACH + 1.5) return { kind: 'altar', id };
     const ground = this.training?.nearGround(p.x, p.z);
     if (ground) return { kind: 'ground', id: ground };
-    for (const v of this.veins) {
+    for (const v of [...this.veins, ...this.streamer.veins()]) {
       const d = Math.hypot(v.x - p.x, v.z - p.z);
       if (d < VEIN_REACH && d < bestD && veinReady(s, v.id)) {
         best = { kind: 'vein', vein: v };
@@ -2798,7 +2816,7 @@ export class Game {
       }
     }
     if (best) return best;
-    for (const b of this.bushes) {
+    for (const b of [...this.bushes, ...this.streamer.bushes()]) {
       const d = Math.hypot(b.x - p.x, b.z - p.z);
       if (d < BUSH_REACH && d < bestD && bushReady(s, b.id)) {
         best = { kind: 'bush', bush: b };
@@ -2846,7 +2864,7 @@ export class Game {
         this.toast(`+${got} Fruta-doce`, 'good');
         this.overlay.float(`+${got} 🍑`, 'float-good', t.bush.x, t.bush.y + 1.4, t.bush.z);
         this.audio.click();
-        this.bushField.setReady((id) => bushReady(s, id));
+        this.setBushReady((id) => bushReady(s, id));
       } else {
         this.toast('A bolsa está cheia.', 'warn');
       }
@@ -2889,7 +2907,7 @@ export class Game {
         this.toast(`Minerou ${got.map(([id, q]) => `${q}× ${ITEMS[id].name}`).join(' e ')}.`, 'good');
         this.audio.swing();
         this.p1.model.attack();
-        this.veinField.setReady((id) => veinReady(s, id));
+        this.setVeinReady((id) => veinReady(s, id));
       } else {
         this.toast('A bolsa está cheia.', 'warn');
       }
@@ -4935,7 +4953,7 @@ export class Game {
     this.combat.netTick(dt);
     const s = h.session;
     if (s) {
-      this.weather = weatherAt(this.world.biomeAt(p.x, p.z), s.clock);
+      this.weather = this.weatherHere(p.x, p.z, s.clock);
       this.weatherFx.set(this.weather);
     }
   }
@@ -5643,7 +5661,7 @@ export class Game {
     if (this.nightShown !== null && night !== this.nightShown)
       this.toast(night ? '🌙 Anoiteceu: os selvagens ficam mais atentos e faz mais frio.' : '🌅 Amanheceu.', 'info');
     this.nightShown = night;
-    this.weather = this.weatherOverride ?? weatherAt(this.world.biomeAt(p.x, p.z), s.clock);
+    this.weather = this.weatherOverride ?? this.weatherHere(p.x, p.z, s.clock);
     if (this.weatherShown !== null && this.weather !== this.weatherShown) {
       const wd = WEATHER[this.weather];
       this.toast(`${wd.icon} ${wd.name}${this.weather === 'chuva' ? ': mata a sede, fortalece Água e enfraquece Fogo' : ''}.`, 'info');
@@ -5706,7 +5724,7 @@ export class Game {
     const hex = (c: string) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
     const colors = Object.fromEntries(Object.entries(BIOMES).map(([id, b]) => [id, hex(b.uiColor)])) as Record<string, number[]>;
     const step = 2;
-    const half = 240;
+    const half = this.world.half;
     for (let py = 0; py < size; py += step) {
       for (let px = 0; px < size; px += step) {
         const x = (px / size) * half * 2 - half;
@@ -5819,8 +5837,8 @@ export class Game {
       this.bushTimer -= dt;
       if (this.bushTimer <= 0) {
         this.bushTimer = 1;
-        this.bushField.setReady((id) => bushReady(s, id));
-        this.veinField.setReady((id) => veinReady(s, id));
+        this.setBushReady((id) => bushReady(s, id));
+        this.setVeinReady((id) => veinReady(s, id));
         this.refreshMarks(s);
         if (this.profileDirty) this.storeProfile();
       }
@@ -5891,6 +5909,7 @@ export class Game {
 
     this.decor.update(p.x, p.z);
     this.propField.update(p.x, p.z);
+    this.streamer.update(p.x, p.z);
     const inWorld = !!s && this.mode !== 'title' && this.mode !== 'creating';
     this.gfx.setSky(skyLook(inWorld ? s.clock : TITLE_CLOCK, inWorld ? this.weather : 'limpo'), damp(1.5, dt));
     this.gfx.setAtmosphere(this.world.biomeWeightsAt(p.x, p.z), damp(2, dt));

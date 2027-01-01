@@ -1,6 +1,7 @@
 import { hashCell, mulberry32 } from '../core/rng';
 import type { BiomeId } from './biomes';
-import type { WorldField } from './worldField';
+import { CHUNK_SIZE } from './chunks';
+import { LEGACY_HALF, type WorldField } from './worldField';
 
 /** Large scenery with collision. */
 export type PropKind = 'arvore' | 'pinheiro' | 'cacto' | 'rocha' | 'rochaNeve';
@@ -32,6 +33,11 @@ const PROP_CELL = 9;
 /** Border mountains start at this fraction of the half-size: keep their walls clean. */
 const EDGE_START = 0.8;
 
+/** Props of the v3 map (generateProps) stay inside this edge; chunk props (fase 31) start beyond it. */
+export const LEGACY_PROP_EDGE = LEGACY_HALF * EDGE_START;
+/** Cell size of the chunk props. 64 m blocks hold 8 × 8 cells exactly. */
+export const CHUNK_PROP_CELL = 8;
+
 function propFor(biome: BiomeId, roll: number, roll2: number): PropKind | null {
   switch (biome) {
     case 'verdejante':
@@ -46,7 +52,6 @@ function propFor(biome: BiomeId, roll: number, roll2: number): PropKind | null {
   }
 }
 
-/** Deterministic scenery for the whole map (one jittered sample per 9 m cell). */
 /**
  * Level of detail for the props (phase 15): near ones keep full detail and cast shadows,
  * farther ones within view use a simple shape, the rest are not drawn at all.
@@ -66,11 +71,15 @@ export function splitProps(props: readonly Prop[], px: number, pz: number, detai
   return { near, far };
 }
 
+/**
+ * Deterministic scenery of the v3 map (one jittered sample per 9 m cell). Pinned to the 480 m core,
+ * so the props there do not move when the world grows.
+ */
 export function generateProps(world: WorldField, seed = world.config.seed): Prop[] {
   const rng = mulberry32((seed ^ 0x51ed27) >>> 0);
   const props: Prop[] = [];
-  for (let gz = -world.half; gz < world.half; gz += PROP_CELL) {
-    for (let gx = -world.half; gx < world.half; gx += PROP_CELL) {
+  for (let gz = -LEGACY_HALF; gz < LEGACY_HALF; gz += PROP_CELL) {
+    for (let gx = -LEGACY_HALF; gx < LEGACY_HALF; gx += PROP_CELL) {
       // Always draw the same number of values per cell so the layout never shifts.
       const x = gx + rng() * PROP_CELL;
       const z = gz + rng() * PROP_CELL;
@@ -79,7 +88,7 @@ export function generateProps(world: WorldField, seed = world.config.seed): Prop
       const s = rng();
       const rotation = rng() * Math.PI * 2;
 
-      if (Math.max(Math.abs(x), Math.abs(z)) > world.half * EDGE_START) continue;
+      if (Math.max(Math.abs(x), Math.abs(z)) > LEGACY_PROP_EDGE) continue;
       if (Math.hypot(x, z) < SPAWN_CLEAR_RADIUS) continue;
       const y = world.heightAt(x, z);
       if (y < world.waterLevel + 0.6) continue;
@@ -93,6 +102,42 @@ export function generateProps(world: WorldField, seed = world.config.seed): Prop
     }
   }
   return props;
+}
+
+/**
+ * Props of one block (fase 31), a pure function of the seed and the cell. Only cells beyond the v3
+ * edge are drawn, so they never overlap the props of the core. `keepOut` removes the places that must
+ * stay clear (villages, totems, arenas). Calling it twice gives the same props.
+ */
+export function chunkProps(world: WorldField, cx: number, cz: number, keepOut?: (x: number, z: number) => boolean): Prop[] {
+  const out: Prop[] = [];
+  const per = CHUNK_SIZE / CHUNK_PROP_CELL;
+  for (let j = 0; j < per; j++) {
+    for (let i = 0; i < per; i++) {
+      const gx = cx * per + i;
+      const gz = cz * per + j;
+      const rng = mulberry32(hashCell(gx, gz, world.config.seed ^ 0x6c0ffee));
+      const x = gx * CHUNK_PROP_CELL + rng() * CHUNK_PROP_CELL;
+      const z = gz * CHUNK_PROP_CELL + rng() * CHUNK_PROP_CELL;
+      const roll = rng();
+      const roll2 = rng();
+      const s = rng();
+      const rotation = rng() * Math.PI * 2;
+
+      if (Math.max(Math.abs(x), Math.abs(z)) <= LEGACY_PROP_EDGE) continue;
+      if (keepOut?.(x, z)) continue;
+      const y = world.heightAt(x, z);
+      if (y < world.waterLevel + 0.6) continue;
+      const kind = propFor(world.biomeAt(x, z), roll, roll2);
+      if (!kind) continue;
+      if (kind !== 'rocha' && kind !== 'rochaNeve' && world.slopeAt(x, z) > 1.1) continue;
+
+      const [lo, hi] = SCALE_RANGE[kind];
+      const scale = lo + s * (hi - lo);
+      out.push({ kind, x, y, z, scale, rotation, radius: BASE_RADIUS[kind] * scale });
+    }
+  }
+  return out;
 }
 
 /** Spatial hash for circle-vs-prop collision. */
