@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { encodeQr } from '../src/net/qr';
 import { decodeQrRgba, qrToRgba, type RgbaImage } from '../src/net/qrScan';
-import { joinLink, packSignal, unpackSignal, type Signal } from '../src/net/signal';
+import { joinLink, packSignal, packSignalV1, unpackSignal, type Signal } from '../src/net/signal';
 
 const FP = Array.from({ length: 32 }, (_, i) => (i * 37 + 11) & 255);
 const OFFER: Signal = {
@@ -41,6 +41,18 @@ describe('QR leitura dentro do app', () => {
     const read = decodeQrRgba(qrToRgba(encodeQr(link, 'M')!, 4));
     expect(read).toBe(link);
     expect(unpackSignal(read!)).toEqual(OFFER);
+  });
+
+  it('lê o código de resposta, que vai no QR em modo alfanumérico (e é menor que o antigo)', () => {
+    const answer: Signal = { ...OFFER, kind: 'resposta', setup: 'passive' };
+    const code = packSignal(answer);
+    const qr = encodeQr(code, 'M')!;
+    expect(qr.mode).toBe('alnum');
+    const read = decodeQrRgba(qrToRgba(qr, 4));
+    expect(read).toBe(code);
+    expect(unpackSignal(read!)).toEqual(answer);
+    // The same answer in the old text format needs a bigger QR.
+    expect(qr.version).toBeLessThan(encodeQr(packSignalV1(answer), 'M')!.version);
   });
 
   it('também lê com as cores invertidas (tela escura)', () => {

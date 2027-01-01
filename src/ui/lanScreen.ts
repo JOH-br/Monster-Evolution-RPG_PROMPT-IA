@@ -1,3 +1,9 @@
+/**
+ * Tela da rede local. Como a conexão é trocada: o convite e a resposta são códigos compactos (net/signal.ts),
+ * mostrados como texto e como QR. A descoberta automática (procurar salas sem digitar nada) não existe no
+ * navegador: não há mDNS nem broadcast UDP na web. Só o Electron (processo principal) e um plugin nativo do
+ * Android podem fazer isso; o plano está em docs/conexao.md (fase 33b, opcional, depois da 33a).
+ */
 import { encodeQr } from '../net/qr';
 import { unpackSignal } from '../net/signal';
 import { el, Screen } from './dom';
