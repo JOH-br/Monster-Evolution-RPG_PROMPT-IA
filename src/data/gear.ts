@@ -519,6 +519,9 @@ export const MATERIAL_GRADE: Partial<Record<ItemId, MaterialGrade>> = {
   escama: 2,
   areiaVitrea: 2,
   ambar: 3,
+  musgoBrejo: 2,
+  pedraVento: 2,
+  minerioEstelar: 3,
 };
 export const materialGradeOf = (id: ItemId): MaterialGrade => MATERIAL_GRADE[id] ?? 1;
 

@@ -1,11 +1,12 @@
 import { hashCell, mulberry32 } from '../core/rng';
-import type { BiomeId } from './biomes';
 import { CHUNK_SIZE } from './chunks';
-import { LEGACY_HALF, type WorldField } from './worldField';
+import type { BiomaId } from './regioes';
+import { reservadoFase31 } from './reservas';
+import { BORDER_START, LEGACY_HALF, type WorldField } from './worldField';
 
 /** Large scenery with collision. */
-export type PropKind = 'arvore' | 'pinheiro' | 'cacto' | 'rocha' | 'rochaNeve';
-export const PROP_KINDS: readonly PropKind[] = ['arvore', 'pinheiro', 'cacto', 'rocha', 'rochaNeve'];
+export type PropKind = 'arvore' | 'pinheiro' | 'cacto' | 'rocha' | 'rochaNeve' | 'arvoreMorta' | 'cogumelo' | 'pilarVento';
+export const PROP_KINDS: readonly PropKind[] = ['arvore', 'pinheiro', 'cacto', 'rocha', 'rochaNeve', 'arvoreMorta', 'cogumelo', 'pilarVento'];
 
 export interface Prop {
   kind: PropKind;
@@ -18,14 +19,29 @@ export interface Prop {
   radius: number;
 }
 
-const BASE_RADIUS: Record<PropKind, number> = { arvore: 0.45, pinheiro: 0.4, cacto: 0.4, rocha: 1.0, rochaNeve: 1.0 };
+const BASE_RADIUS: Record<PropKind, number> = {
+  arvore: 0.45,
+  pinheiro: 0.4,
+  cacto: 0.4,
+  rocha: 1.0,
+  rochaNeve: 1.0,
+  arvoreMorta: 0.35,
+  cogumelo: 0.5,
+  pilarVento: 0.9,
+};
 const SCALE_RANGE: Record<PropKind, [number, number]> = {
   arvore: [0.9, 1.6],
   pinheiro: [1.0, 1.8],
   cacto: [0.8, 1.4],
   rocha: [0.6, 1.5],
   rochaNeve: [0.6, 1.4],
+  arvoreMorta: [0.9, 1.5],
+  cogumelo: [0.7, 1.5],
+  pilarVento: [0.8, 1.6],
 };
+
+/** Props que ficam em parede íngreme (pedras): os outros só nascem em chão com inclinação até 1,1. */
+const EM_PAREDE: ReadonlySet<PropKind> = new Set(['rocha', 'rochaNeve', 'pilarVento']);
 
 /** Clear radius around the spawn point (phase 9: wider, room for the training grounds). */
 export const SPAWN_CLEAR_RADIUS = 20;
@@ -38,8 +54,14 @@ export const LEGACY_PROP_EDGE = LEGACY_HALF * EDGE_START;
 /** Cell size of the chunk props. 64 m blocks hold 8 × 8 cells exactly. */
 export const CHUNK_PROP_CELL = 8;
 
-function propFor(biome: BiomeId, roll: number, roll2: number): PropKind | null {
+function propFor(biome: BiomaId, roll: number, roll2: number): PropKind | null {
   switch (biome) {
+    case 'pantano':
+      if (roll > 0.3) return null;
+      return roll2 < 0.55 ? 'arvoreMorta' : 'cogumelo';
+    case 'planalto':
+      if (roll > 0.12) return null;
+      return roll2 < 0.7 ? 'pilarVento' : 'rocha';
     case 'verdejante':
       if (roll > 0.36) return null;
       return roll2 < 0.8 ? 'arvore' : 'rocha';
@@ -126,11 +148,12 @@ export function chunkProps(world: WorldField, cx: number, cz: number, keepOut?: 
 
       if (Math.max(Math.abs(x), Math.abs(z)) <= LEGACY_PROP_EDGE) continue;
       if (keepOut?.(x, z)) continue;
+      if (reservadoFase31(x, z)) continue;
       const y = world.heightAt(x, z);
       if (y < world.waterLevel + 0.6) continue;
-      const kind = propFor(world.biomeAt(x, z), roll, roll2);
+      const kind = propFor(world.biomaAt(x, z), roll, roll2);
       if (!kind) continue;
-      if (kind !== 'rocha' && kind !== 'rochaNeve' && world.slopeAt(x, z) > 1.1) continue;
+      if (!EM_PAREDE.has(kind) && world.slopeAt(x, z) > 1.1) continue;
 
       const [lo, hi] = SCALE_RANGE[kind];
       const scale = lo + s * (hi - lo);
@@ -206,8 +229,8 @@ export class PropGrid {
 }
 
 /** Small ground decoration without collision, streamed around the player. */
-export type DecorKind = 'grama' | 'flor' | 'cristal' | 'seixo';
-export const DECOR_KINDS: readonly DecorKind[] = ['grama', 'flor', 'cristal', 'seixo'];
+export type DecorKind = 'grama' | 'flor' | 'cristal' | 'seixo' | 'junco' | 'capim';
+export const DECOR_KINDS: readonly DecorKind[] = ['grama', 'flor', 'cristal', 'seixo', 'junco', 'capim'];
 export const DECOR_CELL = 3;
 
 export interface Decor {
@@ -229,11 +252,19 @@ export function decorAt(world: WorldField, cx: number, cz: number): Decor | null
   const scale = 0.7 + rng() * 0.7;
   const rotation = rng() * Math.PI * 2;
   const s = world.sample(x, z);
-  if (s.height < world.waterLevel + 0.3) return null;
-  if (Math.max(Math.abs(x), Math.abs(z)) > world.half * EDGE_START) return null;
+  if (Math.max(Math.abs(x), Math.abs(z)) > world.half * BORDER_START) return null;
 
   let kind: DecorKind | null = null;
-  if (s.weights.verdejante >= 0.5) {
+  // Fase 31: juncos na beira d'água do pântano (até dentro da água rasa) e capim alto no planalto.
+  if (s.regiao.pantano > 0.5) {
+    if (s.height < world.waterLevel - 0.6) return null;
+    if (roll < 0.55) kind = s.height < world.waterLevel + 0.9 || roll2 < 0.5 ? 'junco' : 'grama';
+    return kind ? { kind, x, y: s.height, z, scale, rotation } : null;
+  }
+  if (s.height < world.waterLevel + 0.3) return null;
+  if (s.regiao.planalto > 0.5) {
+    if (roll < 0.6) kind = roll2 < 0.8 ? 'capim' : 'seixo';
+  } else if (s.weights.verdejante >= 0.5) {
     if (roll < 0.82) kind = roll2 < 0.14 ? 'flor' : 'grama';
   } else if (s.weights.gelido > 0.5) {
     if (roll < 0.3) kind = roll2 < 0.55 ? 'cristal' : 'seixo';

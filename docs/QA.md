@@ -356,3 +356,62 @@ Com outra semente (777001), o perfil atento muda no máximo 4,7 pontos (Altaneir
 - [ ] Chefe: o tema do chefe entra e acelera na fase 2; a música abaixa no golpe especial.
 - [ ] Configurações: os volumes de música e de efeitos continuam valendo.
 - Ligações finas (passo por superfície, voz de criatura, balbucio nas falas, marcadores de vitória): passos de integração da próxima onda, listados em `docs/planos/fase-29.md` §8.
+
+## 19. Mapa maior: biomas novos, masmorras, casas, Toca e eventos (fase 31, terceira passada)
+
+Plano, regras e API de integração: `docs/planos/fase-31.md`.
+
+Testes automáticos (já passam):
+- `tests/mapa31.test.ts`:
+  - o centro de 480 m igual à v3 numa caminhada de 1 m em toda a borda;
+  - pântano e planalto com área mínima, água no pântano e subida possível no planalto;
+  - lugares, arenas, entradas, Toca e ninhos dentro do mapa, secos, no bioma certo e afastados;
+  - cenário fora dos círculos reservados;
+  - vizinhança dos 5 biomas igual à do mapa;
+  - meteoros, bandos e ninhos determinísticos;
+  - interiores das casas;
+  - rosto próprio de cada selvagem novo.
+- `tests/masmorra.test.ts`: as 6 masmorras têm solução e nenhuma se resolve pulando o quebra-cabeça; placas, alavancas em sequência, blocos empurrados e cargas de elemento.
+- `tests/toca.test.ts`: regras de decoração, conforto, custo e requisito; a Toca vai no save; um save antigo abre com o jogador no mesmo lugar e a Toca nova.
+
+Smoke headless: `tools/smokes/smoke_mundo.py`, contra a página `mundo.html`. Resultado: 19 de 19 passaram.
+- O teste roda no Chrome headless com a GPU real (ANGLE Direct3D 11, Intel Iris Xe), em 1366 × 768, na qualidade Média.
+- Ele voa 2,4 km a 30 m/s pelos 5 biomas.
+- Também roda a solução das 6 masmorras, abre 2 casas e a Toca, e leva o jogo real ao pântano, ao planalto e ao anel norte.
+
+Medições (placa de referência, qualidade Média):
+
+| Critério | Medido | Limite |
+| --- | --- | --- |
+| FPS no voo | 59,3 a 59,7 | 60 |
+| FPS parado no pântano e no planalto | 60 (quedas curtas a 47 a 54 quando nascem selvagens) | 60 |
+| Chamadas de desenho, só o mundo (voo) | 52 | 600 |
+| Chamadas de desenho no jogo, biomas novos e anel | 61 a 121 | 600 |
+| Chamadas de desenho no jogo, aldeia inicial | 294 a 324 | 600 |
+| Trocas de bloco no voo | 40 | — |
+| Travadas acima de 50 ms perto de uma troca | 0 (pior quadro: 20 a 33 ms) | 0 |
+| Pior custo de CPU do streaming num quadro | 17 a 19 ms | 50 ms |
+| Malhas de terreno no pico | 63 | 120 |
+| Geometrias no pico (voo) | 66 | — |
+| Chamadas numa masmorra, numa casa, na Toca | até 24 | — |
+
+Roteiro no jogo (depende da ligação ao `game.ts`, ainda não feita):
+
+- [ ] No Brejo das Brumas (leste), a neblina fecha a vista e fica mais densa à noite; há árvores mortas, cogumelos, juncos e poças que dá para atravessar nadando. O HUD diz "Brejo das Brumas".
+- [ ] No Planalto dos Ventos (oeste), os terraços sobem até cerca de 24 m sem parede impossível; o vento empurra mais forte e ajuda o voo. O HUD diz "Planalto dos Ventos".
+- [ ] Os totens Brejo das Brumas e Planalto dos Ventos acendem e entram na viagem (12 totens).
+- [ ] Cada masmorra se resolve só com o que tem dentro.
+  - Placa solta volta a fechar a porta.
+  - Alavanca fora de ordem reinicia a sequência.
+  - Bloco empurrado para a parede não se perde.
+- [ ] Sair e entrar de novo numa masmorra feita abre todas as portas; o baú dá o prêmio uma vez só.
+- [ ] Cada casa das aldeias abre um interior diferente, com cama e fonte de calor do bioma.
+- [ ] Na Toca, uma peça não entra sobre outra, na porta ou num lugar que tranque um móvel. A decoração volta igual depois de salvar e carregar.
+- [ ] Numa noite de chuva de meteoros, riscos cruzam o céu das 21 h às 3 h, e no dia seguinte há veio de minério estelar em terra seca.
+- [ ] Um bando de uma espécie vizinha cruza a borda de um bioma durante o dia; um ninho ativo tem guardião e um ovo por ciclo.
+
+Pendente (não feito nesta passada):
+- A ligação ao `game.ts`, que está sendo dividido por outro agente. A lista de chamadas está na seção 11 do plano.
+- A arte final das peças da Toca, dos móveis e dos 4 selvagens novos, a cargo do agente ARTE.
+- Os chefes das 4 arenas reservadas, a cargo do agente RPG.
+- O som dos biomas novos, a cargo do agente SOM.

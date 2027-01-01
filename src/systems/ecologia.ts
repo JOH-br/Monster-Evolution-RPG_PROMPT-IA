@@ -7,7 +7,8 @@
  */
 import { hashCell } from '../core/rng';
 import type { BiomeId } from '../world/biomes';
-import { biomeFromClimate } from '../world/worldField';
+import type { BiomaId } from '../world/regioes';
+import { biomeFromClimate, type WorldField } from '../world/worldField';
 import { DAY_SECONDS } from './training';
 import { daylight, hourOf, weatherAt, type WeatherId } from './worldtime';
 
@@ -67,3 +68,51 @@ export function biomaMigratorio(seed: number, climate: number, s: Setor, clock: 
 export function recursoPronto(colhidoEm: number | undefined, clock: number, intervalo: number): boolean {
   return colhidoEm === undefined || clock - colhidoEm >= intervalo;
 }
+
+// ---------- Fase 31: cinco biomas ----------
+
+/**
+ * Biomas que se tocam no mapa (conferido em teste, amostrando o campo). A migração só vai de um
+ * bioma para um vizinho desta lista. Gélido e brasa nunca se tocam (o verdejante fica entre eles),
+ * e o pântano (leste) e o planalto (oeste) ficam em lados opostos.
+ */
+export const VIZINHOS: Record<BiomaId, readonly BiomaId[]> = {
+  gelido: ['verdejante', 'pantano', 'planalto'],
+  verdejante: ['gelido', 'brasa', 'pantano', 'planalto'],
+  brasa: ['verdejante', 'pantano', 'planalto'],
+  pantano: ['gelido', 'verdejante', 'brasa'],
+  planalto: ['gelido', 'verdejante', 'brasa'],
+};
+
+/** Na noite cheia, a faixa de borda das regiões novas onde os selvagens trocam de lado (peso da máscara). */
+export const MIGRACAO_BORDA = 0.3;
+
+/**
+ * Bioma usado para sortear a espécie selvagem num ponto, com os 5 biomas. Fora das regiões novas vale
+ * a regra da v3 (`biomaMigratorio`). Na borda de uma região nova, à noite, os selvagens de dentro
+ * saem para o bioma de fora e os de fora entram; de dia, cada um fica no seu. Como a troca só
+ * acontece na faixa de transição, onde os dois biomas se tocam, ela sempre vai para um vizinho.
+ */
+export function biomaMigratorioEm(world: WorldField, x: number, z: number, clock: number): BiomaId {
+  const r = world.regiaoAt(x, z);
+  const peso = Math.max(r.pantano, r.planalto);
+  const s = setorDe(x, z);
+  if (peso === 0) return biomaMigratorio(world.config.seed, world.climateAt(x, z), s, clock);
+  const regiao: BiomaId = r.pantano >= r.planalto ? 'pantano' : 'planalto';
+  const fora = biomeFromClimate(world.climateAt(x, z));
+  const noite = 1 - daylight(hourOf(clock));
+  const faixa = MIGRACAO_BORDA * noite;
+  // Cada setor empurra para um lado só (pela semente): uns deixam os de dentro saírem, outros os de fora entrarem.
+  const sai = (hashCell(s.sx, s.sz, world.config.seed ^ 0x5a17) & 1) === 1;
+  if (peso > 0.5) return sai && peso < 0.5 + faixa ? fora : regiao;
+  return !sai && peso > 0.5 - faixa ? regiao : fora;
+}
+
+/** Pontos de referência de cada bioma, para a rota dos bandos que migram. */
+export const PONTO_DO_BIOMA: Record<BiomaId, { x: number; z: number }> = {
+  verdejante: { x: 40, z: 30 },
+  gelido: { x: -60, z: -330 },
+  brasa: { x: 60, z: 320 },
+  pantano: { x: 410, z: -80 },
+  planalto: { x: -400, z: -70 },
+};

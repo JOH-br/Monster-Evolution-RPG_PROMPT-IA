@@ -1,6 +1,7 @@
 import { smoothstep } from '../core/math';
 import { hashCell } from '../core/rng';
 import { BIOMES } from './biomes';
+import { BIOMAS, LAMA_PANTANO, PEDRA_PLANALTO } from './regioes';
 import { CHUNK_SIZE } from './chunks';
 import { enchePoca, erosaoTermica, PASSOS_EROSAO } from './terreno';
 import type { WorldField } from './worldField';
@@ -23,6 +24,12 @@ const PAL = {
   snow: srgbToLinear(0xf4f8fb),
   lakeBed: srgbToLinear(0x6b6a4f),
   agua: srgbToLinear(0x2f6f9a),
+  pantano: srgbToLinear(BIOMAS.pantano.ground),
+  pantanoAlt: srgbToLinear(BIOMAS.pantano.groundAlt),
+  lama: srgbToLinear(LAMA_PANTANO),
+  planalto: srgbToLinear(BIOMAS.planalto.ground),
+  planaltoAlt: srgbToLinear(BIOMAS.planalto.groundAlt),
+  pedraPlanalto: srgbToLinear(PEDRA_PLANALTO),
 };
 
 /** How far the skirt hangs under the edge of a block, hiding the cracks where two levels of detail meet. */
@@ -108,13 +115,31 @@ export function buildChunkTerrain(world: WorldField, cx: number, cz: number, seg
       mix(c, PAL.verde, PAL.verdeAlt, variation, w.verdejante);
       mix(c, PAL.brasa, PAL.brasaAlt, variation, w.brasa);
 
-      // Beaches and lake beds.
+      // Fase 31: biomas novos. A cor da região substitui a do bioma-pai na proporção do peso dela.
+      const r = world.regiaoAt(x, z);
+      if (r.pantano > 0) {
+        const alvo = [0, 0, 0];
+        mix(alvo, PAL.pantano, PAL.pantanoAlt, variation, 1);
+        lerpInto(c, alvo, r.pantano);
+      }
+      if (r.planalto > 0) {
+        const alvo = [0, 0, 0];
+        mix(alvo, PAL.planalto, PAL.planaltoAlt, variation, 1);
+        lerpInto(c, alvo, r.planalto);
+      }
+
+      // Beaches and lake beds. No pântano, a margem é lama, não areia.
       const shore = 1 - smoothstep(wl + 0.4, wl + 1.6, y);
-      if (shore > 0) lerpInto(c, PAL.sand, shore * (1 - w.gelido * 0.7));
+      if (shore > 0) {
+        lerpInto(c, PAL.sand, shore * (1 - w.gelido * 0.7) * (1 - r.pantano));
+        if (r.pantano > 0) lerpInto(c, PAL.lama, shore * r.pantano * 0.7);
+      }
       if (y < wl - 0.8) lerpInto(c, PAL.lakeBed, 0.6);
-      // Steep faces show rock, peaks get snow.
-      lerpInto(c, PAL.rock, smoothstep(0.6, 1.3, slope) * 0.85);
-      lerpInto(c, PAL.snow, smoothstep(18, 30, y) * (1 - smoothstep(1.2, 2, slope) * 0.6));
+      // Steep faces show rock (ocre nos degraus do planalto), peaks get snow (nunca no planalto).
+      const parede = smoothstep(0.6, 1.3, slope) * 0.85;
+      lerpInto(c, PAL.rock, parede * (1 - r.planalto));
+      if (r.planalto > 0) lerpInto(c, PAL.pedraPlanalto, smoothstep(0.35, 0.9, slope) * 0.9 * r.planalto);
+      lerpInto(c, PAL.snow, smoothstep(18, 30, y) * (1 - smoothstep(1.2, 2, slope) * 0.6) * (1 - r.planalto));
 
       colors[i * 3] = c[0];
       colors[i * 3 + 1] = c[1];

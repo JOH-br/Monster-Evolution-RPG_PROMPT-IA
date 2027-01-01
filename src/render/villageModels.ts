@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Bush } from '../world/bushes';
-import { VEIN_COLOR, type Vein } from '../world/veins';
+import { corDoVeio, type Vein } from '../world/veins';
 
 const lambert = (color: number, emissive = 0): THREE.MeshLambertMaterial =>
   new THREE.MeshLambertMaterial({ color, flatShading: true, emissive, emissiveIntensity: emissive ? 1 : 0 });
@@ -162,7 +162,7 @@ export class VeinField {
     const color = new THREE.Color();
     for (const b of this.veins) {
       if (!isReady(b.id)) continue;
-      color.setHex(VEIN_COLOR[b.biome]);
+      color.setHex(corDoVeio(b));
       for (const [ox, oy, oz, k] of offsets) {
         this.m.compose(this.v.set(b.x + ox, b.y + oy, b.z + oz), this.q.setFromAxisAngle(new THREE.Vector3(0.3, 1, 0.2).normalize(), k * 1.3), this.sc.set(0.8, 1.5, 0.8));
         this.crystals.setMatrixAt(n, this.m);

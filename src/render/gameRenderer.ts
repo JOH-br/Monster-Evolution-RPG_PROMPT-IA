@@ -45,6 +45,8 @@ export class GameRenderer {
   private look = { tint: new THREE.Color(1, 1, 1), sunDir: new THREE.Vector3(30, 55, 18).normalize(), fog: 1 };
   private readonly baseFog = { near: 0, far: 0 };
   private readonly tmpHorizon = new THREE.Color();
+  /** Fase 31: névoa e cor do céu da região (pântano, planalto), misturadas suavemente. */
+  private readonly regiao = { nevoa: 0, peso: 0, top: new THREE.Color(), horizon: new THREE.Color(), tmp: new THREE.Color() };
   private readonly biomeColors = BIOME_IDS.map((id) => ({
     top: new THREE.Color(BIOMES[id].skyTop),
     horizon: new THREE.Color(BIOMES[id].skyHorizon),
@@ -175,11 +177,36 @@ export class GameRenderer {
       this.tmpHorizon.g += c.horizon.g * w;
       this.tmpHorizon.b += c.horizon.b * w;
     });
+    if (this.regiao.peso > 0) {
+      this.tmpTop.lerp(this.regiao.top, this.regiao.peso);
+      this.tmpHorizon.lerp(this.regiao.horizon, this.regiao.peso);
+    }
     this.tmpTop.multiply(this.look.tint);
     this.tmpHorizon.multiply(this.look.tint);
     this.skyUniforms.topColor.value.lerp(this.tmpTop, dtBlend);
     this.skyUniforms.horizonColor.value.lerp(this.tmpHorizon, dtBlend);
     this.fog.color.copy(this.skyUniforms.horizonColor.value);
+  }
+
+  /**
+   * Fase 31: atmosfera da região onde a câmera está (`atmosferaEm`). A névoa aproxima a neblina
+   * (no pântano, a vista cai para cerca de 45%) e a cor do céu da região entra pelo peso dela.
+   * Chamar a cada quadro, depois de `setAtmosphere`, com o mesmo `blend`.
+   */
+  setRegiao(a: { nevoa: number; ceu: number; horizonte: number; pesoCor: number }, blend = 1): void {
+    const r = this.regiao;
+    r.nevoa += (a.nevoa - r.nevoa) * blend;
+    r.peso += (a.pesoCor - r.peso) * blend;
+    r.top.lerp(r.tmp.setHex(a.ceu), r.peso > 0.001 ? blend : 1);
+    r.horizon.lerp(r.tmp.setHex(a.horizonte), r.peso > 0.001 ? blend : 1);
+    this.applyFog();
+  }
+
+  /** Neblina de agora: a do clima e da hora vezes a névoa da região. */
+  private applyFog(): void {
+    const n = this.regiao.nevoa;
+    this.fog.near = this.baseFog.near * this.look.fog * (1 - n);
+    this.fog.far = Math.max(40, this.baseFog.far * this.look.fog * (1 - 0.85 * n));
   }
 
   /** Sun or moon, light levels, sky tint and fog distance for the time of day and the weather. */
@@ -190,8 +217,7 @@ export class GameRenderer {
     this.sun.intensity += (look.sunIntensity - this.sun.intensity) * blend;
     this.sun.color.lerp(new THREE.Color(look.sunColor), blend);
     this.hemi.intensity += (look.hemiIntensity - this.hemi.intensity) * blend;
-    this.fog.near = this.baseFog.near * this.look.fog;
-    this.fog.far = Math.max(40, this.baseFog.far * this.look.fog);
+    this.applyFog();
   }
 
   /** Keeps the sun (and its shadow box) centred on the player. */

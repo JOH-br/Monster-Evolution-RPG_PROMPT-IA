@@ -93,6 +93,9 @@ export type ItemId =
   | 'pocaoCasca'
   | 'pocaoPluma'
   | 'tonicoMente'
+  | 'musgoBrejo'
+  | 'pedraVento'
+  | 'minerioEstelar'
   | RuneId;
 
 export const BUFF_LABEL: Record<BuffId, string> = {
@@ -279,6 +282,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   pocaoCasca: food('pocaoCasca', 'Poção casca-dura', '🧪', 38, 'Defesa 20% maior por 4 minutos.', { buff: { id: 'casca', seconds: 240 } }),
   pocaoPluma: food('pocaoPluma', 'Poção pluma', '🧪', 30, 'Pulo 40% mais alto e queda lenta por 4 minutos.', { buff: { id: 'pluma', seconds: 240 } }),
   tonicoMente: food('tonicoMente', 'Tônico da mente', '🧪', 36, 'Energia volta 50% mais rápido por 4 minutos.', { buff: { id: 'mente', seconds: 240 } }),
+  musgoBrejo: material('musgoBrejo', 'Musgo do Brejo', '🟢', 10, 'Fibroso e úmido. Sai dos veios do Brejo das Brumas.'),
+  pedraVento: material('pedraVento', 'Pedra-Vento', '🪨', 11, 'Leve e furada pelo vento. Sai dos veios do Planalto dos Ventos.'),
+  minerioEstelar: material('minerioEstelar', 'Minério Estelar', '🌠', 60, 'Caiu do céu numa chuva de meteoros. Raro e brilhante.'),
   ...(Object.fromEntries(
     [
       ...runeFamily('runaBrasa', 'Runa de Brasa', '🔥', 60, 'Aguenta mais frio e fortalece o Fogo.', { cold: 8, affinity: { fogo: 5 } }),
