@@ -362,7 +362,7 @@ export class SculptCreature {
       pattern: patternTexture(spec.pattern),
       patternScale: spec.pattern === 'escamas' ? 1.0 : spec.pattern === 'pintas' ? 1.1 : 1.3,
       patternTint: spec.pattern === 'nenhum' ? new THREE.Color(0.94, 0.94, 0.99) : tint,
-      bump: spec.pattern === 'escamas' ? 0.22 : 0,
+      bump: spec.pattern === 'escamas' ? 0.1 : 0,
       mode: spec.pattern === 'listras' ? 1 : 0,
       rim: this.aura !== null ? new THREE.Color(this.aura) : new THREE.Color(pal.core).lerp(new THREE.Color(0xffffff), 0.55),
       rimStrength: this.rimBase,

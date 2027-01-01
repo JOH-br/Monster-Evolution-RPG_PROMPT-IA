@@ -76,7 +76,7 @@ export function patternValue(id: PatternId, seed = 7): Float32Array {
           for (const ii of [i - 1, i, i + 1]) {
             const cx = ii * s + off;
             const d = wrapD(x, y, ((cx % SIZE) + SIZE) % SIZE, ((cy % SIZE) + SIZE) % SIZE);
-            if (d < s * 0.62 && y >= cy - 2) val = smooth(0.62, 1, d / (s * 0.62)) * 0.9 + (1 - d / (s * 0.62)) * 0.08;
+            if (d < s * 0.62 && y >= cy - 2) val = smooth(0.55, 1, d / (s * 0.62)) * 0.62 + (1 - d / (s * 0.62)) * 0.06;
           }
         }
         v[y * SIZE + x] = val;

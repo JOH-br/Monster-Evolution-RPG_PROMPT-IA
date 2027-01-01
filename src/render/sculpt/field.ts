@@ -162,6 +162,8 @@ export interface SculptOptions {
   stiffness?: number;
   /** Baked occlusion strength (0 = none). */
   ao?: number;
+  /** Rodadas de suavização + projeção na superfície (0 = surface nets cru). */
+  relax?: number;
 }
 
 /**
@@ -288,8 +290,62 @@ export function sculpt(prims: Prim[], opts: SculptOptions): MeshData {
         quad(cellVert[cAt(i - 1, j - 1, k)], cellVert[cAt(i, j - 1, k)], cellVert[cAt(i, j, k)], cellVert[cAt(i - 1, j, k)], a < 0);
       }
 
+  relaxVerts(prims, verts, idx, h, opts.relax ?? 2);
   paintVerts(prims, verts, idx, opts, h, out);
   return out;
+}
+
+/**
+ * Tira o chanfro do surface nets: cada rodada suaviza a malha (Laplace, peso 0,5 com os
+ * vizinhos) e depois puxa os vértices de volta para a superfície, com um passo de Newton
+ * no campo (f / |∇f|²). A pele fica lisa e as juntas deixam de parecer facetadas.
+ */
+function relaxVerts(prims: Prim[], verts: V3[], idx: number[], h: number, rounds: number): void {
+  if (rounds <= 0 || !verts.length) return;
+  const n = verts.length;
+  const nb: Array<Set<number>> = Array.from({ length: n }, () => new Set<number>());
+  for (let t = 0; t < idx.length; t += 3)
+    for (let e = 0; e < 3; e++) {
+      const a = idx[t + e];
+      const b = idx[t + ((e + 1) % 3)];
+      nb[a].add(b);
+      nb[b].add(a);
+    }
+  const eps = h * 0.5;
+  const cap = h * 0.5;
+  for (let r = 0; r < rounds; r++) {
+    // Suavização: cada vértice anda meio caminho até a média dos vizinhos.
+    const next: V3[] = verts.map((p, i) => {
+      const s = nb[i];
+      if (!s.size) return p;
+      let ax = 0;
+      let ay = 0;
+      let az = 0;
+      for (const j of s) {
+        ax += verts[j][0];
+        ay += verts[j][1];
+        az += verts[j][2];
+      }
+      const k = 1 / s.size;
+      return [p[0] + 0.5 * (ax * k - p[0]), p[1] + 0.5 * (ay * k - p[1]), p[2] + 0.5 * (az * k - p[2])];
+    });
+    for (let i = 0; i < n; i++) verts[i] = next[i];
+    // Projeção: um passo de Newton no campo, com passo limitado a meio cell.
+    for (let i = 0; i < n; i++) {
+      const [x, y, z] = verts[i];
+      const f = fieldAt(prims, x, y, z);
+      const gx = fieldAt(prims, x + eps, y, z) - fieldAt(prims, x - eps, y, z);
+      const gy = fieldAt(prims, x, y + eps, z) - fieldAt(prims, x, y - eps, z);
+      const gz = fieldAt(prims, x, y, z + eps) - fieldAt(prims, x, y, z - eps);
+      const g2 = gx * gx + gy * gy + gz * gz;
+      if (g2 < 1e-12) continue;
+      // Gradiente real = diferença / (2·eps); o passo de Newton é f·∇f/|∇f|².
+      let s = (f * 2 * eps) / g2;
+      const mag = Math.abs(s) * Math.sqrt(g2);
+      if (mag > cap) s *= cap / mag;
+      verts[i] = [x - gx * s, y - gy * s, z - gz * s];
+    }
+  }
 }
 
 /** Normals from the field gradient, occlusion, region colours and bone weights. */
@@ -393,7 +449,7 @@ const norm = (a: V3): V3 => {
 
 /** A tube with a varying radius along a polyline, closed at both ends; rigid on one bone. */
 export function tube(spec: TubeSpec, out: MeshData): void {
-  const sides = spec.sides ?? 7;
+  const sides = spec.sides ?? 10;
   const pts = spec.pts.slice();
   const radii = spec.radii.slice();
   if (spec.round) {
