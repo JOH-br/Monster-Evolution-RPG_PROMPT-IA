@@ -4,6 +4,8 @@
  */
 import { hashCell } from '../core/rng';
 import type { BossId } from '../data/bosses';
+import type { ChefeId } from '../data/chefes';
+import type { ReacaoId } from '../data/reacoes';
 import { RARITY_IDS, type Rarity } from '../data/gear';
 import { ITEMS, type ItemId } from '../data/items';
 import { FORGE, NPCS, type NpcId } from '../data/npcs';
@@ -54,6 +56,10 @@ export interface WorldLog {
   gifts: Partial<Record<VillageId, number>>;
   /** Phase 32: the style an obra took from a quest choice ("aldeia:obra" → estilo). */
   estilos: Record<string, string>;
+  /** Fase 32 (§14): vitórias sobre cada chefe novo (Brumagoa, Altaneiro, Grilhão, Lumiara). */
+  chefes: Partial<Record<ChefeId, number>>;
+  /** Fase 32 (§14): reações entre elementos já descobertas (para o diário). */
+  reacoes: ReacaoId[];
 }
 
 // ---------- Exploration (fog of war) ----------
@@ -90,6 +96,8 @@ export const emptyWorldLog = (): WorldLog => ({
   choices: {},
   gifts: {},
   estilos: {},
+  chefes: {},
+  reacoes: [],
 });
 
 export const fogIndex = (x: number, z: number): number => {

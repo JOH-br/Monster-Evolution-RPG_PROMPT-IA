@@ -94,6 +94,10 @@ export interface WildContext {
   zones?: readonly SafeZone[];
   /** Aggro radius multiplier (night makes them bolder). */
   aggroMult?: number;
+  /** Fase 32 (bando): anda até este ponto em vez de ir no jogador (atirador, curandeiro, quem espera a vez). */
+  destino?: { x: number; z: number };
+  /** Fase 32 (bando): sem token de ataque, não prepara mordida. */
+  semMordida?: boolean;
   dt: number;
   rng: Rng;
 }
@@ -182,10 +186,10 @@ export function rollAffixes(level: number, rng: Rng): EliteAffix[] {
   return out;
 }
 
-/** Turns a wild into an elite: 3.5-4.5x HP and what each affix does. */
+/** Turns a wild into an elite: 2.25-2.75x HP (fase 32: a base já é 5 vezes mais dura) and what each affix does. */
 export function makeElite(w: WildState, affixes: EliteAffix[]): WildState {
   w.elite = [...affixes];
-  const hpMult = 3 + affixes.length * 0.5;
+  const hpMult = 2 + affixes.length * 0.25;
   w.maxHp = Math.round(w.maxHp * hpMult);
   w.hp = w.maxHp;
   if (affixes.includes('blindado')) w.defense *= 1.6;
@@ -369,13 +373,17 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
         w.angry = 0;
         break;
       }
-      if (dp < BITE_RANGE - 0.3 + (w.boss ? def.size * 0.6 : 0) && w.attackCd <= 0) {
+      if (!ctx.semMordida && dp < BITE_RANGE - 0.3 + (w.boss ? def.size * 0.6 : 0) && w.attackCd <= 0) {
         w.mode = 'preparar';
         w.windup = WINDUP;
         out.windup = true;
         break;
       }
-      if (dp > 1.5) moved = moveToward(w, ctx.px, ctx.pz, speed, ctx, ground);
+      if (ctx.destino) {
+        // Bando: vai até o lugar que a IA do grupo deu, sempre de olho no jogador.
+        if (Math.hypot(ctx.destino.x - w.x, ctx.destino.z - w.z) > 0.6) moved = moveToward(w, ctx.destino.x, ctx.destino.z, speed, ctx, ground);
+        else face(w, ctx.px, ctx.pz, dt);
+      } else if (dp > 1.5) moved = moveToward(w, ctx.px, ctx.pz, speed, ctx, ground);
       else face(w, ctx.px, ctx.pz, dt);
       break;
     }

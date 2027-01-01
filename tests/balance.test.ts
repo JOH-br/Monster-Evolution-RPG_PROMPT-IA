@@ -25,17 +25,7 @@ import {
   topElements,
   wildLevelAt,
 } from '../src/systems/combat';
-import {
-  bossLevel,
-  bossSkillMult,
-  insideTelegraph,
-  noteBossSkill,
-  PLAYER_RADIUS,
-  setupBoss,
-  startFight,
-  stepBoss,
-  type BossFight,
-} from '../src/systems/boss';
+import { bossLevel, bossSkillMult, insideTelegraph, noteBossSkill, PLAYER_RADIUS, setupBoss, startFight, stepBoss, type BossFight } from '../src/systems/boss';
 import { hatch, speciesOf, type MonsterState } from '../src/systems/monster';
 import { addXp, xpToNext } from '../src/systems/progression';
 import { monsterResists, resistMult, wildResists } from '../src/systems/resistance';
@@ -57,9 +47,9 @@ const flatGround: WildGround = {
 };
 
 /** One fight: the monster (at the wild's level) against one wild of the biome. Returns true if the monster wins. */
-function fight(seed: number, biome: BiomeId): boolean {
+function fight(seed: number, biome: BiomeId, forceLevel = 0): boolean {
   const rng: Rng = mulberry32(seed);
-  const level = wildLevelAt(BIOME_DIST[biome], rng);
+  const level = forceLevel || wildLevelAt(BIOME_DIST[biome], rng);
   const m: MonsterState = hatch('rubro', seed, 'bipede');
   while (m.level < level) addXp(m, xpToNext(m.level));
   m.hp = m.maxHp;
@@ -103,8 +93,6 @@ function fight(seed: number, biome: BiomeId): boolean {
   }
   return false;
 }
-
-
 
 // ---------- Boss fights: o jogador contra o guardião, com as regras de luta de verdade ----------
 
@@ -264,9 +252,9 @@ function bossWinRate(boss: BossId, build: BossBuild, fights = 1000, seedBase = 2
   return wins / fights;
 }
 
-function winRate(biome: BiomeId, fights = 1000, seedBase = 20270101): number {
+function winRate(biome: BiomeId, fights = 1000, seedBase = 20270101, level = 0): number {
   let wins = 0;
-  for (let i = 0; i < fights; i++) if (fight(seedBase + i * 7919, biome)) wins++;
+  for (let i = 0; i < fights; i++) if (fight(seedBase + i * 7919, biome, level)) wins++;
   return wins / fights;
 }
 
@@ -277,16 +265,29 @@ describe('balance: 1000 fights per biome, fixed seed (phase 32 acceptance)', () 
     expect(a).toEqual(b);
   });
 
-  // LACUNA CONHECIDA (fase 32): com os números atuais, o monstro vence 100% dos combates nos três biomas.
-  // Ajustar a dureza dos selvagens é decisão do dono (ver CONTRATO, fase 32). Quando a faixa for cumprida,
-  // troque `it.fails` por `it`: o teste então passa e o aviso sai de vez.
-  it.fails('the monster wins between 40% and 70% of the fights against the biome wild', () => {
+  // Fase 32: cumprido com a dureza dos selvagens (WILD_TUNING e WILD_GROWTH em src/data/wild.ts).
+  it('the monster wins between 40% and 70% of the fights against the biome wild', () => {
     const rates = Object.fromEntries((Object.keys(BIOME_DIST) as BiomeId[]).map((b) => [b, winRate(b)]));
+    if (process.env.MER_MEDIR) console.log(JSON.stringify(rates));
     for (const [biome, rate] of Object.entries(rates)) {
       expect(rate, biome).toBeGreaterThanOrEqual(0.4);
       expect(rate, biome).toBeLessThanOrEqual(0.7);
     }
   });
+
+  // Fase 32 (meu critério): a dureza vale longe do centro do bioma também. Monstro e selvagem no mesmo nível,
+  // do 1 ao 20, 500 lutas por ponto: a troca de golpes fica entre 40% e 70% em todos.
+  it('same level from 1 to 20: every species stays between 40% and 70%', () => {
+    const rates: string[] = [];
+    for (const biome of Object.keys(BIOME_DIST) as BiomeId[])
+      for (const level of [1, 3, 5, 8, 12, 16, 20]) {
+        const rate = winRate(biome, 500, 20270301, level);
+        rates.push(`${biome}:${level}=${rate}`);
+        expect(rate, `${biome} nível ${level}`).toBeGreaterThanOrEqual(0.4);
+        expect(rate, `${biome} nível ${level}`).toBeLessThanOrEqual(0.7);
+      }
+    if (process.env.MER_MEDIR) console.log(rates.join(' '));
+  }, 60_000);
 });
 
 describe('balance: boss fights, 1000 fights per guardian, fixed seed', () => {
