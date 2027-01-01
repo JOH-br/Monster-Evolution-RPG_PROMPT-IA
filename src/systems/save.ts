@@ -33,6 +33,8 @@ import { TOTEM_IDS, VILLAGE_IDS, REP_MAX, type TotemId, type VillageId } from '.
 import { ACHIEVEMENTS } from '../data/achievements';
 import { ESTILO_INFO, VILLAGE_BUILDS } from '../data/villageLife';
 import { BOSS_IDS, isBossId } from '../data/bosses';
+import { CHEFE_IDS } from '../data/chefes';
+import { REACAO_IDS, type ReacaoId } from '../data/reacoes';
 import { MAX_LEVEL } from './progression';
 import type { Buff, Session } from './session';
 import { BODY_TEMP_NORMAL } from './survival';
@@ -330,10 +332,21 @@ function worldLog(v: unknown, x: number, z: number): WorldLog {
   // Phase 32: the style a quest choice gave to a build (only real builds and real styles; old saves get none).
   for (const [key, estilo] of Object.entries(obj(o.estilos))) {
     const [vid, build] = key.split(':');
-    if (VILLAGE_IDS.includes(vid as VillageId) && (VILLAGE_BUILDS[vid as VillageId] as readonly string[]).includes(build) && typeof estilo === 'string' && ESTILO_INFO[estilo]) {
+    if (
+      VILLAGE_IDS.includes(vid as VillageId) &&
+      (VILLAGE_BUILDS[vid as VillageId] as readonly string[]).includes(build) &&
+      typeof estilo === 'string' &&
+      ESTILO_INFO[estilo]
+    ) {
       w.estilos[key] = estilo;
     }
   }
+  // Fase 32 (§14): vitórias sobre os chefes novos e reações descobertas. Saves antigos começam sem nada.
+  for (const c of CHEFE_IDS) {
+    const n = int(obj(o.chefes)[c], 0, 99, 0);
+    if (n > 0) w.chefes[c] = n;
+  }
+  w.reacoes = [...new Set((Array.isArray(o.reacoes) ? o.reacoes : []).filter((r): r is ReacaoId => REACAO_IDS.includes(r as ReacaoId)))];
   return w;
 }
 

@@ -371,3 +371,10 @@ export function golpeNoChefe(l: LutaChefe, reg: RegistroMarcas, gj: GolpeDoJogad
 
 /** Pode levar golpe agora (para a mira e para o HUD): fora da névoa e do rugido. */
 export const alvejavel = (l: LutaChefe): boolean => !l.vencido && !l.nevoa.ativa && l.tempo >= l.rugeAte;
+
+/** Anota a vitória sobre um chefe novo. Devolve true na primeira (recompensa completa e entrada no diário). */
+export function registrarVitoria(w: { chefes: Partial<Record<ChefeId, number>> }, id: ChefeId): boolean {
+  const n = (w.chefes[id] ?? 0) + 1;
+  w.chefes[id] = Math.min(99, n);
+  return n === 1;
+}

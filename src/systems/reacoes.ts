@@ -165,3 +165,10 @@ export function reacaoOuCombo(
 }
 
 export const nomeDaReacao = (id: ReacaoId): string => REACOES[id].nome;
+
+/** Anota a reação no diário do mundo. Devolve true na primeira vez (a cena mostra "Reação descoberta!"). */
+export function registrarReacao(w: { reacoes: ReacaoId[] }, id: ReacaoId): boolean {
+  if (w.reacoes.includes(id)) return false;
+  w.reacoes.push(id);
+  return true;
+}
