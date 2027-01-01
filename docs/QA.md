@@ -132,7 +132,7 @@ abaixo de 47 mesmo numa placa integrada.
 - [ ] Olhos sentados no rosto, sem brilho estranho nem cratera, com as pálpebras da fase 17.
 - [ ] Um save da v3 abre com a mesma base e as mesmas peças (o genoma não mudou).
 - [ ] Celular (nível baixo): os selvagens perto continuam leves (o teste mede até 4 mil triângulos no baixo).
-## 12. Animação de corpo e habilidades (fases 27 e 28)
+## 13. Animação de corpo e habilidades (fases 27 e 28)
 
 Testes automáticos: `tests/animacao.test.ts` (engine de clipes, biblioteca, efeitos por elemento e ramo, IK do pé)
 e `tests/animacaoCorpo.test.ts` (ossos de três.js no Node: salto da ponta da mão por quadro na fusão).
@@ -145,7 +145,7 @@ e `tests/animacaoCorpo.test.ts` (ossos de três.js no Node: salto da ponta da m�
 - [ ] Os emotes seguem com o código antigo (o peso do clipe cai para zero durante o emote).
 - [ ] Metas de FPS da seção 10 medidas com a Média, nas cenas "8 selvagens em volta" e "Clareira, andando" (pendente: não medido nesta passada).
 - [ ] Pés no passo antigo (`poseLegs`): a regra de passo sem deslize (`pePlano`) está testada, mas ainda não foi ligada ao passo do jogo (pendente de ajuste de cadência).
-## 12. Voo com fôlego (fase 30)
+## 14. Voo com fôlego (fase 30)
 
 Regras em `src/systems/flight.ts`; testes automáticos em `tests/flight.test.ts`. Quem voa: base Bípede
 ou Nuvem, com Asas (ou Asas do Vazio) nas costas e o ramo Voo. Decola segurando o pulo no ar por 0,25 s
@@ -168,7 +168,7 @@ Em jogo (aprovação do dono, com o número final de tuning dele):
 - [ ] Selvagem de perto não acerta o voador acima de 3 m ("Voou alto!").
 - [ ] Controle: segurar A decola; toque: segurar o botão Pular decola.
 - [ ] Quadrúpede, Cauda e Lesma não voam, mesmo com asas.
-## 12. Sistemas de RPG (fase 32)
+## 15. Sistemas de RPG (fase 32)
 
 Conferido por teste automático (regras puras, com save antigo):
 
@@ -182,9 +182,9 @@ Conferido por teste automático (regras puras, com save antigo):
 
 Em aberto:
 
-- [ ] Simulação de 1000 combates contra os selvagens (40% a 70% de vitória): **não cumprida, por decisão do dono**. O dono decidiu não deixar os selvagens mais fortes: o desafio fica nos chefes (seção 13). Ver `tests/balance.test.ts` (`it.fails`, continua assim).
+- [ ] Simulação de 1000 combates contra os selvagens (40% a 70% de vitória): **não cumprida, por decisão do dono**. O dono decidiu não deixar os selvagens mais fortes: o desafio fica nos chefes (seção 18). Ver `tests/balance.test.ts` (`it.fails`, continua assim).
 - [ ] Em jogo: a banca sobe e desce de preço, o refino aparece na forja, a regra do dia aparece ao entrar na Fenda e a escolha da festa abre a missão certa.
-## 12. Mapa de 1024 m, em blocos (fase 31)
+## 16. Mapa de 1024 m, em blocos (fase 31)
 
 Testes automáticos (já passam): o centro de 480 m tem a mesma altura, bioma e temperatura da v3; os lugares e os totens ficam dentro do mapa com folga; a ecologia é determinística e migra só entre biomas vizinhos; blocos de 64 m, carga e descarga ao cruzar uma divisa, costura de borda entre blocos e entre níveis de detalhe; um save da v3 abre no mesmo lugar com a exploração migrada.
 
@@ -204,7 +204,7 @@ Medições (a registrar com a placa de referência, Intel Iris Xe, qualidade Mé
 - [ ] Nenhuma travada acima de 50 ms ao cruzar um bloco. **Pendente:** não medido no navegador. Medido em Node: o terreno de um bloco leva cerca de 5 ms no nível perto (33 × 33 vértices, no worker), 1 ms no médio e menos de 0,5 ms no longe.
 - [ ] Até 120 geometrias de terreno no pico. Verificado por teste: com o raio de carga de 320 m e descarga um bloco além, nunca passam de 120 blocos.
 
-## 12. Dinâmicas do mapa (fase 31, segunda passada)
+## 17. Dinâmicas do mapa (fase 31, segunda passada)
 
 Regras e limites: ver `docs/mapa.md`.
 
@@ -219,7 +219,7 @@ Roteiro no jogo (a conferir; nada disto foi visto no navegador nesta passada):
 
 Pendente (não feito nesta passada): fogo acendido pelo jogo; chuva enchendo as poças durante a partida; neve desenhada sobre os picos; luz ligada ao céu e às tochas; balanço de folhas e arbustos com o vento.
 
-## 13. Chefes: desafio medido
+## 18. Chefes: desafio medido
 
 Regras puras em `src/systems/boss.ts` (teste em `tests/boss.test.ts`) e números em `src/data/bosses.ts`. A simulação
 (`tests/balance.test.ts`) roda a luta com as regras de verdade: acerto, elemento, resistências, estados, golpes marcados,

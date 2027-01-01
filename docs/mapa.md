@@ -1,6 +1,6 @@
 # Mapa: dinâmicas do terreno (fase 31)
 
-Este documento descreve as regras de dinâmica do mapa em blocos de 64 m (ver `CONTRATO.md`, fase 31, e `docs/QA.md`, seção 12). Todas as regras são funções puras em `src/world/` e `src/systems/`, com testes em `tests/terreno.test.ts`, `tests/vento.test.ts`, `tests/fogo.test.ts` e `tests/luz.test.ts`.
+Este documento descreve as regras de dinâmica do mapa em blocos de 64 m (ver `CONTRATO.md`, fase 31, e `docs/QA.md`, seção 16). Todas as regras são funções puras em `src/world/` e `src/systems/`, com testes em `tests/terreno.test.ts`, `tests/vento.test.ts`, `tests/fogo.test.ts` e `tests/luz.test.ts`.
 
 ## Estado de cada dinâmica
 
