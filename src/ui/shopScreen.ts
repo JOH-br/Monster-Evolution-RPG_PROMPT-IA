@@ -1,6 +1,6 @@
-import { buyPrice, ITEMS, MERCHANT_STOCK, sellPrice, type ItemId } from '../data/items';
+import { ITEMS, MERCHANT_STOCK, type ItemId } from '../data/items';
 import { countOf, summary } from '../systems/inventory';
-import { buy, sell, type ActionResult, type Session } from '../systems/session';
+import { buy, precoCompra, precoVenda, sell, type ActionResult, type Session } from '../systems/session';
 import { el, Screen } from './dom';
 
 export interface ShopActions {
@@ -43,7 +43,7 @@ export class ShopScreen extends Screen {
           el(
             'section',
             {},
-            el('h3', { class: 'mini-title' }, 'Vender (paga 40%)'),
+            el('h3', { class: 'mini-title' }, 'Vender (o preço muda com as vendas)'),
             el('p', { class: 'hint shop-tip' }, 'Toque: vende 1 · Segure (ou Shift+Enter): vende tudo'),
             sellList,
           ),
@@ -75,7 +75,7 @@ export class ShopScreen extends Screen {
     const qty = countOf(s.inventory, id);
     if (qty < 1) return;
     const def = ITEMS[id];
-    const total = sellPrice(id) * qty;
+    const total = precoVenda(s, id) * qty;
     const close = () => {
       this.confirm.classList.add('hidden');
       (this.sellList.querySelector(`[data-sell="${id}"]`) as HTMLElement | null)?.focus();
@@ -137,7 +137,7 @@ export class ShopScreen extends Screen {
     this.buyList.replaceChildren(
       ...MERCHANT_STOCK.map((id) => {
         const def = ITEMS[id];
-        const price = buyPrice(id);
+        const price = precoCompra(s, id);
         return el(
           'button',
           {
@@ -200,7 +200,7 @@ export class ShopScreen extends Screen {
               },
               el('span', { class: 'shop-icon' }, ITEMS[id].icon),
               el('span', { class: 'shop-name' }, ITEMS[id].name, el('small', {}, `${qty}×`)),
-              el('span', { class: 'shop-price' }, `+✦ ${sellPrice(id)}`),
+              el('span', { class: 'shop-price' }, `+✦ ${precoVenda(s, id)}`),
             ),
           )
         : [el('p', { class: 'hint' }, 'Sua bolsa está vazia.')]),

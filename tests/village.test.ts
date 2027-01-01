@@ -165,9 +165,11 @@ describe('phase 22 village life', () => {
   });
 
   it('village quest lines: six chained quests per village with a defense, builds and choices', () => {
-    expect(VILLAGE_QUESTS.length).toBe(18);
+    // Phase 32: the festa choice opens two branch quests (requiresChoice) on top of the six-quest chain.
+    expect(VILLAGE_QUESTS.length).toBe(20);
+    expect(VILLAGE_QUESTS.filter((q) => q.requiresChoice).length).toBe(2);
     for (const v of VILLAGE_IDS) {
-      const line = VILLAGE_QUESTS.filter((q) => q.village === v);
+      const line = VILLAGE_QUESTS.filter((q) => q.village === v && !q.requiresChoice);
       expect(line.length, v).toBe(6);
       expect(
         line.some((q) => q.objective.type === 'defender'),

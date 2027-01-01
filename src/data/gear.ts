@@ -506,3 +506,32 @@ export const PATTERN_DROP = 0.06;
 /** Chance that a wild drops a finished gear piece. */
 export const GEAR_DROP = 0.05;
 export const GEAR_BAG = 30;
+
+// ---------- Forge grades (phase 32) ----------
+
+/** Grau de um material: o regional (grau 2) e o raro (grau 3) deixam a peça melhor. */
+export type MaterialGrade = 1 | 2 | 3;
+export const MATERIAL_GRADE: Partial<Record<ItemId, MaterialGrade>> = {
+  fibra: 1,
+  couro: 1,
+  pedraFerro: 1,
+  cristalGelo: 2,
+  escama: 2,
+  areiaVitrea: 2,
+  ambar: 3,
+};
+export const materialGradeOf = (id: ItemId): MaterialGrade => MATERIAL_GRADE[id] ?? 1;
+
+/**
+ * Refino: um material de grau maior que, se estiver na bolsa, é gasto na forja da receita.
+ * A peça sai no grau desse material (mais nível de peça e mais chance de raridade).
+ */
+export const FORGE_REFINO: Partial<Record<GearBaseId, { item: ItemId; qty: number }>> = {
+  elmoCouro: { item: 'cristalGelo', qty: 1 },
+  couracaCouro: { item: 'escama', qty: 1 },
+  tiaraCristal: { item: 'ambar', qty: 1 },
+  laminaGelo: { item: 'ambar', qty: 1 },
+};
+/** Levels the piece gains per grade above 1, and the rarity luck it adds. */
+export const REFINO_LEVELS = 2;
+export const REFINO_LUCK = 0.1;

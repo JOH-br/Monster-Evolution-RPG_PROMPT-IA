@@ -15,7 +15,7 @@ import { learnRecipe } from './gear';
 import { addItem, countOf, removeItem } from './inventory';
 import type { Session } from './session';
 import { dayOf, GROUND_IDS, GROUNDS, type GroundId } from './training';
-import { BOARD_ITEMS, BOARD_OF, BOARD_SPOT, BUILD_INFO, isVillageBoard, VILLAGE_BUILDS, VILLAGE_OF_BOARD } from '../data/villageLife';
+import { BOARD_ITEMS, BOARD_OF, BOARD_SPOT, BUILD_INFO, ESTILO_INFO, isVillageBoard, VILLAGE_BUILDS, VILLAGE_OF_BOARD } from '../data/villageLife';
 
 export type QuestStatus = 'ativa' | 'concluida' | 'entregue';
 
@@ -52,6 +52,8 @@ export interface WorldLog {
   choices: Record<string, number>;
   /** Day of the last daily gift taken from a village (the Vale barn). */
   gifts: Partial<Record<VillageId, number>>;
+  /** Phase 32: the style an obra took from a quest choice ("aldeia:obra" → estilo). */
+  estilos: Record<string, string>;
 }
 
 // ---------- Exploration (fog of war) ----------
@@ -81,6 +83,7 @@ export const emptyWorldLog = (): WorldLog => ({
   defended: [],
   choices: {},
   gifts: {},
+  estilos: {},
 });
 
 export const fogIndex = (x: number, z: number): number => {
@@ -165,6 +168,9 @@ export function addRep(s: Session, village: VillageId, amount: number): string[]
   }
   return out;
 }
+
+/** Phase 32: the style a village's build took from a quest choice (null = the plain build). */
+export const obraEstilo = (w: WorldLog, village: VillageId, build: string): string | null => w.estilos[`${village}:${build}`] ?? null;
 
 // ---------- Daily board ----------
 
@@ -288,6 +294,8 @@ export const turnInOf = (d: QuestDef): QuestGiver => d.turnIn ?? d.giver;
 export function questBlock(s: Session, d: QuestDef): string | null {
   if (s.world.quests[d.id]) return 'Já aceita.';
   for (const r of d.requires ?? []) if (s.world.quests[r]?.state !== 'entregue') return 'Ainda não.';
+  // Phase 32: a branch opens only after the choice it belongs to (the other branch stays closed).
+  for (const c of d.requiresChoice ?? []) if (s.world.choices[c.quest] !== c.option) return 'Depende de outra escolha.';
   if (d.minLevel && s.monster.level < d.minLevel) return `A partir do nível ${d.minLevel}.`;
   if (d.minRep && s.world.rep[d.minRep[0]] < d.minRep[1]) return `Precisa de mais reputação em ${VILLAGES[d.minRep[0]].name}.`;
   return null;
@@ -524,13 +532,19 @@ export function turnInQuest(s: Session, id: string, at: QuestGiver, pick = 0): T
   }
   if (r.recipe && learnRecipe(s.gear, r.recipe)) notes.push('novo molde');
   for (const [v, n] of Object.entries(r.rep ?? {}) as Array<[VillageId, number]>) {
-    notes.push(`+${n} reputação em ${VILLAGES[v].name}`);
+    notes.push(`${n > 0 ? '+' : ''}${n} reputação em ${VILLAGES[v].name}`);
     notes.push(...addRep(s, v, n));
   }
   if (o.type === 'construir') {
     const list = (s.world.builds[o.village] ??= []);
     if (!list.includes(o.build) && VILLAGE_BUILDS[o.village].includes(o.build)) list.push(o.build);
     notes.push(`${BUILD_INFO[o.build]?.name ?? 'Obra'} pronto em ${VILLAGES[o.village].name}`);
+  }
+  // Phase 32: the option decides the style of a build that stands in its village now.
+  const ob = chosen?.obra;
+  if (ob && ESTILO_INFO[ob.estilo] && VILLAGE_BUILDS[ob.village].includes(ob.build) && s.world.builds[ob.village]?.includes(ob.build)) {
+    s.world.estilos[`${ob.village}:${ob.build}`] = ob.estilo;
+    notes.push(`${BUILD_INFO[ob.build]?.name ?? 'Obra'} em estilo ${ESTILO_INFO[ob.estilo].name} em ${VILLAGES[ob.village].name}`);
   }
   if (o.type === 'defender' && !s.world.defended.includes(o.village)) s.world.defended.push(o.village);
   st.state = 'entregue';

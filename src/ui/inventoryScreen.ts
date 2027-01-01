@@ -1,7 +1,7 @@
 import { STAT_IDS, STAT_LABEL } from '../data/elements';
-import { BUFF_LABEL, ITEMS, sellPrice, type ItemDef } from '../data/items';
+import { BUFF_LABEL, ITEMS, type ItemDef } from '../data/items';
 import { removeItem, unequipRune } from '../systems/inventory';
-import { effectiveStats, type ActionResult, type Session } from '../systems/session';
+import { effectiveStats, precoVenda, type ActionResult, type Session } from '../systems/session';
 import { el, Screen } from './dom';
 import { statsRadar } from './monsterCharts';
 
@@ -147,7 +147,7 @@ export class InventoryScreen extends Screen {
           'div',
           { class: 'inv-detail-head' },
           el('span', { class: 'inv-detail-icon' }, def.icon),
-          el('div', {}, el('strong', {}, def.name), el('span', { class: 'hint' }, `${st.qty}× · vende por ${sellPrice(st.id)} cada`)),
+          el('div', {}, el('strong', {}, def.name), el('span', { class: 'hint' }, `${st.qty}× · vende por ${precoVenda(s, st.id)} cada`)),
         ),
         el('p', {}, def.description),
         ...(effect ? [el('p', { class: 'effect' }, effect)] : []),

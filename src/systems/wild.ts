@@ -2,9 +2,11 @@ import { clamp, wrapAngle } from '../core/math';
 import { randRange, type Rng } from '../core/rng';
 import type { SpellEffect } from '../data/spells';
 import { CREATURES, ELITE_AFFIXES, ELITE_MIN_LEVEL, type BossId, type CreatureId, type EliteAffix } from '../data/bosses';
+import { STATUS_IDS, STATUS_RULES, type StatusId } from '../data/statusRules';
 import { wildOfBiome } from '../data/wild';
 import type { BiomeId } from '../world/biomes';
 import { SAFE_RADIUS, wildLevelAt, wildStats } from './combat';
+import { blindMiss, EFFECT_STATUS, expireStacks, landStatus, slowFactor, stackOf } from './status';
 
 export type WildMode = 'vagar' | 'perseguir' | 'preparar' | 'voltar' | 'morto';
 
@@ -55,6 +57,8 @@ export interface WildState {
   /** Envenenado: damage over time that stacks with a burn. */
   poisonT: number;
   poisonDps: number;
+  /** Phase 32: stacks of each status (up to 3). Read with stackOf() in systems/status. */
+  stacks: Record<StatusId, number>;
   knockX: number;
   knockZ: number;
   /** Speed this frame (for the walk animation). */
@@ -155,6 +159,7 @@ export function createWild(id: number, species: CreatureId, level: number, x: nu
     blindT: 0,
     poisonT: 0,
     poisonDps: 0,
+    stacks: Object.fromEntries(STATUS_IDS.map((id) => [id, 0])) as Record<StatusId, number>,
     knockX: 0,
     knockZ: 0,
     moved: 0,
@@ -217,37 +222,24 @@ export function damageWild(
   return false;
 }
 
-/** Seconds each effect lasts. */
-export const EFFECT_TIME = { queimar: 3, lento: 3, congelar: 1.6, atordoar: 1.2, cegar: 3, envenenar: 6 } as const;
+/** Seconds each effect lasts (the durations live in data/statusRules). */
+export const EFFECT_TIME = {
+  queimar: STATUS_RULES.queimando.seconds,
+  lento: STATUS_RULES.encharcado.seconds,
+  congelar: STATUS_RULES.congelado.seconds,
+  atordoar: STATUS_RULES.atordoado.seconds,
+  cegar: STATUS_RULES.cego.seconds,
+  envenenar: STATUS_RULES.envenenado.seconds,
+} as const;
 
-/** Puts a status effect on a wild (no damage). */
+/** Puts a status effect on a wild (no damage). Stacks and cancellations follow data/statusRules. */
 export function applyEffect(w: WildState, effect: SpellEffect | undefined, power: number): void {
   if (!effect || !alive(w)) return;
-  switch (effect) {
-    case 'queimar':
-      w.burnT = EFFECT_TIME.queimar;
-      w.burnDps = Math.max(1, power * 0.12);
-      break;
-    case 'lento':
-      w.slowT = EFFECT_TIME.lento;
-      break;
-    case 'congelar':
-      w.freezeT = EFFECT_TIME.congelar;
-      w.slowT = 0;
-      break;
-    case 'atordoar':
-      w.stunT = EFFECT_TIME.atordoar;
-      break;
-    case 'cegar':
-      w.blindT = EFFECT_TIME.cegar;
-      break;
-    case 'envenenar':
-      w.poisonT = EFFECT_TIME.envenenar;
-      w.poisonDps = Math.max(1, power * 0.08);
-      break;
-    default:
-      break;
-  }
+  const id = EFFECT_STATUS[effect];
+  if (!id) return;
+  landStatus(w, id);
+  if (effect === 'queimar') w.burnDps = Math.max(1, power * 0.12);
+  if (effect === 'envenenar') w.poisonDps = Math.max(1, power * 0.08);
   // Frozen or stunned: the bite being wound up is lost.
   if ((w.freezeT > 0 || w.stunT > 0) && w.mode === 'preparar') {
     w.mode = 'perseguir';
@@ -304,8 +296,8 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
   w.calm += dt;
   if (hasAffix(w, 'regenerador') && w.calm > 3 && w.hp < w.maxHp) w.hp = Math.min(w.maxHp, w.hp + w.maxHp * 0.03 * dt);
 
-  // Status effects
-  const dot = (w.burnT > 0 ? w.burnDps : 0) + (w.poisonT > 0 ? w.poisonDps : 0);
+  // Status effects: each stack of a burn or a poison adds its damage per second.
+  const dot = (w.burnT > 0 ? w.burnDps * stackOf(w, 'queimando') : 0) + (w.poisonT > 0 ? w.poisonDps * stackOf(w, 'envenenado') : 0);
   w.burnT = Math.max(0, w.burnT - dt);
   w.poisonT = Math.max(0, w.poisonT - dt);
   if (dot > 0) {
@@ -319,9 +311,11 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
   }
   w.slowT = Math.max(0, w.slowT - dt);
   w.blindT = Math.max(0, w.blindT - dt);
+  expireStacks(w);
   if (w.freezeT > 0 || w.stunT > 0) {
     w.freezeT = Math.max(0, w.freezeT - dt);
     w.stunT = Math.max(0, w.stunT - dt);
+    expireStacks(w);
     w.attackCd = Math.max(0, w.attackCd - dt);
     w.moved = 0;
     return out;
@@ -339,7 +333,7 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
     w.z = clamp(r.z, -ground.limit, ground.limit);
   }
 
-  const speed = def.speed * w.speedMult * (w.slowT > 0 ? 0.5 : 1);
+  const speed = def.speed * w.speedMult * (w.slowT > 0 ? slowFactor(stackOf(w, 'encharcado')) : 1);
   const dp = Math.hypot(ctx.px - w.x, ctx.pz - w.z);
   const dh = Math.hypot(w.homeX - w.x, w.homeZ - w.z);
   const playerSafe = Math.hypot(ctx.px - ctx.safeX, ctx.pz - ctx.safeZ) < SAFE_RADIUS - 2 || !!inZone(ctx.zones, ctx.px, ctx.pz, -2);
@@ -389,7 +383,7 @@ export function stepWild(w: WildState, ctx: WildContext, ground: WildGround): Wi
       if (w.windup <= 0) {
         // A blind wild misses most bites.
         const reach = BITE_RANGE + 0.4 + (w.boss ? def.size * 0.6 : 0);
-        if (canTarget && dp < reach && !(w.blindT > 0 && ctx.rng() < BLIND_MISS)) {
+        if (canTarget && dp < reach && !(w.blindT > 0 && ctx.rng() < blindMiss(stackOf(w, 'cego')))) {
           out.bite = w.attack;
           if (hasAffix(w, 'vampirico')) w.hp = Math.min(w.maxHp, w.hp + w.attack * 0.6);
         }

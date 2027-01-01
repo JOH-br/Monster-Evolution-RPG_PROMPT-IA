@@ -1,8 +1,8 @@
 import { STAT_IDS, STAT_LABEL } from '../data/elements';
-import { fuseCost, GEAR_BASE_IDS, GEAR_BASES, RARITIES, RUNEWORDS, SLOT_LABEL, slotsFor, type GearBaseId } from '../data/gear';
+import { FORGE_REFINO, fuseCost, GEAR_BASE_IDS, GEAR_BASES, RARITIES, RUNEWORDS, SLOT_LABEL, slotsFor, type GearBaseId } from '../data/gear';
 import { ITEMS, type RuneId } from '../data/items';
 import { countOf } from '../systems/inventory';
-import { craftBlock, gearName } from '../systems/gear';
+import { craftBlock, gearName, refinoOf } from '../systems/gear';
 import type { Session } from '../systems/session';
 import { BIOMES } from '../world/biomes';
 import { el, Screen } from './dom';
@@ -147,6 +147,8 @@ export class ForgeScreen extends Screen {
                 return el('li', { class: have >= q ? 'have' : 'lack' }, `${ITEMS[m].icon} ${ITEMS[m].name} ${Math.min(have, q)}/${q}${have >= q ? ' ✓' : ''}`);
               }),
               el('li', { class: s.wallet >= b.brilhos || free ? 'have' : 'lack' }, `✦ ${b.brilhos} Brilhos`),
+              // Phase 32: a refining material in the bag makes the piece of its grade.
+              FORGE_REFINO[id] ? el('li', { class: refinoOf(s, id) ? 'have' : 'lack' }, `Refino: ${FORGE_REFINO[id]!.qty}× ${ITEMS[FORGE_REFINO[id]!.item].name} (peça melhor)`) : null,
             ),
           ),
           el(

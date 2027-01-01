@@ -1,7 +1,7 @@
 import { clamp } from '../core/math';
 import { mulberry32 } from '../core/rng';
 import { ELEMENT_IDS, STAT_IDS, type Affinity, type Stats } from '../data/elements';
-import { BUFF_EFFECT, buyPrice, ITEMS, RUNE_FAMILIES, sellPrice, type BuffId, type ItemId } from '../data/items';
+import { BUFF_EFFECT, ITEMS, RUNE_FAMILIES, type BuffId, type ItemId } from '../data/items';
 import { VEIN_MATERIAL, VEIN_REGROW, type Vein } from '../world/veins';
 import { GUIDE_GIFT } from '../data/npcs';
 import type { SpeciesId } from '../data/species';
@@ -12,6 +12,8 @@ import { emptyGear, gearBonus, type GearBonus, type GearState } from './gear';
 import { emptyWorldLog, type WorldLog } from './quests';
 import { addItem, countOf, createInventory, equipRune, removeItem, runeBonus, spaceFor, type Inventory } from './inventory';
 import type { MonsterState } from './monster';
+import { emptyMarket, priceOf, tradeMarket, type MarketState } from './market';
+import { dayOf } from './training';
 
 export interface Buff {
   id: BuffId;
@@ -43,6 +45,8 @@ export interface Session {
   gear: GearState;
   /** Quests, reputation, map, bestiary and achievements (phase 11). */
   world: WorldLog;
+  /** Phase 32: how recent trades moved the merchant's prices (they recover with the days). */
+  market: MarketState;
 }
 
 export const START_BRILHOS = 15;
@@ -63,6 +67,7 @@ export function createSession(monster: MonsterState): Session {
     kills: {},
     gear: emptyGear(),
     world: emptyWorldLog(),
+    market: emptyMarket(),
   };
 }
 
@@ -174,23 +179,32 @@ export function bestConsumable(s: Session, need: 'fome' | 'sede'): ItemId | null
 
 export function buy(s: Session, id: ItemId, qty = 1): ActionResult {
   const def = ITEMS[id];
-  const cost = buyPrice(id) * qty;
+  const day = dayOf(s.clock);
+  const cost = precoCompra(s, id) * qty;
   if (qty < 1) return { ok: false, message: 'Quantidade inválida.' };
   if (cost > s.wallet) return { ok: false, message: `Faltam ${cost - s.wallet} Brilhos.` };
   if (spaceFor(s.inventory, id, qty) < qty) return { ok: false, message: 'A bolsa está cheia.' };
   addItem(s.inventory, id, qty);
   s.wallet -= cost;
+  tradeMarket(s.market, id, qty, 'comprar', day);
   return { ok: true, message: `Comprou ${qty}× ${def.name} por ${cost} Brilhos.` };
 }
 
 export function sell(s: Session, id: ItemId, qty = 1): ActionResult {
   const def = ITEMS[id];
   if (qty < 1 || countOf(s.inventory, id) < qty) return { ok: false, message: `Você não tem ${qty}× ${def.name}.` };
+  const day = dayOf(s.clock);
+  const gain = precoVenda(s, id) * qty;
   removeItem(s.inventory, id, qty);
-  const gain = sellPrice(id) * qty;
   s.wallet += gain;
+  tradeMarket(s.market, id, qty, 'vender', day);
   return { ok: true, message: `Vendeu ${qty}× ${def.name} por ${gain} Brilhos.` };
 }
+
+/** Phase 32: what the merchant charges for one unit now (the price moves with recent trades). */
+export const precoCompra = (s: Session, id: ItemId): number => priceOf(s.market, id, dayOf(s.clock), 'comprar');
+/** Phase 32: what the merchant pays for one unit now. */
+export const precoVenda = (s: Session, id: ItemId): number => priceOf(s.market, id, dayOf(s.clock), 'vender');
 
 /** The guide's welcome gift, once per playthrough. */
 export function takeGuideGift(s: Session): boolean {

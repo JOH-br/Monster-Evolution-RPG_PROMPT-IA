@@ -14,6 +14,7 @@ import {
   recordRift,
   RIFT,
   RIFT_WAVES,
+  riftModifierOf,
   riftPlan,
   riftSpawnPoints,
   riftUnlocked,
@@ -158,6 +159,7 @@ import {
 } from './systems/combat';
 import { applyEffect, hasAffix, type WildState } from './systems/wild';
 import { elementCombo, SPREAD_RADIUS } from './systems/status';
+import { monsterResists, resistMult, wildResists } from './systems/resistance';
 import { ensureEquipped, equippedActives, pruneSkills, skillMods } from './systems/skills';
 import { ActionBar, type ActionSlot, type SlotState } from './ui/actionBar';
 import { TrainingField } from './trainingField';
@@ -3556,6 +3558,8 @@ export class Game {
     const elBonus = spell.element ? (mods?.element[spell.element] ?? 0) : 0;
     const sky = spell.element ? (WEATHER[this.weather].element[spell.element] ?? 0) : 0;
     let mult = elementMultiplier(spell.element, CREATURES[w.species].element) * (1 + elBonus) * (1 + sky);
+    // Phase 32: the wild's numeric resistance to the element (species base; no affinity on wilds).
+    if (spell.element) mult *= resistMult(wildResists(w.species)[spell.element]);
     const combo = elementCombo(w, spell.element);
     if (combo) {
       // Co-op: a status put on by a partner and finished by this player hits harder.
@@ -3803,7 +3807,9 @@ export class Game {
     }
     const m = s.monster;
     const stats = effectiveStats(s);
-    const mult = elementMultiplier(CREATURES[w.species].element, speciesOf(m).element) * this.damageTakenMult();
+    // Phase 32: the monster's numeric resistance (species base + affinity) to the wild's element.
+    const wildEl = CREATURES[w.species].element;
+    const mult = elementMultiplier(wildEl, speciesOf(m).element) * resistMult(monsterResists(m)[wildEl]) * this.damageTakenMult();
     // Lesma bodies are tougher (+defense from the base).
     const def = stats.defesa * (1 + baseMods(m.base).defense + (h.mods?.defense ?? 0));
     const hit = rollHit(raw * (h.casco > 0 ? 0.5 : 1), def, mult, 0.05, this.hitRng);
@@ -6098,12 +6104,13 @@ export class Game {
     const h = this.p1;
     const s = h.session;
     if (!s || this.rift || this.fight || this.net?.joined || !riftUnlocked(s)) return;
-    const plan = riftPlan(nextRiftTier(s), s.monster.level, s.world.ng);
+    const plan = riftPlan(nextRiftTier(s), s.monster.level, s.world.ng, riftModifierOf(dayOf(s.clock)));
     this.debugClearWilds();
     this.combat.spawnPaused = true;
     this.rift = { plan, wave: -1, ids: [], left: plan.seconds };
     this.nextRiftWave();
-    this.toast(`Fenda ${plan.tier}: ${RIFT_WAVES} ondas em ${plan.seconds} s. Não se afaste do portal.`, 'warn', 'todos');
+    const rule = plan.modifier ? ` Regra do dia: ${plan.modifier.name}, ${plan.modifier.text}` : '';
+    this.toast(`Fenda ${plan.tier}: ${RIFT_WAVES} ondas em ${plan.seconds} s. Não se afaste do portal.${rule}`, 'warn', 'todos');
   }
 
   private nextRiftWave(): void {
