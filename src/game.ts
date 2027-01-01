@@ -290,6 +290,7 @@ import { AchievementsScreen, type ChoosableKind } from './ui/achievementsScreen'
 import { buildVillageBoard, buildVillageUpgrade, type VillageUpgrade } from './render/worldModels';
 import { clockText, hourOf, isNight, nightChill, skyLook, START_HOUR, WEATHER, type WeatherId } from './systems/worldtime';
 import { biomaMigratorio, climaDoSetor, setorDe } from './systems/ecologia';
+import { subidaEmPonto } from './world/vento';
 import { buildBoard, buildVillage as buildVillageModel, Totem, WeatherFx } from './render/worldModels';
 import { QuestHud, type CompassMarker } from './ui/questHud';
 import { JournalScreen } from './ui/journalScreen';
@@ -4191,6 +4192,7 @@ export class Game {
     const move = still
       ? { x: 0, y: 0, sprint: false, jump: false, fly: false }
       : { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump, fly: !!inp.fly };
+    p.subidaVento = subidaEmPonto(this.world, this.world.config.seed, p.x, p.z, s.clock);
     p.update(simDt, move, h.rig.yaw, this.world, (x, z, r) => this.grid.resolve(x, z, r));
     const metres = Math.hypot(p.x - x0, p.z - z0);
     if (h.resting && (metres > 0.02 || move.jump)) {

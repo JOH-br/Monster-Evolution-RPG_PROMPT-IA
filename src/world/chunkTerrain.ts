@@ -1,6 +1,8 @@
 import { smoothstep } from '../core/math';
+import { hashCell } from '../core/rng';
 import { BIOMES } from './biomes';
 import { CHUNK_SIZE } from './chunks';
+import { enchePoca, erosaoTermica, PASSOS_EROSAO } from './terreno';
 import type { WorldField } from './worldField';
 
 /** Cor sRGB (hexadecimal) para cor linear, como o `THREE.Color` faz ao ler um hexadecimal. */
@@ -20,6 +22,7 @@ const PAL = {
   rock: srgbToLinear(0x8a8378),
   snow: srgbToLinear(0xf4f8fb),
   lakeBed: srgbToLinear(0x6b6a4f),
+  agua: srgbToLinear(0x2f6f9a),
 };
 
 /** How far the skirt hangs under the edge of a block, hiding the cracks where two levels of detail meet. */
@@ -32,6 +35,10 @@ export interface ChunkTerrainData {
   normals: Float32Array;
   colors: Float32Array;
   indices: Uint32Array;
+  /** Dinâmica (fase 31): 1 onde há água parada no bloco. Ausente quando a dinâmica está desligada. */
+  agua?: Uint8Array;
+  /** Superfície da poça do bloco (m), se houver água. */
+  nivelAgua?: number;
 }
 
 /** Vertices of a block at a level of detail: the grid plus a skirt of 4 × (segments + 1) vertices. */
@@ -40,12 +47,20 @@ export function chunkVertexCount(segments: number): number {
   return n * n + 4 * n;
 }
 
+/** Água parada de base de um bloco (m³), da semente: um em cada três blocos tem uma poça. */
+export function volumeBaseDoBloco(seed: number, cx: number, cz: number): number {
+  const h = hashCell(cx, cz, seed ^ 0x90ca);
+  return h % 3 === 0 ? 150 + ((h >>> 8) % 600) : 0;
+}
+
 /**
  * Builds the terrain of one block from the world field: a grid of segments × segments quads, vertex
  * colour by biome, flat faces, and a skirt on the four edges. Vertices sit at world coordinates, so
  * two neighbouring blocks at the same level of detail share their border exactly.
+ * Com `dinamica` (fase 31), a grade passa pela erosão térmica e ganha a poça de água do bloco; as bordas
+ * continuam iguais às do campo, então a costura com o vizinho não muda.
  */
-export function buildChunkTerrain(world: WorldField, cx: number, cz: number, segments: number): ChunkTerrainData {
+export function buildChunkTerrain(world: WorldField, cx: number, cz: number, segments: number, dinamica = false): ChunkTerrainData {
   if (!Number.isInteger(CHUNK_SIZE / segments)) throw new Error('segments precisa dividir o bloco de forma exata');
   const n = segments + 1;
   const step = CHUNK_SIZE / segments;
@@ -67,6 +82,11 @@ export function buildChunkTerrain(world: WorldField, cx: number, cz: number, seg
       positions[i * 3 + 1] = heights[i];
       positions[i * 3 + 2] = z;
     }
+  }
+
+  if (dinamica) {
+    heights.set(erosaoTermica(heights, n, step, PASSOS_EROSAO));
+    for (let i = 0; i < gridCount; i++) positions[i * 3 + 1] = heights[i];
   }
 
   const wl = world.waterLevel;
@@ -99,6 +119,18 @@ export function buildChunkTerrain(world: WorldField, cx: number, cz: number, seg
       colors[i * 3] = c[0];
       colors[i * 3 + 1] = c[1];
       colors[i * 3 + 2] = c[2];
+    }
+  }
+
+  let agua: Uint8Array | undefined;
+  let nivelAgua: number | undefined;
+  if (dinamica) {
+    const poca = enchePoca(heights, n, volumeBaseDoBloco(world.config.seed, cx, cz), step * step);
+    agua = poca.agua;
+    nivelAgua = poca.nivel;
+    for (let i = 0; i < gridCount; i++) {
+      if (!agua[i]) continue;
+      for (let k = 0; k < 3; k++) colors[i * 3 + k] += (PAL.agua[k] - colors[i * 3 + k]) * 0.8;
     }
   }
 
@@ -152,7 +184,7 @@ export function buildChunkTerrain(world: WorldField, cx: number, cz: number, seg
 
   const indices = Uint32Array.from(tris);
   const normals = accumulateNormals(positions, indices, total);
-  return { segments, positions, normals, colors, indices };
+  return { segments, positions, normals, colors, indices, agua, nivelAgua };
 }
 
 /** Pushes a triangle whose normal points to `out`, so the skirt and the top face always face outside. */

@@ -24,6 +24,6 @@ self.onmessage = (e: MessageEvent<ChunkJob>) => {
     field = new WorldField(config);
     fieldKey = key;
   }
-  const d = buildChunkTerrain(field, cx, cz, segments);
+  const d = buildChunkTerrain(field, cx, cz, segments, true);
   (self as unknown as Worker).postMessage({ id, ...d }, [d.positions.buffer, d.normals.buffer, d.colors.buffer, d.indices.buffer]);
 };
