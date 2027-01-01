@@ -1,0 +1,325 @@
+/* Telas das fases 36 a 38 (editor de aparência, receitas, lore, moradores, fim de jogo e placar).
+   Seguem o estilo das telas da v3 (.panel, .forge-tabs, .chip, .btn) e só acrescentam o que é delas. */
+
+.v4-screen {
+  background: rgba(6, 10, 18, 0.55);
+  backdrop-filter: blur(3px);
+}
+.v4-screen .panel {
+  width: min(860px, 100%);
+}
+.v4-body {
+  min-height: 300px;
+  max-height: min(60vh, 560px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.v4-cols {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 1.4fr;
+  gap: 0.9rem;
+  align-items: start;
+}
+.v4-msg {
+  min-height: 1.3em;
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--warm);
+}
+.v4-msg.ok {
+  color: #b8f09b;
+}
+.v4-meter {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.v4-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-strong), var(--warm));
+}
+.v4-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--panel-border);
+}
+.v4-card.locked {
+  opacity: 0.6;
+}
+.v4-card small {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.v4-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.55rem;
+}
+.v4-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+/* ---------- Editor de aparência ---------- */
+.ap-preview {
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 7 / 5;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 35%, #25304e, #121829);
+  display: block;
+}
+.ap-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: center;
+}
+.ap-swatches {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.3rem;
+}
+.ap-swatch {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  padding: 0;
+}
+.ap-swatch.active,
+.ap-swatch:focus-visible {
+  border-color: #fff;
+  outline: 2px solid var(--accent);
+}
+.ap-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.5rem;
+}
+.ap-slot h4 {
+  margin: 0;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.ap-range {
+  width: 100%;
+}
+
+/* ---------- Livro de receitas ---------- */
+.rec-ing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.rec-ing span {
+  font-size: 0.74rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.rec-ing span.falta {
+  color: #ff9b8a;
+  background: rgba(255, 110, 90, 0.12);
+}
+.rec-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.rec-head .rec-icon {
+  font-size: 1.35rem;
+}
+.rec-station {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+}
+.rec-station b {
+  color: var(--accent);
+}
+
+/* ---------- Diário de lore ---------- */
+.lore-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.6rem;
+}
+.lore-caps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.lore-cap {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 0.45rem 0.7rem;
+  cursor: pointer;
+}
+.lore-cap.active {
+  border-color: var(--accent);
+  background: rgba(127, 209, 199, 0.14);
+}
+.lore-page {
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(246, 227, 166, 0.08), rgba(246, 227, 166, 0.02));
+  border: 1px solid rgba(246, 227, 166, 0.2);
+  margin-bottom: 0.55rem;
+}
+.lore-page h4 {
+  margin: 0 0 0.3rem;
+}
+.lore-page p {
+  margin: 0;
+  line-height: 1.45;
+}
+.lore-page.locked {
+  background: rgba(255, 255, 255, 0.03);
+  border-style: dashed;
+  border-color: var(--panel-border);
+  color: var(--muted);
+}
+
+/* ---------- Moradores ---------- */
+.mor-hearts {
+  letter-spacing: 0.08em;
+  color: #ff8fb0;
+}
+.mor-hearts .off {
+  color: rgba(255, 255, 255, 0.2);
+}
+.mor-item {
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+.mor-item.selected {
+  border-color: var(--accent);
+}
+.mor-story {
+  margin: 0 0 0.5rem;
+  padding-left: 0.7rem;
+  border-left: 3px solid #ff8fb0;
+  line-height: 1.45;
+}
+.mor-story.locked {
+  border-left-color: var(--panel-border);
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* ---------- Fim de jogo e placar ---------- */
+.fim-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+.fim-rule {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.3rem 0.6rem;
+  border-radius: 10px;
+  background: rgba(255, 179, 71, 0.12);
+  border: 1px solid rgba(255, 179, 71, 0.35);
+  font-size: 0.82rem;
+}
+.fim-waves {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.4rem 0;
+  font-size: 0.82rem;
+}
+.fim-waves .elite {
+  color: #ffd36b;
+}
+.placar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.placar-list li {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.35rem 0.6rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.placar-list li:first-child {
+  background: rgba(255, 211, 107, 0.14);
+}
+.placar-list li.eu {
+  outline: 2px solid var(--accent);
+}
+.placar-list .pos {
+  font-weight: 700;
+  color: var(--accent);
+}
+.placar-list .pts {
+  font-weight: 700;
+}
+.placar-list small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.best-marks {
+  display: flex;
+  gap: 0.25rem;
+}
+.best-marks i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  display: inline-block;
+  font-size: 0;
+  overflow: hidden;
+}
+.best-marks i.on {
+  background: var(--accent);
+}
+.best-marks i.claimed {
+  background: #b8f09b;
+}
+
+@media (max-width: 720px) {
+  .v4-cols {
+    grid-template-columns: 1fr;
+  }
+  .v4-body {
+    max-height: 56vh;
+  }
+  .ap-swatches {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
