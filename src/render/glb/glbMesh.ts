@@ -33,6 +33,56 @@ export interface GlbPieceData {
   tube: Uint8Array;
   idx: Uint32Array;
   morph: Partial<Record<MorphName, Float32Array>>;
+  /** Ilha de cada vértice (cada chifre, garra, orelha ou asa é uma) e o vértice-base de cada ilha (o mais perto do
+   *  quadril no pose canônico): o nível da peça cresce cada ilha em volta da própria base. */
+  island: Uint32Array;
+  anchor: Uint32Array;
+}
+
+/** Ilhas ligadas por aresta ou por posição igual (o exportador pode duplicar vértices na costura). */
+function islands(pos: Float32Array, idx: Uint32Array, ref: V3): { island: Uint32Array; anchor: Uint32Array } {
+  const n = pos.length / 3;
+  const up = Uint32Array.from({ length: n }, (_, i) => i);
+  const find = (x: number): number => {
+    while (up[x] !== x) x = up[x] = up[up[x]];
+    return x;
+  };
+  const join = (a: number, b: number) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) up[ra] = rb;
+  };
+  for (let t = 0; t < idx.length; t += 3) {
+    join(idx[t], idx[t + 1]);
+    join(idx[t], idx[t + 2]);
+  }
+  const same = new Map<string, number>();
+  for (let i = 0; i < n; i++) {
+    const k = `${Math.round(pos[i * 3] * 1e4)},${Math.round(pos[i * 3 + 1] * 1e4)},${Math.round(pos[i * 3 + 2] * 1e4)}`;
+    const j = same.get(k);
+    if (j === undefined) same.set(k, i);
+    else join(i, j);
+  }
+  const id = new Map<number, number>();
+  const island = new Uint32Array(n);
+  const best: number[] = [];
+  const anchor: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const r = find(i);
+    let k = id.get(r);
+    if (k === undefined) {
+      id.set(r, (k = anchor.length));
+      anchor.push(i);
+      best.push(Infinity);
+    }
+    island[i] = k;
+    const d = Math.hypot(pos[i * 3] - ref[0], pos[i * 3 + 1] - ref[1], pos[i * 3 + 2] - ref[2]);
+    if (d < best[k]) {
+      best[k] = d;
+      anchor[k] = i;
+    }
+  }
+  return { island, anchor: Uint32Array.from(anchor) };
 }
 
 export interface GlbSource {
@@ -107,8 +157,10 @@ export function readGlb(scene: THREE.Object3D): GlbSource {
     }
     const idx = geo.index ? Uint32Array.from(geo.index.array) : Uint32Array.from({ length: n }, (_, i) => i);
     tris += idx.length / 3;
-    pieces.set(m.name, { pos, ji, jw, tube, idx, morph });
+    pieces.set(m.name, { pos, ji, jw, tube, idx, morph, island: new Uint32Array(0), anchor: new Uint32Array(0) });
   });
+  const hips = joints.find((j) => j.name === 'hips') ?? joints[0];
+  for (const p of pieces.values()) Object.assign(p, islands(p.pos, p.idx, hips?.pos ?? [0, 0, 0]));
   return { joints, pieces, tris };
 }
 
@@ -164,8 +216,6 @@ export function buildFromGlb(src: GlbSource, g: Genome, spec: SculptSpec = recip
   const idx = new Uint32Array(ni);
   const morph: Record<string, Float32Array> = {};
   for (const m of MORPHS) morph[m] = new Float32Array(nv * 3);
-  const hips = spec.bones.findIndex((b) => b.role === 'hips');
-  const torso: V3 = spec.bones[Math.max(0, hips)].pos;
 
   let vo = 0;
   let io = 0;
@@ -212,23 +262,13 @@ export function buildFromGlb(src: GlbSource, g: Genome, spec: SculptSpec = recip
         morph[m][o * 3 + 2] = src3[i * 3 + 2] * ks;
       }
     }
-    // Nível da peça: escala em volta da base (o vértice mais perto do tronco), um lado de cada vez.
+    // Nível da peça: cada ilha (chifre, garra, orelha, asa) cresce em volta da própria base, já no pose do genoma.
     if (c.scale !== 1) {
-      const base: Record<number, V3 | null> = { [-1]: null, 0: null, 1: null };
-      const best: Record<number, number> = { [-1]: 1e9, 0: 1e9, 1: 1e9 };
-      const sideOf = (px: number) => (px > 0.02 ? 1 : px < -0.02 ? -1 : 0);
-      for (let i = vo; i < vo + n; i++) {
-        const s = sideOf(pos[i * 3]);
-        const dd = Math.hypot(pos[i * 3] - torso[0], pos[i * 3 + 1] - torso[1], pos[i * 3 + 2] - torso[2]);
-        if (dd < best[s]) {
-          best[s] = dd;
-          base[s] = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
-        }
-      }
-      for (let i = vo; i < vo + n; i++) {
-        const s = sideOf(pos[i * 3]);
-        const a = base[s] ?? base[0] ?? base[1] ?? base[-1]!;
-        for (let e = 0; e < 3; e++) pos[i * 3 + e] = a[e] + (pos[i * 3 + e] - a[e]) * c.scale;
+      const base = Array.from(d.anchor, (v) => [pos[(vo + v) * 3], pos[(vo + v) * 3 + 1], pos[(vo + v) * 3 + 2]]);
+      for (let i = 0; i < n; i++) {
+        const a = base[d.island[i]];
+        const o = (vo + i) * 3;
+        for (let e = 0; e < 3; e++) pos[o + e] = a[e] + (pos[o + e] - a[e]) * c.scale;
       }
     }
     for (let t = 0; t < d.idx.length; t++) idx[io + t] = d.idx[t] + vo;

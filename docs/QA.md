@@ -285,11 +285,11 @@ poças, adaptação e fúria. Semente fixa, 1000 combates por chefe e por build.
 
 | Arquivo | Triângulos (corpo + maior peça de cada encaixe) | Ossos | KB |
 | --- | --- | --- | --- |
-| bipede.glb / _baixo | 10 607 / 3 652 | 27 | 282 / 181 |
-| quadrupede.glb / _baixo | 9 093 / 3 239 | 27 | 217 / 147 |
-| cauda.glb / _baixo | 10 686 / 3 676 | 22 | 268 / 169 |
-| nuvem.glb / _baixo | 10 683 / 3 685 | 21 | 275 / 171 |
-| lesma.glb / _baixo | 10 678 / 3 694 | 21 | 276 / 172 |
+| bipede.glb / _baixo | 10 607 / 3 745 | 27 | 282 / 179 |
+| quadrupede.glb / _baixo | 9 093 / 3 336 | 27 | 217 / 146 |
+| cauda.glb / _baixo | 10 686 / 3 793 | 22 | 268 / 169 |
+| nuvem.glb / _baixo | 10 683 / 3 790 | 21 | 275 / 170 |
+| lesma.glb / _baixo | 10 678 / 3 784 | 21 | 276 / 173 |
 
 - Rostos: 1000 genomas simulados dão pelo menos 95% de assinaturas de rosto diferentes; os 17 moradores e chefes, todos diferentes.
 - Montagem GLB: 1000 genomas simulados dão pelo menos 99% de montagens diferentes. Montar um monstro a partir do GLB leva cerca de 90 ms (o esculpido alto, cerca de 600 ms no Worker).

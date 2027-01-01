@@ -272,18 +272,21 @@ def tubo(bm, t, lados):
         a, b = aneis[i], aneis[i + 1]
         if len(a) == 1 and len(b) == 1:
             continue
+        # Mesma ordem do tube() do jogo (normais para fora): anel i, anel i+1, avançando no sentido do anel.
         for s in range(lados):
+            s2 = (s + 1) % lados
             if len(b) == 1:
-                bm.faces.new((a[s], a[(s + 1) % lados], b[0]))
+                bm.faces.new((a[s], b[0], a[s2]))
             elif len(a) == 1:
-                bm.faces.new((a[0], b[(s + 1) % lados], b[s]))
+                bm.faces.new((a[0], b[s], b[s2]))
             else:
-                bm.faces.new((a[s], a[(s + 1) % lados], b[(s + 1) % lados], b[s]))
-    # Tampas nas pontas abertas.
+                bm.faces.new((a[s], b[s], b[s2], a[s2]))
+    # Tampas nas pontas abertas: o anel gira ao contrário do eixo, então a ordem crescente olha para trás (início)
+    # e a decrescente para a frente (fim). Normais para fora, como as laterais.
     if len(aneis[0]) > 1:
-        bm.faces.new(list(reversed(aneis[0])))
+        bm.faces.new(aneis[0])
     if len(aneis[-1]) > 1:
-        bm.faces.new(aneis[-1])
+        bm.faces.new(list(reversed(aneis[-1])))
 
 
 # ---------- pesos, cores, shape keys ----------
@@ -432,7 +435,8 @@ def peca(nome, piece, nivel, nomes_osso, arm, tam, orcamento):
         return None
     if prims:
         # Os tubos não são dizimados: a pele fica com o que sobra do orçamento.
-        orc = int(orcamento * NIVEIS[nivel]["escala"])
+        # Peça pequena e fina (nariz chato) com poucos triângulos vira do avesso na projeção: piso de 200.
+        orc = max(200, int(orcamento * NIVEIS[nivel]["escala"]))
         obj = malha_pele(nome, prims, nivel, max(orc * 0.35, orc - tris_tubos(tubos, NIVEIS[nivel]["lados"])))
     else:
         me = bpy.data.meshes.new(nome)
@@ -477,6 +481,19 @@ def tris(obj):
     return sum(len(p.vertices) - 2 for p in obj.data.polygons)
 
 
+def volume(obj):
+    """Volume com sinal da malha (positivo = faces para fora)."""
+    me = obj.data
+    me.calc_loop_triangles()
+    co = np.zeros(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    tri = np.zeros(len(me.loop_triangles) * 3, dtype=np.int64)
+    me.loop_triangles.foreach_get("vertices", tri)
+    a, b, c = (co[tri.reshape(-1, 3)[:, i]] for i in range(3))
+    return float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum() / 6)
+
+
 def main():
     a = _args()
     dados = json.load(open(a.receitas, encoding="utf-8"))
@@ -491,15 +508,22 @@ def main():
     corpo, W = peca("corpo", kit["body"], a.nivel, nomes_osso, arm, tam, ORCAMENTO["corpo"])
     shape_keys(corpo, kit, W, nomes_osso)
     rel["pecas"]["corpo"] = tris(corpo)
+    rel["avesso"] = []
+    if volume(corpo) <= 0:
+        rel["avesso"].append("corpo")
     for slot, pecas in kit["parts"].items():
         for pid, piece in pecas.items():
             r = peca(f"parte.{slot}.{pid}", piece, a.nivel, nomes_osso, arm, tam, ORCAMENTO[slot])
             if r:
                 rel["pecas"][f"parte.{slot}.{pid}"] = tris(r[0])
+                if volume(r[0]) <= 0:
+                    rel["avesso"].append(f"parte.{slot}.{pid}")
     for estilo, piece in kit["noses"].items():
         r = peca(f"nariz.{estilo}", piece, a.nivel, nomes_osso, arm, tam, ORCAMENTO["nariz"])
         if r:
             rel["pecas"][f"nariz.{estilo}"] = tris(r[0])
+            if volume(r[0]) <= 0:
+                rel["avesso"].append(f"nariz.{estilo}")
     # Metadados: autor (o projeto), base e nível.
     bpy.context.scene["autor"] = "Monster Evolution (gerado por tools/pipeline/blender/build_bases.py)"
     bpy.context.scene["base"] = a.base

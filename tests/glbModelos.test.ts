@@ -152,6 +152,28 @@ describe('GLB das 5 bases: orçamento, esqueleto, compressão e autoria', () => 
     }
   });
 
+  it('toda peça tem as faces para fora (volume com sinal positivo, pele e tubos)', () => {
+    for (const base of BASE_IDS)
+      for (const lod of LODS)
+        for (const [name, d] of SRC.get(GLB_FILE(base, lod))!.pieces) {
+          // Volume com sinal de cada parte (pele e tubos separados pelo atributo _TUBO): positivo = normais para fora.
+          for (const tube of [0, 1]) {
+            let vol = 0;
+            let n = 0;
+            for (let t = 0; t < d.idx.length; t += 3) {
+              const [a, b, c] = [d.idx[t], d.idx[t + 1], d.idx[t + 2]];
+              if (d.tube[a] !== tube) continue;
+              const A = [d.pos[a * 3], d.pos[a * 3 + 1], d.pos[a * 3 + 2]];
+              const B = [d.pos[b * 3], d.pos[b * 3 + 1], d.pos[b * 3 + 2]];
+              const C = [d.pos[c * 3], d.pos[c * 3 + 1], d.pos[c * 3 + 2]];
+              vol += (A[0] * (B[1] * C[2] - B[2] * C[1]) - A[1] * (B[0] * C[2] - B[2] * C[0]) + A[2] * (B[0] * C[1] - B[1] * C[0])) / 6;
+              n++;
+            }
+            if (n) expect(vol, `${base} ${lod} ${name} ${tube ? 'tubos' : 'pele'}`).toBeGreaterThan(0);
+          }
+        }
+  });
+
   it('as shape keys boca, sorriso, bravo e surpresa existem e mexem só a cabeça', () => {
     for (const base of BASE_IDS) {
       const src = SRC.get(GLB_FILE(base, 'alto'))!;

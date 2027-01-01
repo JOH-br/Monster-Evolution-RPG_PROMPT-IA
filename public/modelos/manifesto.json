@@ -9,7 +9,7 @@
       "triangulos": 10607,
       "triangulos_todas_as_pecas": 28229,
       "ossos": 27,
-      "kb": 281.6,
+      "kb": 281.7,
       "shape_keys": 4,
       "pecas": [
         "corpo",
@@ -44,17 +44,17 @@
         "parte.orelhas.barbatana",
         "parte.orelhas.orelha"
       ],
-      "sha256": "a42b122bd99e5e92d28ec48f321bb0c54756ed0c7527bab6675615afd90453e9",
+      "sha256": "1c5addfdbcbfbd20ca86361b0fe82100863d4520ce2476759df89b4af3a93b65",
       "autor": "Monster Evolution (gerado por tools/pipeline/blender/build_bases.py)"
     },
     {
       "arquivo": "bipede_baixo.glb",
       "base": "bipede",
       "nivel": "baixo",
-      "triangulos": 3652,
-      "triangulos_todas_as_pecas": 9810,
+      "triangulos": 3745,
+      "triangulos_todas_as_pecas": 10149,
       "ossos": 27,
-      "kb": 181.0,
+      "kb": 179.3,
       "shape_keys": 4,
       "pecas": [
         "corpo",
@@ -89,7 +89,7 @@
         "parte.orelhas.barbatana",
         "parte.orelhas.orelha"
       ],
-      "sha256": "6c25cb0bd1f4327b02d952334335fc329b1d98bb99e61267b56b16f52372b097",
+      "sha256": "84de05e402991891314cde69b5cd9521b0eae882038801f9036c23cc2bbf4cd2",
       "autor": "Monster Evolution (gerado por tools/pipeline/blender/build_bases.py)"
     },
     {
@@ -99,7 +99,7 @@
       "triangulos": 10686,
       "triangulos_todas_as_pecas": 26995,
       "ossos": 22,
-      "kb": 268.1,
+      "kb": 268.2,
       "shape_keys": 4,
       "pecas": [
         "corpo",
@@ -133,17 +133,17 @@
         "parte.orelhas.barbatana",
         "parte.orelhas.orelha"
       ],
-      "sha256": "8cb19ac8a4fd7398bab413f90d8e1cbc03add1e08f092c0e8df852620dcf5cb5",
+      "sha256": "1b42b3a3d4287b485769434312d803a2aa4aa88856a021decd852885939bc11e",
       "autor": "Monster Evolution (gerado por tools/pipeline/blender/build_bases.py)"
     },
     {
       "arquivo": "cauda_baixo.glb",
       "base": "cauda",
       "nivel": "baixo",
-      "triangulos": 3676,
-      "triangulos_todas_as_pecas": 9378,
+      "triangulos": 3793,
+      "triangulos_todas_as_pecas": 9743,
       "ossos": 22,
-      "kb": 168.7,
+      "kb": 168.5,
       "shape_keys": 4,
       "pecas": [
         "corpo",
@@ -177,7 +177,7 @@
         "parte.orelhas.barbatana",
         "parte.orelhas.orelha"
       ],
-      "sha256": "bf97f50b588c412b38b9a278afc960fc6cb415914a2a2f9bed7058ad43b4ed14",
+      "sha256": "07e2ae264c7c12610e149aad59a6ace259e9500bb26104752898bb8c2932f3a9",
       "autor": "Monster Evolution (gerado por tools/pipeline/blender/build_bases.py)"
     },
     {
@@ -187,7 +187,7 @@
       "triangulos": 10678,
       "triangulos_todas_as_pecas": 28291,
       "ossos": 21,
-      "kb": 276.3,
+      "kb": 276.4,
       "shape_keys": 4,
       "pecas": [
         "corpo",
@@ -222,17 +222,17 @@
         "parte.orelhas.barbatana",
         "parte.orelhas.orelha"
       ],
-      "sha256": "77017576d38490ded92ca03b35a07c17a291137b19e51e99e754dc0cae5fd957",
+      "sha256": "f98650f1ee449f558fce2ad4ecceb0cf52fa0343187de58b40caddf9bef11a2f",
       "autor": "Monster Evolution (gerado por tools/pipeline/blender/build_bases.py)"
     },
     {
       "arquivo": "lesma_baixo.glb",
       "base": "lesma",
       "nivel": "baixo",
-      "triangulos": 3694,
-      "triangulos_todas_as_pecas": 9802,
+      "triangulos": 3784,
+      "triangulos_todas_as_pecas": 10139,
       "ossos": 21,
-      "kb": 171.8,
+      "kb": 172.9,
       "shape_keys": 4,
       "pecas": [
         "corpo",
@@ -267,7 +267,7 @@
         "parte.orelhas.barbatana",
         "parte.orelhas.orelha"
       ],
-      "sha256": "1bd77a832b3a7fc22de77624bbdbaa1dc37b88f9a7a68f72a6a68b520af46afd",
+      "sha256": "bdff880af7e48140559b1a718c38d1981546ef1d4363723f9ff801fd2479b6c6",
       "autor": "Monster Evolution (gerado por tools/pipeline/blender/build_bases.py)"
     },
     {
@@ -277,7 +277,7 @@
       "triangulos": 10683,
       "triangulos_todas_as_pecas": 28304,
       "ossos": 21,
-      "kb": 274.6,
+      "kb": 274.7,
       "shape_keys": 4,
       "pecas": [
         "corpo",
@@ -312,17 +312,17 @@
         "parte.orelhas.barbatana",
         "parte.orelhas.orelha"
       ],
-      "sha256": "ee431ea29bd0b3dcee50c217a9a456c9ad0b1dcfa47e219de86262ac70f7ad4d",
+      "sha256": "878bc7b1a8740243e9ceeb2a24aa27072c064e7b4bb4400e81211600f84fb2e4",
       "autor": "Monster Evolution (gerado por tools/pipeline/blender/build_bases.py)"
     },
     {
       "arquivo": "nuvem_baixo.glb",
       "base": "nuvem",
       "nivel": "baixo",
-      "triangulos": 3685,
-      "triangulos_todas_as_pecas": 9790,
+      "triangulos": 3790,
+      "triangulos_todas_as_pecas": 10142,
       "ossos": 21,
-      "kb": 171.0,
+      "kb": 170.1,
       "shape_keys": 4,
       "pecas": [
         "corpo",
@@ -357,7 +357,7 @@
         "parte.orelhas.barbatana",
         "parte.orelhas.orelha"
       ],
-      "sha256": "7b8363f10ba1b8c197b1f1917fa89067bd3e831e2641e049941a916215b9c695",
+      "sha256": "654e682889f14ec664ad19a240421785a157a0d8be7345a37e4636f18c5cd239",
       "autor": "Monster Evolution (gerado por tools/pipeline/blender/build_bases.py)"
     },
     {
@@ -367,7 +367,7 @@
       "triangulos": 9093,
       "triangulos_todas_as_pecas": 19589,
       "ossos": 27,
-      "kb": 216.5,
+      "kb": 216.7,
       "shape_keys": 4,
       "pecas": [
         "corpo",
@@ -399,17 +399,17 @@
         "parte.orelhas.barbatana",
         "parte.orelhas.orelha"
       ],
-      "sha256": "57f8ea8745ff8e6257cad130c283183b441782d03872a26a0b78f7917c40eeea",
+      "sha256": "47848ac25cc2a4dd5bf04278c8b7ad8734d5d4c7046d2032e3a0f1f42e78a05e",
       "autor": "Monster Evolution (gerado por tools/pipeline/blender/build_bases.py)"
     },
     {
       "arquivo": "quadrupede_baixo.glb",
       "base": "quadrupede",
       "nivel": "baixo",
-      "triangulos": 3239,
-      "triangulos_todas_as_pecas": 7105,
+      "triangulos": 3336,
+      "triangulos_todas_as_pecas": 7449,
       "ossos": 27,
-      "kb": 146.6,
+      "kb": 145.7,
       "shape_keys": 4,
       "pecas": [
         "corpo",
@@ -441,7 +441,7 @@
         "parte.orelhas.barbatana",
         "parte.orelhas.orelha"
       ],
-      "sha256": "f6bc9a5c3bdfb260b4b6fdc7266ba2e3230b8ff22c58b0631bc426eb8b68059b",
+      "sha256": "590bff1d9498ced77a27e8e9eb52f1d530b413e27f02e534447251f6536f9b86",
       "autor": "Monster Evolution (gerado por tools/pipeline/blender/build_bases.py)"
     }
   ]

@@ -91,7 +91,10 @@ def main(argv=None):
             log.close()
             saida = (build / f"{arquivo(b, n)}.log").read_text(encoding="utf-8", errors="replace")
             linha = next((l for l in saida.splitlines() if l.startswith("RELATORIO ")), None)
-            if p.returncode or not linha:
+            avesso = json.loads(linha[len("RELATORIO "):]).get("avesso", []) if linha else []
+            if avesso:
+                print(f"  AVESSO {arquivo(b, n)}: peças com faces para dentro: {avesso}")
+            if p.returncode or not linha or avesso:
                 falhas.append(arquivo(b, n))
                 print(f"  FALHOU {arquivo(b, n)}\n" + "\n".join(saida.splitlines()[-25:]))
             else:
@@ -146,6 +149,7 @@ def main(argv=None):
     antigo.write_text(
         json.dumps({"gerador": "tools/pipeline/build_modelos.py", "autor": AUTOR, "modelos": [anteriores[k] for k in sorted(anteriores)]}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
     print(f"5. manifesto: {antigo.relative_to(RAIZ)} ({len(anteriores)} modelos)")
     return 0 if ok else 1

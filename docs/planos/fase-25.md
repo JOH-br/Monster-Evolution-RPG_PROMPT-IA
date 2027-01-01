@@ -40,7 +40,7 @@ Licença do Blender: GPL-2.0-ou-posterior para o programa. O que o Blender gera 
 | Item | Valor | Por quê |
 | --- | --- | --- |
 | Níveis de detalhe | 2 arquivos por base: `<base>.glb` (alto) e `<base>_baixo.glb` (34% do orçamento por peça) | O médio, o baixo e o longe usam o `_baixo`. As shape keys são feitas depois da decimação, então não estragam. |
-| Orçamento por peça (alto) | corpo 5000, braços 2000, costas 1000, chifres 700, orelhas 700, cauda 700, cabeça 500, nariz 300 | Soma no pior caso 10,9 mil (alto) e 3,7 mil (baixo), abaixo de 12 mil e 4 mil. |
+| Orçamento por peça (alto) | corpo 5000, braços 2000, costas 1000, chifres 700, orelhas 700, cauda 700, cabeça 500, nariz 300 | Soma no pior caso 10,9 mil (alto) e 3,8 mil (baixo), abaixo de 12 mil e 4 mil. No baixo, piso de 200 por peça (o nariz chato, fino, virava do avesso com 100). O build reprova peça com volume negativo (faces para dentro). |
 | Triângulos | alto ≤ 12 000 e baixo ≤ 4 000, contando o corpo + a maior peça de cada encaixe | `docs/arte.md` §8 e `TRI_BUDGET` dos testes. |
 | Ossos | ≤ 64 por base | Contrato, fase 25. |
 | Peso do GLB comprimido | ≤ 400 KB por arquivo | Contrato (meta). |
