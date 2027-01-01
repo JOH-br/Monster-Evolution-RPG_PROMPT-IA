@@ -78,13 +78,18 @@ describe('vento e voo', () => {
     expect(fatorVentoDeFrente({ vx: 0, vz: 0, forca: 0 }, 1, 0)).toBe(1);
   });
 
-  it('adds an updraft to the climb, never above the ceiling', () => {
+  it('adds an updraft to the flight, never above the climb limit nor the ceiling', () => {
     const capacidade = 10;
     const voando = { ...vooInicial(10), estado: 'voo' as const };
     const sem = passoVoo(voando, { noChao: false, segurando: true, podeVoar: true, altura: 3 }, 0.1, capacidade);
     const com = passoVoo(voando, { noChao: false, segurando: true, podeVoar: true, altura: 3 }, 0.1, capacidade, 2);
     expect(sem.vz).toBe(FLIGHT.subida);
-    expect(com.vz).toBeGreaterThan(sem.vz!);
+    // Fase 30: a subida somada nunca passa de 3 m/s; o vento ajuda quem plana.
+    expect(com.vz).toBe(FLIGHT.subida);
+    const planando = { ...vooInicial(10), estado: 'planando' as const };
+    const planaSem = passoVoo(planando, { noChao: false, segurando: false, podeVoar: true, altura: 5 }, 0.1, capacidade);
+    const planaCom = passoVoo(planando, { noChao: false, segurando: false, podeVoar: true, altura: 5 }, 0.1, capacidade, 2);
+    expect(planaCom.vz!).toBeGreaterThan(planaSem.vz!);
     const topo = passoVoo(voando, { noChao: false, segurando: true, podeVoar: true, altura: FLIGHT.teto - 0.05 }, 0.1, capacidade, 2);
     expect(topo.vz!).toBeLessThanOrEqual(0.5 + 1e-9);
   });

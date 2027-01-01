@@ -827,7 +827,14 @@ export class SculptCreature {
           target =
             sp.side * (clamp(-this.vy * 0.04, -0.35, 0.35) + Math.sin(t * 0.6 + sp.side) * 0.04 - this.faceState.brow * 0.1 + (want === 'triste' ? 0.35 : 0));
         } else if (role === 'wing') {
-          target = sp.side * (this.airW * Math.sin(t * 14) * 0.7 + (1 - this.airW) * Math.sin(t * 2.2) * 0.12 + this.pulse * 0.6);
+          // Voo (fase 30): batendo forte subindo; planando, abertas com um tremor leve do vento.
+          const asa =
+            pose.voo === 'planar'
+              ? -0.2 + Math.sin(t * 9 + sp.side) * 0.04
+              : pose.voo === 'bater'
+                ? Math.sin(t * 16) * 0.95
+                : this.airW * Math.sin(t * 14) * 0.7;
+          target = sp.side * (asa + (1 - this.airW) * Math.sin(t * 2.2) * 0.12 + this.pulse * 0.6);
         }
         sp.v += ((target - sp.a) * sp.k - sp.v * sp.c) * dt;
         sp.a = clamp(sp.a + sp.v * dt, -1.2, 1.2);

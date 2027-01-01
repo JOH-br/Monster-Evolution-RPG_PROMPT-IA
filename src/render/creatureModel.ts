@@ -23,6 +23,8 @@ export interface CreaturePose {
   mood?: string;
   /** Lying down (fainted or downed): falls over, then gets back up. */
   fainted?: boolean;
+  /** Voo (fase 30): asas batendo (subindo) ou abertas (planando). Sem valor, a pose de pulo de sempre. */
+  voo?: 'bater' | 'planar' | null;
 }
 
 /** Points where equipment attaches (phase 10). */
@@ -339,7 +341,19 @@ export class CreatureModel {
       case 'bipede': {
         const legLen = (0.32 + 0.5 * P) * this.limbScale;
         trunkY = legLen * 0.92 + 0.06;
-        this.buildLegs([[-1, 0, 0], [1, 0, Math.PI]], torsoR * 0.55, legLen, 0.095 + 0.03 * P, true, pal, g.parts.bracos, trunkY);
+        this.buildLegs(
+          [
+            [-1, 0, 0],
+            [1, 0, Math.PI],
+          ],
+          torsoR * 0.55,
+          legLen,
+          0.095 + 0.03 * P,
+          true,
+          pal,
+          g.parts.bracos,
+          trunkY,
+        );
         break;
       }
       case 'quadrupede': {
@@ -392,7 +406,12 @@ export class CreatureModel {
     const torsoRot: V3 = upright ? [-(1 - P) * 0.15, 0, 0] : [Math.PI / 2, 0, 0];
     const torsoGeo = merge([
       xf(capsule(torsoR, torsoLen, pal.body, 14), [0, upright ? torsoLen / 2 + torsoR * 0.55 : 0, 0], torsoRot),
-      xf(sphere(torsoR * 0.78, pal.belly), upright ? [0, torsoLen / 2 + torsoR * 0.4, torsoR * 0.42] : [0, -torsoR * 0.35, 0], [0, 0, 0], upright ? [1, 1.1, 0.55] : [0.9, 0.45, (torsoLen / torsoR) * 0.45 + 0.6]),
+      xf(
+        sphere(torsoR * 0.78, pal.belly),
+        upright ? [0, torsoLen / 2 + torsoR * 0.4, torsoR * 0.42] : [0, -torsoR * 0.35, 0],
+        [0, 0, 0],
+        upright ? [1, 1.1, 0.55] : [0.9, 0.45, (torsoLen / torsoR) * 0.45 + 0.6],
+      ),
     ]);
     this.mesh(torsoGeo, this.trunk);
     this.trunk.add(this.anchors.tronco);
@@ -552,8 +571,20 @@ export class CreatureModel {
     // Glints and glowing horn tips.
     const glow: G[] = [-1, 1].map((k) => glowGeo(xf(new THREE.SphereGeometry(eyeR * 0.22, 6, 4), [k * r * 0.38, r * 0.22, r * 0.78 + eyeR * 0.9])));
     const horn = g.parts.chifres;
-    if (horn.id === 'antenas') for (const k of [-1, 1]) glow.push(glowGeo(xf(new THREE.IcosahedronGeometry(r * 0.17 * tierScale(horn), 0), [k * r * 0.55, r * 1.52 * tierScale(horn), 0.02])));
-    if (horn.id === 'coroa') for (let i = 0; i < 7; i += 2) glow.push(glowGeo(xf(new THREE.ConeGeometry(r * 0.1, r * 0.55 * tierScale(horn), 5), [Math.sin((i / 7) * Math.PI * 2) * r * 0.6, r * 1.05, Math.cos((i / 7) * Math.PI * 2) * r * 0.5])));
+    if (horn.id === 'antenas')
+      for (const k of [-1, 1])
+        glow.push(glowGeo(xf(new THREE.IcosahedronGeometry(r * 0.17 * tierScale(horn), 0), [k * r * 0.55, r * 1.52 * tierScale(horn), 0.02])));
+    if (horn.id === 'coroa')
+      for (let i = 0; i < 7; i += 2)
+        glow.push(
+          glowGeo(
+            xf(new THREE.ConeGeometry(r * 0.1, r * 0.55 * tierScale(horn), 5), [
+              Math.sin((i / 7) * Math.PI * 2) * r * 0.6,
+              r * 1.05,
+              Math.cos((i / 7) * Math.PI * 2) * r * 0.5,
+            ]),
+          ),
+        );
     this.mesh(merge(glow), this.head, true);
   }
 
@@ -564,10 +595,19 @@ export class CreatureModel {
         for (const k of [-1, 1]) out.push(xf(cone(r * 0.2, r * 0.85 * s, accent, 7), [k * r * 0.48, r * 0.95, 0], [0, 0, -0.38 * k]));
         break;
       case 'antenas':
-        for (const k of [-1, 1]) out.push(xf(paint(new THREE.CylinderGeometry(r * 0.04, r * 0.06, r * 1.0 * s, 5), accent), [k * r * 0.42, r * 1.05 * s, 0.02], [0, 0, -0.32 * k]));
+        for (const k of [-1, 1])
+          out.push(xf(paint(new THREE.CylinderGeometry(r * 0.04, r * 0.06, r * 1.0 * s, 5), accent), [k * r * 0.42, r * 1.05 * s, 0.02], [0, 0, -0.32 * k]));
         break;
       case 'crista':
-        for (let i = 0; i < 3; i++) out.push(xf(cone(r * (0.24 - i * 0.04), r * (0.8 - i * 0.14) * s, accent, 4), [0, r * (0.95 - i * 0.28), r * (0.25 - i * 0.55)], [-0.35 - i * 0.25, 0, 0], [1, 1, 0.35]));
+        for (let i = 0; i < 3; i++)
+          out.push(
+            xf(
+              cone(r * (0.24 - i * 0.04), r * (0.8 - i * 0.14) * s, accent, 4),
+              [0, r * (0.95 - i * 0.28), r * (0.25 - i * 0.55)],
+              [-0.35 - i * 0.25, 0, 0],
+              [1, 1, 0.35],
+            ),
+          );
         break;
       case 'coroa':
         for (let i = 1; i < 7; i += 2) {
@@ -591,7 +631,8 @@ export class CreatureModel {
     const s = tierScale(gene);
     for (const k of [-1, 1]) {
       if (gene.id === 'barbatana') out.push(xf(cone(r * 0.3, r * 0.9 * s, accent, 4), [k * r * 1.0, r * 0.15, -r * 0.1], [0.5, 0, -1.45 * k], [1, 1, 0.25]));
-      else if (gene.id === 'asinha') out.push(xf(cone(r * 0.32, r * 1.0 * s, accent, 4), [k * r * 0.95, r * 0.5, -r * 0.15], [-0.5, 0, -0.85 * k], [1, 1, 0.2]));
+      else if (gene.id === 'asinha')
+        out.push(xf(cone(r * 0.32, r * 1.0 * s, accent, 4), [k * r * 0.95, r * 0.5, -r * 0.15], [-0.5, 0, -0.85 * k], [1, 1, 0.2]));
       else out.push(xf(cone(r * 0.32, r * 0.9 * s, accent, 4), [k * r * 0.72, r * 0.85, -r * 0.05], [0, 0, -0.55 * k], [1, 1, 0.38]));
     }
   }
@@ -684,7 +725,8 @@ export class CreatureModel {
         break;
       case 'espinhos': {
         const spikes: G[] = [];
-        for (let i = 0; i < 4; i++) spikes.push(xf(cone(torsoR * 0.16, torsoR * 0.55 * s, accent, 5), [0, torsoLen * 0.4 - i * torsoR * 0.42, -torsoR * 0.1], [-1.2, 0, 0]));
+        for (let i = 0; i < 4; i++)
+          spikes.push(xf(cone(torsoR * 0.16, torsoR * 0.55 * s, accent, 5), [0, torsoLen * 0.4 - i * torsoR * 0.42, -torsoR * 0.1], [-1.2, 0, 0]));
         this.mesh(merge(spikes), back);
         break;
       }
@@ -696,7 +738,16 @@ export class CreatureModel {
         break;
       case 'chamas': {
         const fl: G[] = [];
-        for (let i = 0; i < 3; i++) fl.push(glowGeo(xf(new THREE.ConeGeometry(torsoR * 0.22, torsoR * (0.8 - i * 0.15) * s, 6), [(i - 1) * torsoR * 0.35, torsoR * 0.35, -torsoR * 0.2], [-0.5, 0, (i - 1) * 0.3])));
+        for (let i = 0; i < 3; i++)
+          fl.push(
+            glowGeo(
+              xf(
+                new THREE.ConeGeometry(torsoR * 0.22, torsoR * (0.8 - i * 0.15) * s, 6),
+                [(i - 1) * torsoR * 0.35, torsoR * 0.35, -torsoR * 0.2],
+                [-0.5, 0, (i - 1) * 0.3],
+              ),
+            ),
+          );
         const m = this.mesh(merge(fl), back, true);
         m.userData.flicker = true;
         this.wings.push(back);
@@ -750,7 +801,8 @@ export class CreatureModel {
       }
       case 'leque': {
         const geos: G[] = [];
-        for (let i = -2; i <= 2; i++) geos.push(xf(cone(r * 0.6, r * 3 * s, i % 2 ? accent : pal.belly, 4), [i * r * 0.55, r * 0.8, -r * 0.8], [-1.2, i * 0.35, 0], [1, 1, 0.2]));
+        for (let i = -2; i <= 2; i++)
+          geos.push(xf(cone(r * 0.6, r * 3 * s, i % 2 ? accent : pal.belly, 4), [i * r * 0.55, r * 0.8, -r * 0.8], [-1.2, i * 0.35, 0], [1, 1, 0.2]));
         this.mesh(merge(geos), tip);
         break;
       }
@@ -873,7 +925,13 @@ export function gearPieces(v: GearVisual, ctx: GearContext): Array<[THREE.Object
       const down = -headR * 0.95;
       if (v.look === 'tiara') {
         const ring = xf(paint(new THREE.TorusGeometry(headR * 0.78, headR * 0.06, 6, 18), c), [0, down + headR * 0.62, 0], [Math.PI / 2, 0, 0]);
-        const tips = [-1, 0, 1].map((k) => xf(cone(headR * 0.1, headR * (k === 0 ? 0.42 : 0.28), light, 5), [k * headR * 0.42, down + headR * 0.8 + (k === 0 ? 0.04 : 0), headR * 0.55 - Math.abs(k) * headR * 0.12]));
+        const tips = [-1, 0, 1].map((k) =>
+          xf(cone(headR * 0.1, headR * (k === 0 ? 0.42 : 0.28), light, 5), [
+            k * headR * 0.42,
+            down + headR * 0.8 + (k === 0 ? 0.04 : 0),
+            headR * 0.55 - Math.abs(k) * headR * 0.12,
+          ]),
+        );
         return [[a, merge([ring, ...tips]), [0, down + headR * 0.95, headR * 0.58]]];
       }
       if (v.look === 'chifreira') {
@@ -923,14 +981,20 @@ export function gearPieces(v: GearVisual, ctx: GearContext): Array<[THREE.Object
       const a = ctx.anchors.tronco;
       if (!upright) {
         // Quadrupeds and others: a saddle-plate on the back.
-        const plate = xf(paint(new THREE.SphereGeometry(torsoR * 1.06, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.32), c), [0, torsoR * 0.02, 0], [0, 0, 0], [1, 1, 1.5]);
+        const plate = xf(
+          paint(new THREE.SphereGeometry(torsoR * 1.06, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.32), c),
+          [0, torsoR * 0.02, 0],
+          [0, 0, 0],
+          [1, 1, 1.5],
+        );
         const strap = xf(paint(new THREE.TorusGeometry(torsoR * 1.0, torsoR * 0.07, 5, 16), dark), [0, 0, 0], [0, 0, 0]);
         return [[a, merge([plate, strap]), [0, torsoR * 1.06, 0]]];
       }
       const back = -torsoR * 0.9;
       const shell = xf(sphere(torsoR * 1.07, c, 14, 10), [0, 0, back], [0, 0, 0], [1, v.look === 'colete' ? 0.78 : 0.92, 1]);
       const parts: G[] = [shell];
-      if (v.look === 'couraca') for (const k of [-1, 1]) parts.push(xf(sphere(torsoR * 0.42, dark, 10, 8), [k * torsoR * 0.98, torsoR * 0.55, back], [0, 0, 0], [1, 0.7, 1]));
+      if (v.look === 'couraca')
+        for (const k of [-1, 1]) parts.push(xf(sphere(torsoR * 0.42, dark, 10, 8), [k * torsoR * 0.98, torsoR * 0.55, back], [0, 0, 0], [1, 0.7, 1]));
       if (v.look === 'manto') {
         parts.push(xf(paint(new THREE.TorusGeometry(torsoR * 0.62, torsoR * 0.14, 6, 16), light), [0, torsoR * 0.9, back], [Math.PI / 2, 0, 0]));
         parts.push(xf(cone(torsoR * 1.15, torsoR * 2.2, c, 12), [0, -torsoR * 0.4, back - torsoR * 0.35], [0.12, 0, 0], [1, 1, 0.45]));
@@ -944,7 +1008,11 @@ export function gearPieces(v: GearVisual, ctx: GearContext): Array<[THREE.Object
           const lower = leg.lower;
           const geo =
             v.look === 'faixa'
-              ? merge([0.25, 0.5, 0.75].map((t) => xf(paint(new THREE.TorusGeometry(legR * 1.15, legR * 0.25, 5, 10), t === 0.5 ? light : c), [0, -lower * t, 0], [Math.PI / 2, 0, 0])))
+              ? merge(
+                  [0.25, 0.5, 0.75].map((t) =>
+                    xf(paint(new THREE.TorusGeometry(legR * 1.15, legR * 0.25, 5, 10), t === 0.5 ? light : c), [0, -lower * t, 0], [Math.PI / 2, 0, 0]),
+                  ),
+                )
               : merge([
                   xf(paint(new THREE.CylinderGeometry(legR * 1.35, legR * 1.2, lower * 0.62, 8), c), [0, -lower * 0.45, legR * 0.12]),
                   xf(sphere(legR * 1.4, dark, 8, 6), [0, -legR * 0.1, legR * 0.25], [0, 0, 0], [1, 0.8, 1]),

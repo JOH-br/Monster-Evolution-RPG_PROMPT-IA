@@ -197,6 +197,21 @@ export class PropGrid {
     if (list && i >= 0) list.splice(i, 1);
   }
 
+  /** Props com o centro a até `r` metros de (x, z) (fase 30: pilares para as correntes de ar). */
+  perto(x: number, z: number, r: number, out: Prop[] = []): Prop[] {
+    out.length = 0;
+    const c = this.cellSize;
+    const r2 = r * r;
+    for (let iz = Math.floor((z - r) / c); iz <= Math.floor((z + r) / c); iz++) {
+      for (let ix = Math.floor((x - r) / c); ix <= Math.floor((x + r) / c); ix++) {
+        const list = this.cells.get(this.key(ix, iz));
+        if (!list) continue;
+        for (const p of list) if ((p.x - x) ** 2 + (p.z - z) ** 2 <= r2) out.push(p);
+      }
+    }
+    return out;
+  }
+
   /** Pushes a circle of radius r at (x, z) out of every overlapping prop. */
   resolve(x: number, z: number, r: number): { x: number; z: number } {
     let px = x;

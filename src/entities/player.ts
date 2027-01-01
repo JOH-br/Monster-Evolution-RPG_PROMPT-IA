@@ -1,6 +1,6 @@
 import { clamp, damp, lerpAngle } from '../core/math';
 import type { BaseMods } from '../data/body';
-import { FLIGHT, estaVoando, passoVoo, vooInicial, type VooEstado } from '../systems/flight';
+import { FLIGHT, estaVoando, passoVoo, vooInicial, type EventoVoo, type VooEstado } from '../systems/flight';
 
 export interface MoveInput {
   /** Strafe: -1 left, +1 right. */
@@ -51,6 +51,14 @@ export class PlayerBody {
   flightCapacity: number = FLIGHT.folegoBase;
   /** Ar subindo na posição (m/s), vindo do vento da região (fase 31). Definido pelo jogo antes de cada passo. */
   subidaVento = 0;
+  /** Subida da corrente de um pilar de vento (m/s, `systems/correntes`). Definida pelo jogo antes de cada passo. */
+  correnteSubida = 0;
+  /** Há ameaça por perto: a corrente ainda sobe, mas gasta fôlego. Definido pelo jogo. */
+  emCombate = false;
+  /** Eventos de voo do último passo (decolou, batida, planou, pousou...), para som, efeitos e HUD. */
+  vooEventos: EventoVoo[] = [];
+  /** Velocidade vertical (m/s) no último toque no chão; acima de -2,5 m/s foi um pouso suave. */
+  impactoVz = 0;
   /** Height above the ground at the last update (m). */
   altitude = 0;
 
@@ -122,9 +130,7 @@ export class PlayerBody {
     const dirZ = -cos * my - sin * mx;
 
     const voando = estaVoando(this.flight.estado);
-    const speed = voando
-      ? FLIGHT.horizontal
-      : this.walkSpeed * (input.sprint ? this.sprintMultiplier : 1) * (this.inWater ? this.swimMultiplier : 1);
+    const speed = voando ? FLIGHT.horizontal : this.walkSpeed * (input.sprint ? this.sprintMultiplier : 1) * (this.inWater ? this.swimMultiplier : 1);
     if (this.dashT > 0) {
       this.dashT -= dt;
       this.vx = this.dashX;
@@ -149,12 +155,20 @@ export class PlayerBody {
 
     const voo = passoVoo(
       this.flight,
-      { noChao: this.grounded, segurando: !!input.fly, podeVoar: this.flightAllowed && !this.inWater, altura: this.altitude },
+      {
+        noChao: this.grounded,
+        segurando: !!input.fly,
+        podeVoar: this.flightAllowed && !this.inWater,
+        altura: this.altitude,
+        corrente: this.correnteSubida,
+        emCombate: this.emCombate,
+      },
       dt,
       this.flightCapacity,
       this.subidaVento,
     );
     this.flight = voo.voo;
+    this.vooEventos = voo.eventos;
     // No ar, a velocidade horizontal não passa de 8 m/s (a corrida no chão não sobra para o voo).
     if (estaVoando(this.flight.estado) && this.speed > FLIGHT.horizontal) {
       const k = FLIGHT.horizontal / this.speed;
@@ -173,6 +187,7 @@ export class PlayerBody {
     this.y += this.vy * dt;
 
     if (this.y <= floor) {
+      if (!this.grounded) this.impactoVz = this.vy;
       this.landed = !this.grounded && this.vy < -4;
       this.y = floor;
       this.vy = 0;

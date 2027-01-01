@@ -21,6 +21,10 @@ export class CameraRig {
   maxDistance = 14;
   /** Height of the look-at point above the player's feet. */
   targetHeight = 1.3;
+  /** Voo (fase 30, `cameraVoo.ts`): metros somados à distância, radianos somados à elevação e taxa do seguimento vertical. */
+  distanciaExtra = 0;
+  pitchExtra = 0;
+  taxaVertical = 14;
 
   readonly target: Vec3 = { x: 0, y: 0, z: 0 };
   readonly position: Vec3 = { x: 0, y: 0, z: 0 };
@@ -45,15 +49,18 @@ export class CameraRig {
 
   update(dt: number, px: number, py: number, pz: number, heightAt: (x: number, z: number) => number, waterLevel: number): void {
     const k = this.initialised ? damp(14, dt) : 1;
+    const ky = this.initialised ? damp(this.taxaVertical, dt) : 1;
     this.initialised = true;
     this.target.x += (px - this.target.x) * k;
-    this.target.y += (py + this.targetHeight - this.target.y) * k;
+    this.target.y += (py + this.targetHeight - this.target.y) * ky;
     this.target.z += (pz - this.target.z) * k;
 
-    const cp = Math.cos(this.pitch);
-    const cx = this.target.x + Math.sin(this.yaw) * cp * this.distance;
-    const cz = this.target.z + Math.cos(this.yaw) * cp * this.distance;
-    let cy = this.target.y + Math.sin(this.pitch) * this.distance;
+    const pitch = clamp(this.pitch + this.pitchExtra, PITCH_MIN, PITCH_MAX);
+    const distance = this.distance + this.distanciaExtra;
+    const cp = Math.cos(pitch);
+    const cx = this.target.x + Math.sin(this.yaw) * cp * distance;
+    const cz = this.target.z + Math.cos(this.yaw) * cp * distance;
+    let cy = this.target.y + Math.sin(pitch) * distance;
     const minY = Math.max(heightAt(cx, cz), waterLevel) + 0.5;
     if (cy < minY) cy = minY;
 

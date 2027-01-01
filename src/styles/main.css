@@ -639,6 +639,7 @@ input[type='range'] {
 .bar-energia .bar-track { height: 5px; }
 .bar-folego .bar-fill { background: linear-gradient(90deg, #3fb6a8, #9ff0e2); }
 .bar-folego .bar-track { height: 5px; }
+.bar-folego.na-corrente .bar-fill { background: linear-gradient(90deg, #7fe0ff, #e6fbff); box-shadow: 0 0 6px rgba(127, 224, 255, 0.8); }
 
 .hud-bar.low .bar-fill {
   animation: blink 0.9s ease-in-out infinite;
@@ -2160,4 +2161,36 @@ input[type='range'] {
   .tree-charts {
     grid-template-columns: 1fr;
   }
+}
+
+/* Voo no toque (fase 30): anel de fôlego no botão Pular e selo de corrente de ar. */
+.tc-jump.tc-voo::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: conic-gradient(#9ff0e2 calc(var(--folego, 1) * 360deg), rgba(255, 255, 255, 0.14) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  pointer-events: none;
+}
+.tc-jump.tc-corrente {
+  border-color: #9ff0e2;
+  box-shadow: 0 0 0 3px rgba(127, 224, 255, 0.35);
+}
+.tc-jump .tc-selo {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: rgba(63, 182, 168, 0.9);
+  color: #04221e;
+  font-size: 0.62rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tc-jump .tc-selo.hidden {
+  display: none;
 }

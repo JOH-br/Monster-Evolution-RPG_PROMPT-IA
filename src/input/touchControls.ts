@@ -26,13 +26,24 @@ export class TouchControls {
   private jumpHeld = false;
   private sprintOn = false;
   private readonly interactBtn: HTMLButtonElement;
+  /** Voo (fase 30): o botão Pular vira Voar/Subir, com anel de fôlego e selo de corrente. */
+  private readonly jumpBtn: HTMLButtonElement;
+  private readonly seloCorrente: HTMLElement;
+  private vooChave = '';
 
   constructor(private readonly onAction: (action: string) => void = () => undefined) {
     const moveZone = el('div', { class: 'tc-zone tc-move' });
     const lookZone = el('div', { class: 'tc-zone tc-look' });
     this.knob = el('div', { class: 'tc-knob' });
     this.base = el('div', { class: 'tc-base' }, this.knob);
-    const jumpBtn = el('button', { class: 'tc-btn tc-jump', type: 'button', 'aria-label': 'Pular' }, 'Pular');
+    this.seloCorrente = el('span', { class: 'tc-selo hidden', 'aria-hidden': 'true' }, 'Corrente');
+    const jumpBtn = el(
+      'button',
+      { class: 'tc-btn tc-jump', type: 'button', 'aria-label': 'Pular' },
+      el('span', { class: 'tc-rotulo' }, 'Pular'),
+      this.seloCorrente,
+    );
+    this.jumpBtn = jumpBtn;
     this.sprintBtn = el('button', { class: 'tc-btn tc-sprint', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Correr' }, 'Correr');
     this.interactBtn = el('button', { class: 'tc-btn tc-interact hidden', type: 'button', 'data-action': 'interagir-toque' }, 'Interagir');
     this.interactBtn.addEventListener('pointerdown', (e) => {
@@ -135,6 +146,27 @@ export class TouchControls {
 
   private setKnob(dx: number, dy: number): void {
     this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  }
+
+  /**
+   * Estado do voo para o botão Pular (fase 30), a cada quadro:
+   * `pode` voar agora; `voando`; `folego` de 0 a 1; `corrente` dentro de uma corrente de ar.
+   * Rótulo: Pular no chão, Voar (segurar) no ar quando pode, Subir voando. O anel mostra o fôlego.
+   */
+  setVoo(v: { pode: boolean; voando: boolean; folego: number; corrente: boolean; noChao?: boolean }): void {
+    const rotulo = v.voando ? 'Subir' : v.pode && v.noChao === false ? 'Voar' : 'Pular';
+    const anel = v.voando || (v.pode && v.folego < 0.999);
+    const folego = Math.round(Math.max(0, Math.min(1, v.folego)) * 50) / 50;
+    const chave = `${rotulo}|${anel}|${folego}|${v.corrente}`;
+    if (chave === this.vooChave) return;
+    this.vooChave = chave;
+    const span = this.jumpBtn.querySelector('.tc-rotulo');
+    if (span && span.textContent !== rotulo) span.textContent = rotulo;
+    this.jumpBtn.setAttribute('aria-label', v.voando ? 'Subir (segure; solte para planar)' : rotulo === 'Voar' ? 'Voar (segure)' : 'Pular');
+    this.jumpBtn.classList.toggle('tc-voo', anel);
+    this.jumpBtn.classList.toggle('tc-corrente', v.corrente);
+    this.jumpBtn.style.setProperty('--folego', String(folego));
+    this.seloCorrente.classList.toggle('hidden', !v.corrente);
   }
 
   get active(): boolean {
