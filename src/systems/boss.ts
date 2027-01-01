@@ -2,10 +2,12 @@
  * Boss fights (phase 12): phases by HP, special attacks telegraphed on the ground, lingering hazards,
  * a checkpoint at the start of the current phase, and rewards. Pure: the game draws and applies it.
  */
+import { clamp } from '../core/math';
 import type { Rng } from '../core/rng';
 import {
   ATTACK_POWER,
   BOSS_CREATURES,
+  BOSS_GROWTH,
   BOSSES,
   CHARGE_LENGTH,
   CHARGE_WIDTH,
@@ -23,6 +25,16 @@ import {
 } from '../data/bosses';
 import type { Rarity } from '../data/gear';
 import type { WildState } from './wild';
+
+/**
+ * Contra o spam: o chefe aprende a habilidade que se repete. Os primeiros `free` golpes seguidos da mesma
+ * habilidade que acertam o chefe são livres; cada golpe a mais tira `step` do dano dela (até `max`).
+ * Trocar de habilidade zera a conta. Vale para o golpe básico e para as magias, então repetir o mesmo botão
+ * deixa de compensar.
+ */
+export const ADAPT = { free: 2, step: 0.12, max: 0.48 } as const;
+/** Depois deste tempo de luta o chefe enfurece: o intervalo entre os golpes especiais cai para `cdMult`. */
+export const ENRAGE = { after: 75, cdMult: 0.65 } as const;
 
 export interface Telegraph {
   id: number;
@@ -68,6 +80,11 @@ export interface BossFight {
   wins: number;
   cx: number;
   cz: number;
+  /** Segundos de luta até agora (o cronômetro da fúria). */
+  time: number;
+  enraged: boolean;
+  /** A habilidade repetida seguida e quantas vezes (ver ADAPT). Só estado da luta, nunca salvo. */
+  adapt: { key: string | null; n: number };
 }
 
 export interface BossStep {
@@ -81,13 +98,48 @@ export interface BossStep {
   summon: number;
   /** The boss stands still this step (winding up a stomp or a charge). */
   rooted: boolean;
+  /** O cronômetro da fúria acabou neste passo. */
+  enraged: boolean;
 }
 
 export const PLAYER_RADIUS = 0.45;
 export const DASH_SPEED = 30;
 
 export function startFight(boss: BossId, wildId: number, cx: number, cz: number, wins: number): BossFight {
-  return { boss, wildId, phase: 0, cd: 2.5, telegraphs: [], hazards: [], dash: null, nextId: 1, order: 0, last: null, wins, cx, cz };
+  return {
+    boss,
+    wildId,
+    phase: 0,
+    cd: 2.5,
+    telegraphs: [],
+    hazards: [],
+    dash: null,
+    nextId: 1,
+    order: 0,
+    last: null,
+    wins,
+    cx,
+    cz,
+    time: 0,
+    enraged: false,
+    adapt: { key: null, n: 0 },
+  };
+}
+
+/**
+ * O jogador usou uma habilidade (golpe básico ou magia, pelo id). Devolve true no golpe em que o chefe começa a
+ * se acostumar, para o jogo avisar uma vez só.
+ */
+export function noteBossSkill(f: BossFight, key: string): boolean {
+  if (f.adapt.key === key) f.adapt.n++;
+  else f.adapt = { key, n: 1 };
+  return f.adapt.n === ADAPT.free + 1;
+}
+
+/** Fator de dano que o chefe dá a uma habilidade: 1 quando ela não se repete, menos a cada repetição. */
+export function bossSkillMult(f: BossFight, key: string): number {
+  if (f.adapt.key !== key) return 1;
+  return 1 - clamp((f.adapt.n - ADAPT.free) * ADAPT.step, 0, ADAPT.max);
 }
 
 /** Phase for a share of HP: the last phase whose threshold the HP is at or under. */
@@ -99,10 +151,24 @@ export function phaseAt(def: BossDef, share: number): number {
   return p;
 }
 
-/** Sets up a boss wild: level, HP for rematches, home at the arena centre. */
+/** Vida, mordida e defesa do chefe no seu nível, pela curva própria (BOSS_GROWTH). */
+export function bossStats(boss: BossId, level: number): { maxHp: number; attack: number; defense: number } {
+  const c = BOSS_CREATURES[boss];
+  const g = level - 1;
+  return {
+    maxHp: Math.round(c.hp * (1 + g * BOSS_GROWTH.hp)),
+    attack: c.attack * (1 + g * BOSS_GROWTH.attack),
+    defense: c.defense + g * BOSS_GROWTH.defense,
+  };
+}
+
+/** Prepara o chefe: stats do seu nível, vida para as revanches, casa no centro da arena. */
 export function setupBoss(w: WildState, boss: BossId, wins: number, hpMult: number): WildState {
+  const st = bossStats(boss, w.level);
   w.boss = boss;
-  w.maxHp = Math.round(w.maxHp * hpMult);
+  w.attack = st.attack;
+  w.defense = st.defense;
+  w.maxHp = Math.round(st.maxHp * hpMult);
   w.hp = w.maxHp;
   w.mode = 'perseguir';
   w.angry = 999;
@@ -137,7 +203,7 @@ export interface BossCtx {
 const bodies = (ctx: BossCtx) => [{ x: ctx.px, z: ctx.pz, targetable: ctx.targetable }, ...(ctx.others ?? [])];
 
 export function stepBoss(f: BossFight, w: WildState, ctx: BossCtx): BossStep {
-  const out: BossStep = { hits: [], started: [], landed: [], phaseChanged: null, summon: 0, rooted: false };
+  const out: BossStep = { hits: [], started: [], landed: [], phaseChanged: null, summon: 0, rooted: false, enraged: false };
   if (w.mode === 'morto') {
     f.telegraphs = [];
     f.hazards = [];
@@ -146,6 +212,12 @@ export function stepBoss(f: BossFight, w: WildState, ctx: BossCtx): BossStep {
   }
   const def = BOSSES[f.boss];
   const dt = ctx.dt;
+
+  f.time += dt;
+  if (!f.enraged && f.time >= ENRAGE.after) {
+    f.enraged = true;
+    out.enraged = true;
+  }
 
   // Phase change: roar, cannot be hurt, clears the board, may call help.
   const target = phaseAt(def, w.hp / w.maxHp);
@@ -220,7 +292,7 @@ export function stepBoss(f: BossFight, w: WildState, ctx: BossCtx): BossStep {
     const attack = nextAttack(ph.attacks, f.order, f.last, ctx.rng);
     f.order++;
     f.last = attack;
-    f.cd = ph.every * Math.max(0.6, 1 - f.wins * 0.08);
+    f.cd = ph.every * Math.max(0.6, 1 - f.wins * 0.08) * (f.enraged ? ENRAGE.cdMult : 1);
     out.started.push(...telegraphsFor(f, w, attack, ph.rain, ctx));
     f.telegraphs.push(...out.started);
     if (attack === 'pisao' || attack === 'investida') out.rooted = true;
