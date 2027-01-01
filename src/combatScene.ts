@@ -5,6 +5,8 @@ import { ELEMENTS } from './data/elements';
 import type { SpellDef } from './data/spells';
 import { CREATURES, ELITE_AFFIX, ELITE_CHANCE, ELITE_SIZE, type BossId, type CreatureId } from './data/bosses';
 import { buildProjectileMesh, Effects } from './render/effects';
+import { Trail } from './render/trail';
+import { visualDeHabilidade } from './data/vfx';
 import { SculptCreature } from './render/sculpt/sculptCreature';
 import { designGenome } from './systems/body';
 import type { Hit } from './systems/combat';
@@ -61,6 +63,8 @@ interface Projectile {
   travelled: number;
   /** Player who cast it (-1: a picture of the host's projectile on a LAN remote, it hits nothing). */
   owner: number;
+  /** Rastro em fita (fase 28), só nos projéteis de magia com trilha. */
+  trail?: Trail;
   color: number;
 }
 
@@ -125,7 +129,7 @@ export class CombatScene {
 
   clear(): void {
     for (const id of [...this.views.keys()]) this.removeWild(id);
-    for (const p of this.projectiles) this.group.remove(p.mesh);
+    for (const p of this.projectiles) this.dropProjectile(p);
     this.projectiles.length = 0;
     this.effects.particles.clear();
     this.enabled = false;
@@ -316,7 +320,32 @@ export class CombatScene {
     const mesh = buildProjectileMesh(color);
     mesh.position.set(x, y, z);
     this.group.add(mesh);
-    this.projectiles.push({ spell, mesh, x, y, z, dx: Math.sin(yaw), dz: Math.cos(yaw), travelled: 0, owner, color });
+    let trail: Trail | undefined;
+    if (spell.kind === 'projetil' && visualDeHabilidade(spell).trilha) {
+      trail = new Trail(color);
+      this.group.add(trail.mesh);
+    }
+    this.projectiles.push({ spell, mesh, x, y, z, dx: Math.sin(yaw), dz: Math.cos(yaw), travelled: 0, owner, color, trail });
+  }
+
+  /** Tira um projétil da cena e libera a geometria dele (e do rastro, se tiver). */
+  private dropProjectile(p: Projectile): void {
+    this.group.remove(p.mesh);
+    disposeTree(p.mesh);
+    if (p.trail) {
+      this.group.remove(p.trail.mesh);
+      p.trail.dispose();
+    }
+  }
+
+  /** Preparo da habilidade (início do clipe): carga de cor no ponto de saída. */
+  skillPrep(spell: SpellDef, x: number, y: number, z: number): void {
+    this.effects.preparo(visualDeHabilidade(spell), x, y, z);
+  }
+
+  /** Impacto da habilidade, no quadro do evento 'impacto' do clipe: forma do elemento e do ramo. */
+  skillImpact(spell: SpellDef, x: number, y: number, z: number): void {
+    this.effects.impacto(visualDeHabilidade(spell), x, y, z);
   }
 
   ring(spell: SpellDef, x: number, y: number, z: number, radius: number): void {
@@ -464,13 +493,16 @@ export class CombatScene {
       const groundY = this.ground.heightAt(p.x, p.z);
       p.y = Math.max(p.y, groundY + 0.5);
       p.mesh.position.set(p.x, p.y, p.z);
+      if (p.trail) {
+        p.trail.push(p.x, p.y, p.z);
+        p.trail.update();
+      }
       p.mesh.rotation.y += dt * 8;
       const target = this.wilds.find((w) => w.mode !== 'morto' && Math.hypot(w.x - p.x, w.z - p.z) < p.spell.radius + sizeOf(w) * 0.7);
       if (p.owner < 0) {
         // A picture: stops on whatever it meets; the host already did the damage.
         if (target || p.travelled > p.spell.range || groundY > p.y + 0.3) {
-          this.group.remove(p.mesh);
-          disposeTree(p.mesh);
+          this.dropProjectile(p);
           this.projectiles.splice(i, 1);
         }
         continue;
@@ -492,8 +524,7 @@ export class CombatScene {
       }
       if (target || hero || p.travelled > p.spell.range || groundY > p.y + 0.3) {
         if (!target) this.effects.burst(p.x, p.y, p.z, p.color, 0.5);
-        this.group.remove(p.mesh);
-        disposeTree(p.mesh);
+        this.dropProjectile(p);
         this.projectiles.splice(i, 1);
       }
     }

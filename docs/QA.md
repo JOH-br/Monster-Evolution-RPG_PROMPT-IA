@@ -132,3 +132,16 @@ abaixo de 47 mesmo numa placa integrada.
 - [ ] Olhos sentados no rosto, sem brilho estranho nem cratera, com as pálpebras da fase 17.
 - [ ] Um save da v3 abre com a mesma base e as mesmas peças (o genoma não mudou).
 - [ ] Celular (nível baixo): os selvagens perto continuam leves (o teste mede até 4 mil triângulos no baixo).
+## 12. Animação de corpo e habilidades (fases 27 e 28)
+
+Testes automáticos: `tests/animacao.test.ts` (engine de clipes, biblioteca, efeitos por elemento e ramo, IK do pé)
+e `tests/animacaoCorpo.test.ts` (ossos de três.js no Node: salto da ponta da mão por quadro na fusão).
+
+- [ ] Parado, andando, correndo, nadando e no ar trocam entre si sem salto visível (fusão de 0,2 s).
+- [ ] Ataque, tranco (levar golpe) e comemorar tocam o próprio clipe, e o golpe cai no quadro de impacto.
+- [ ] Cada ramo de habilidade (golpe, investida, área, projétil, buff) tem movimento de corpo próprio: a Mordida Sombria usa o clipe de golpe, o Lampejo usa o de buff.
+- [ ] Cada elemento tem forma de impacto própria: Fogo (brasas), Água (respingo), Vento (corte), Terra (poeira), Luz (halo), Sombra (pulso).
+- [ ] Projéteis de magia (Bola de Fogo, Jato d'Água, Lâmina de Vento, Faísca) deixam rastro em fita.
+- [ ] Os emotes seguem com o código antigo (o peso do clipe cai para zero durante o emote).
+- [ ] Metas de FPS da seção 10 medidas com a Média, nas cenas "8 selvagens em volta" e "Clareira, andando" (pendente: não medido nesta passada).
+- [ ] Pés no passo antigo (`poseLegs`): a regra de passo sem deslize (`pePlano`) está testada, mas ainda não foi ligada ao passo do jogo (pendente de ajuste de cadência).

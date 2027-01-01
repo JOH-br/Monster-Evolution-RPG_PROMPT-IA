@@ -8,9 +8,15 @@
  *  - springs on tail, ears and wings; lean into turns; squash and stretch,
  *  - attacks in three beats, hit flinch, faint and get-up, celebrate,
  *  - facial expressions (lids, brows, mouth, tongue, teeth) driven by mood.
+ *  - clip layer (phase 27-28): idle, walk, run, swim, air, fall, get up, attack, hurt, celebrate and the
+ *    five skill clips, with crossfade; its arms replace the procedural ones and its body adds to them.
  */
 import * as THREE from 'three';
+import type { ClipEvent } from '../../core/clips';
 import type { Genome } from '../../data/body';
+import type { SpellDef } from '../../data/spells';
+import { clipeDeLocomocao } from '../../data/clipes';
+import { visualDeHabilidade } from '../../data/vfx';
 import { gearPieces, gemMat, glowGeo, type AnchorId, type CreaturePose, type GearVisual } from '../creatureModel';
 import { emptyMesh, tube, type V3 } from './field';
 import { recipe, type BoneSpec, type SculptSpec } from './recipes';
@@ -18,6 +24,7 @@ import { outlineMaterial, sculptRamp, skinMaterial, toGeometry } from './sculptM
 import { acquireNow, acquireSpecNow, detailFor, isCached, prepare, release, type SculptDetail } from './sculptService';
 import { villagerLook, type VillagerId } from './npcRecipes';
 import { eyeTexture, patternTexture } from './textures';
+import { ClipRig } from './clipRig';
 
 export type Expression = 'neutro' | 'feliz' | 'bravo' | 'dor' | 'triste' | 'sono' | 'surpreso' | 'desmaio';
 export const EXPRESSIONS: readonly Expression[] = ['neutro', 'feliz', 'bravo', 'dor', 'triste', 'sono', 'surpreso', 'desmaio'];
@@ -173,6 +180,10 @@ export class SculptCreature {
   private readonly tmpV = new THREE.Vector3();
   private readonly tmpV2 = new THREE.Vector3();
   private readonly tmpQ = new THREE.Quaternion();
+  private readonly clips = new ClipRig();
+  private wasFainted = false;
+  /** Quadro de um clipe (ex.: 'impacto' de uma habilidade). Quem usa decide o efeito; o tempo vem do clipe. */
+  onClipEvent: ((clipe: string, e: ClipEvent) => void) | null = null;
 
   constructor(genome?: Genome, opts: { outline?: boolean; role?: 'player' | 'wild' | 'boss'; detail?: SculptDetail; aura?: number } = {}) {
     this.aura = opts.aura ?? null;
@@ -260,15 +271,24 @@ export class SculptCreature {
   attack(): void {
     this.atkT = 0;
     this.emoteId = null;
+    this.clips.tocar('ataque', true);
   }
 
   hurt(): void {
     this.hitT = 0;
     this.emoteId = null;
+    this.clips.tocar('tranco', true);
   }
 
   celebrate(): void {
     this.pulse = 1;
+    this.clips.tocar('comemorar', true);
+  }
+
+  /** Habilidade usada: toca o clipe do ramo dela (golpe, investida, área, projétil ou buff). */
+  cast(spell: SpellDef): void {
+    this.emoteId = null;
+    this.clips.tocar(visualDeHabilidade(spell).clipe, true);
   }
 
   /** Plays an emote; any movement cancels it. */
@@ -310,6 +330,7 @@ export class SculptCreature {
     this.eyes = [];
     this.mouth = null;
     this.restPos.clear();
+    this.clips.ligar({});
   }
 
   /** A villager (guide, merchant, smith, chiefs, Pipo) instead of a monster. */
@@ -447,6 +468,17 @@ export class SculptCreature {
       const h = (l?.children.find((c) => (c as THREE.Bone).isBone) as THREE.Bone | undefined) ?? null;
       this.arms.push({ u, l, h, side });
     }
+    // Clip joints: the left arm is side > 0 (E), the right arm side < 0 (D), as in the procedural arms.
+    const bracoE = this.arms.find((a) => a.side > 0);
+    const bracoD = this.arms.find((a) => a.side < 0);
+    this.clips.ligar({
+      quadril: this.byRole.get('hips')?.[0],
+      peito: this.byRole.get('chest')?.[0],
+      bracoE: bracoE?.u,
+      cotoveloE: bracoE?.l ?? undefined,
+      bracoD: bracoD?.u,
+      cotoveloD: bracoD?.l ?? undefined,
+    });
     // Springs: tail chain sways and lags, ears and wings bounce.
     spec.bones.forEach((b, i) => {
       const bone = this.bones[i];
@@ -790,6 +822,16 @@ export class SculptCreature {
       u.uRimStrength.value = this.rimBase * (this.aura !== null ? 0.8 + Math.sin(this.time * 3) * 0.2 : 1) + this.pulse * 0.6;
     }
 
+    // Clips: pick the state clip. One-shot clips (attack, hurt, cheer, skills) run to the end first.
+    if (pose.fainted) this.clips.tocar('cair');
+    else if (this.wasFainted) this.clips.tocar('levantar', true);
+    else if (!this.clips.emUso) this.clips.tocar(clipeDeLocomocao({ nadando: pose.swimming, noAr: !grounded, andando: walking, correndo: this.runW > 0.5 }));
+    this.wasFainted = !!pose.fainted;
+    // Walk and run cycles follow the leg phase, so arms and feet stay in step.
+    const cyclic = this.clips.atual === 'andar' || this.clips.atual === 'correr';
+    const escala = cyclic ? (5.5 + move * 4.2) / (Math.PI * 2) : 1;
+    for (const e of this.clips.avancar(dt, escala, emote ? 0 : 1)) this.onClipEvent?.(this.clips.atual ?? '', e);
+
     // Arms: swing against the legs, three-beat attack, cheer, wave, dance.
     const atkSide = 1;
     for (const arm of this.arms) {
@@ -821,6 +863,9 @@ export class SculptCreature {
       }
       if (arm.h) arm.h.rotation.set(strike && arm.side === atkSide ? -0.3 : 0, 0, 0);
     }
+
+    // Clip pose over the procedural arms and body (weight drops during an emote).
+    this.clips.aplicar();
 
     // Legs: foot IK on the ground plane (cheap swing when far).
     this.poseLegs(dt, move, far);
