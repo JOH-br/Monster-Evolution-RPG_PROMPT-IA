@@ -1,8 +1,23 @@
 import type { Settings } from '../core/settings';
+import type { ElementId } from '../data/elements';
+import type { SpellKind } from '../data/spells';
 import { ambienceFor, type Ambience } from '../systems/music';
+import {
+  ATTACK_SOUNDS,
+  canStartEffect,
+  ELEMENT_SOUNDS,
+  pickPitch,
+  SOUND,
+  soundForSkill,
+  type SoundProfile,
+  type SoundVoice,
+} from './soundProfiles';
 
 type Volumes = Settings['audio'];
 type Bus = 'sfx' | 'music' | 'combat';
+
+/** Ganho da música enquanto um golpe pesado toca (ducking). */
+const DUCK_LEVEL = 0.35;
 
 /** Boss bass line: multiples of the root per sixteenth (0 = rest). Natural minor, original pattern. */
 const BATTLE_BASS = [1, 0, 1, 1.2, 0, 1, 1.5, 0, 1, 0, 1, 1.33, 0, 1.2, 0.9, 0];
@@ -30,6 +45,8 @@ export class AudioEngine {
   private combatTimer: number | null = null;
   private combatBeat = 0;
   private combatWanted = false;
+  /** Efeitos de `playProfile` ainda tocando (limite de simultâneos). */
+  private activeEffects = 0;
 
   unlock(): void {
     if (!this.ctx) {
@@ -50,7 +67,13 @@ export class AudioEngine {
       this.combatBus.gain.value = 0;
       this.combatBus.connect(this.master);
       this.sfx.connect(this.master);
-      this.master.connect(ctx.destination);
+      // Compressor no mestre: muitos efeitos juntos não estouram o volume.
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.15;
+      this.master.connect(comp).connect(ctx.destination);
       this.noise = this.makeNoise(ctx);
       this.setVolumes(this.volumes);
     }
@@ -165,15 +188,21 @@ export class AudioEngine {
   }
 
   click(): void {
-    this.tone(720, 0.07, 'triangle', 0.18, 540);
+    this.playProfile(SOUND.clique);
   }
 
   jump(): void {
     this.tone(320, 0.18, 'sine', 0.22, 640);
   }
 
+  /** Passo no chão. */
   step(): void {
-    this.burst(0.06, 700, 'lowpass', 0.28);
+    this.playProfile(SOUND.passo);
+  }
+
+  /** Bater de asas (o pulo de um monstro com asas). */
+  flap(): void {
+    this.playProfile(SOUND.asas);
   }
 
   splash(): void {
@@ -186,8 +215,7 @@ export class AudioEngine {
 
   /** A hit landing on a wild monster. */
   hit(crit = false): void {
-    this.burst(0.08, crit ? 2200 : 1200, 'bandpass', crit ? 0.6 : 0.45);
-    this.tone(crit ? 260 : 200, 0.1, 'square', 0.08, 90);
+    this.playProfile(crit ? SOUND.critico : SOUND.acerto);
   }
 
   /** The player got bitten. */
@@ -195,16 +223,29 @@ export class AudioEngine {
     this.tone(180, 0.22, 'sawtooth', 0.12, 70);
   }
 
+  /** Golpe corpo a corpo (ataque básico e mineração). */
   swing(): void {
-    this.burst(0.12, 900, 'highpass', 0.18);
+    this.playProfile(ATTACK_SOUNDS.golpe);
   }
 
-  /** Spell cast: pitch per element. */
+  /** Cura (o tipo de ataque `cura`). */
+  heal(): void {
+    this.playProfile(ATTACK_SOUNDS.cura);
+  }
+
+  /** Magia com elemento: o timbre do elemento. Nome desconhecido cai em `terra`. */
   cast(element: string): void {
-    const f: Record<string, number> = { fogo: 330, agua: 520, vento: 760, terra: 140, luz: 880, sombra: 220 };
-    const base = f[element] ?? 440;
-    this.tone(base, 0.28, 'triangle', 0.16, base * 1.6);
-    if (element === 'terra') this.burst(0.4, 200, 'lowpass', 0.5);
+    this.playProfile(ELEMENT_SOUNDS[element as ElementId] ?? ELEMENT_SOUNDS.terra);
+  }
+
+  /** Qualquer habilidade (magia ou ramo do corpo): elemento se tiver, senão o tipo de ataque. */
+  skill(spell: { element: ElementId | null; kind: SpellKind }): void {
+    this.playProfile(soundForSkill(spell));
+  }
+
+  /** Início de uma evolução: arpejo que sobe com brilho. */
+  evolve(): void {
+    this.playProfile(SOUND.evolucao);
   }
 
   /** A wild monster is about to bite. */
@@ -305,6 +346,71 @@ export class AudioEngine {
         osc.stop(t0 + CHORD_SECONDS + 0.1);
       }
     }
+  }
+
+  /**
+   * Toca um perfil de som: cada voz no seu atraso, com uma das 3 variações de tom (±5%).
+   * Descarta o efeito se já houver o máximo tocando, e abaixa a música se o perfil pedir ducking.
+   */
+  private playProfile(profile: SoundProfile, bus: Bus = 'sfx'): void {
+    const ctx = this.ctx;
+    const out = this.bus(bus);
+    if (!ctx || !out || !this.noise || !canStartEffect(this.activeEffects)) return;
+    const pitch = pickPitch(Math.random());
+    const t0 = ctx.currentTime;
+    let length = 0;
+    for (const layer of profile.layers) {
+      for (const v of layer.voices) {
+        this.voice(v, t0 + v.delay, pitch, out);
+        length = Math.max(length, v.delay + v.dur);
+      }
+    }
+    this.activeEffects++;
+    window.setTimeout(() => this.activeEffects--, (length + 0.05) * 1000);
+    if (profile.duck) this.duckMusic(profile.duck);
+  }
+
+  /** Uma voz de perfil: oscilador ou ruído filtrado, com ataque curto e queda exponencial. */
+  private voice(v: SoundVoice, start: number, pitch: number, out: GainNode): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.noise) return;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(v.gain, start + Math.max(v.attack, 0.002));
+    g.gain.exponentialRampToValueAtTime(0.0001, start + v.dur);
+    g.connect(out);
+    if (v.kind === 'tone') {
+      const osc = ctx.createOscillator();
+      osc.type = v.wave;
+      osc.frequency.setValueAtTime(v.freq * pitch, start);
+      osc.frequency.exponentialRampToValueAtTime(v.endFreq * pitch, start + v.dur);
+      osc.connect(g);
+      osc.start(start);
+      osc.stop(start + v.dur + 0.02);
+    } else {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      const filter = ctx.createBiquadFilter();
+      filter.type = v.filter;
+      filter.Q.value = v.q;
+      filter.frequency.setValueAtTime(v.freq * pitch, start);
+      filter.frequency.exponentialRampToValueAtTime(v.endFreq * pitch, start + v.dur);
+      src.connect(filter).connect(g);
+      src.start(start, Math.random() * 0.5);
+      src.stop(start + v.dur + 0.02);
+    }
+  }
+
+  /** Ducking: a música cai por alguns segundos e volta devagar (golpe pesado). */
+  private duckMusic(seconds: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.music) return;
+    const t = ctx.currentTime;
+    const gain = this.music.gain;
+    gain.cancelScheduledValues(t);
+    gain.setValueAtTime(gain.value, t);
+    gain.setTargetAtTime(this.volumes.music * DUCK_LEVEL, t, 0.03);
+    gain.setTargetAtTime(this.volumes.music, t + seconds, 0.4);
   }
 
   private tone(freq: number, dur: number, type: OscillatorType, gain: number, endFreq = freq, bus: Bus = 'sfx'): void {
