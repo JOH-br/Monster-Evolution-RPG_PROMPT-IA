@@ -16,6 +16,14 @@ import { addItem, countOf, removeItem } from './inventory';
 import type { Session } from './session';
 import { dayOf, GROUND_IDS, GROUNDS, type GroundId } from './training';
 import { BOARD_ITEMS, BOARD_OF, BOARD_SPOT, BUILD_INFO, ESTILO_INFO, isVillageBoard, VILLAGE_BUILDS, VILLAGE_OF_BOARD } from '../data/villageLife';
+import { LUGARES_NOVOS } from '../data/missoesV4';
+import { PONTOS_POR_CORACAO } from '../data/moradores';
+import { RECEITAS, type ReceitaId } from '../data/receitas';
+import type { NpcId as NpcIdT } from '../data/npcs';
+import { hourOf } from './worldtime';
+import { aprenderReceita } from './extrasState';
+import { ganharAfinidade } from './afinidade';
+import { condicaoOk, registrarFinal } from './historia';
 
 export type QuestStatus = 'ativa' | 'concluida' | 'entregue';
 
@@ -329,6 +337,10 @@ export function questBlock(s: Session, d: QuestDef): string | null {
   for (const c of d.requiresChoice ?? []) if (s.world.choices[c.quest] !== c.option) return 'Depende de outra escolha.';
   if (d.minLevel && s.monster.level < d.minLevel) return `A partir do nível ${d.minLevel}.`;
   if (d.minRep && s.world.rep[d.minRep[0]] < d.minRep[1]) return `Precisa de mais reputação em ${VILLAGES[d.minRep[0]].name}.`;
+  // Fase 37: the place of a new-biome quest must exist, and a personal request needs hearts with its giver.
+  if (d.objective.type === 'lugarNovo' && !LUGARES_NOVOS[d.objective.lugar]) return 'Lugar ainda não descoberto.';
+  if (d.minAfinidade && (d.giver === 'quadro' || isVillageBoard(d.giver) || coracoesCom(s, d.giver) < d.minAfinidade))
+    return `Com ${d.minAfinidade} corações de afinidade.`;
   return null;
 }
 
@@ -340,7 +352,7 @@ export function offersFrom(s: Session, giver: QuestGiver): Array<{ def: QuestDef
       : isVillageBoard(giver)
         ? villageDailyIds(VILLAGE_OF_BOARD[giver], dayOf(s.clock)).map((id) => questDef(id)!)
         : QUESTS.filter((d) => d.giver === giver);
-  return pool.map((def) => ({ def, block: questBlock(s, def) })).filter(({ block }) => block === null || /nível|reputação/.test(block));
+  return pool.map((def) => ({ def, block: questBlock(s, def) })).filter(({ block }) => block === null || /nível|reputação|corações/.test(block));
 }
 
 export function deliverableTo(s: Session, giver: QuestGiver): QuestDef[] {
@@ -358,6 +370,12 @@ export const activeQuests = (s: Session): Array<{ def: QuestDef; st: QuestState 
     .filter((x) => !!x.def);
 
 // ---------- Progress ----------
+
+/** Fase 37: hearts of affinity (0 to 5) with a villager. */
+export const coracoesCom = (s: Session, npc: NpcIdT): number => Math.floor((s.extras.afinidade[npc]?.pontos ?? 0) / PONTOS_POR_CORACAO);
+
+/** Fase 37: an hour of the day inside a window (wraps around midnight when de > ate). */
+export const horaNaJanela = (h: number, de: number, ate: number): boolean => (de <= ate ? h >= de && h < ate : h >= de || h < ate);
 
 export const goalOf = (o: Objective): number =>
   'count' in o ? o.count : o.type === 'nivel' ? o.level : o.type === 'defender' ? o.waves : o.type === 'construir' ? o.items.length : 1;
@@ -378,6 +396,14 @@ export function progressText(s: Session, d: QuestDef): string {
       return `Nível ${s.monster.level}/${o.level}`;
     case 'escoltar':
       return s.world.escort ? `Leve ${o.who} (ele segue você).` : d.summary;
+    case 'cozinhar':
+    case 'ajudar':
+    case 'lore':
+      return `${d.summary.replace(/\.$/, '')} (${Math.min(p, o.count)}/${o.count})`;
+    case 'vigiar':
+      return `${o.label}, das ${o.de}h às ${o.ate}h.`;
+    case 'lugarNovo':
+      return LUGARES_NOVOS[o.lugar] ? `${d.summary} (${LUGARES_NOVOS[o.lugar]!.label})` : d.summary;
     case 'defender':
       return `Defenda ${VILLAGES[o.village].name}: onda ${Math.min(p + 1, o.waves)} de ${o.waves}${p ? ` (${p} vencida${p > 1 ? 's' : ''})` : ''}.`;
     case 'construir':
@@ -398,7 +424,13 @@ export type QuestEvent =
   | { type: 'talk'; npc: NpcId }
   | { type: 'boss'; boss: string }
   | { type: 'totem'; totem: TotemId }
-  | { type: 'wave'; village: VillageId };
+  | { type: 'wave'; village: VillageId }
+  /** Fase 36: something cooked. */
+  | { type: 'cook'; receita: ReceitaId }
+  /** Fase 36: a wild in need was helped. */
+  | { type: 'help'; species: WildSpeciesId }
+  /** Fase 37: a Fenda run ended. */
+  | { type: 'rift'; tier: number; won: boolean };
 
 function matches(o: Objective, ev: QuestEvent): boolean {
   switch (o.type) {
@@ -418,6 +450,12 @@ function matches(o: Objective, ev: QuestEvent): boolean {
       return ev.type === 'totem' && ev.totem === o.totem;
     case 'defender':
       return ev.type === 'wave' && ev.village === o.village;
+    case 'cozinhar':
+      return ev.type === 'cook' && (!o.receita || o.receita === ev.receita);
+    case 'ajudar':
+      return ev.type === 'help' && (!o.species || o.species === ev.species);
+    case 'fenda':
+      return ev.type === 'rift' && ev.won && ev.tier >= o.tier;
     default:
       return false;
   }
@@ -471,6 +509,24 @@ export function questTick(s: Session, px: number, pz: number): QuestDef[] {
         ok = s.world.totems.includes(o.totem);
         if (ok) st.progress = 1;
         break;
+      case 'lore':
+        st.progress = s.extras.lore.length;
+        ok = st.progress >= o.count;
+        break;
+      case 'vigiar':
+        ok = st.progress > 0 || (Math.hypot(px - o.x, pz - o.z) < o.radius && horaNaJanela(hourOf(s.clock), o.de, o.ate));
+        if (ok) st.progress = 1;
+        break;
+      case 'companheiro':
+        ok = st.progress > 0 || !!s.extras.companheiro;
+        if (ok) st.progress = 1;
+        break;
+      case 'lugarNovo': {
+        const l = LUGARES_NOVOS[o.lugar];
+        ok = st.progress > 0 || (!!l && Math.hypot(px - l.x, pz - l.z) < o.radius);
+        if (ok) st.progress = 1;
+        break;
+      }
       case 'escoltar': {
         const e = s.world.escort;
         const dest = o.to === 'clareira' ? { x: NPCS.mercador.x, z: NPCS.mercador.z, r: 9 } : { x: VILLAGES[o.to].x, z: VILLAGES[o.to].z, r: 12 };
@@ -546,6 +602,8 @@ export function turnInQuest(s: Session, id: string, at: QuestGiver, pick = 0): T
     for (const [it, n] of o.items) removeItem(s.inventory, it, n);
   }
   const chosen = d.choice ? d.choice.options[Math.max(0, Math.min(d.choice.options.length - 1, pick))] : null;
+  // Fase 37: an option whose condition does not hold cannot be picked (the screen shows it greyed out).
+  if (chosen && !condicaoOk(s, chosen.cond)) return { ok: false, message: 'Essa escolha não está aberta.' };
   const r = chosen ? mergeRewards(d.rewards, chosen.rewards) : d.rewards;
   if (d.choice) s.world.choices[d.id] = d.choice.options.indexOf(chosen!);
   const scale = d.kind === 'diaria' ? 1 + s.monster.level * 0.12 : 1;
@@ -562,6 +620,12 @@ export function turnInQuest(s: Session, id: string, at: QuestGiver, pick = 0): T
     notes.push(`+${r.skillPoints} ponto${r.skillPoints > 1 ? 's' : ''} de habilidade`);
   }
   if (r.recipe && learnRecipe(s.gear, r.recipe)) notes.push('novo molde');
+  // Fase 36/37: a cooking recipe and affinity with villagers.
+  if (r.receita && aprenderReceita(s.extras, r.receita)) notes.push(`receita: ${RECEITAS[r.receita].nome}`);
+  for (const [npc, n] of Object.entries(r.afinidade ?? {}) as Array<[NpcIdT, number]>) {
+    const mud = ganharAfinidade(s, npc, n);
+    notes.push(`+${n} de afinidade com ${NPCS[npc].name}`, ...mud.notas);
+  }
   for (const [v, n] of Object.entries(r.rep ?? {}) as Array<[VillageId, number]>) {
     notes.push(`${n > 0 ? '+' : ''}${n} reputação em ${VILLAGES[v].name}`);
     notes.push(...addRep(s, v, n));
@@ -578,6 +642,8 @@ export function turnInQuest(s: Session, id: string, at: QuestGiver, pick = 0): T
     notes.push(`${BUILD_INFO[ob.build]?.name ?? 'Obra'} em estilo ${ESTILO_INFO[ob.estilo].name} em ${VILLAGES[ob.village].name}`);
   }
   if (o.type === 'defender' && !s.world.defended.includes(o.village)) s.world.defended.push(o.village);
+  // Fase 37: the last choice of the campaign is the ending; it stays in the save.
+  if (chosen?.final) registrarFinal(s, chosen.final);
   st.state = 'entregue';
   s.world.stats.quests++;
   if (s.world.tracked === id) s.world.tracked = nextTracked(s);
@@ -587,6 +653,8 @@ export function turnInQuest(s: Session, id: string, at: QuestGiver, pick = 0): T
 function mergeRewards(a: QuestRewards, b: QuestRewards): QuestRewards {
   const rep: Partial<Record<VillageId, number>> = { ...(a.rep ?? {}) };
   for (const [v, n] of Object.entries(b.rep ?? {}) as Array<[VillageId, number]>) rep[v] = (rep[v] ?? 0) + n;
+  const afinidade: Partial<Record<NpcIdT, number>> = { ...(a.afinidade ?? {}) };
+  for (const [v, n] of Object.entries(b.afinidade ?? {}) as Array<[NpcIdT, number]>) afinidade[v] = (afinidade[v] ?? 0) + n;
   return {
     xp: a.xp + b.xp,
     brilhos: a.brilhos + b.brilhos,
@@ -594,6 +662,8 @@ function mergeRewards(a: QuestRewards, b: QuestRewards): QuestRewards {
     skillPoints: (a.skillPoints ?? 0) + (b.skillPoints ?? 0) || undefined,
     rep: Object.keys(rep).length ? rep : undefined,
     recipe: a.recipe ?? b.recipe,
+    afinidade: Object.keys(afinidade).length ? afinidade : undefined,
+    receita: a.receita ?? b.receita,
   };
 }
 
@@ -654,6 +724,22 @@ export function questTarget(s: Session, id: string): { x: number; z: number; lab
       return { x: VILLAGES[o.village].x, z: VILLAGES[o.village].z, label: VILLAGES[o.village].name };
     case 'construir':
       return { ...giverPos(turnInOf(d)), label: BUILD_INFO[o.build]?.name ?? 'Obra' };
+    case 'cozinhar':
+      return o.receita && RECEITAS[o.receita].estacao === 'caldeirao' ? { x: 10, z: -9.5, label: 'Caldeirão' } : { x: 0, z: -9, label: 'Fogueira' };
+    case 'ajudar':
+      return { ...BIOME_POINT[o.species ? WILD_SPECIES[o.species].biome : 'verdejante'], label: 'Selvagem precisando de ajuda' };
+    case 'lore':
+      return { ...giverPos(turnInOf(d)), label: 'Diário de lore' };
+    case 'vigiar':
+      return { x: o.x, z: o.z, label: o.label };
+    case 'companheiro':
+      return { ...giverPos(turnInOf(d)), label: 'Com o companheiro' };
+    case 'fenda':
+      return { x: -38, z: 34, label: 'A Fenda' };
+    case 'lugarNovo': {
+      const l = LUGARES_NOVOS[o.lugar];
+      return l ? { x: l.x, z: l.z, label: l.label } : { ...giverPos(turnInOf(d)), label: 'Lugar ainda não descoberto' };
+    }
   }
 }
 

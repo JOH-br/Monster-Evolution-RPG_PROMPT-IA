@@ -2,7 +2,7 @@ import { ELEMENTS } from '../data/elements';
 import { ITEMS } from '../data/items';
 import { NPCS } from '../data/npcs';
 import { REP_MAX, repRank, VILLAGE_IDS, VILLAGES } from '../data/places';
-import { ACT_NAMES, QUESTS, type QuestDef } from '../data/quests';
+import { ACT_IDS, ACT_NAMES, QUESTS, type QuestDef } from '../data/quests';
 import { WILD_IDS, WILD_SPECIES } from '../data/wild';
 import { elementMultiplier } from '../systems/combat';
 import { activeQuests, giverName, progressText, questBlock, questDef, turnInOf } from '../systems/quests';
@@ -114,7 +114,7 @@ export class JournalScreen extends Screen {
       );
     };
     const groups: HTMLElement[] = [];
-    for (const act of [1, 2, 3] as const) {
+    for (const act of ACT_IDS) {
       const defs = QUESTS.filter((d) => d.act === act && (s.world.quests[d.id] || questBlock(s, d) === null));
       if (defs.length) groups.push(el('h3', { class: 'mini-title' }, ACT_NAMES[act]), ...defs.map(row));
     }

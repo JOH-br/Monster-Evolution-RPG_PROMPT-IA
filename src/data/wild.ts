@@ -55,6 +55,8 @@ export const WILD_SPECIES: Record<WildSpeciesId, WildSpeciesDef> = {
       { id: 'fibra', chance: 0.7, min: 1, max: 2 },
       { id: 'couro', chance: 0.35, min: 1, max: 1 },
       { id: 'frutaDoce', chance: 0.25, min: 1, max: 1 },
+      // Fase 36: ingrediente da Poção olho-de-coruja.
+      { id: 'cogumeloLume', chance: 0.15, min: 1, max: 1 },
     ],
     body: { base: 'quadrupede', stage: 2, parts: { cabeca: 'focinho', chifres: 'semChifre', bracos: 'patinhas', costas: 'lisa', cauda: 'curta' } },
     look: {
@@ -87,6 +89,8 @@ export const WILD_SPECIES: Record<WildSpeciesId, WildSpeciesDef> = {
       { id: 'cristalGelo', chance: 0.6, min: 1, max: 2 },
       { id: 'escama', chance: 0.3, min: 1, max: 1 },
       { id: 'couro', chance: 0.25, min: 1, max: 1 },
+      // Fase 36: ingrediente do Peixe na brasa.
+      { id: 'peixe', chance: 0.2, min: 1, max: 1 },
     ],
     body: { base: 'cauda', stage: 2, parts: { cabeca: 'redonda', chifres: 'crista', orelhas: 'barbatana', bracos: 'semBraco', costas: 'nadadeira', cauda: 'leque' } },
     look: {

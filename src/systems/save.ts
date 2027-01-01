@@ -38,6 +38,7 @@ import type { Buff, Session } from './session';
 import { BODY_TEMP_NORMAL } from './survival';
 import type { MarketState } from './market';
 import { MARKET } from '../data/market';
+import { sanitizeExtras } from './extrasState';
 
 export type SlotId = 1 | 2 | 3 | 'sandbox';
 export const SLOT_IDS: readonly SlotId[] = [1, 2, 3];
@@ -380,6 +381,8 @@ export function sanitizeSession(v: unknown): Session | null {
     gear: gearState(v.gear),
     world: worldLog(v.world, 0, 0),
     market: marketState(v.market),
+    // Fases 36 a 38: saves da v3 não têm o campo e abrem com os valores iniciais (aparência null).
+    extras: sanitizeExtras(v.extras),
   };
   s.energy = num(v.energy, 0, maxEnergyFor(m.stats), maxEnergyFor(m.stats));
   return s;

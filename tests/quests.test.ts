@@ -64,9 +64,9 @@ describe('quest data', () => {
     }
   });
 
-  it('the campaign has three acts and each act starts after the previous one', () => {
+  it('the campaign has five acts (fase 37 added acts 4 and 5) and each act starts after the previous one', () => {
     const camp = QUESTS.filter((q) => q.kind === 'campanha');
-    expect(new Set(camp.map((q) => q.act))).toEqual(new Set([1, 2, 3]));
+    expect(new Set(camp.map((q) => q.act))).toEqual(new Set([1, 2, 3, 4, 5]));
     const order = new Map(camp.map((q, i) => [q.id, i]));
     for (const q of camp) for (const r of q.requires ?? []) expect(order.get(r)!).toBeLessThan(order.get(q.id)!);
     // Only the first quest is free; the rest unlock in a chain.

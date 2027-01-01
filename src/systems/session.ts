@@ -15,6 +15,7 @@ import { addItem, countOf, createInventory, equipRune, removeItem, runeBonus, sp
 import type { MonsterState } from './monster';
 import { emptyMarket, priceOf, tradeMarket, type MarketState } from './market';
 import { dayOf } from './training';
+import { emptyExtras, type ExtrasState } from './extrasState';
 
 export interface Buff {
   id: BuffId;
@@ -48,6 +49,8 @@ export interface Session {
   world: WorldLog;
   /** Phase 32: how recent trades moved the merchant's prices (they recover with the days). */
   market: MarketState;
+  /** Fases 36 a 38: aparência, companheiro, receitas, história, afinidade, lore e fim de jogo (systems/extrasState). */
+  extras: ExtrasState;
 }
 
 export const START_BRILHOS = 15;
@@ -69,6 +72,7 @@ export function createSession(monster: MonsterState): Session {
     gear: emptyGear(),
     world: emptyWorldLog(),
     market: emptyMarket(),
+    extras: emptyExtras(),
   };
 }
 

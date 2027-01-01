@@ -9,6 +9,8 @@ import { counter, setSize, type Profile } from './profile';
 import { exploredShare } from './quests';
 import { gearOf, type Session } from './session';
 import { dayOf } from './training';
+import { MORADOR_IDS, PONTOS_POR_CORACAO } from '../data/moradores';
+import { bestiarioCompleto } from './fimDeJogo';
 
 const delivered = (s: Session, id: string) => s.world.quests[id]?.state === 'entregue';
 const kills = (s: Session) => Object.values(s.kills).reduce((n, k) => n + (k ?? 0), 0);
@@ -18,6 +20,7 @@ const golds = (s: Session) => Object.values(s.monster.trainingLog.best).filter((
 const bossBeaten = (s: Session) => (['guardiaoVale', 'guardiaoGelo', 'guardiaoBrasa'] as const).filter((b) => (s.world.bossWins[b] ?? 0) > 0).length;
 const skillRanks = (s: Session) => Object.values(s.monster.skills.ranks).reduce((n, r) => n + (r ?? 0), 0);
 const villageCount = (s: Session, min: number) => VILLAGE_IDS.filter((v) => s.world.rep[v] >= min).length;
+const hearts = (s: Session, n: (typeof MORADOR_IDS)[number]) => Math.min(5, Math.floor((s.extras.afinidade[n]?.pontos ?? 0) / PONTOS_POR_CORACAO));
 const builds = (s: Session) => Object.values(s.world.builds ?? {}).reduce((n, list) => n + (list?.length ?? 0), 0);
 
 /**
@@ -118,6 +121,24 @@ const VALUE: Record<string, (s: Session, p: Profile) => number> = {
   duelo: (_s, p) => yes(counter(p, 'duelos') >= 1),
   rede: (_s, p) => yes(counter(p, 'rede') >= 1),
   festaFrame: (s) => yes(VILLAGE_IDS.some((v) => (s.world.builds?.[v] ?? []).includes('festa'))),
+
+  // Fases 36 a 38.
+  ato4: (s) => yes(['c4_vale', 'c4_geada', 'c4_oasis', 'c4_eco'].every((id) => delivered(s, id))),
+  ato5: (s) => yes(s.extras.historia.vistos.length > 0),
+  finais2: (s) => s.extras.historia.vistos.length,
+  finaisTodos: (s) => s.extras.historia.vistos.length,
+  companheiro1: (s) => yes(!!s.extras.companheiro),
+  ajudante: (s) => s.extras.ajudadosTotal,
+  cozinheiro: (s) => s.extras.cozinhados,
+  alquimista: (s) => s.extras.receitas.length,
+  confidente: (s) => Math.max(0, ...MORADOR_IDS.map((n) => hearts(s, n))),
+  querido: (s) => MORADOR_IDS.filter((n) => hearts(s, n) >= 2).length,
+  lore10: (s) => s.extras.lore.length,
+  loreTodo: (s) => s.extras.lore.length,
+  desafio1: (s) => yes(Object.keys(s.extras.fim.tentativas).length > 0),
+  corrida: (s) => yes(s.extras.fim.corrida.melhor !== null),
+  semFim20: (s) => s.extras.fim.semFim.melhor,
+  bestiarioCompleto: (s) => yes(bestiarioCompleto(s)),
 };
 
 export const hasCheck = (id: string): boolean => id in VALUE;
