@@ -92,8 +92,9 @@ export interface VooPasso {
  * voo (segurando: sobe até o teto e para ali), planando (soltou ou sem fôlego: desce devagar, ou a 4 m/s
  * sem fôlego), pousando (planando perto do chão).
  * Fôlego: gasta `gasto` por segundo só nos estados de voo e recupera `recuperacao` por segundo no chão.
+ * `subidaVento` (m/s, padrão 0) é o ar subindo na região: ajuda a subir, e nunca leva acima do teto.
  */
-export function passoVoo(v: VooEstado, e: VooEntrada, dt: number, capacidade: number): VooPasso {
+export function passoVoo(v: VooEstado, e: VooEntrada, dt: number, capacidade: number, subidaVento = 0): VooPasso {
   if (e.noChao) {
     const folego = Math.min(capacidade, v.folego + FLIGHT.recuperacao * dt);
     return { voo: { estado: 'chao', folego, segurado: 0, tempo: 0 }, vz: null };
@@ -131,6 +132,11 @@ export function passoVoo(v: VooEstado, e: VooEntrada, dt: number, capacidade: nu
   if (folego <= 0) vz = -FLIGHT.quedaSemFolego;
   else if (estado === 'decolagem' || estado === 'voo') vz = e.altura >= FLIGHT.teto ? 0 : FLIGHT.subida;
   else vz = -FLIGHT.planagem;
+
+  // Vento de subida (fase 31, `world/vento.ts`): soma à velocidade enquanto voa, sem passar do teto.
+  if (subidaVento > 0 && estaVoando(estado) && folego > 0) {
+    vz = Math.min(vz + subidaVento, Math.max(0, FLIGHT.teto - e.altura) / dt);
+  }
 
   return { voo: { estado, folego, segurado, tempo }, vz };
 }

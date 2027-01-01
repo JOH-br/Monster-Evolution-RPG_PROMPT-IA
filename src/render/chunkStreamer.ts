@@ -148,7 +148,7 @@ export class ChunkStreamer {
         this.request(b.cx, b.cz, b.want);
       } else if (sync < SYNC_BUILDS_PER_FRAME) {
         sync++;
-        const data = buildChunkTerrain(this.world, b.cx, b.cz, b.want);
+        const data = buildChunkTerrain(this.world, b.cx, b.cz, b.want, true);
         this.cache.set(key, data);
         this.apply(b, data);
       } else {
@@ -186,7 +186,7 @@ export class ChunkStreamer {
     for (const [id, job] of this.inflight) {
       this.inflight.delete(id);
       this.requested.delete(job.key);
-      const data = buildChunkTerrain(this.world, job.cx, job.cz, job.seg);
+      const data = buildChunkTerrain(this.world, job.cx, job.cz, job.seg, true);
       this.cache.set(job.key, data);
       const b = this.blocks.get(chunkKey(job.cx, job.cz));
       if (b && b.want === job.seg) this.apply(b, data);
@@ -214,6 +214,8 @@ export class ChunkStreamer {
       normals: data.normals,
       colors: data.colors,
       indices: data.indices,
+      agua: data.agua,
+      nivelAgua: data.nivelAgua,
     };
     this.cache.set(job.key, terrain);
     const b = this.blocks.get(chunkKey(job.cx, job.cz));
