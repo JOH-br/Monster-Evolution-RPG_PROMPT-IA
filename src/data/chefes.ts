@@ -165,7 +165,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     local: { tipo: 'bioma', bioma: 'pantano' },
     posicao: null,
     arena: 22,
-    base: { vida: 330, ataque: 12, defesa: 9 },
+    base: { vida: 1320, ataque: 19.5, defesa: 9 },
     postura: 120,
     marcaCada: 6000,
     fases: [
@@ -286,7 +286,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     local: { tipo: 'bioma', bioma: 'planalto' },
     posicao: null,
     arena: 24,
-    base: { vida: 300, ataque: 13.5, defesa: 10 },
+    base: { vida: 1200, ataque: 27, defesa: 10 },
     postura: 110,
     marcaCada: 6000,
     fases: [
@@ -405,17 +405,17 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     local: { tipo: 'masmorra', masmorra: 'carcereDeMusgo' },
     posicao: null,
     arena: 18,
-    base: { vida: 360, ataque: 11, defesa: 12 },
+    base: { vida: 1050, ataque: 21.5, defesa: 12 },
     postura: 100,
     marcaCada: 6000,
     fases: [
-      { em: 1, nome: 'Guarda fechada', golpes: ['corrente', 'martelo'], intervalo: 3200, mecanicas: { guarda: { passa: 0.15, passaAssistido: 0.5 } } },
+      { em: 1, nome: 'Guarda fechada', golpes: ['corrente', 'martelo'], intervalo: 3200, mecanicas: { guarda: { passa: 0.15, passaAssistido: 0.7 } } },
       {
         em: 0.5,
         nome: 'Correntes soltas',
         golpes: ['corrente', 'martelo', 'salto', 'grilhoes'],
         intervalo: 2600,
-        mecanicas: { guarda: { passa: 0.15, passaAssistido: 0.5 } },
+        mecanicas: { guarda: { passa: 0.15, passaAssistido: 0.7 } },
       },
     ],
     golpes: {
@@ -521,7 +521,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     local: { tipo: 'masmorra', masmorra: 'galeriaDosEspelhos' },
     posicao: null,
     arena: 20,
-    base: { vida: 300, ataque: 13.5, defesa: 11 },
+    base: { vida: 1350, ataque: 29.7, defesa: 11 },
     postura: 110,
     marcaCada: 5000,
     fases: [

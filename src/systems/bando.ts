@@ -136,6 +136,15 @@ export function passoBando(b: Bando, por: ReadonlyMap<number, WildState>, ctx: C
   const ref = (id: number) => ({ lado: 'selvagem' as const, id });
   const vivos = b.membros.filter((m) => vivo(por.get(m.id)));
 
+  // Tiros em voo (antes dos tiros novos: um tiro novo não anda no quadro em que saiu).
+  for (let i = b.disparos.length - 1; i >= 0; i--) {
+    const t = b.disparos[i];
+    t.falta -= dt;
+    if (t.falta > 0) continue;
+    b.disparos.splice(i, 1);
+    impactos.push({ de: t.de, x: t.x, z: t.z, dano: t.dano });
+  }
+
   // Líder caiu: o bônus some e cada um pode perder a moral.
   const lider = b.membros.find((m) => m.papel === 'lider');
   if (b.liderVivo && lider && !vivo(por.get(lider.id))) {
@@ -225,7 +234,7 @@ export function passoBando(b: Bando, por: ReadonlyMap<number, WildState>, ctx: C
     if (m.papel === 'atirador') {
       const ia = IA_PAPEL.atirador;
       const a = Math.atan2(w.x - ctx.px, w.z - ctx.pz);
-      if (d < ia.perto) m.destino = { x: ctx.px + Math.sin(a) * ia.max, z: ctx.pz + Math.cos(a) * ia.max };
+      if (d < ia.min) m.destino = { x: ctx.px + Math.sin(a) * ((ia.min + ia.max) / 2), z: ctx.pz + Math.cos(a) * ((ia.min + ia.max) / 2) };
       else if (d > ia.max) m.destino = { x: ctx.px + Math.sin(a) * ((ia.min + ia.max) / 2), z: ctx.pz + Math.cos(a) * ((ia.min + ia.max) / 2) };
       else m.destino = { x: w.x, z: w.z };
       m.podeMorder = false;
@@ -273,14 +282,6 @@ export function passoBando(b: Bando, por: ReadonlyMap<number, WildState>, ctx: C
     }
   }
 
-  // Tiros em voo.
-  for (let i = b.disparos.length - 1; i >= 0; i--) {
-    const t = b.disparos[i];
-    t.falta -= dt;
-    if (t.falta > 0) continue;
-    b.disparos.splice(i, 1);
-    impactos.push({ de: t.de, x: t.x, z: t.z, dano: t.dano });
-  }
   return { eventos: out, impactos };
 }
 

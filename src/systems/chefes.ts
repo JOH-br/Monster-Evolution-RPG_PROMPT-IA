@@ -355,7 +355,7 @@ export function golpeNoChefe(l: LutaChefe, reg: RegistroMarcas, gj: GolpeDoJogad
     if (r.reacao.postura && somarPostura(l.postura, r.reacao.postura, l.tempo)) quebrouPostura(l, out);
     mult *= r.reacao.mult;
   }
-  if (!real) return nada(true);
+  if (!real) return { dano: 0, mult: 0, reacao: r.reacao, reflexo: true, eventos: out };
   if (l.escudo.ativo && f.escudo) mult *= f.escudo.passa;
   if (l.voo.noAr && f.voo) mult *= f.voo.danoNoAr;
   const guardaAberta = quebrada(l.postura, l.tempo);
