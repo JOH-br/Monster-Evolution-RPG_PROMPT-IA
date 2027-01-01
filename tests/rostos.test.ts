@@ -283,3 +283,28 @@ describe('expressões em todos os rostos', () => {
     expect(new Set(sigs).size).toBe(17);
   }, 60000);
 });
+
+describe('custo do rosto (sem perda de FPS)', () => {
+  it('em média, no máximo 1 chamada de desenho a mais por criatura do que o rosto antigo (12 malhas visíveis)', async () => {
+    const { SculptCreature } = await import('../src/render/sculpt/sculptCreature');
+    let total = 0;
+    const list = randomGenomes(50, 31);
+    for (const g of list) {
+      const c = new SculptCreature(g, { role: 'player', detail: 'longe' });
+      c.animate(0.05, { speedNorm: 0, grounded: true, swimming: false, landed: false });
+      let n = 0;
+      // Malhas do rosto: tudo o que não tem esqueleto e está preso num osso (sem equipamento, é só o rosto).
+      c.root.traverseVisible((o) => {
+        const m = o as import('three').Mesh;
+        if (!m.isMesh || (m as import('three').SkinnedMesh).isSkinnedMesh) return;
+        let p: import('three').Object3D | null = m.parent;
+        while (p && p.type !== 'Bone') p = p.parent;
+        if (p) n++;
+      });
+      total += n;
+      c.dispose();
+    }
+    console.info(`malhas de rosto visíveis por criatura: ${(total / list.length).toFixed(2)} (antes: 12)`);
+    expect(total / list.length).toBeLessThanOrEqual(13);
+  }, 60000);
+});

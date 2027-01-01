@@ -469,7 +469,7 @@ export const VILLAGER_FACES = {
   // Nevasco, iéti ancião: olhos fundos e pequenos sob sobrancelhas enormes, nariz chato azulado e presinhas de baixo.
   nevasco: handFace({
     eyes: { shape: 'sonolento', size: 0.78, spacing: 0.36, height: 0.06, iris: 0x4aa8e0, irisSize: 0.76 },
-    lids: { upper: 0.34, lower: 0.1, color: 0xdfe8f0 },
+    lids: { upper: 0.2, lower: 0.08, color: 0xdfe8f0 },
     brows: { style: 'tufo', thick: 1.6, angle: -0.3, lift: 0.02, color: 0xffffff },
     nose: { style: 'chato', size: 1.15, color: 0x6a7a9a },
     mouth: { shape: 'larga', width: 1.3, curve: 0.1 },

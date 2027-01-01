@@ -86,6 +86,14 @@ export interface FaceAnchors {
 }
 
 const lin = (hex: number): V3 => hexLinear(hex);
+/** Clareia uma cor escura (mistura com branco até ter luz suficiente). */
+function lightTone(hex: number): number {
+  const l = (((hex >> 16) & 255) + ((hex >> 8) & 255) + (hex & 255)) / 765;
+  if (l > 0.45) return hex;
+  const t = Math.min(1, (0.6 - l) / 0.6);
+  const ch = (s: number) => Math.round(((hex >> s) & 255) + (255 - ((hex >> s) & 255)) * t);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
 
 /**
  * Malha de detalhes do rosto. Tudo o que é pequeno demais para o campo de distância (que tem ~3,5 cm de célula no alto)
@@ -93,7 +101,7 @@ const lin = (hex: number): V3 => hexLinear(hex);
  */
 export function faceDeco(f: FaceGenome, r: number, eyes: EyePlace[], anchors: FaceAnchors, probe: SkinProbe): MeshData {
   const out = emptyMesh();
-  const lift = r * 0.012;
+  const lift = r * 0.022;
   /** Ponto na pele (em metros, relativo ao centro) e a normal aproximada, a partir de (x, y) em raios. */
   const onSkin = (x: number, y: number): { p: V3; n: V3 } => {
     const X = x * r;
@@ -121,8 +129,10 @@ export function faceDeco(f: FaceGenome, r: number, eyes: EyePlace[], anchors: Fa
    */
   const blob = (cx: number, cy: number, rad: (a: number) => number, color: number) => {
     const c = lin(color);
-    const SEG = 18;
-    const RINGS = 3;
+    // Mais anéis nas manchas grandes: a grade acompanha as bordas das órbitas sem afundar.
+    const big = Math.max(rad(0), rad(Math.PI / 2), rad(Math.PI), rad(-Math.PI / 2));
+    const SEG = big > 0.15 ? 32 : 18;
+    const RINGS = big > 0.15 ? 7 : big > 0.06 ? 4 : 2;
     const base = out.pos.length / 3;
     const mid = onSkin(cx, cy);
     push(mid.p, mid.n, c);
@@ -201,8 +211,10 @@ export function faceDeco(f: FaceGenome, r: number, eyes: EyePlace[], anchors: Fa
     case 'lagrimas':
       for (const e of mainEyes) {
         const y0 = e.y - e.r * e.sy - 0.05;
-        ellipse(e.x * 1.04, y0 - 0.11, 0.035, 0.12, e.side * -0.1, m.color);
-        ellipse(e.x * 1.06, y0 - 0.26, 0.05, 0.05, 0, m.color);
+        // Lágrima é clara (brilho, gelo, tinta de palhaço), nunca escura: escura parece machucado.
+        const tear = lightTone(m.color);
+        ellipse(e.x * 1.04, y0 - 0.11, 0.035, 0.12, e.side * -0.1, tear);
+        ellipse(e.x * 1.06, y0 - 0.26, 0.05, 0.05, 0, tear);
       }
       break;
     case 'losango': {
@@ -235,7 +247,30 @@ export function faceDeco(f: FaceGenome, r: number, eyes: EyePlace[], anchors: Fa
   if (tip) {
     const [nx, ny] = tip;
     if (n.style === 'botao' || n.style === 'focinho') ball(nx, ny, 0.1 * n.size, n.color, 1.35, 0.9);
-    if (n.style === 'chato' || n.style === 'tromba' || n.style === 'focinho')
+    if (n.style === 'chato') {
+      // Nariz chato: um disco achatado de frente, com as narinas na face do disco.
+      const s = onSkin(nx, ny);
+      const R = 0.15 * n.size * r;
+      const front: V3 = [s.p[0] + s.n[0] * R * 0.55, s.p[1] + s.n[1] * R * 0.55, s.p[2] + s.n[2] * R * 0.55];
+      const back: V3 = [s.p[0] - s.n[0] * R * 0.4, s.p[1] - s.n[1] * R * 0.4, s.p[2] - s.n[2] * R * 0.4];
+      const before = out.pos.length / 3;
+      tube({ pts: [back, front], radii: [R * 1.05, R], color: lin(n.color), bone: 0, sides: 16 }, out);
+      for (let i = before; i < out.pos.length / 3; i++) out.pos[i * 3 + 1] = s.p[1] + (out.pos[i * 3 + 1] - s.p[1]) * 0.78;
+      for (const side of two) {
+        const nc = lin(0x1a1218);
+        const base = out.pos.length / 3;
+        const cx = front[0] + side * R * 0.42;
+        const cy = front[1];
+        const cz = front[2] + r * 0.004;
+        push([cx, cy, cz], [0, 0, 1], nc);
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2;
+          push([cx + Math.cos(a) * R * 0.2, cy + Math.sin(a) * R * 0.3, cz], [0, 0, 1], nc);
+        }
+        for (let k = 0; k < 12; k++) out.idx.push(base, base + 1 + k, base + 1 + ((k + 1) % 12));
+      }
+    }
+    if (n.style === 'tromba' || n.style === 'focinho')
       for (const s of two) ellipse(nx + s * 0.07 * n.size, ny - (n.style === 'focinho' ? 0.05 : 0), 0.028 * n.size, 0.038 * n.size, s * 0.3, 0x1a1218);
     if (n.style === 'narinas') for (const s of two) ellipse(nx + s * 0.075 * n.size, ny, 0.018 * n.size, 0.036 * n.size, s * 0.5, 0x1a1218);
   }

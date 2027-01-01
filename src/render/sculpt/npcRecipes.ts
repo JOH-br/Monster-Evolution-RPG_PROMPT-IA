@@ -378,7 +378,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       B.limb(v.hips, [0, 0.1, 0], [0, 0.85, 0], 0.6, 0.45, REGION.accent, 0.08, 0);
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * Math.PI * 2;
-        B.ball(v.chest, [Math.sin(a) * 0.48, 0.95 + (i % 3) * 0.12, Math.cos(a) * 0.46], 0.26, REGION.light, 0.14, [1, 0.9, 1], 0);
+        B.ball(v.chest, [Math.sin(a) * 0.5, 0.74 + (i % 3) * 0.1, Math.cos(a) * 0.44 - 0.04], 0.26, REGION.light, 0.14, [1, 0.9, 1], 0);
       }
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;

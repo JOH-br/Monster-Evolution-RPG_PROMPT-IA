@@ -129,7 +129,7 @@ export class FaceRig {
         browPivot.rotation.y = Math.atan2(bx, Math.max(0.05, bz)) * 0.6;
         o.head.add(browPivot);
         this.objs.push(browPivot);
-        const bg = this.browGeometry(e.r * (e.side === 0 && o.eyes.length === 1 ? 1.5 : 1), e.side);
+        const bg = this.browGeometry(Math.min(e.r, r * 0.34) * (e.side === 0 && o.eyes.length === 1 ? 1.5 : 1), e.side);
         if (bg) {
           browPivot.add(new THREE.Mesh(bg, browMat));
           this.geos.push(bg);
