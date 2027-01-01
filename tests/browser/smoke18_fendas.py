@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 import os as _os
 sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
-from mer_comum import RESULTADOS, check, fim, lancar  # noqa: E402  (injeta NOLOCK_JS em toda página)
+from mer_comum import RESULTADOS, SOFTWARE, check, fim, lancar  # noqa: E402  (injeta NOLOCK_JS em toda página)
 
 
 URL = sys.argv[1]; OUT = Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
@@ -56,8 +56,10 @@ with sync_playwright() as p:
     e = eg(pg)
     check("Fenda locked at the start", not e["unlocked"] and not e["portal"], e)
     pg.evaluate("window.__mer.endgame({oneBoss: true})"); time.sleep(0.3)
-    check("a boss beaten opens the Fenda portal", eg(pg)["unlocked"] and eg(pg)["portal"])
+    # o portal aparece no quadro seguinte: espera por ele (sem GPU um quadro pode levar mais de 0,3 s)
+    check("a boss beaten opens the Fenda portal", wait_until(lambda: eg(pg)["unlocked"] and eg(pg)["portal"], 6))
     pg.evaluate("window.__mer.teleport(-38, 36.5)"); time.sleep(0.5)
+    wait_until(lambda: "Entrar na Fenda 1" in pg.inner_text(".hud-prompt"), 6)  # o aviso vem no quadro seguinte
     check("prompt near the portal", "Entrar na Fenda 1" in pg.inner_text(".hud-prompt"), pg.inner_text(".hud-prompt"))
     pg.screenshot(path=str(OUT / "portal.png"))
     pg.evaluate("window.__mer.setSurvival({hp: 9999})")
@@ -67,7 +69,7 @@ with sync_playwright() as p:
     check("timer bar on top", pg.locator(".boss-bar:not(.hidden)").count() == 1 and "Fenda 1" in pg.inner_text(".boss-bar"))
     check("rift foes hunt the player", wait_until(lambda: any(w["mode"] in ("perseguir", "preparar") for w in st(pg)["wilds"]), 4))
     pg.screenshot(path=str(OUT / "wave1.png"))
-    left0 = eg(pg)["run"]["left"]; time.sleep(1.0)
+    left0 = eg(pg)["run"]["left"]; time.sleep(3.0 if SOFTWARE else 1.0)
     check("clock runs", eg(pg)["run"]["left"] < left0 - 0.5)
     kill_wave(pg)
     check("wave 2 after clearing wave 1", wait_until(lambda: eg(pg)["run"]["wave"] == 1, 4), eg(pg)["run"])

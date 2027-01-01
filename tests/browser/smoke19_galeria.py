@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 
 import os as _os
 sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
-from mer_comum import RESULTADOS, check, fim, lancar  # noqa: E402  (injeta NOLOCK_JS em toda página)
+from mer_comum import RESULTADOS, SOFTWARE, check, fim, lancar  # noqa: E402  (injeta NOLOCK_JS em toda página)
 
 
 url, out = sys.argv[1], sys.argv[2]
@@ -26,9 +26,12 @@ with sync_playwright() as p:
     table = {}
     for d in ['alto', 'medio', 'baixo', 'longe']:
         pg.evaluate('d => window.__gallery.set({view: "todas", detail: d, stage: 3})', d)
-        for _ in range(40):
+        antes = None
+        for _ in range(160 if SOFTWARE else 40):  # sem GPU o escultor demora mais para trocar o detalhe
             s = pg.evaluate('window.__gallery.state()')
-            if all(f['shown'] == d for f in s['faces']): break
+            # espera o detalhe pedido e a malha parada (a troca chega do escultor em segundo plano)
+            if all(f['shown'] == d for f in s['faces']) and s['tris'] == antes: break
+            antes = s['tris']
             pg.wait_for_timeout(250)
         table[d] = s['tris']
         check(f'all bases {d}', s['count'] == 5)

@@ -126,6 +126,11 @@ Evite crescer o `frame()`. Lógica por quadro nova entra como sistema (seção 2
   um falhou em pelo menos uma de três rodadas. Com `--software` o executor os pula e diz quantos pulou;
   com GPU eles rodam sempre. Um teste Vitest trava essa lista: marcar outro smoke pede mudar o teste,
   de propósito.
+- Nos smokes 18 e 19, que rodam também sem GPU, as esperas passaram a esperar pelo resultado (o portal e
+  o aviso da Fenda no quadro seguinte; a malha da galeria parada no detalhe pedido), em vez de um tempo
+  fixo. O que eles conferem não mudou.
+- Última rodada sem GPU nesta máquina (Chrome com SwiftShader, `--software --repetir 1`): 08, 09, 18,
+  19, 20, 21, 23, 24, 25, 26 e o build publicado passam; os 10 marcados ficam de fora.
 - Um smoke novo se chama `smokeNN_nome.py` e entra sozinho no executor. Copie o começo de um que já
   existe (as três linhas do `mer_comum`).
 
