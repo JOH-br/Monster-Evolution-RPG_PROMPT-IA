@@ -66,7 +66,10 @@ describe('cobertura: todo elemento e habilidade de src/data tem perfil de som', 
 describe('perfis: camadas e orçamento', () => {
   it('cada perfil tem as 3 camadas na ordem transitório, corpo, cauda', () => {
     for (const [name, p] of NAMED) {
-      expect(p.layers.map((l) => l.role), name).toEqual(SOUND_ROLES);
+      expect(
+        p.layers.map((l) => l.role),
+        name,
+      ).toEqual(SOUND_ROLES);
     }
   });
 
@@ -150,14 +153,8 @@ describe('variação de tom e limite de efeitos', () => {
   });
 });
 
-describe('sem arquivos de som (tudo sintetizado, sem licença de terceiros)', () => {
-  it('não há arquivos de áudio em public/, src/ nem assets/', () => {
-    const all = Object.keys(import.meta.glob(['/public/**/*', '/src/**/*', '/assets/**/*'], { query: '?url', import: 'default' }));
-    // Guarda contra passar vazio: o glob tem que enxergar os arquivos do projeto.
-    expect(all.some((f) => f.endsWith('.ts'))).toBe(true);
-    expect(all.filter((f) => /\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i.test(f))).toEqual([]);
-  });
-});
+// Fase 29: a regra "sem arquivos de som" virou "todo arquivo de som tem entrada no manifesto com
+// licença aceita" (tests/somManifesto.test.ts).
 
 describe('autoplay: antes do gesto do usuário nada quebra', () => {
   it('chamadas de som sem AudioContext (antes do unlock) não tocam nem lançam erro', () => {
@@ -174,6 +171,20 @@ describe('autoplay: antes do gesto do usuário nada quebra', () => {
       a.skill(SPELLS.sombra);
       a.skill(BRANCH_SKILLS.mordida);
       a.evolve();
+      a.passo('neve');
+      a.passo({ bioma: 'pantano' });
+      a.criatura('fagulho', 'alerta');
+      a.marcador('vitoria');
+      a.abaixarMusica(1);
+      a.mundo.atualizar({ bioma: 'gelido', hora: 22, perigo: 0.5 });
+      a.setAmbience({ key: 'brasa-noite', chords: [[1]], seconds: 8, cutoff: 900, pulse: 0.14 });
+      a.setCombat(true);
+      a.setBattle(110, 1);
+      a.setVolumes({ master: 0.5, music: 0.2, sfx: 0.9 });
     }).not.toThrow();
+    expect(a.combatOn).toBe(true);
+    expect(a.inBattle).toBe(true);
+    expect(a.ambienceKey).toBe('brasa-noite');
+    expect(a.depuracao().estado).toBe('sem-contexto');
   });
 });

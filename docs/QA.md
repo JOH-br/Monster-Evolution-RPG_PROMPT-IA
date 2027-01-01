@@ -330,3 +330,29 @@ Com outra semente (777001), o perfil atento muda no máximo 4,7 pontos (Altaneir
 - [ ] Atos 4 e 5 até um dos quatro finais, com as cenas de câmera e o epílogo certo para as escolhas.
 - [ ] Presentes, corações e histórias dos moradores; páginas novas no diário de lore.
 - [ ] Desafio da semana, corrida de chefes, Fenda sem fim, resgate do bestiário e o placar local depois de importar um save.
+
+## Fase 29: sons em camadas
+
+**Automático**
+- `npx vitest run tests/som*.test.ts tests/audio.test.ts`: manifesto, música, ambiente, passos, vozes, balbucio e mixagem.
+- Smoke headless: `python -I tools/smokes/smoke_sons.py http://localhost:<porta>/ <pasta>` (sala de som + jogo).
+
+**Sala de som** (`sons.html`, no build; no PC ou no celular)
+- [ ] "Ligar o som": a música do campo entra devagar; o painel mostra contexto `running`.
+- [ ] Música: cada tema e cada camada tocam sozinhos; "todas" soa junto e no tempo; "diretor" devolve o controle.
+- [ ] Perigo 0 → 1: melodia sai, tensão e combate entram, toca o marcador de perigo; perigo 0: a luta sai devagar (uns 5 s).
+- [ ] Ambiente: cada paisagem tem cara própria (brisa e folhas; vento uivando; vento seco; pântano úmido com bolhas; planalto com vento forte; caverna com gotas e eco; aldeia). Trocar de paisagem cruza em 3 s, sem estalo nem travada.
+- [ ] Hora 6h/12h/18h30/23h: pássaros de dia, grilos e coruja à noite.
+- [ ] Passos: grama, neve ("crec"), areia, pedra, madeira oca, água rasa e lama soam diferentes; pesado é mais grave.
+- [ ] Vozes: algumas espécies de cada linhagem; filhote agudo, forma final grave, chefe enorme.
+- [ ] Balbucio: "Todos falam": cada morador com voz própria; pergunta sobe no fim; a música abaixa enquanto falam.
+- [ ] Mixagem: cada controle muda só a sua categoria; Mestre em 0 cala tudo.
+- [ ] Saída "celular" no telefone: som mais cheio no alto-falante, sem distorcer.
+- [ ] "Medir latência": total (motor + aparelho) até 50 ms no PC do dono e no celular. Anotar os números aqui.
+
+**No jogo**
+- [ ] Campo de dia → noite → outro bioma: a música e o ambiente mudam sem corte.
+- [ ] Um selvagem caçando: tensão e combate entram; depois da luta, saem devagar.
+- [ ] Chefe: o tema do chefe entra e acelera na fase 2; a música abaixa no golpe especial.
+- [ ] Configurações: os volumes de música e de efeitos continuam valendo.
+- Ligações finas (passo por superfície, voz de criatura, balbucio nas falas, marcadores de vitória): passos de integração da próxima onda, listados em `docs/planos/fase-29.md` §8.
