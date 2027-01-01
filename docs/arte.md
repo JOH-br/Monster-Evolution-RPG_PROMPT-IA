@@ -100,3 +100,14 @@ Partes com elemento são tingidas 55% na cor do elemento.
   - todas as bases.
 - Dá para escolher o estágio, a paleta, o núcleo, cada parte e o nível de detalhe, além de ver a malha e os números de cada nível.
 - Cada fase visual (16–19) só segue depois do "ok" na galeria.
+
+## 10. Partes e juntas (fases 25–26)
+
+- **Juntas**: joelho e cotovelo ganham uma esfera própria no osso de cima, e a panturrilha tem volume no meio da canela. O pescoço é mais grosso e tem uma junta no ombro, para a cabeça não parecer presa por um pino.
+- **Pé**: sola achatada (elipsoide) sob o tornozelo, com os dedos por cima. Os pés ficam maiores que antes.
+- **Órbitas**: um corte raso atrás de cada olho, para o olho sentar no rosto. O corte é pequeno, para não virar cratera.
+- **Asas** (`asas`): um osso de ombro por lado, quatro dedos em leque e uma placa de membrana por vão (achatada no eixo z). Os dedos são escuros, a membrana usa a cor de detalhe.
+- **Barbatana-vela** (`nadadeira`): cinco discos finos (achatados no eixo x) em fileira pelas costas, mais altos no meio e mais baixos nas pontas.
+- **Orçamento**: as peças de chefe são um tamanho acima e saem no nível alto. Asas custam triângulos, então cada vão tem uma placa só.
+- **Topologia**: a malha da forma fecha sem bordas abertas. Algumas arestas são compartilhadas por três faces onde duas placas se encostam (até 4 por malha, medido); isso é limite do surface nets e não aparece a olho.
+- Os testes de geometria ficam em `tests/creatureGeometry.test.ts`. A aprovação do dono é na galeria, como nas fases de visual.
