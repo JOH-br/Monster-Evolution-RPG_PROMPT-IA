@@ -192,7 +192,7 @@ const bossCreature = (id: BossId, base: Omit<WildSpeciesDef, 'id' | 'name' | 'el
 export const BOSS_CREATURES: Record<BossId, WildSpeciesDef> = {
   guardiaoVale: bossCreature('guardiaoVale', {
     biome: 'verdejante',
-    hp: 260,
+    hp: 440,
     attack: 13,
     defense: 9,
     speed: 4.6,
@@ -218,8 +218,8 @@ export const BOSS_CREATURES: Record<BossId, WildSpeciesDef> = {
   }),
   guardiaoGelo: bossCreature('guardiaoGelo', {
     biome: 'gelido',
-    hp: 300,
-    attack: 15,
+    hp: 255,
+    attack: 12.4,
     defense: 11,
     speed: 4.8,
     size: 2.4,
@@ -244,7 +244,7 @@ export const BOSS_CREATURES: Record<BossId, WildSpeciesDef> = {
   }),
   guardiaoBrasa: bossCreature('guardiaoBrasa', {
     biome: 'brasa',
-    hp: 290,
+    hp: 400,
     attack: 16,
     defense: 10,
     speed: 5,
@@ -270,8 +270,8 @@ export const BOSS_CREATURES: Record<BossId, WildSpeciesDef> = {
   }),
   vazio: bossCreature('vazio', {
     biome: 'gelido',
-    hp: 420,
-    attack: 18,
+    hp: 390,
+    attack: 12.6,
     defense: 13,
     speed: 5.2,
     size: 2.7,
@@ -295,6 +295,12 @@ export const BOSS_CREATURES: Record<BossId, WildSpeciesDef> = {
     },
   }),
 };
+
+/**
+ * Os chefes crescem numa curva própria, não na dos selvagens (wildStats): por nível acima do 1, vida, ataque e
+ * defesa sobem estes valores. O chefe é calibrado contra a curva do jogador no nível recomendado.
+ */
+export const BOSS_GROWTH = { hp: 0.1, attack: 0.08, defense: 0.7 } as const;
 
 /** Every creature that can be fought: the wild species and the bosses. */
 export type CreatureId = WildSpeciesId | BossId;

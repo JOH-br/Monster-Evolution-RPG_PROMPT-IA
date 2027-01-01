@@ -182,5 +182,52 @@ Conferido por teste automático (regras puras, com save antigo):
 
 Em aberto:
 
-- [ ] Simulação de 1000 combates (40% a 70% de vitória): **não cumprida**. Medição com os números atuais: o monstro vence 100% nos três biomas, mesmo com o ataque corpo a corpo no ritmo real (0,55 s). Ver `tests/balance.test.ts` (`it.fails`, a trocar por `it` quando a faixa for cumprida). A dureza dos selvagens é decisão do dono.
+- [ ] Simulação de 1000 combates contra os selvagens (40% a 70% de vitória): **não cumprida, por decisão do dono**. O dono decidiu não deixar os selvagens mais fortes: o desafio fica nos chefes (seção 13). Ver `tests/balance.test.ts` (`it.fails`, continua assim).
 - [ ] Em jogo: a banca sobe e desce de preço, o refino aparece na forja, a regra do dia aparece ao entrar na Fenda e a escolha da festa abre a missão certa.
+
+## 13. Chefes: desafio medido
+
+Regras puras em `src/systems/boss.ts` (teste em `tests/boss.test.ts`) e números em `src/data/bosses.ts`. A simulação
+(`tests/balance.test.ts`) roda a luta com as regras de verdade: acerto, elemento, resistências, estados, golpes marcados,
+poças, adaptação e fúria. Semente fixa, 1000 combates por chefe e por build.
+
+**Metas (testadas)**
+
+| Build | O que é | Vitória do monstro |
+| --- | --- | --- |
+| Preparado | nível recomendado do chefe; o elemento que vence o do chefe é a afinidade maior | entre 55% e 75% |
+| Despreparado | 3 níveis abaixo do recomendado; sem esse elemento | 45% ou menos (perde a maioria) |
+| Spam | nível recomendado; sempre a mesma habilidade | 10% ou menos |
+
+**Resultados desta medição** (1000 combates, semente 20330101)
+
+| Chefe (nível recomendado) | Preparado | Despreparado | Spam |
+| --- | --- | --- | --- |
+| Guardião do Vale (9) | 64,2% | 20,7% | 0,0% |
+| Guardião do Gelo (15) | 66,4% | 40,0% | 0,3% |
+| Guardião da Brasa (15) | 69,2% | 28,1% | 1,2% |
+| O Vazio (24) | 57,3% | 40,0% | 0,0% |
+
+**Números e regras de desafio**
+
+- Vida, mordida e defesa de cada chefe estão em `BOSS_CREATURES`. Crescem por nível com a própria curva (`BOSS_GROWTH`: vida +10%, mordida +8% e defesa +0,7 por nível acima do 1), não com a dos selvagens. Os selvagens não mudaram.
+- Elemento: o chefe resiste ao próprio elemento (10 pontos) e leva 1,5 vez de dano do elemento que o vence.
+- Contra o spam: o chefe aprende a habilidade repetida. Os dois primeiros golpes seguidos que acertam são livres; cada golpe a mais da mesma habilidade tira 12% do dano dela, até 48%. Trocar de habilidade zera a conta. Vale para o golpe básico e para as magias.
+- Fúria: depois de 75 s de luta, o intervalo entre os golpes especiais cai para 65%.
+- Golpes marcados no chão (como antes): quem fica na marca apanha; quem sai a tempo não.
+
+**Premissas da medição** (o número depende delas)
+
+- Jogador atento: sai de 70% das marcas antes do golpe cair. Sensibilidade desta premissa: com 50% a faixa preparada cai para 51% a 64% (Vazio abaixo de 55%); com 90%, sobe para 64% a 79% (e o spam da Brasa passa de 10%, 10,8%). Com outra semente (777001), nenhum número muda mais de 2,5 pontos.
+- Uma vida só: desmaiar conta como derrota do monstro (o ponto de controle não entra na medição).
+- Sem equipamento e sem itens, que ajudariam o jogador (número conservador nisso). Também sem co-op e sem os selvagens que o chefe chama na fase 2 em diante, que deixariam a luta mais difícil (número otimista nisso).
+- O número final de tuning é do dono.
+
+**Em aberto**
+
+- Mini-chefe: não há dados de mini-chefe no repositório. Os elites (★, selvagens raros com traços) não mudaram. Se o dono quiser um mini-chefe, é preciso definir o conteúdo antes de medir.
+- Em jogo (aprovação do dono):
+  - [ ] Repetir o mesmo golpe três vezes seguidas na luta avisa "se acostumou com o mesmo golpe" e o dano cai.
+  - [ ] Depois de 75 s o chefe enfurece e os golpes especiais vêm mais rápido.
+  - [ ] Monstro no nível recomendado com o elemento certo: a luta é difícil e dá para vencer; sem preparo, perde-se na maioria das vezes.
+

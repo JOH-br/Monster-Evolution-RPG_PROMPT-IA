@@ -5,6 +5,7 @@ import {
   ARENA_LEASH,
   ATTACK_POWER,
   BOSS_CREATURES,
+  BOSS_GROWTH,
   BOSS_IDS,
   BOSSES,
   CHARGE_LENGTH,
@@ -26,10 +27,15 @@ import { QUESTS } from '../src/data/quests';
 import { WILD_IDS, WILD_SPECIES } from '../src/data/wild';
 import { mulberry32 } from '../src/core/rng';
 import {
+  ADAPT,
   bossReward,
+  bossSkillMult,
+  bossStats,
   checkpoint,
+  ENRAGE,
   insideTelegraph,
   nextAttack,
+  noteBossSkill,
   phaseAt,
   setupBoss,
   startFight,
@@ -423,5 +429,63 @@ describe('attack choice', () => {
       first = stepBoss(f, w, { px: a.x + 4, pz: a.z, dt: 0.05, rng: mulberry32(2), targetable: true }).started[0];
     }
     expect(first?.attack).toBe(BOSSES.guardiaoGelo.phases[2].attacks[0]);
+  });
+});
+
+describe('boss rules: repeated skills, enrage and their own stats', () => {
+  it('the boss learns a repeated skill: two free uses, then less damage each time, capped', () => {
+    const { f } = arena('guardiaoVale');
+    expect(noteBossSkill(f, 'bolaDeFogo')).toBe(false);
+    expect(bossSkillMult(f, 'bolaDeFogo')).toBe(1);
+    expect(noteBossSkill(f, 'bolaDeFogo')).toBe(false);
+    expect(bossSkillMult(f, 'bolaDeFogo')).toBe(1);
+    expect(noteBossSkill(f, 'bolaDeFogo')).toBe(true);
+    expect(bossSkillMult(f, 'bolaDeFogo')).toBeCloseTo(1 - ADAPT.step);
+    for (let i = 0; i < 20; i++) noteBossSkill(f, 'bolaDeFogo');
+    expect(bossSkillMult(f, 'bolaDeFogo')).toBeCloseTo(1 - ADAPT.max);
+  });
+
+  it('switching skill clears the count, and the basic attack counts like any skill', () => {
+    const { f } = arena('guardiaoVale');
+    for (let i = 0; i < 5; i++) noteBossSkill(f, 'investida');
+    expect(bossSkillMult(f, 'investida')).toBeLessThan(1);
+    noteBossSkill(f, 'laminaDeVento');
+    expect(bossSkillMult(f, 'investida')).toBe(1);
+    expect(bossSkillMult(f, 'laminaDeVento')).toBe(1);
+    noteBossSkill(f, 'investida');
+    expect(bossSkillMult(f, 'investida')).toBe(1);
+  });
+
+  it('enrage: the timer ends once, and after it the gap between special attacks is shorter', () => {
+    const a = BOSS_ARENAS.guardiaoVale;
+    const every = BOSSES.guardiaoVale.phases[0].every;
+    const { f, w } = arena('guardiaoVale');
+    let enraged = 0;
+    for (let t = 0; t < ENRAGE.after + 5; t += 0.05) {
+      if (stepBoss(f, w, { px: a.x + 30, pz: a.z, dt: 0.05, rng: mulberry32(6), targetable: true }).enraged) enraged++;
+    }
+    expect(enraged).toBe(1);
+    expect(f.enraged).toBe(true);
+    const fresh = arena('guardiaoVale');
+    fresh.f.enraged = true;
+    fresh.f.cd = 0;
+    stepBoss(fresh.f, fresh.w, { px: a.x + 3, pz: a.z, dt: 0.05, rng: mulberry32(2), targetable: true });
+    expect(fresh.f.cd).toBeCloseTo(every * ENRAGE.cdMult);
+  });
+
+  it('a boss has its own stats at its level (BOSS_GROWTH), and setup uses them', () => {
+    for (const id of BOSS_IDS) {
+      const lv = BOSSES[id].level;
+      const here = bossStats(id, lv);
+      const later = bossStats(id, lv + 5);
+      expect(later.maxHp).toBeGreaterThan(here.maxHp);
+      expect(later.attack).toBeGreaterThan(here.attack);
+      expect(later.defense).toBeGreaterThan(here.defense);
+      expect(here.maxHp).toBe(Math.round(BOSS_CREATURES[id].hp * (1 + (lv - 1) * BOSS_GROWTH.hp)));
+      const { w } = arena(id);
+      expect(w.maxHp).toBe(here.maxHp);
+      expect(w.attack).toBeCloseTo(here.attack);
+      expect(w.defense).toBeCloseTo(here.defense);
+    }
   });
 });

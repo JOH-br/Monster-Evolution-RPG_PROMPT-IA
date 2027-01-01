@@ -1,14 +1,15 @@
 /**
- * Equilíbrio (phase 32): 1000 combates com semente fixa, do monstro contra o selvagem do bioma.
- * A luta roda com as regras puras de verdade (acerto, elemento, resistências, estados e a IA do
- * selvagem), passo a passo de 0,1 s. Sem equipamento, sem itens e sem o jogador se movendo:
- * é uma medida do número base, não da partida inteira.
+ * Equilíbrio (fase 32): 1000 combates com semente fixa, do monstro contra o selvagem do bioma, e 1000 contra
+ * cada guardião. As lutas rodam com as regras puras de verdade (acerto, elemento, resistências, estados, a IA
+ * do selvagem e do chefe, marcas no chão, poças, adaptação e fúria), passo a passo de 0,1 s. Sem equipamento
+ * e sem itens; o jogador só se mexe para sair de uma marca. É uma medida do número base, não da partida inteira.
  */
 import { describe, expect, it } from 'vitest';
 import { mulberry32, type Rng } from '../src/core/rng';
-import { CREATURES } from '../src/data/bosses';
+import { BOSSES, BOSS_IDS, CREATURES, rematchHp, type BossId } from '../src/data/bosses';
+import { ELEMENT_IDS, type ElementId } from '../src/data/elements';
 import { SPECIES } from '../src/data/species';
-import { INVESTIDA, SPELLS } from '../src/data/spells';
+import { INVESTIDA, SPELLS, type SpellDef } from '../src/data/spells';
 import { wildOfBiome } from '../src/data/wild';
 import type { BiomeId } from '../src/world/biomes';
 import {
@@ -17,12 +18,25 @@ import {
   elementMultiplier,
   maxEnergyFor,
   meleePower,
+  mitigate,
   rollHit,
   spellPower,
+  STRONG,
   topElements,
   wildLevelAt,
 } from '../src/systems/combat';
-import { hatch, type MonsterState } from '../src/systems/monster';
+import {
+  bossLevel,
+  bossSkillMult,
+  insideTelegraph,
+  noteBossSkill,
+  PLAYER_RADIUS,
+  setupBoss,
+  startFight,
+  stepBoss,
+  type BossFight,
+} from '../src/systems/boss';
+import { hatch, speciesOf, type MonsterState } from '../src/systems/monster';
 import { addXp, xpToNext } from '../src/systems/progression';
 import { monsterResists, resistMult, wildResists } from '../src/systems/resistance';
 import { elementCombo } from '../src/systems/status';
@@ -92,6 +106,164 @@ function fight(seed: number, biome: BiomeId): boolean {
 
 
 
+// ---------- Boss fights: o jogador contra o guardião, com as regras de luta de verdade ----------
+
+/**
+ * Jogador atento: sai da marca antes do golpe cair em 70% dos casos. A reação é uma premissa da medição,
+ * não do build; por isso a faixa de vitória depende dela (ver docs/QA.md, seção de chefes).
+ */
+const DODGE = 0.7;
+/** Numa poça de chefe (gelo, lava, sombra) o jogador sai em 20% dos passos de 0,1 s. */
+const HAZARD_REACT = 0.2;
+/** Luta sem fim: passado este tempo, conta como derrota do monstro. */
+const BOSS_LIMIT_S = 240;
+const PLAYER_START = 6;
+
+/** O elemento que vence o do chefe, pela tabela de systems/combat. */
+const counterOf = (el: ElementId): ElementId => ELEMENT_IDS.find((e) => elementMultiplier(e, el) === STRONG) as ElementId;
+
+export interface BossBuild {
+  /** Nível do monstro: o recomendado do chefe, ou menos. */
+  level: number;
+  /** Preparado: o elemento que vence o do chefe é a afinidade maior do monstro (treinada usando-o). */
+  preparado: boolean;
+  /** 'rodizio': troca de habilidade quando pode. 'spam': repete a primeira habilidade escolhida. */
+  policy: 'rodizio' | 'spam';
+}
+
+interface Option {
+  key: string;
+  /** Dano esperado por segundo desta habilidade agora (o jogador vê a resistência atual do chefe). */
+  dps: number;
+  spell: SpellDef | null;
+}
+
+/**
+ * Uma luta contra o chefe, do primeiro passo ao fim. Uma vida só para o monstro: o ponto de controle (que o jogo
+ * dá depois de um desmaio) não conta. Devolve true se o monstro vence.
+ */
+export function bossFight(boss: BossId, build: BossBuild, seed: number): boolean {
+  const rng = mulberry32(seed);
+  const creature = CREATURES[boss];
+  const arena = BOSSES[boss].arena;
+  const m: MonsterState = hatch('rubro', seed, 'bipede');
+  while (m.level < build.level) addXp(m, xpToNext(m.level));
+  if (build.preparado) m.affinity[counterOf(creature.element)] = 60;
+  m.hp = m.maxHp;
+  const w = setupBoss(createWild(1, boss, bossLevel(boss, 0), 0, 0, rng), boss, 0, rematchHp(0));
+  const f = startFight(boss, w.id, 0, 0, 0);
+  const stats = m.stats;
+  const level = m.level;
+  const bossResist = wildResists(boss);
+  const myResist = monsterResists(m);
+  const playerEl = speciesOf(m).element;
+  const spells = topElements(m.affinity, 2).map((e) => SPELLS[e]);
+  const meleeReach = INVESTIDA.range + creature.size * 0.5;
+  const dodged = new Set<number>();
+  const cd: Record<string, number> = {};
+  let meleeCd = 0;
+  let energy = maxEnergyFor(stats);
+  let hp = m.maxHp;
+  let p = { x: PLAYER_START, z: 0 };
+  let last: string | null = null;
+  let fixed: string | null = null;
+  /** Um golpe no monstro: defesa, depois o elemento do chefe contra a resistência do monstro. False quando desmaia. */
+  const takeHit = (raw: number): boolean => {
+    const mult = elementMultiplier(creature.element, playerEl) * resistMult(myResist[creature.element]);
+    hp -= rollHit(raw, stats.defesa, mult, 0.05, rng).amount;
+    return hp > 0;
+  };
+
+  const steps = Math.round(BOSS_LIMIT_S / DT);
+  for (let i = 0; i < steps; i++) {
+    energy = Math.min(maxEnergyFor(stats), energy + ENERGY_REGEN * DT);
+    meleeCd = Math.max(0, meleeCd - DT);
+    for (const k of Object.keys(cd)) cd[k] = Math.max(0, cd[k] - DT);
+
+    // 1. O jogador age. 'rodizio' pega a melhor habilidade pronta que não seja a última; 'spam' mantém a primeira.
+    const d = Math.hypot(p.x - w.x, p.z - w.z);
+    const options: Option[] = [];
+    if (meleeCd <= 0 && d <= meleeReach) {
+      const dmg = mitigate(meleePower(stats, level), w.defense) * bossSkillMult(f, 'investida');
+      options.push({ key: 'investida', dps: dmg / INVESTIDA.cooldown, spell: null });
+    }
+    for (const sp of spells) {
+      const reach = sp.kind === 'area' || sp.kind === 'cura' ? sp.radius : sp.range;
+      if ((cd[sp.id] ?? 0) > 0 || energy < sp.cost || d > reach + creature.size * 0.5) continue;
+      const mult = elementMultiplier(sp.element, creature.element) * resistMult(bossResist[sp.element as ElementId]) * bossSkillMult(f, sp.id);
+      const dmg = mitigate(spellPower(stats, level) * sp.power, w.defense) * mult;
+      options.push({ key: sp.id, dps: dmg / Math.max(0.5, sp.cooldown), spell: sp });
+    }
+    if (fixed === null && options.length) fixed = options.reduce((a, b) => (b.dps > a.dps ? b : a)).key;
+    let pick: Option | undefined;
+    if (build.policy === 'spam') pick = options.find((o) => o.key === fixed);
+    else {
+      const other = options.filter((o) => o.key !== last);
+      const pool = other.length ? other : options;
+      pick = pool.length ? pool.reduce((a, b) => (b.dps > a.dps ? b : a)) : undefined;
+    }
+    if (pick) {
+      if (pick.spell) {
+        const sp = pick.spell;
+        energy -= sp.cost;
+        cd[sp.id] = sp.cooldown;
+        noteBossSkill(f, sp.id);
+        let mult = elementMultiplier(sp.element, creature.element) * resistMult(bossResist[sp.element as ElementId]) * bossSkillMult(f, sp.id);
+        const combo = elementCombo(w, sp.element);
+        if (combo) mult *= combo.mult;
+        const hit = rollHit(spellPower(stats, level) * sp.power, w.defense, mult, critChance(stats), rng);
+        damageWild(w, hit.amount, { effect: sp.effect, power: sp.power * 20 });
+        if (sp.kind === 'dreno') hp = Math.min(m.maxHp, hp + hit.amount * (sp.heal ?? 0));
+        if (sp.kind === 'cura') hp = Math.min(m.maxHp, hp + m.maxHp * (sp.heal ?? 0));
+      } else {
+        meleeCd = INVESTIDA.cooldown;
+        noteBossSkill(f, 'investida');
+        const hit = rollHit(meleePower(stats, level), w.defense, bossSkillMult(f, 'investida'), critChance(stats), rng);
+        damageWild(w, hit.amount, {});
+      }
+      last = pick.key;
+    }
+    if (w.mode === 'morto') return true;
+
+    // 2. O jogador sai das marcas que decidiu esquivar, e às vezes de uma poça.
+    const inMark = f.telegraphs.some((t) => dodged.has(t.id) && insideTelegraph(t, p.x, p.z));
+    const inPuddle = f.hazards.some((h) => Math.hypot(p.x - h.x, p.z - h.z) < h.r + PLAYER_RADIUS) && rng() < HAZARD_REACT;
+    if (inMark || inPuddle) p = escape(p, f, w, arena);
+
+    // 3. O chefe: especiais, poças e fases; depois a IA própria (perseguir e morder), salvo se estiver preso.
+    const st = stepBoss(f, w, { px: p.x, pz: p.z, dt: DT, rng, targetable: true });
+    for (const t of st.started) if (rng() < DODGE) dodged.add(t.id);
+    for (const h of st.hits) if (!takeHit(h.raw)) return false;
+    if (!st.rooted) {
+      const r = stepWild(w, { px: p.x, pz: p.z, playerTargetable: true, safeX: 1e4, safeZ: 1e4, dt: DT, rng }, flatGround);
+      if (r.died) return true;
+      if (r.bite !== undefined && !takeHit(r.bite)) return false;
+    }
+  }
+  return false;
+}
+
+/** O ponto mais próximo, primeiro para longe do chefe, fora de qualquer marca ou poça e dentro da arena. */
+function escape(p: { x: number; z: number }, f: BossFight, w: WildState, arena: number): { x: number; z: number } {
+  const bad = (x: number, z: number) =>
+    f.telegraphs.some((t) => insideTelegraph(t, x, z)) || f.hazards.some((h) => Math.hypot(x - h.x, z - h.z) < h.r + PLAYER_RADIUS);
+  const away = Math.atan2(p.z - w.z, p.x - w.x);
+  for (let r = 0.5; r <= 12; r += 0.5)
+    for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8]) {
+      const a = away + (k * Math.PI) / 8;
+      const x = p.x + Math.cos(a) * r;
+      const z = p.z + Math.sin(a) * r;
+      if (Math.hypot(x - f.cx, z - f.cz) <= arena && !bad(x, z)) return { x, z };
+    }
+  return p;
+}
+
+function bossWinRate(boss: BossId, build: BossBuild, fights = 1000, seedBase = 20330101): number {
+  let wins = 0;
+  for (let i = 0; i < fights; i++) if (bossFight(boss, build, seedBase + i * 7919)) wins++;
+  return wins / fights;
+}
+
 function winRate(biome: BiomeId, fights = 1000, seedBase = 20270101): number {
   let wins = 0;
   for (let i = 0; i < fights; i++) if (fight(seedBase + i * 7919, biome)) wins++;
@@ -115,4 +287,35 @@ describe('balance: 1000 fights per biome, fixed seed (phase 32 acceptance)', () 
       expect(rate, biome).toBeLessThanOrEqual(0.7);
     }
   });
+});
+
+describe('balance: boss fights, 1000 fights per guardian, fixed seed', () => {
+  it('a fixed seed gives the same boss fights every time', () => {
+    const build = { level: BOSSES.guardiaoVale.level, preparado: true, policy: 'rodizio' as const };
+    const a = Array.from({ length: 50 }, (_, i) => bossFight('guardiaoVale', build, 20330101 + i * 7919));
+    const b = Array.from({ length: 50 }, (_, i) => bossFight('guardiaoVale', build, 20330101 + i * 7919));
+    expect(a).toEqual(b);
+  });
+
+  it('a prepared build (recommended level, counter element) wins between 55% and 75% of the 1000 fights against each guardian', () => {
+    for (const id of BOSS_IDS) {
+      const rate = bossWinRate(id, { level: BOSSES[id].level, preparado: true, policy: 'rodizio' });
+      expect(rate, id).toBeGreaterThanOrEqual(0.55);
+      expect(rate, id).toBeLessThanOrEqual(0.75);
+    }
+  }, 120_000);
+
+  it('an unprepared build (3 levels under, no counter element) wins 45% or less of the 1000 fights: it loses most', () => {
+    for (const id of BOSS_IDS) {
+      const rate = bossWinRate(id, { level: BOSSES[id].level - 3, preparado: false, policy: 'rodizio' });
+      expect(rate, id).toBeLessThanOrEqual(0.45);
+    }
+  }, 120_000);
+
+  it('a spamming build (the same skill again and again, at the recommended level) wins 10% or less of the 1000 fights', () => {
+    for (const id of BOSS_IDS) {
+      const rate = bossWinRate(id, { level: BOSSES[id].level, preparado: true, policy: 'spam' });
+      expect(rate, id).toBeLessThanOrEqual(0.1);
+    }
+  }, 120_000);
 });

@@ -96,7 +96,7 @@ import { mulberry32, type Rng } from './core/rng';
 import { INVESTIDA, type SpellDef } from './data/spells';
 import { WILD_SPECIES, WILD_IDS, type WildSpeciesId } from './data/wild';
 import { ARENA_LEASH, BOSS_IDS, BOSSES, CREATURES, ELITE_REWARD, isBossId, isWildSpecies, rematchHp, THORNS, type BossId } from './data/bosses';
-import { bossLevel, bossReward, checkpoint, startFight, stepBoss, type BossFight } from './systems/boss';
+import { bossLevel, bossReward, bossSkillMult, checkpoint, noteBossSkill, startFight, stepBoss, type BossFight } from './systems/boss';
 import { BossFx, buildAltar, buildDuelRing } from './render/bossFx';
 import {
   coopBossMult,
@@ -3527,7 +3527,7 @@ export class Game {
     const mods = h.mods;
     const targets = this.combat.inCone(p.x, p.z, p.facing, range, INVESTIDA.arc);
     for (const w of targets) {
-      const hit = rollHit(meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h), w.defense, 1, critChance(stats) + (mods?.crit ?? 0), this.hitRng);
+      const hit = rollHit(meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h), w.defense, this.bossAdapt(w, 'investida'), critChance(stats) + (mods?.crit ?? 0), this.hitRng);
       this.combat.hit(w, hit, { fromX: p.x, fromZ: p.z, knock: 3 }, h.index);
       this.lifesteal(h, hit.amount);
       if (hasAffix(w, 'espinhoso')) this.thorns(h, hit.amount);
@@ -3566,6 +3566,7 @@ export class Game {
     let mult = elementMultiplier(spell.element, CREATURES[w.species].element) * (1 + elBonus) * (1 + sky);
     // Phase 32: the wild's numeric resistance to the element (species base; no affinity on wilds).
     if (spell.element) mult *= resistMult(wildResists(w.species)[spell.element]);
+    mult *= this.bossAdapt(w, spell.id);
     const combo = elementCombo(w, spell.element);
     if (combo) {
       // Co-op: a status put on by a partner and finished by this player hits harder.
@@ -3582,6 +3583,14 @@ export class Game {
     const hit = rollHit(base * spell.power, w.defense, mult, critChance(stats) + (mods?.crit ?? 0), this.hitRng);
     this.lifesteal(h, hit.amount);
     return hit;
+  }
+
+  /** Luta de chefe: o chefe aprende a habilidade repetida seguida (ADAPT). Devolve o fator de dano. */
+  private bossAdapt(w: WildState, key: string): number {
+    const f = this.fight;
+    if (!f || f.wildId !== w.id) return 1;
+    if (noteBossSkill(f, key)) this.toast(`${BOSSES[f.boss].name} se acostumou com o mesmo golpe: troque de habilidade!`, 'warn');
+    return bossSkillMult(f, key);
   }
 
   private lifesteal(h: Hero, dealt: number): void {
@@ -5298,6 +5307,7 @@ export class Game {
     if (step.started.length) this.audio.growl();
     if (step.landed.some((t) => t.attack !== 'invocar')) this.audio.land();
     if (step.summon > 0) this.summonMinions(f, w, step.summon);
+    if (step.enraged) this.toast(`${def.name} enfurece! Os golpes especiais vêm mais rápidos.`, 'bad');
     if (step.phaseChanged !== null) {
       const ph = def.phases[step.phaseChanged];
       this.toast(`${def.name} — fase ${step.phaseChanged + 1}: ${ph.name}!`, 'warn');
