@@ -415,3 +415,33 @@ Pendente (não feito nesta passada):
 - A arte final das peças da Toca, dos móveis e dos 4 selvagens novos, a cargo do agente ARTE.
 - Os chefes das 4 arenas reservadas, a cargo do agente RPG.
 - O som dos biomas novos, a cargo do agente SOM.
+
+## V4: rostos únicos e modelos GLB das 5 bases (fases 25 e 26, ARTE)
+
+**O que mudou**
+
+- Rostos únicos: cada monstro tem um genoma de rosto (`src/render/sculpt/faceGenome.ts`) tirado da base, da forma e do elemento. Ele define olhos (forma, tamanho, espaço, inclinação, de 1 a 4 olhos em casos raros, cor da íris, pupila redonda, em fenda, horizontal ou estrela), pálpebras, sobrancelhas, nariz (botão, focinho, bico, chato, tromba, narinas), boca, dentes e presas, bigodes e marcas. Os 13 moradores e os 4 chefes têm rosto feito à mão. As expressões (piscar, emotes, ataque, dor, alegria) continuam.
+- Modelos GLB: as 5 bases e todas as peças do corpo feitas pelo Blender em modo de fundo (`python -I tools/pipeline/build_modelos.py`). Cada base tem 2 arquivos (alto e baixo), comprimidos com meshopt, com esqueleto, peças por encaixe e shape keys do rosto (`boca`, `sorriso`, `bravo`, `surpresa`). O manifesto `public/modelos/manifesto.json` lista arquivo, triângulos, ossos, KB, SHA-256 e autor.
+- A galeria tem as vistas "GLB: 5 bases" (frente: GLB; atrás: esculpido), "Rostos" (24 monstros sorteados, com close) e "Moradores e chefes", mais as opções "Modelos GLB (Blender)" e "Silhueta".
+
+**Números medidos**
+
+| Arquivo | Triângulos (corpo + maior peça de cada encaixe) | Ossos | KB |
+| --- | --- | --- | --- |
+| bipede.glb / _baixo | 10 607 / 3 745 | 27 | 282 / 179 |
+| quadrupede.glb / _baixo | 9 093 / 3 336 | 27 | 217 / 146 |
+| cauda.glb / _baixo | 10 686 / 3 793 | 22 | 268 / 169 |
+| nuvem.glb / _baixo | 10 683 / 3 790 | 21 | 275 / 170 |
+| lesma.glb / _baixo | 10 678 / 3 784 | 21 | 276 / 173 |
+
+- Rostos: 1000 genomas simulados dão pelo menos 95% de assinaturas de rosto diferentes; os 17 moradores e chefes, todos diferentes.
+- Montagem GLB: 1000 genomas simulados dão pelo menos 99% de montagens diferentes. Montar um monstro a partir do GLB leva cerca de 90 ms (o esculpido alto, cerca de 600 ms no Worker).
+- Galeria com 10 monstros (GLB), Chrome sem janela com GPU: 60 quadros por segundo (limite da tela).
+
+**Aprovação do dono (em aberto)**
+
+- [ ] Galeria, vista "Rostos": cada monstro tem um rosto diferente e bonito. "🎲 Sortear rostos" mostra outros 24.
+- [ ] Galeria, vista "Moradores e chefes": cada morador e cada chefe tem o próprio rosto.
+- [ ] Galeria, vista "Comparar": o modelo GLB (direita) fica melhor ou igual ao esculpido (meio).
+- [ ] Galeria, vista "GLB: 5 bases" com "Silhueta": cada base se reconhece só pelo contorno.
+- [ ] No jogo (depois da integração): os monstros usam o GLB e, sem o arquivo, caem para o esculpido sem erro.

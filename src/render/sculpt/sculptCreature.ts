@@ -18,16 +18,18 @@ import type { SpellDef } from '../../data/spells';
 import { clipeDeLocomocao } from '../../data/clipes';
 import { visualDeHabilidade } from '../../data/vfx';
 import { gearPieces, gemMat, glowGeo, type AnchorId, type CreaturePose, type GearVisual } from '../creatureModel';
-import { emptyMesh, tube, type V3 } from './field';
+import { type V3 } from './field';
 import { recipe, type BoneSpec, type SculptSpec } from './recipes';
-import { outlineMaterial, sculptRamp, skinMaterial, toGeometry } from './sculptModel';
+import { outlineMaterial, sculptRamp, skinMaterial } from './sculptModel';
 import { acquireNow, acquireSpecNow, detailFor, isCached, prepare, release, type SculptDetail } from './sculptService';
 import { villagerLook, type VillagerId } from './npcRecipes';
-import { eyeTexture, patternTexture } from './textures';
+import { patternTexture } from './textures';
+import { FACES, FaceRig, type Expression, type Face } from './faceRig';
+import { frontSkin } from './recipes';
+import { faceGenomeOf, faceSignature } from './faceGenome';
 import { ClipRig } from './clipRig';
 
-export type Expression = 'neutro' | 'feliz' | 'bravo' | 'dor' | 'triste' | 'sono' | 'surpreso' | 'desmaio';
-export const EXPRESSIONS: readonly Expression[] = ['neutro', 'feliz', 'bravo', 'dor', 'triste', 'sono', 'surpreso', 'desmaio'];
+export { EXPRESSIONS, type Expression } from './faceRig';
 
 export type EmoteId = 'acenar' | 'dancar' | 'pular' | 'dormir' | 'rugir' | 'girar';
 export const EMOTES: Record<EmoteId, { name: string; icon: string; secs: number; face: Expression }> = {
@@ -37,27 +39,6 @@ export const EMOTES: Record<EmoteId, { name: string; icon: string; secs: number;
   dormir: { name: 'Cochilar', icon: '💤', secs: 5, face: 'sono' },
   rugir: { name: 'Rugir', icon: '🦁', secs: 1.6, face: 'bravo' },
   girar: { name: 'Girar', icon: '🌀', secs: 1.2, face: 'feliz' },
-};
-
-/** Face parameters blended between expressions. */
-interface Face {
-  lid: number;
-  tilt: number;
-  lower: number;
-  browY: number;
-  brow: number;
-  open: number;
-  curve: number;
-}
-const FACES: Record<Expression, Face> = {
-  neutro: { lid: 0.14, tilt: 0, lower: 0.05, browY: 0, brow: 0, open: 0, curve: 0.5 },
-  feliz: { lid: 0.08, tilt: 0, lower: 0.5, browY: 0.06, brow: -0.15, open: 0.5, curve: 1 },
-  bravo: { lid: 0.38, tilt: 0.35, lower: 0.15, browY: -0.06, brow: 0.5, open: 0.3, curve: -0.7 },
-  dor: { lid: 0.55, tilt: -0.2, lower: 0.35, browY: 0.02, brow: -0.45, open: 0.45, curve: -1 },
-  triste: { lid: 0.42, tilt: -0.3, lower: 0.05, browY: 0.04, brow: -0.5, open: 0, curve: -0.8 },
-  sono: { lid: 0.72, tilt: 0, lower: 0.2, browY: -0.03, brow: 0, open: 0.08, curve: 0 },
-  surpreso: { lid: 0, tilt: 0, lower: 0, browY: 0.14, brow: -0.15, open: 0.85, curve: 0 },
-  desmaio: { lid: 1, tilt: 0, lower: 0.3, browY: -0.02, brow: -0.25, open: 0.2, curve: -0.5 },
 };
 
 const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
@@ -99,15 +80,6 @@ interface Spring {
   side: number;
   chain: number;
 }
-interface EyeRig {
-  ball: THREE.Mesh;
-  upper: THREE.Object3D;
-  lower: THREE.Object3D;
-  brow: THREE.Object3D;
-  browBase: number;
-  side: number;
-}
-
 const OUTLINE_GEAR = new THREE.MeshBasicMaterial({ color: 0x14111c, side: THREE.BackSide });
 
 export class SculptCreature {
@@ -132,15 +104,12 @@ export class SculptCreature {
   private outlineMesh: THREE.SkinnedMesh | null = null;
   private skin: THREE.MeshToonMaterial | null = null;
   private outlineMat: THREE.MeshBasicMaterial | null = null;
-  private faceMats: THREE.Material[] = [];
-  private faceGeos: THREE.BufferGeometry[] = [];
+  private faceRig: FaceRig | null = null;
   private bones: THREE.Bone[] = [];
   private byRole = new Map<string, THREE.Bone[]>();
   private legs: LegRig[] = [];
   private arms: ArmRig[] = [];
   private springs: Spring[] = [];
-  private eyes: EyeRig[] = [];
-  private mouth: { group: THREE.Object3D; inner: THREE.Object3D; tongue: THREE.Object3D; teeth: THREE.Object3D; lines: THREE.Object3D[] } | null = null;
   private restPos = new Map<THREE.Bone, THREE.Vector3>();
   private gearSpec: GearVisual[] = [];
   private gearKey = '';
@@ -173,7 +142,7 @@ export class SculptCreature {
   private saccT = 0;
   private blinkT = 2;
   private blink = 0;
-  private face: Face = { ...FACES.neutro };
+  private faceState: Face = { ...FACES.neutro };
   private mood: Expression = 'neutro';
   private emoteId: EmoteId | null = null;
   private emoteT = 0;
@@ -185,7 +154,13 @@ export class SculptCreature {
   /** Quadro de um clipe (ex.: 'impacto' de uma habilidade). Quem usa decide o efeito; o tempo vem do clipe. */
   onClipEvent: ((clipe: string, e: ClipEvent) => void) | null = null;
 
-  constructor(genome?: Genome, opts: { outline?: boolean; role?: 'player' | 'wild' | 'boss'; detail?: SculptDetail; aura?: number } = {}) {
+  /** Só a malha esculpida, mesmo com os modelos GLB ligados (a galeria compara os dois lado a lado). */
+  private readonly plain: boolean;
+  constructor(
+    genome?: Genome,
+    opts: { outline?: boolean; role?: 'player' | 'wild' | 'boss'; detail?: SculptDetail; aura?: number; malha?: 'auto' | 'esculpido' } = {},
+  ) {
+    this.plain = opts.malha === 'esculpido';
     this.aura = opts.aura ?? null;
     this.rimBase = opts.aura ? 0.75 : this.roleRim(opts.role ?? 'player');
     this.forced = opts.detail ?? null;
@@ -223,6 +198,16 @@ export class SculptCreature {
     return this.emoteId;
   }
 
+  /** Centro do rosto no mundo (para a câmera de close da galeria). Devolve o raio da cabeça (em escala do mundo). */
+  faceFocus(out: THREE.Vector3): number {
+    const spec = this.spec;
+    if (!spec) return 0.3;
+    const head = this.bones[spec.face.head];
+    head.updateWorldMatrix(true, false);
+    out.set(0, 0, spec.face.r * 0.5).applyMatrix4(head.matrixWorld);
+    return spec.face.r * this.root.scale.y;
+  }
+
   /** For the debug state and the smokes. */
   debugInfo(): {
     detail: SculptDetail;
@@ -235,6 +220,10 @@ export class SculptCreature {
     open: number;
     fall: number;
     look: number;
+    eyes: number;
+    face: string;
+    /** De onde veio a malha: 'glb' (modelo do Blender, fase 26) ou 'esculpido' (campo de distância). */
+    source: 'glb' | 'esculpido';
   } {
     return {
       detail: this.detail,
@@ -243,11 +232,19 @@ export class SculptCreature {
       bones: this.bones.length,
       expression: this.mood,
       emote: this.emoteId,
-      lid: Math.max(this.face.lid, this.blink),
-      open: this.face.open,
+      lid: Math.max(this.faceState.lid, this.blink),
+      open: this.faceState.open,
       fall: this.fall,
       look: this.lookYaw,
+      eyes: this.faceRig?.eyeCount ?? 0,
+      face: this.faceRig ? faceSignature(this.faceRig.gene) : '',
+      source: this.source,
     };
+  }
+
+  /** 'glb' quando a malha veio do modelo do Blender (fase 26), senão 'esculpido'. */
+  get source(): 'glb' | 'esculpido' {
+    return this.geo?.userData.glb ? 'glb' : 'esculpido';
   }
 
   setGenome(g: Genome): void {
@@ -313,10 +310,8 @@ export class SculptCreature {
     this.geo = null;
     this.skin?.dispose();
     this.outlineMat?.dispose();
-    for (const m of this.faceMats) m.dispose();
-    for (const g of this.faceGeos) g.dispose();
-    this.faceMats = [];
-    this.faceGeos = [];
+    this.faceRig?.dispose();
+    this.faceRig = null;
     if (this.mesh) this.body.remove(this.mesh);
     if (this.outlineMesh) this.body.remove(this.outlineMesh);
     this.mesh = null;
@@ -327,8 +322,6 @@ export class SculptCreature {
     this.legs = [];
     this.arms = [];
     this.springs = [];
-    this.eyes = [];
-    this.mouth = null;
     this.restPos.clear();
     this.clips.ligar({});
   }
@@ -381,9 +374,9 @@ export class SculptCreature {
       this.byRole.set(b.role, list);
     });
     // Geometry: cached detail now; otherwise a light one now and the real one when ready.
-    const ready = !g || isCached(g, this.detail) || this.detail === 'longe';
+    const ready = !g || isCached(g, this.detail, this.plain) || this.detail === 'longe';
     const first = ready ? this.detail : 'longe';
-    const got = g ? acquireNow(g, first) : acquireSpecNow(key, spec, first);
+    const got = g ? acquireNow(g, first, this.plain) : acquireSpecNow(key, spec, first);
     this.geo = got.geo;
     this.tris = got.tris;
     this.shownDetail = first;
@@ -402,7 +395,7 @@ export class SculptCreature {
       this.body.add(this.outlineMesh);
     }
     if (!ready && g) this.loadDetail(g);
-    this.buildFace(pal, stage, spec);
+    this.buildFace(pal, stage, spec, g);
     this.buildRigs(spec);
     this.placeAnchors(spec);
   }
@@ -410,16 +403,22 @@ export class SculptCreature {
   private loadDetail(g: Genome): void {
     const want = this.detail;
     const key = this.key;
-    prepare(g, want, () => {
-      if (this.key !== key || this.detail !== want || !this.mesh) return;
-      const got = acquireNow(g, want);
-      if (this.geo) release(this.geo);
-      this.geo = got.geo;
-      this.tris = got.tris;
-      this.shownDetail = want;
-      this.mesh.geometry = got.geo;
-      if (this.outlineMesh) this.outlineMesh.geometry = got.geo;
-    });
+    prepare(
+      g,
+      want,
+      () => {
+        if (this.key !== key || this.detail !== want || !this.mesh) return;
+        const got = acquireNow(g, want, this.plain);
+        if (this.geo) release(this.geo);
+        this.geo = got.geo;
+        this.tris = got.tris;
+        this.shownDetail = want;
+        this.mesh.geometry = got.geo;
+        this.mesh.updateMorphTargets();
+        if (this.outlineMesh) this.outlineMesh.geometry = got.geo;
+      },
+      this.plain,
+    );
   }
 
   private boneOf(role: string, side = 0): THREE.Bone | undefined {
@@ -518,105 +517,47 @@ export class SculptCreature {
 
   // ---------- face ----------
 
-  private buildFace(pal: Genome['palette'], stage: number, spec: SculptSpec): void {
-    const head = this.bones[spec.face.head];
-    const hc = spec.face.c;
-    const r = spec.face.r;
-    const lidMat = new THREE.MeshToonMaterial({ color: new THREE.Color(pal.body).multiplyScalar(0.92), gradientMap: sculptRamp() });
-    const browMat = new THREE.MeshToonMaterial({ color: new THREE.Color(pal.accent).lerp(new THREE.Color(0x1a1420), 0.55), gradientMap: sculptRamp() });
-    const eyeMat = new THREE.MeshToonMaterial({
-      map: eyeTexture(new THREE.Color(pal.core).lerp(new THREE.Color(pal.accent), 0.3).getHex()),
-      gradientMap: sculptRamp(),
+  private buildFace(pal: Genome['palette'], stage: number, spec: SculptSpec, g: Genome | null): void {
+    const f = spec.face;
+    const gene = f.gene ?? (g ? faceGenomeOf(g) : null);
+    if (!gene) return;
+    const c = f.c;
+    // Sonda da pele: só as primitivas perto da cabeça entram na busca (o resto não muda a frente do rosto).
+    const near = spec.prims.filter((p) => {
+      const b = p.b ?? p.a;
+      const d = Math.hypot((p.a[0] + b[0]) / 2 - c[0], (p.a[1] + b[1]) / 2 - c[1], (p.a[2] + b[2]) / 2 - c[2]);
+      return d < f.r * 2.6 + Math.max(p.r, p.r2 ?? 0) * (p.scale ? Math.max(...p.scale) : 1);
     });
-    this.faceMats.push(lidMat, browMat, eyeMat);
-    const seg = this.detail === 'baixo' || this.detail === 'longe' ? 12 : 20;
-    for (const e of spec.eyes) {
-      const local = new THREE.Vector3(e.pos[0] - hc[0], e.pos[1] - hc[1], e.pos[2] - hc[2]);
-      const pivot = new THREE.Object3D();
-      pivot.position.copy(local);
-      pivot.rotation.y = e.side * 0.1;
-      head.add(pivot);
-      const ballGeo = new THREE.SphereGeometry(e.r, seg, Math.round(seg * 0.7));
-      const ball = new THREE.Mesh(ballGeo, eyeMat);
-      pivot.add(ball);
-      const upGeo = new THREE.SphereGeometry(e.r * 1.07, seg, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-      const loGeo = new THREE.SphereGeometry(e.r * 1.05, seg, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
-      const upper = new THREE.Mesh(upGeo, lidMat);
-      const lower = new THREE.Mesh(loGeo, lidMat);
-      pivot.add(upper, lower);
-      // Brow: a short arched stroke over the eye, sitting on the head surface.
-      const bx = local.x;
-      const by = local.y + e.r * 1.35;
-      const bz = 0.96 * r * Math.sqrt(Math.max(0, 1 - (bx / r) ** 2 - (by / (0.94 * r)) ** 2)) + r * 0.04;
-      const browPivot = new THREE.Object3D();
-      browPivot.position.set(bx, by, Math.max(bz, local.z - e.r * 0.2) + r * 0.07);
-      head.add(browPivot);
-      const m = emptyMesh();
-      const w = e.r * 0.62;
-      tube(
-        {
-          pts: [-1, -0.5, 0, 0.5, 1].map((t) => [t * w, (1 - t * t) * e.r * 0.12, -Math.abs(t) * e.r * 0.15] as V3),
-          radii: [0.25, 0.8, 1, 0.85, 0.3].map((k) => k * e.r * 0.13),
-          color: [1, 1, 1],
-          bone: 0,
-          sides: 6,
-        },
-        m,
-      );
-      const browGeo = toGeometry(m);
-      const brow = new THREE.Mesh(browGeo, browMat);
-      browPivot.add(brow);
-      this.faceGeos.push(ballGeo, upGeo, loGeo, browGeo);
-      this.eyes.push({ ball, upper, lower, brow: browPivot, browBase: browPivot.position.y, side: e.side });
-    }
-    // Mouth: dark inside, tongue, teeth and fangs, and the lip line (smile / flat / frown).
-    const jaw = spec.face.jaw >= 0 ? this.bones[spec.face.jaw] : head;
-    if (spec.face.beak) return;
-    const group = new THREE.Object3D();
-    group.position.set(0, spec.face.mouthY * r, spec.face.mouthZ * r - 0.06 * r);
-    head.add(group);
-    const P = clamp((stage - 1) / 3, 0, 1);
-    const darkMat = new THREE.MeshBasicMaterial({ color: 0x3a1622 });
-    const tongueMat = new THREE.MeshToonMaterial({ color: 0xe0707e, gradientMap: sculptRamp() });
-    const toothMat = new THREE.MeshToonMaterial({ color: 0xf7f2e6, gradientMap: sculptRamp() });
-    const lipMat = new THREE.MeshBasicMaterial({ color: 0x3a1622 });
-    this.faceMats.push(darkMat, tongueMat, toothMat, lipMat);
-    const innerGeo = new THREE.SphereGeometry(r * 0.2, 14, 10);
-    const inner = new THREE.Mesh(innerGeo, darkMat);
-    group.add(inner);
-    const tongueGeo = new THREE.SphereGeometry(r * 0.12, 10, 8);
-    const tongue = new THREE.Mesh(tongueGeo, tongueMat);
-    group.add(tongue);
-    const teethGeo = new THREE.SphereGeometry(r * 0.16, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-    const teeth = new THREE.Mesh(teethGeo, toothMat);
-    teeth.rotation.x = Math.PI;
-    group.add(teeth);
-    const fangGeo = new THREE.ConeGeometry(r * 0.045, r * (0.1 + 0.12 * P), 6);
-    for (const s of [1, -1]) {
-      const fang = new THREE.Mesh(fangGeo, toothMat);
-      fang.rotation.x = Math.PI;
-      fang.position.set(s * r * 0.15, -r * 0.03 - r * (0.05 + 0.06 * P), r * 0.05);
-      group.add(fang);
-    }
-    const lines: THREE.Object3D[] = [];
-    for (const curve of [1, 0, -1]) {
-      const m = emptyMesh();
-      const pts: V3[] = [];
-      for (let i = 0; i <= 6; i++) {
-        const t = i / 6 - 0.5;
-        pts.push([t * r * 0.52, -(0.25 - t * t) * r * 0.22 * curve, -t * t * r * 0.28]);
-      }
-      tube({ pts, radii: pts.map((_, i) => r * (i === 0 || i === 6 ? 0.018 : 0.03)), color: [1, 1, 1], bone: 0, sides: 5 }, m);
-      const lg = toGeometry(m);
-      this.faceGeos.push(lg);
-      const line = new THREE.Mesh(lg, lipMat);
-      line.position.z = r * 0.075;
-      group.add(line);
-      lines.push(line);
-    }
-    this.faceGeos.push(innerGeo, tongueGeo, teethGeo, fangGeo);
-    this.mouth = { group, inner, tongue, teeth, lines };
-    void jaw;
+    // Malha do GLB: não tem órbita escavada, então o olho sai até a pele lisa (fica encaixado, não afundado).
+    const glb = !!this.geo?.userData.glb;
+    const solid = glb ? near.filter((p) => !p.carve) : near;
+    const eyes = glb
+      ? spec.eyes.map((e) => {
+          const skin = c[2] + frontSkin(solid, e.pos[0], e.pos[1], c[2], f.r);
+          const z = Math.max(e.pos[2], skin - e.r * 0.42);
+          return { ...e, pos: [e.pos[0], e.pos[1], z] as V3 };
+        })
+      : spec.eyes;
+    this.faceRig = new FaceRig({
+      head: this.bones[f.head],
+      center: c,
+      r: f.r,
+      eyes,
+      gene,
+      anchors: f.anchors ?? { mouthY: f.mouthY, noseTip: [0, f.mouthY + 0.3], muzzle: [0.3, f.mouthY + 0.12] },
+      palette: pal,
+      stage,
+      mouthY: f.mouthY,
+      mouthZ: f.mouthZ,
+      beak: f.beak,
+      probe: (x, y) => frontSkin(solid, c[0] + x, c[1] + y, c[2], f.r),
+      lowDetail: this.detail === 'baixo' || this.detail === 'longe',
+    });
+  }
+
+  /** O rosto montado (testes e galeria). */
+  get face(): FaceRig | null {
+    return this.faceRig;
   }
 
   // ---------- equipment ----------
@@ -802,7 +743,7 @@ export class SculptCreature {
     // Face.
     const target = FACES[want];
     const k = damp(12, dt);
-    for (const key of Object.keys(target) as Array<keyof Face>) this.face[key] += (target[key] - this.face[key]) * k;
+    for (const key of Object.keys(target) as Array<keyof Face>) this.faceState[key] += (target[key] - this.faceState[key]) * k;
     this.blinkT -= dt;
     if (this.blinkT <= 0) this.blinkT = 2 + Math.random() * 3.5;
     this.blink = this.blinkT < 0.14 ? Math.sin((this.blinkT / 0.14) * Math.PI) : 0;
@@ -813,7 +754,7 @@ export class SculptCreature {
       this.saccY = (Math.random() - 0.5) * 0.08;
     }
     if (!far) this.poseFace(dt, ty - this.lookYaw, tp - this.lookPitch);
-    if (jaw) jaw.rotation.x = this.face.open * (spec.face.beak ? 0.45 : 0.15) + (emote === 'rugir' ? 0.3 : 0);
+    if (jaw) jaw.rotation.x = this.faceState.open * (spec.face.beak ? 0.45 : 0.15) + (emote === 'rugir' ? 0.3 : 0);
 
     // Glow pulses when celebrating; red flash on hits.
     const u = this.skin?.userData.uniforms as { uFlash: { value: number }; uRimStrength: { value: number } } | undefined;
@@ -883,7 +824,8 @@ export class SculptCreature {
               Math.sin(t * 2.2 + this.phase * 0.6 - sp.chain * 0.8) * (serpent ? 0.1 + 0.2 * this.walkW : 0.12 + move * 0.06);
           else target = clamp(this.vy * 0.03, -0.3, 0.3) + (serpent ? 0 : -this.walkW * 0.05) + (emote === 'dancar' ? Math.sin(et * 6) * 0.2 : 0);
         } else if (role === 'ear') {
-          target = sp.side * (clamp(-this.vy * 0.04, -0.35, 0.35) + Math.sin(t * 0.6 + sp.side) * 0.04 - this.face.brow * 0.1 + (want === 'triste' ? 0.35 : 0));
+          target =
+            sp.side * (clamp(-this.vy * 0.04, -0.35, 0.35) + Math.sin(t * 0.6 + sp.side) * 0.04 - this.faceState.brow * 0.1 + (want === 'triste' ? 0.35 : 0));
         } else if (role === 'wing') {
           target = sp.side * (this.airW * Math.sin(t * 14) * 0.7 + (1 - this.airW) * Math.sin(t * 2.2) * 0.12 + this.pulse * 0.6);
         }
@@ -894,31 +836,19 @@ export class SculptCreature {
     }
   }
 
-  private poseFace(dt: number, gazeYaw: number, gazePitch: number): void {
-    const f = this.face;
-    const lid = clamp(Math.max(f.lid, this.blink), 0, 1);
-    for (const eye of this.eyes) {
-      eye.ball.rotation.set(clamp(-gazePitch * 0.8, -0.3, 0.3) + this.saccY, clamp(gazeYaw * 0.8, -0.4, 0.4) + this.saccX, 0);
-      eye.upper.rotation.set(-0.75 + lid * 2.2, 0, -eye.side * f.tilt * 0.6);
-      eye.lower.rotation.set(0.85 - f.lower * 0.75 - (lid > 0.95 ? 0.2 : 0), 0, 0);
-      eye.brow.position.y = eye.browBase + f.browY * (this.spec?.face.r ?? 0.3);
-      eye.brow.rotation.z = eye.side * f.brow;
+  private poseFace(_dt: number, gazeYaw: number, gazePitch: number): void {
+    this.faceRig?.pose(this.faceState, this.blink, gazeYaw, gazePitch, this.saccX, this.saccY);
+    // Malha do GLB: as shape keys da pele acompanham a expressão (boca, bochechas, testa).
+    const inf = this.mesh?.morphTargetInfluences;
+    const dict = this.mesh?.morphTargetDictionary;
+    if (inf && dict && this.geo?.userData.glb) {
+      const f = this.faceState;
+      const set = (k: string, v: number) => dict[k] !== undefined && (inf[dict[k]] = clamp(v, 0, 1));
+      set('boca', f.open);
+      set('sorriso', Math.max(0, f.curve - 0.5) * 1.6 + Math.max(0, f.lower - 0.1) * 0.6);
+      set('bravo', Math.max(0, f.brow) * 1.8);
+      set('surpresa', Math.max(0, f.browY) * 9 + Math.max(0, -f.brow) * 0.6);
     }
-    const m = this.mouth;
-    if (m) {
-      const open = clamp(f.open, 0, 1);
-      m.inner.scale.set(1.5 + open * 0.3, 0.1 + open * 1.0, 0.6);
-      m.inner.position.y = -open * (this.spec?.face.r ?? 0.3) * 0.08;
-      m.tongue.visible = open > 0.2;
-      const fr = this.spec?.face.r ?? 0.3;
-      m.tongue.position.set(0, -open * fr * 0.12, fr * 0.02);
-      m.tongue.scale.set(1.1, 0.25 + open * 0.3, 1);
-      m.teeth.visible = open > 0.15;
-      m.teeth.scale.set(1.1, 0.35, 0.6);
-      const pick = f.curve > 0.33 ? 0 : f.curve < -0.33 ? 2 : 1;
-      m.lines.forEach((l, i) => (l.visible = i === pick));
-    }
-    void dt;
   }
 
   private poseLegs(dt: number, move: number, far: boolean): void {

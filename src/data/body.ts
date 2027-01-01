@@ -288,6 +288,11 @@ export interface Genome {
   glow: number;
   /** Small proportions from the monster's seed (each around 1): no two look exactly alike. */
   shape?: { head: number; limbs: number; tail: number };
+  /**
+   * Semente extra do rosto (opcional): dois da mesma espécie com sementes diferentes têm rostos diferentes.
+   * O genoma não é salvo (sai do estado do monstro), então este campo não muda o save.
+   */
+  faceSeed?: number;
 }
 
 export const gene = (id: PartId, tier = 1, element: ElementId | null = null): PartGene => ({ id, tier, element });

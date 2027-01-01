@@ -9,7 +9,8 @@ import type { Genome } from '../../data/body';
 import { appendMesh, emptyMesh, sculpt, tube } from './field';
 import { recipe, type SculptSpec } from './recipes';
 
-export const SCULPT_RES = { alto: 56, medio: 44, baixo: 32, longe: 20 } as const;
+// Médio em 43 (era 44): o rosto único (bochechas, focinho, órbitas) somou uns 40 triângulos e a Nuvem 5 passava dos 7200.
+export const SCULPT_RES = { alto: 56, medio: 43, baixo: 32, longe: 20 } as const;
 export type SculptDetail = keyof typeof SCULPT_RES;
 /** Lados dos tubos por nível (0 = o que a receita pede; 8 no alto, para o chefe caber no orçamento). */
 export const SIDES: Record<SculptDetail, number> = { alto: 8, medio: 6, baixo: 5, longe: 4 };
@@ -33,7 +34,38 @@ interface Entry {
 
 const CACHE = new Map<string, Entry>();
 const CACHE_SOFT_MAX = 48;
-const keyOf = (g: Genome, d: SculptDetail) => `${d}|${JSON.stringify(g)}`;
+
+/**
+ * Outra fonte de geometria (os modelos GLB da fase 26). Quando ela tem o modelo da base pronto, a geometria vem
+ * dela (mesmo formato e mesmo esqueleto); quando não tem, ou quando não consegue montar, o esculpido segue valendo.
+ */
+export interface GeometrySource {
+  /** Prefixo da chave de cache quando esta fonte atende o genoma neste nível; null = usa o esculpido. */
+  tag(g: Genome, d: SculptDetail): string | null;
+  build(g: Genome, d: SculptDetail): { geo: THREE.BufferGeometry; tris: number } | null;
+}
+let source: GeometrySource | null = null;
+/** Liga (ou desliga, com null) a fonte extra. A geometria já em cache continua valendo até sair do cache. */
+export function setGeometrySource(s: GeometrySource | null): void {
+  source = s;
+}
+/** `plain` ignora a fonte extra (a galeria mostra o esculpido ao lado do GLB). */
+const keyOf = (g: Genome, d: SculptDetail, plain = false) => `${(!plain && source?.tag(g, d)) || ''}${d}|${JSON.stringify(g)}`;
+
+/** Tenta a fonte extra; se ela falhar, guarda a recusa para não tentar de novo a cada quadro. */
+function fromSource(key: string, g: Genome, d: SculptDetail, plain = false): Entry | null {
+  if (plain || !source || !source.tag(g, d)) return null;
+  let got: { geo: THREE.BufferGeometry; tris: number } | null = null;
+  try {
+    got = source.build(g, d);
+  } catch (e) {
+    console.warn('Modelo GLB falhou; usando a malha esculpida.', e);
+  }
+  if (!got) return null;
+  const e: Entry = { geo: got.geo, users: 0, tris: got.tris };
+  CACHE.set(key, e);
+  return e;
+}
 
 function toGeo(a: Arrays): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
@@ -74,9 +106,9 @@ function store(key: string, a: Arrays): Entry {
 }
 
 /** Geometry right now (cached or built on the spot). Call release() when done. */
-export function acquireNow(g: Genome, d: SculptDetail): { geo: THREE.BufferGeometry; tris: number } {
-  const key = keyOf(g, d);
-  const e = CACHE.get(key) ?? store(key, buildSync(g, d));
+export function acquireNow(g: Genome, d: SculptDetail, plain = false): { geo: THREE.BufferGeometry; tris: number } {
+  const key = keyOf(g, d, plain);
+  const e = CACHE.get(key) ?? fromSource(key, g, d, plain) ?? store(key, buildSync(g, d));
   e.users++;
   return e;
 }
@@ -96,8 +128,9 @@ export function acquireSpecNow(key: string, spec: SculptSpec, d: SculptDetail): 
   return e;
 }
 
-export function isCached(g: Genome, d: SculptDetail): boolean {
-  return CACHE.has(keyOf(g, d));
+export function isCached(g: Genome, d: SculptDetail, plain = false): boolean {
+  const key = keyOf(g, d, plain);
+  return CACHE.has(key) || !!fromSource(key, g, d, plain);
 }
 
 export function release(geo: THREE.BufferGeometry): void {
@@ -166,9 +199,9 @@ function getWorker(): Worker | null {
 }
 
 /** Calls back once the geometry is cached (now if it already is). */
-export function prepare(g: Genome, d: SculptDetail, done: Done): void {
-  const key = keyOf(g, d);
-  if (CACHE.has(key)) return done();
+export function prepare(g: Genome, d: SculptDetail, done: Done, plain = false): void {
+  const key = keyOf(g, d, plain);
+  if (CACHE.has(key) || fromSource(key, g, d, plain)) return done();
   const list = waiting.get(key);
   if (list) return void list.push(done);
   waiting.set(key, [done]);
