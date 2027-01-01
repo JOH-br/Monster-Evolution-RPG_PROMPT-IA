@@ -105,12 +105,12 @@ Cada fase tem entregas e critérios de aceite. Um critério só conta como cumpr
 - Uma receita nova de Bípede na galeria, ao lado da atual (antes e depois).
 
 **Critérios de aceite**
-- [ ] Triângulos dentro do orçamento de `docs/arte.md` §8: alto até 12 mil, médio até 7 mil, baixo até 4 mil (teste que lê o cabeçalho do GLB).
-- [ ] Até 64 ossos por base (limite para celular).
-- [ ] GLB comprimido de até 400 KB por base (meta, a medir).
+- [x] Triângulos dentro do orçamento de `docs/arte.md` §8: alto até 12 mil, médio até 7 mil, baixo até 4 mil (teste que lê o cabeçalho do GLB).
+- [x] Até 64 ossos por base (limite para celular).
+- [x] GLB comprimido de até 400 KB por base (meta, a medir).
 - [ ] Sem nenhum arquivo de terceiros no modelo. O autor é o projeto.
 - [ ] Aprovação do dono na galeria, registrada no `docs/QA.md`.
-- [ ] Se o GLB falhar ao carregar, o monstro cai para a malha procedural e o jogo continua (teste de caminho de erro).
+- [x] Se o GLB falhar ao carregar, o monstro cai para a malha procedural e o jogo continua (teste de caminho de erro).
 
 ### Fase 26: bases e partes completas (modelagem e genoma)
 

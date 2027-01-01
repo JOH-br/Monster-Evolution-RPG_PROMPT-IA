@@ -167,7 +167,7 @@ A ordem que você pediu é Personagens → Terreno → VFX/Áudio → Profiling.
 
 | Sua ordem | Fase do contrato | Estado verificado | O que falta (critério de aceite) |
 | --- | --- | --- | --- |
-| Personagens | 25 (piloto do Bípede em Blender) | Cadeia pronta e testada: base procedural → `.blend` (fora do Git) → GLB → meshopt (18 KB, 1232 triângulos, 6 ossos) → carregado pelo three no Node. **Falta ligar ao jogo** (`GLTFLoader` com fallback para a malha procedural), a receita na galeria e a aprovação do dono | Ligação ao jogo com fallback (teste de caminho de erro), receita de galeria, aprovação do dono, e arte autoral (a base é placeholder de primitivas) |
+| Personagens | 25 (piloto do Bípede em Blender) | Cadeia pronta e testada: base procedural → `.blend` (fora do Git) → GLB → meshopt (18 KB, 1232 triângulos, 6 ossos) → carregado pelo three no Node. Ligação ao portão visual com `GLTFLoader`, `MeshoptDecoder` e fallback procedural implementadas; falta aprovação do dono e arte autoral (o piloto é placeholder de primitivas) | Aprovação do dono na galeria e arte autoral |
 | Personagens | 26 (5 bases e partes) | Partes procedurais (fase 25 e 26 de código) | Shape keys para olhos, boca e sobrancelha; 1000 genomas com 99% diferentes; save da v3 abre igual |
 | Personagens | 27 (movimento) | Clipes por código entregues (`clipes.ts`) | Teste de salto entre quadros e pés sem deslize no terreno. Não há animação autoral |
 | Terreno | 31 (mapa em blocos) | Mapa de 1024 m, blocos, ecologia e erosão no código. Terreno com cor por vértice, sem textura nem splatmap | Medições no navegador (60 FPS, chamadas ≤ 600, travada ≤ 50 ms). Camadas de solo (splatmap ou triplanar) e props de landmark: não existem ainda |

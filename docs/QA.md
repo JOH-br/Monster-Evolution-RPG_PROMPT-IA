@@ -3,6 +3,13 @@
 Passada final da v3 (fase 23). Cada item foi conferido em jogo ou por teste automático.
 Use esta lista de novo antes de cada versão.
 
+## 0. Pipeline de arte — fase 25
+
+- [x] O GLB do piloto do Bípede carrega no Three.js com `MeshoptDecoder`.
+- [x] O piloto cabe no orçamento de triângulos e ossos e pesa menos de 400 KB.
+- [x] Uma falha de carregamento retorna à malha procedural.
+- [ ] Abertura da galeria em `gallery.html`, revisão visual e aprovação do dono do piloto.
+
 ## Como conferir
 
 - `npm test`: testes de regras (missões, conquistas, perfil, aldeias, combate, save…).
