@@ -104,6 +104,8 @@ with sync_playwright() as p:
     S("paisagem('verdejante', 23, {agua: 1, fogo: 1, chuva: 1, vento: 1})")
     over = wait_until(lambda: all(f"camada:{o}" in est()["mundo"]["leitosEmCache"] for o in ["agua", "fogo", "chuva", "vento"]), 4)
     check("camadas de água, fogo, chuva e vento", over, est()["mundo"]["leitosEmCache"])
+    rl = est()["mundo"]["renderLeitos"]
+    check("leitos renderizados no Worker (fora da linha principal)", rl and rl["worker"], rl)
     check("cache de leitos fica no limite", len(est()["mundo"]["leitosEmCache"]) <= 5, est()["mundo"]["leitosEmCache"])
     kinds = pg.evaluate("Object.keys(window.__sons.estado().mundo.disparos).length")
     fired = []

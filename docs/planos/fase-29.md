@@ -12,12 +12,12 @@ Restrição desta onda: `src/game.ts` e `src/main.ts` não são editados (o ALIC
 | Arquivos OGG/WAV renderizados por uma ferramenta | decodificação pronta; custo zero de CPU depois de carregar | sem codificador MP3/OGG com licença permissiva no projeto (o `lamejs` é LGPL e não há `ffmpeg` no ambiente); WAV de 8 s de 10 leitos passaria de 2 MB; repete o que o código já sabe gerar | não compensa |
 | **As duas juntas** | eventos (passos, vozes, balbucio, música, marcadores) em tempo real, com variação a cada toque; leitos de ambiente e resposta de impulso da caverna **renderizados pelo próprio projeto, no aparelho, uma vez** (síntese offline em TypeScript puro) e tocados como amostra em laço | a primeira renderização de um leito custa alguns milissegundos (feita fora do quadro, em ocioso) | **escolhida** |
 
-Por quê: o que é evento precisa variar (passos, vozes e balbucio nunca podem soar iguais) e o que é contínuo precisa ser barato. Um `AudioBufferSourceNode` em laço é o nó mais barato do Web Audio; os filtros e modulações caros do leito rodam uma vez, offline, no renderizador (`src/audio/dsp.ts`). O renderizador é o mesmo no navegador, no teste (Node) e na ferramenta `tools/render-sons.ts`, que exporta os leitos em WAV para o dono ouvir fora do jogo.
+Por quê: o que é evento precisa variar (passos, vozes e balbucio nunca podem soar iguais) e o que é contínuo precisa ser barato. Um `AudioBufferSourceNode` em laço é o nó mais barato do Web Audio; os filtros e modulações caros do leito rodam uma vez, offline, no renderizador (`src/audio/dsp.ts`), dentro de um Worker (`src/audio/bedWorker.ts`), então a troca de bioma não trava o quadro. O renderizador é o mesmo no navegador, no teste (Node) e na ferramenta `tools/render-sons.mjs`, que exporta os leitos em WAV para o dono ouvir fora do jogo (`node tools/render-sons.mjs`, saída em `dist/sons-audicao`, fora do Git).
 
 Consequências:
 - **Nenhum arquivo de som é distribuído** nesta fase (0 bytes pré-carregados). As amostras geradas são registradas no manifesto com licença "projeto" e origem "gerado", para que o manifesto cubra todo som do jogo.
 - O manifesto `assets/audio/licencas.json` e o carregador com `decodeAudioData` ficam prontos para amostras futuras (CC0 ou do projeto). O teste de manifesto varre o repositório inteiro atrás de arquivos de áudio.
-- Desvio registrado do texto do contrato ("amostras em MP3"): MP3 exigiria um codificador que não temos com licença permissiva; como nenhuma amostra vira arquivo, o formato não se aplica. Se o dono quiser arquivos, `tools/render-sons.ts --saida <pasta>` gera WAV e o carregador aceita WAV, OGG e MP3.
+- Desvio registrado do texto do contrato ("amostras em MP3"): MP3 exigiria um codificador que não temos com licença permissiva; como nenhuma amostra vira arquivo, o formato não se aplica. Se o dono quiser arquivos, `node tools/render-sons.mjs <pasta>` gera WAV e o carregador aceita WAV, OGG e MP3.
 - Campo "fonte (URL)" do manifesto: o repositório é público e não leva URLs. A fonte é o nome do site e o identificador do som (terceiros) ou o caminho do código que gera (projeto).
 
 ## 2. Referências pesquisadas
@@ -48,6 +48,7 @@ src/data/footsteps.ts     dados: superfícies de passo e a superfície de cada b
 src/data/musicThemes.ts   dados: tema de cada lugar (tonalidade, modo, andamento, timbres, acordes)
 src/audio/dsp.ts          puro: PRNG com semente, ruído branco/rosa/marrom, biquad, envelopes, laço sem emenda, análise (RMS, pico, DC)
 src/audio/beds.ts         puro: renderiza o leito de cada paisagem e a resposta de impulso da caverna
+src/audio/bedWorker.ts    Worker: renderiza o leito fora da linha principal (bedRenderer.ts cai para setTimeout sem Worker)
 src/audio/mixer.ts        puro: categorias, volumes das Configurações, ducking, limites de vozes, predefinição de compressor
 src/audio/musicDirector.ts puro: perigo, hora e lugar -> ganho de cada camada, troca de tema em compasso, marcadores
 src/audio/composer.ts     puro: notas de cada camada por tempo (acordes, baixo, melodia gerada com semente, percussão)
@@ -63,7 +64,8 @@ src/audio/soundWorld.ts   fachada: recebe o estado do jogo e distribui para mús
 src/audio/sampleBank.ts   Web Audio: carrega amostras do manifesto com decodeAudioData (pronto, vazio nesta fase)
 src/audio/audioEngine.ts  continua a API antiga; agora monta o grafo por categoria e expõe `mundo` e `voz`
 sons.html + src/sons.ts   página de teste de som (entrada extra do Vite)
-tools/render-sons.ts      exporta os leitos renderizados em WAV para audição
+tools/render-sons.mjs     exporta os leitos renderizados em WAV para audição
+tools/smokes/smoke_sons.py smoke headless da sala de som e do jogo
 ```
 
 Grafo de áudio:
@@ -137,7 +139,7 @@ Temas (originais, só escalas e andamentos):
 | caverna | ar parado grave | gota 10 (com eco), pedrinha 1,5, sopro de túnel 2 |
 | aldeia | o leito do bioma mais baixo | martelo distante (dia 2), fogueira 8 |
 
-Caverna com eco: reverberação por convolução com resposta de impulso gerada (2,6 s no PC, 1,6 s no celular) e envio de 0,55 para ambiente, passos e vozes. Fora da caverna o envio é 0,08 (aberto) ou 0,15 (aldeia).
+Caverna com eco: reverberação por convolução com resposta de impulso gerada na taxa do AudioContext (o `ConvolverNode` exige; 2,6 s no PC, 1,6 s no celular) e envio de 0,55 para ambiente, passos e vozes. Fora da caverna o envio é 0,08 (aberto) ou 0,15 (aldeia).
 
 **Passos.** Superfícies: `grama`, `neve`, `areia`, `pedra`, `madeira`, `aguaRasa` (contrato) e `lama` (pântano). Receita de cada passo (inspirada no modelo impacto + grãos):
 - impacto grave (todas, menos água): seno que cai, 70 a 160 Hz, mais grave e mais forte com o peso;
@@ -188,7 +190,8 @@ Meus:
 
 ## 7. Riscos
 
-- Leito renderizado na hora da troca de bioma: render de 8 s a 16 kHz custa cerca de 10 ms; é feito em ocioso, e enquanto não fica pronto o leito anterior continua.
+- Leito renderizado na troca de bioma: medido 14 a 32 ms no PC (Node) e 17 a 76 ms no Chrome headless; por isso roda num Worker, e enquanto não fica pronto o leito anterior continua tocando.
+- Chrome não avança automação exponencial (`setTargetAtTime`) de um nó parado: volumes e ducking usam rampa linear e guardam o último alvo, senão o primeiro som depois de zerar um controle ainda sairia alto (achado no smoke).
 - Navegador em segundo plano congela temporizadores: o agendador só agenda o que falta ao voltar (não acumula).
 - Safari antigo: `webkitAudioContext` continua aceito.
 
@@ -215,3 +218,20 @@ Chamadas novas (todas em `this.audio`):
 | celular | `audio.setPerfilDeSaida(perfilDeSaidaPadrao())` no início |
 
 Estado que alimenta a música: `perigo` (de `perigoDe`, com as ameaças do `threatCount`), `hora` (de `hourOf(clock)`), `bioma` (de `world.biomeAt`), `lugar` (`aberto`, `caverna`, `aldeia`, `interior`, `masmorra`), `chefe` (id da raiz de nota e fase).
+
+## 9. Resultado (fechamento da fase)
+
+| Critério | Status | Evidência |
+| --- | --- | --- |
+| Todo arquivo de som tem entrada no manifesto; licença CC0 ou do projeto; CC-BY só com crédito; NC proibida | ✅ | `tests/somManifesto.test.ts` varre o repositório inteiro (0 arquivos de som hoje; 13 amostras geradas registradas) e testa cada regra do validador |
+| Peso pré-carregado até 2 MB | ✅ | 0 bytes (nenhum arquivo); teste do orçamento; memória das amostras geradas 3,6 MB de 4 MB (teste) |
+| Som até 50 ms depois do evento | ✅ no motor; total depende do aparelho | smoke: 0,6 a 10 ms do evento até o sinal no grafo (12 medidas). O Chrome headless informa 40 a 48 ms de latência de saída (dispositivo falso); no aparelho real, a sala de som mede motor + aparelho (roteiro de QA) |
+| Volumes das Configurações continuam valendo | ✅ | `tests/somMixer.test.ts` (os 3 controles da v3 nas 5 categorias, save antigo) e smoke (música 0 zera a música; efeitos 0 deixa o sinal em 0,0000, efeitos 0,8 dá 0,069) |
+| Música em camadas por perigo, hora e lugar | ✅ | `tests/somMusica.test.ts` (26 testes) e smoke (8 temas, 8 camadas sozinhas, perigo liga o combate com marcador) |
+| Ambiente por bioma, com pântano e planalto, caverna com eco | ✅ | `tests/somAmbiente.test.ts` e smoke (7 paisagens, 4 camadas de proximidade, 21 disparos, Worker) |
+| Passos por superfície | ✅ | 7 superfícies (6 do contrato + lama), testes de receita, peso e alternância; smoke toca todas |
+| Voz por espécie | ✅ | 42 espécies + 3 selvagens + 4 chefes, todas diferentes (teste); smoke toca as 49 |
+| Balbucio com timbre por personagem e API `voice.say` | ✅ | 12 perfis prontos + perfil estável por id; testes de sílaba, pontuação, limite, determinismo e da API (avisos de sílaba para a boca); smoke faz os 12 falarem com ducking |
+| Mixagem por categoria e compressor para celular | ✅ | `mixer.ts` + testes; smoke troca o perfil para celular |
+
+Testes: 52 arquivos, 695 passando (+1 falha esperada que já existia). Os arquivos novos da fase somam 6 arquivos de teste de som (`audio`, `somManifesto`, `somMusica`, `somAmbiente`, `somPassosVozes`, `somMixer`). `npx tsc --noEmit` e `npx vite build` passam. Smoke `tools/smokes/smoke_sons.py`: 46/46. Smokes antigos de música e chefe (16 e 13): 17/17 e 61/61.

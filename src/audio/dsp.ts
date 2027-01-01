@@ -140,15 +140,23 @@ export class Biquad {
  * Modulação suave e periódica no laço: soma de senos com número inteiro de ciclos no
  * período do laço (`period`, padrão = `length`), então o fim emenda no começo. Valores em ±1.
  */
-export function loopLfo(length: number, cycles: readonly number[], random: () => number, period = length): Float32Array {
+export function loopLfo(length: number, cycles: readonly number[], random: () => number, period = length, step = 32): Float32Array {
   const out = new Float32Array(length);
   const phases = cycles.map(() => random() * Math.PI * 2);
   const weights = cycles.map((_, i) => 1 / (i + 1));
   const norm = weights.reduce((a, b) => a + b, 0) || 1;
-  for (let i = 0; i < length; i++) {
+  const at = (i: number) => {
     let v = 0;
     for (let k = 0; k < cycles.length; k++) v += weights[k] * Math.sin((2 * Math.PI * cycles[k] * i) / period + phases[k]);
-    out[i] = v / norm;
+    return v / norm;
+  };
+  // A modulação é lentíssima (poucos ciclos em 8 s): calcula a cada `step` amostras e interpola.
+  let a = at(0);
+  for (let i = 0; i < length; i += step) {
+    const b = at(i + step);
+    const n = Math.min(step, length - i);
+    for (let j = 0; j < n; j++) out[i + j] = a + ((b - a) * j) / step;
+    a = b;
   }
   return out;
 }

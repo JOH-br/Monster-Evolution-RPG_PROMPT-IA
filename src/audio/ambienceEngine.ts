@@ -1,5 +1,6 @@
 import { OVERLAY_IDS, OVERLAYS, SOUNDSCAPES, type Emitter, type OverlayId, type Periodo, type SoundscapeId } from '../data/soundscapes';
-import { BED_CACHE, BED_RATE, LruCache, renderOverlayBed, renderSoundscapeBed } from './beds';
+import { BedRenderer } from './bedRenderer';
+import { BED_CACHE, BED_RATE, LruCache } from './beds';
 import { between, rng } from './dsp';
 import { emitterNotes, emitterRate, nextEmitterDelay } from './emitters';
 import { VOICE_LIMITS, VoicePool } from './mixer';
@@ -9,7 +10,8 @@ import { toAudioBuffer, type NotePlayer } from './notePlayer';
  * Motor de ambiente (fase 29): o leito em laço da paisagem (com troca cruzada de 3 s), as
  * camadas por proximidade (água, fogo, chuva, vento), as rajadas em tempo real sobre o leito
  * e os disparos aleatórios por período do dia. Os leitos são renderizados pelo próprio projeto
- * (`beds.ts`) na primeira vez que são pedidos e ficam num cache pequeno.
+ * (`beds.ts`) num Worker na primeira vez que são pedidos e ficam num cache pequeno; enquanto o
+ * leito novo não fica pronto, o anterior continua tocando (a troca de bioma nunca trava o quadro).
  */
 
 export interface AmbienceState {
@@ -41,6 +43,10 @@ export class AmbienceEngine {
   private readonly pool = new VoicePool(VOICE_LIMITS.ambiente, 'descartar');
   private nextGust = 0;
   private bedSince = 0;
+  private readonly renderer = new BedRenderer();
+  private readonly requested = new Set<string>();
+  private wantBed: string | null = null;
+  private readonly wantOverlay = new Map<OverlayId, number>();
   /** Disparos tocados por tipo (página de teste e depuração). */
   readonly fired: Record<string, number> = {};
 
@@ -79,21 +85,35 @@ export class AmbienceEngine {
     if (!prev || prev.periodo !== s.periodo || prev.paisagem !== s.paisagem) this.nextAt.clear();
   }
 
-  /** Buffer do leito, renderizado na hora se ainda não estiver no cache. */
-  private bedBuffer(key: string): AudioBuffer {
+  /** Tempos de renderização dos leitos (ms) e se o Worker está em uso (depuração). */
+  renderInfo(): { worker: boolean; tempos: Record<string, number> } {
+    return { worker: this.renderer.usaWorker, tempos: { ...this.renderer.tempos } };
+  }
+
+  /** Buffer do leito se já estiver pronto; senão pede a renderização e devolve null. */
+  private bedBuffer(key: string): AudioBuffer | null {
     const hit = this.bedCache.get(key);
     if (hit) return hit;
-    const [kind, id] = key.split(':');
-    const data = kind === 'leito' ? renderSoundscapeBed(id as SoundscapeId) : renderOverlayBed(id as OverlayId);
-    const buf = toAudioBuffer(this.ctx, [data], BED_RATE);
-    this.bedCache.set(key, buf);
-    return buf;
+    if (!this.requested.has(key)) {
+      this.requested.add(key);
+      void this.renderer.render(key).then((data) => {
+        this.requested.delete(key);
+        this.bedCache.set(key, toAudioBuffer(this.ctx, [data], BED_RATE));
+        this.refresh();
+      });
+    }
+    return null;
+  }
+
+  /** Um leito ficou pronto: aplica o que está pendente. */
+  private refresh(): void {
+    this.applyBed();
+    for (const [id, level] of this.wantOverlay) this.setOverlay(id, level);
   }
 
   /** Duas fontes do mesmo leito, defasadas meio laço e abertas em L e R: estéreo sem custo de memória. */
-  private startBed(key: string, level: number, fade: number): BedVoice {
+  private startBed(key: string, buf: AudioBuffer, level: number, fade: number): BedVoice {
     const ctx = this.ctx;
-    const buf = this.bedBuffer(key);
     const gain = ctx.createGain();
     const t = ctx.currentTime;
     gain.gain.setValueAtTime(0, t);
@@ -127,14 +147,22 @@ export class AmbienceEngine {
   }
 
   private switchBed(id: SoundscapeId): void {
-    const key = `leito:${id}`;
-    if (this.bed?.key === key) return;
+    this.wantBed = `leito:${id}`;
+    this.applyBed();
+  }
+
+  private applyBed(): void {
+    const key = this.wantBed;
+    if (!key || this.bed?.key === key) return;
+    const buf = this.bedBuffer(key);
+    if (!buf) return;
     if (this.bed) this.fadeOut(this.bed, BED_CROSSFADE);
-    this.bed = this.startBed(key, 1, this.bed ? BED_CROSSFADE : 1.5);
+    this.bed = this.startBed(key, buf, 1, this.bed ? BED_CROSSFADE : 1.5);
     this.bedSince = this.ctx.currentTime;
   }
 
   private setOverlay(id: OverlayId, level: number): void {
+    this.wantOverlay.set(id, level);
     const v = this.overlays.get(id);
     const t = this.ctx.currentTime;
     if (level < 0.01) {
@@ -144,8 +172,12 @@ export class AmbienceEngine {
       }
       return;
     }
-    if (!v) this.overlays.set(id, this.startBed(`camada:${id}`, level, 1.5));
-    else v.gain.gain.setTargetAtTime(level, t, 0.4);
+    if (v) {
+      v.gain.gain.setTargetAtTime(level, t, 0.4);
+      return;
+    }
+    const buf = this.bedBuffer(`camada:${id}`);
+    if (buf) this.overlays.set(id, this.startBed(`camada:${id}`, buf, level, 1.5));
   }
 
   /** Emissores ativos agora: os da paisagem e os das camadas ligadas (com peso pelo volume). */

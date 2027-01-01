@@ -70,6 +70,8 @@ export interface WorldSnapshot {
   leitosEmCache: string[];
   disparos: Record<string, number>;
   marcadores: StingerKind[];
+  /** Leitos renderizados no Worker? E quanto tempo cada um levou (ms). */
+  renderLeitos: { worker: boolean; tempos: Record<string, number> } | null;
 }
 
 export class SoundWorld {
@@ -201,6 +203,7 @@ export class SoundWorld {
       leitosEmCache: this.ambience?.cachedBeds() ?? [],
       disparos: { ...(this.ambience?.fired ?? {}) },
       marcadores: [...this.stingerLog],
+      renderLeitos: this.ambience?.renderInfo() ?? null,
     };
   }
 }
