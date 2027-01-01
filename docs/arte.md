@@ -120,15 +120,15 @@ antenas quadradas (tubos de 6 lados).
 
 **Fontes usadas** (pesquisa curta, sem nada baixado para o jogo):
 
-- Inigo Quilez, *smooth minimum*: https://iquilezles.org/articles/smin/
+- Artigo clássico sobre *smooth minimum* (união suave de campos de distância)
   - Usado: o smin polinomial já é a união suave do campo. O artigo confirma que `k` é a
     espessura do pescoço da união e a folga da caixa de limites.
-- Mikola Lysenko / 0fps, *Smooth voxel terrain* (parte 2): https://0fps.net/2012/07/12/smooth-voxel-terrain-part-2/
+- Blog 0fps, *Smooth voxel terrain* (parte 2)
   - Usado: o surface nets com a média das arestas deixa um chanfro. Assentar os vértices na
     superfície e relaxar a malha (elástico) tira esse efeito. Foi o que se implementou.
-- three.js, *MeshToonMaterial* (gradientMap com NearestFilter): https://threejs.org/docs/pages/MeshToonMaterial.html
+- three.js, *MeshToonMaterial* (gradientMap com NearestFilter)
   - Já era o sombreado toon. Mantido.
-- gkjohnson/three-mesh-bvh: https://github.com/gkjohnson/three-mesh-bvh
+- gkjohnson/three-mesh-bvh
   - Avaliado e não usado: serve para raycast e consultas espaciais, e aqui não há nenhum.
 - Busca de skills e repositórios no GitHub (`gh search`): não achou skill de modelagem 3D
   útil. Os resultados de Blender + Claude eram servidores MCP de 0 a 1 estrela, sem nada para

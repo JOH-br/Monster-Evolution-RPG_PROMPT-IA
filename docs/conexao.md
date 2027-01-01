@@ -59,7 +59,7 @@ Encurtar de verdade exige o código curto de 8 caracteres da fase 33a (servidor 
 
 - `src/net/qr.ts` escolhe sozinho o modo: **alfanumérico** quando o texto só tem `0-9 A-Z` espaço e
   `$%*+-./:`, senão **byte**. O código de resposta cabe no alfanumérico.
-- O link de convite precisa de letras minúsculas (`https://…`), então fica em modo byte. Assim a câmera
+- O link de convite precisa de letras minúsculas (o endereço começa com o protocolo em minúsculas), então fica em modo byte. Assim a câmera
   do celular continua abrindo a tela de entrada, como na fase 24.
 - `src/net/qrScan.ts` (jsQR) lê os dois modos.
 

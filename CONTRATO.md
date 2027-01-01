@@ -90,7 +90,7 @@ Cada fase tem entregas e critérios de aceite. Um critério só conta como cumpr
 - [x] Um código gerado por `encodeQr` é desenhado em pixels RGBA e lido de volta com o mesmo texto (`tests/qrScan.test.ts`, 5 testes, incluindo código grande e com cores invertidas).
 - [x] O convite de sala inteiro (código, link `#sala=` e sinal) sobrevive ao ida e volta.
 - [x] Imagem sem código, ou com tamanho errado, devolve nada sem travar.
-- [x] Com a câmera bloqueada (endereço `http://` de rede local), a tela diz o motivo e oferece a foto.
+- [x] Com a câmera bloqueada (endereço de rede local sem HTTPS), a tela diz o motivo e oferece a foto.
 - [x] A câmera é desligada ao ler, ao cancelar e ao fechar a tela.
 - [ ] Verificado em aparelho real (celular Android com o APK, e PC com HTTPS): pendente do dono.
 
@@ -342,7 +342,7 @@ Motivo de A continuar como reserva: ele não depende de servidor, e o dono pode 
 | Voo vira arma de fuga | Jogo desequilibrado | Regras da fase 30: dano no ar ×0,75, selvagem acerta até 3 m, sem voo em chefe e Fenda, tuning pelo dono. |
 | Mapa maior quebra saves e missões | Progresso perdido | Centro de 480 m idêntico, teste de lugares dentro do mapa, teste de save da v3. |
 | Blocos do mundo travam o jogo ao cruzar | Travadas | Worker para a malha, carregamento à frente, medição de 50 ms. |
-| Câmera não abre em `http://` de rede local | Leitura do QR por câmera falha no celular de teste | Foto como reserva (já feito). Para câmera, o jogo precisa de HTTPS, localhost ou APK. Hospedar o build em HTTPS. |
+| Câmera não abre em endereço de rede local sem HTTPS | Leitura do QR por câmera falha no celular de teste | Foto como reserva (já feito). Para câmera, o jogo precisa de HTTPS, localhost ou APK. Hospedar o build em HTTPS. |
 | Permissão de câmera no APK | Câmera não abre no app | `android.permission.CAMERA` e `uses-feature required="false"` já no manifesto; teste no aparelho (fase 34). Sem a permissão, a foto continua. |
 | mDNS bloqueado, conexão na LAN falha | Conexão falha na mesma rede | Código e QR continuam; TURN como reserva na fase 33. |
 | Serviço de sinalização e TURN com custo | Custo mensal | Custo medido e aprovado pelo dono (fase 33). Relé sem dados do jogo e sem registro de IP além do necessário. |
@@ -397,27 +397,27 @@ Ordem recomendada: 25, 26, 27, depois 28 e 29 em paralelo, depois 30. A fase 31 
 ## 11. Fontes e verificações
 
 **Consultadas com WebFetch nesta passada (2027-01-01):**
-- https://github.com/cozmo/jsQR: Apache-2.0, assinatura da função, entrada RGBA, campos do resultado, custo de `attemptBoth`.
-- https://developer.mozilla.org/en-US/docs/Web/API/BarcodeDetector: disponibilidade limitada, experimental, contexto seguro.
-- https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts: `localhost` é seguro, `http://192.168.x.x` não é.
-- https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia: exige contexto seguro e permissão do usuário.
-- https://threejs.org/docs/pages/GLTFLoader.html: `setMeshoptDecoder`, `setDRACOLoader`, extensões suportadas.
-- https://github.com/zeux/meshoptimizer: licença MIT, `EXT_meshopt_compression`, velocidades de decodificação citadas.
-- https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html: glTF 2.0.1, 2021-10-11.
-- https://developer.mozilla.org/en-US/docs/Web/API/RTCIceServer: credenciais TURN (`username` e `credential`).
-- https://raw.githubusercontent.com/coturn/coturn/master/LICENSE: licença BSD de três cláusulas.
-- https://github.com/coturn/coturn: STUN e TURN, projeto ativo.
-- https://datatracker.ietf.org/doc/html/draft-ietf-rtcweb-mdns-ice-candidates: candidatos `.local`, conexão na LAN pode falhar, fallback para TURN.
-- https://capacitorjs.com/docs/plugins: plugins nativos; a página não lista API de descoberta na LAN.
-- https://freesound.org/help/faq/: CC0, CC-BY e CC-BY-NC.
-- https://howlerjs.com: Web Audio com fallback para HTML5 Audio, sprites, formatos (a página não diz a licença; a versão citada é a v2.2.3).
+- repositório cozmo/jsQR: Apache-2.0, assinatura da função, entrada RGBA, campos do resultado, custo de `attemptBoth`.
+- developer.mozilla.org (BarcodeDetector): disponibilidade limitada, experimental, contexto seguro.
+- developer.mozilla.org (Secure_Contexts): `localhost` é seguro, um IP de rede local sem HTTPS não é.
+- developer.mozilla.org (getUserMedia): exige contexto seguro e permissão do usuário.
+- threejs.org (GLTFLoader): `setMeshoptDecoder`, `setDRACOLoader`, extensões suportadas.
+- repositório zeux/meshoptimizer: licença MIT, `EXT_meshopt_compression`, velocidades de decodificação citadas.
+- registry.khronos.org (glTF-2.0): glTF 2.0.1, 2021-10-11.
+- developer.mozilla.org (RTCIceServer): credenciais TURN (`username` e `credential`).
+- licença do coturn/coturn: licença BSD de três cláusulas.
+- repositório coturn/coturn: STUN e TURN, projeto ativo.
+- datatracker.ietf.org (draft-ietf-rtcweb-mdns-ice-candidates): candidatos `.local`, conexão na LAN pode falhar, fallback para TURN.
+- capacitorjs.com (plugins): plugins nativos; a página não lista API de descoberta na LAN.
+- freesound.org (faq): CC0, CC-BY e CC-BY-NC.
+- howlerjs.com: Web Audio com fallback para HTML5 Audio, sprites, formatos (a página não diz a licença; a versão citada é a v2.2.3).
 
 **Registro do npm (`npm view`), nesta passada:** jsqr 1.4.0 (Apache-2.0; última publicação 2021-04-24), three 0.188.0, vite 8.4.6, vitest 5.1.2, typescript 7.1.2, @capacitor/core 9.2.1, howler 2.2.4, tone 15.1.22, meshoptimizer 1.3.0, @gltf-transform/core 4.5.1.
 
 **Não conferidas (pré-requisito antes de usar):**
 - Blender: a página de licença respondeu 403 nas duas tentativas. A licença (GPL) e se ela vale para os modelos exportados precisam ser conferidas antes da fase 25.
-- Kenney (https://kenney.nl/support) e Mixamo (https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html): responderam 403. Nenhum dos dois entra neste contrato até a licença ser lida.
-- CMU Graphics Lab Motion Capture (http://mocap.cs.cmu.edu/): não abriu nesta passada (conexão recusada). Não é usado.
+- Kenney e Mixamo: responderam 403. Nenhum dos dois entra neste contrato até a licença ser lida.
+- CMU Graphics Lab Motion Capture: não abriu nesta passada (conexão recusada). Não é usado.
 - Howler.js: a licença não aparece na página consultada.
 
 ---

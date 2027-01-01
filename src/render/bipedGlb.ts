@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-export const BIPED_GLB_URL = '/modelos/bipede_base.glb';
+export const BIPED_GLB_URL = `${import.meta.env.BASE_URL}modelos/bipede_base.glb`; // relativo: funciona no .exe, no .apk e em subpasta
 
 export interface BipedGlb {
   root: THREE.Group;

@@ -101,7 +101,7 @@ class ValidarGlb(unittest.TestCase):
         self.assertTrue(self.analisar(montar_glb([("corpo", 4)], ossos=vg.MAX_OSSOS))["aprovado"])
 
     def test_acusa_referencia_externa(self):
-        r = self.analisar(montar_glb([("corpo", 4)], uri_textura="https://exemplo.com/pele.png"))
+        r = self.analisar(montar_glb([("corpo", 4)], uri_textura="https://example.com/pele.png"))
         self.assertFalse(r["aprovado"])
         self.assertTrue(any("externa" in e for e in r["erros"]))
 
