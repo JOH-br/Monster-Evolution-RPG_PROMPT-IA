@@ -107,7 +107,8 @@ export const duracaoCena = (c: CenaDef): number => c.tomadas.reduce((n, t) => n 
 
 /** Suaviza o começo e o fim de cada movimento. */
 const suave = (x: number): number => x * x * (3 - 2 * x);
-const mix = (a: [number, number, number], b: [number, number, number], k: number): [number, number, number] => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const mix = (a: [number, number, number], b: [number, number, number], k: number): [number, number, number] =>
+  k >= 1 ? [b[0], b[1], b[2]] : [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
 /** A pose num instante: a câmera vai da tomada anterior até a atual na primeira metade da tomada e segura. */
 export function poseEm(c: CenaEmCurso, t: number): PoseCena {

@@ -1,5 +1,6 @@
 import type { ItemId } from './items';
 import type { ReceitaId } from './receitas';
+import type { WildSpeciesId } from './wild';
 
 /**
  * Fim de jogo (fase 38): regras especiais do desafio da semana, números da corrida de chefes e da
@@ -65,6 +66,12 @@ export const DESAFIO = {
   maxPorOnda: 8,
   maxSegundos: 300,
 } as const;
+
+/**
+ * As espécies que o desafio da semana sorteia. Lista fixa de propósito: uma espécie nova no jogo não muda os
+ * desafios já gerados. Para incluir espécies novas, acrescente no fim (muda os desafios dali para a frente).
+ */
+export const ESPECIES_DESAFIO: readonly WildSpeciesId[] = ['rasteiro', 'geadinho', 'escaldante'];
 
 export const CORRIDA = {
   nivelBase: 24,

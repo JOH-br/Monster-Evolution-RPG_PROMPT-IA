@@ -1,6 +1,6 @@
 import { hashCell } from '../core/rng';
 import { BOSS_IDS, CREATURES, isBossId, type BossId, type CreatureId } from '../data/bosses';
-import { CORRIDA, DESAFIO, MARCOS, RECOMPENSA_MARCO, RECOMPENSA_MARCO_CHEFE, REGRA_IDS, REGRAS_ESPECIAIS, SEM_FIM, type RegraEspecialDef, type RegraEspecialId } from '../data/fimDeJogo';
+import { CORRIDA, DESAFIO, ESPECIES_DESAFIO, MARCOS, RECOMPENSA_MARCO, RECOMPENSA_MARCO_CHEFE, REGRA_IDS, REGRAS_ESPECIAIS, SEM_FIM, type RegraEspecialDef, type RegraEspecialId } from '../data/fimDeJogo';
 import { ITEMS } from '../data/items';
 import { RECEITAS } from '../data/receitas';
 import { RIFT_MODIFIER_IDS, RIFT_MODIFIERS, type RiftModifierDef, type RiftModifierId } from '../data/riftModifiers';
@@ -66,7 +66,7 @@ export function desafioDaSemana(semana: number): DesafioSemanal {
     const count = Math.max(1, Math.min(DESAFIO.maxPorOnda, 2 + w + foes));
     const eliteCount = Math.min(count, (w === DESAFIO.ondas - 1 ? 2 : w >= 2 ? 1 : 0) + elites);
     const onda: RiftFoe[] = [];
-    for (let i = 0; i < count; i++) onda.push({ species: WILD_IDS[h(100 + w * 16 + i) % WILD_IDS.length], level: nivel + (w === DESAFIO.ondas - 1 ? 1 : 0), elite: i < eliteCount });
+    for (let i = 0; i < count; i++) onda.push({ species: ESPECIES_DESAFIO[h(100 + w * 16 + i) % ESPECIES_DESAFIO.length], level: nivel + (w === DESAFIO.ondas - 1 ? 1 : 0), elite: i < eliteCount });
     ondas.push(onda);
   }
   const total = ondas.reduce((a, o) => a + o.length, 0);
