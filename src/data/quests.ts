@@ -6,6 +6,11 @@ import type { TotemId, VillageId } from './places';
 import type { WildSpeciesId } from './wild';
 import type { GroundId } from '../systems/training';
 import { VILLAGE_QUESTS, type VillageBoardId } from './villageLife';
+import type { ReceitaId } from './receitas';
+import type { FinalId } from './historia';
+import { QUESTS_HISTORIA } from './historia';
+import { QUESTS_PESSOAIS } from './moradores';
+import { QUESTS_V4, type LugarNovoId } from './missoesV4';
 
 export type QuestKind = 'campanha' | 'lateral' | 'diaria';
 /** Who gives or receives a quest: an NPC or the board in the clearing. */
@@ -27,7 +32,21 @@ export type Objective =
   /** Phase 22: hold the village through waves of wilds. */
   | { type: 'defender'; village: VillageId; waves: number }
   /** Phase 22: bring the materials; on turn-in the village builds it. */
-  | { type: 'construir'; village: VillageId; build: string; items: Array<[ItemId, number]> };
+  | { type: 'construir'; village: VillageId; build: string; items: Array<[ItemId, number]> }
+  /** Fase 36/37: cook a dish or potion (any when `receita` is missing). */
+  | { type: 'cozinhar'; receita?: ReceitaId; count: number }
+  /** Fase 36/37: help wilds in need (the companion path). */
+  | { type: 'ajudar'; species?: WildSpeciesId; count: number }
+  /** Fase 37: pages of the lore diary unlocked (total). */
+  | { type: 'lore'; count: number }
+  /** Fase 37: be at a place between two hours of the day (wraps around midnight when de > ate). */
+  | { type: 'vigiar'; x: number; z: number; radius: number; label: string; de: number; ate: number }
+  /** Fase 37: have a companion by your side. */
+  | { type: 'companheiro' }
+  /** Fase 37: win a Fenda of this tier or higher. */
+  | { type: 'fenda'; tier: number }
+  /** Fase 37: a place in the new biomes (the MAPA agent fills LUGARES_NOVOS). */
+  | { type: 'lugarNovo'; lugar: LugarNovoId; radius: number };
 
 export interface QuestRewards {
   xp: number;
@@ -36,6 +55,10 @@ export interface QuestRewards {
   skillPoints?: number;
   rep?: Partial<Record<VillageId, number>>;
   recipe?: GearBaseId;
+  /** Fase 37: affinity points with villagers. */
+  afinidade?: Partial<Record<NpcId, number>>;
+  /** Fase 36: a cooking recipe learned. */
+  receita?: ReceitaId;
 }
 
 /** Phase 32: an option may also set a build's style (an obra) in its village; the rewards (rep may be negative) apply too. */
@@ -44,13 +67,17 @@ export interface QuestChoiceOption {
   reply: string;
   rewards: QuestRewards;
   obra?: { village: VillageId; build: string; estilo: string };
+  /** Fase 37: the option is open only when this condition holds (see systems/historia, CONDICOES). */
+  cond?: string;
+  /** Fase 37: choosing it ends the campaign with this ending. */
+  final?: FinalId;
 }
 
 export interface QuestDef {
   id: string;
   title: string;
   kind: QuestKind;
-  act?: 1 | 2 | 3;
+  act?: ActId;
   giver: QuestGiver;
   /** Who takes the quest back (defaults to the giver). */
   turnIn?: QuestGiver;
@@ -71,7 +98,13 @@ export interface QuestDef {
   choice?: { prompt: string; options: QuestChoiceOption[] };
   /** Phase 32: only offered after these choices were made (quest id → option index). Branches of a quest line. */
   requiresChoice?: Array<{ quest: string; option: number }>;
+  /** Fase 37: a personal request, offered from this many hearts of affinity with its giver. */
+  minAfinidade?: number;
+  /** Fase 37: camera scenes played when the quest is accepted and when it is turned in (ids of CENAS). */
+  cena?: { inicio?: string; fim?: string };
 }
+
+export type ActId = 1 | 2 | 3 | 4 | 5;
 
 const q = (d: QuestDef): QuestDef => d;
 
@@ -405,7 +438,18 @@ export const QUESTS: QuestDef[] = [
     requires: ['c2_oasis'],
   }),
   ...VILLAGE_QUESTS,
+  // Fase 37: atos 4 e 5, pedidos pessoais dos moradores e missões novas.
+  ...QUESTS_HISTORIA,
+  ...QUESTS_PESSOAIS,
+  ...QUESTS_V4,
 ];
 
 export const QUEST_MAP = new Map(QUESTS.map((d) => [d.id, d]));
-export const ACT_NAMES: Record<1 | 2 | 3, string> = { 1: 'Ato 1: O Vale', 2: 'Ato 2: Gelo e Brasa', 3: 'Ato 3: A Fenda' };
+export const ACT_NAMES: Record<ActId, string> = {
+  1: 'Ato 1: O Vale',
+  2: 'Ato 2: Gelo e Brasa',
+  3: 'Ato 3: A Fenda',
+  4: 'Ato 4: Os Ecos',
+  5: 'Ato 5: O Coração de Verdelume',
+};
+export const ACT_IDS: readonly ActId[] = [1, 2, 3, 4, 5];

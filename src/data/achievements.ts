@@ -1,4 +1,6 @@
 import type { Reward } from './cosmetics';
+import { LORE } from './lore';
+import { RECEITA_IDS } from './receitas';
 
 /**
  * Achievements (phase 11, remade in phase 22): kept per profile, across every save. Each has a
@@ -149,9 +151,30 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   a('duelo', '🥊', 'Vencedor do ringue', 'Vença um duelo no ringue.', 'bronze', 'estilo'),
   a('rede', '📡', 'Visita na rede', 'Entre numa sala pela rede local.', 'prata', 'estilo', 1, { secret: true }),
   a('festaFrame', '🎊', 'Confete', 'Veja a festa de uma aldeia.', 'bronze', 'estilo', 1, { secret: true, ...frame('festa') }),
+
+  // ---------- Fases 36 a 38 (v4): acessórios do editor de aparência saem destas e das acima (data/aparencia.ts) ----------
+  a('ato4', '🌫️', 'Os Ecos', 'Termine o Ato 4.', 'prata', 'jornada'),
+  a('ato5', '💓', 'O Coração', 'Chegue a um final da campanha.', 'ouro', 'jornada'),
+  a('finais2', '🔀', 'Outro caminho', 'Veja 2 finais diferentes.', 'ouro', 'jornada', 2),
+  a('finaisTodos', '🌈', 'Todos os caminhos', 'Veja os 4 finais.', 'ouro', 'jornada', 4, { secret: true }),
+  a('companheiro1', '🐾', 'Amigo selvagem', 'Ande com um companheiro selvagem.', 'bronze', 'estilo'),
+  a('ajudante', '🤲', 'Mão estendida', 'Ajude 10 selvagens em apuros.', 'prata', 'estilo', 10),
+  a('cozinheiro', '🍳', 'Cozinheiro de campo', 'Cozinhe 10 pratos ou poções.', 'bronze', 'oficio', 10),
+  a('alquimista', '⚗️', 'Alquimista', 'Aprenda todas as receitas.', 'ouro', 'oficio', 13),
+  a('confidente', '💞', 'Confidente', 'Chegue a 5 corações com um morador.', 'prata', 'mundo', 5),
+  a('querido', '🏡', 'Querido da vila', 'Tenha 2 corações com todos os 12 moradores.', 'ouro', 'mundo', 12),
+  a('lore10', '📜', 'Leitor de pedras', 'Abra 10 páginas do diário de lore.', 'prata', 'mundo', 10),
+  a('loreTodo', '📚', 'Cronista', 'Abra todas as páginas do diário de lore.', 'ouro', 'mundo', 25),
+  a('desafio1', '🗓️', 'Desafiante', 'Jogue um desafio da semana.', 'bronze', 'combate'),
+  a('corrida', '⏱️', 'Sem respirar', 'Termine a corrida de chefes.', 'ouro', 'combate'),
+  a('semFim20', '🪁', 'Sem chão', 'Vença o andar 20 da Fenda sem fim.', 'ouro', 'combate', 20),
+  a('bestiarioCompleto', '🧐', 'Bestiário completo', 'Alcance os 3 marcos de todas as criaturas.', 'ouro', 'combate'),
 ];
 
 export const ACHIEVEMENT_MAP = new Map(ACHIEVEMENTS.map((d) => [d.id, d]));
 
 // "All the others": the goal follows the list.
 ACHIEVEMENT_MAP.get('platina')!.goal = ACHIEVEMENTS.length - 1;
+// Fases 36 e 37: as metas seguem as listas.
+ACHIEVEMENT_MAP.get('loreTodo')!.goal = LORE.length;
+ACHIEVEMENT_MAP.get('alquimista')!.goal = RECEITA_IDS.length;

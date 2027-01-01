@@ -1,7 +1,22 @@
 import type { Affinity, Stats } from './elements';
 
 export type ItemKind = 'consumivel' | 'material' | 'runa';
-export type BuffId = 'aquecido' | 'refrescado';
+export type BuffId =
+  | 'aquecido'
+  | 'refrescado'
+  // Fase 36: efeitos das comidas e poções (ver data/receitas.ts).
+  | 'fartura'
+  | 'agasalhado'
+  | 'folego'
+  | 'regenerando'
+  | 'fresco'
+  | 'furia'
+  | 'brasaInterna'
+  | 'orvalho'
+  | 'coruja'
+  | 'casca'
+  | 'pluma'
+  | 'mente';
 
 export interface ConsumableEffect {
   fome?: number;
@@ -61,13 +76,84 @@ export type ItemId =
   | 'areiaVitrea'
   | 'pedraFerro'
   | 'ambar'
+  // Fase 36: ingredientes, comidas e poções.
+  | 'peixe'
+  | 'mel'
+  | 'cogumeloLume'
+  | 'espetoFruta'
+  | 'ensopado'
+  | 'peixeBrasa'
+  | 'tortaMel'
+  | 'saladaGelada'
+  | 'carnePimenta'
+  | 'pocaoBrasa'
+  | 'pocaoOrvalho'
+  | 'pocaoFolego'
+  | 'pocaoCoruja'
+  | 'pocaoCasca'
+  | 'pocaoPluma'
+  | 'tonicoMente'
   | RuneId;
 
-export const BUFF_LABEL: Record<BuffId, string> = { aquecido: 'Aquecido', refrescado: 'Refrescado' };
-/** Tolerance bonus of each buff (degrees). */
-export const BUFF_EFFECT: Record<BuffId, { cold?: number; heat?: number }> = {
+export const BUFF_LABEL: Record<BuffId, string> = {
+  aquecido: 'Aquecido',
+  refrescado: 'Refrescado',
+  fartura: 'Fartura',
+  agasalhado: 'Agasalhado',
+  folego: 'Fôlego',
+  regenerando: 'Regenerando',
+  fresco: 'Fresco',
+  furia: 'Fúria',
+  brasaInterna: 'Brasa interna',
+  orvalho: 'Orvalho',
+  coruja: 'Olho-de-coruja',
+  casca: 'Casca-dura',
+  pluma: 'Pluma',
+  mente: 'Mente clara',
+};
+
+/**
+ * What each buff does. cold/heat: degrees of tolerance (read by toleranceMods). The rest (fase 36) is read by
+ * modificadoresDeEfeito in systems/culinaria: multipliers are shares added to 1 (0.6 = 60% more).
+ */
+export interface BuffEffect {
+  cold?: number;
+  heat?: number;
+  /** Swim speed. */
+  nado?: number;
+  /** Sees in the dark (1 = full). */
+  visao?: number;
+  /** Damage dealt. */
+  dano?: number;
+  /** Defense. */
+  defesa?: number;
+  /** Jump height. */
+  pulo?: number;
+  /** Slow fall (1 = on). */
+  quedaLenta?: number;
+  /** Hunger drain: negative slows it down (−0.4 = 40% slower). */
+  fome?: number;
+  /** Energy regeneration. */
+  energia?: number;
+  /** HP per second. */
+  regen?: number;
+}
+
+export const BUFF_EFFECT: Record<BuffId, BuffEffect> = {
   aquecido: { cold: 12 },
   refrescado: { heat: 10 },
+  fartura: { fome: -0.4 },
+  agasalhado: { cold: 20 },
+  folego: { nado: 0.6 },
+  regenerando: { regen: 1.5 },
+  fresco: { heat: 18 },
+  furia: { dano: 0.15 },
+  brasaInterna: { cold: 30 },
+  orvalho: { heat: 30 },
+  coruja: { visao: 1 },
+  casca: { defesa: 0.2 },
+  pluma: { pulo: 0.4, quedaLenta: 1 },
+  mente: { energia: 0.5 },
 };
 
 const food = (
@@ -148,6 +234,51 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   areiaVitrea: material('areiaVitrea', 'Areia vítrea', '✨', 7, 'Brilha como vidro sob o sol.'),
   pedraFerro: material('pedraFerro', 'Pedra-ferro', '🪨', 5, 'Pesada e firme. Sai dos veios de pedra dos campos.'),
   ambar: material('ambar', 'Âmbar de brasa', '🟠', 12, 'Guarda o calor das dunas. Sai dos veios do sul.'),
+  // ---------- Fase 36: ingredientes ----------
+  peixe: food('peixe', 'Peixe', '🐟', 10, 'Cru não é grande coisa. Na brasa, vira outra história.', { fome: 12 }),
+  mel: food('mel', 'Mel', '🍯', 14, 'Das colmeias do Vale. Doce e grudento.', { fome: 10, hp: 5 }),
+  cogumeloLume: material('cogumeloLume', 'Cogumelo-lume', '🍄', 11, 'Brilha fraquinho no escuro. Rasteiros adoram.'),
+  // ---------- Fase 36: comidas (fogueira) ----------
+  espetoFruta: food('espetoFruta', 'Espetinho de fruta', '🍢', 20, 'Fome cai 40% mais devagar por 5 minutos.', {
+    fome: 30,
+    buff: { id: 'fartura', seconds: 300 },
+  }),
+  ensopado: food('ensopado', 'Ensopado quente', '🍲', 48, 'Enche e aguenta 20° a mais de frio por 6 minutos.', {
+    fome: 60,
+    sede: 10,
+    buff: { id: 'agasalhado', seconds: 360 },
+  }),
+  peixeBrasa: food('peixeBrasa', 'Peixe na brasa', '🍣', 26, 'Nada 60% mais rápido por 5 minutos.', {
+    fome: 40,
+    buff: { id: 'folego', seconds: 300 },
+  }),
+  tortaMel: food('tortaMel', 'Torta de mel', '🥧', 42, 'Recupera vida aos poucos por 3 minutos.', {
+    fome: 45,
+    hp: 20,
+    buff: { id: 'regenerando', seconds: 180 },
+  }),
+  saladaGelada: food('saladaGelada', 'Salada gelada', '🥗', 24, 'Mata a sede e aguenta 18° a mais de calor por 6 minutos.', {
+    fome: 15,
+    sede: 30,
+    buff: { id: 'fresco', seconds: 360 },
+  }),
+  carnePimenta: food('carnePimenta', 'Carne apimentada', '🌶️', 40, 'Golpes 15% mais fortes por 4 minutos.', {
+    fome: 50,
+    buff: { id: 'furia', seconds: 240 },
+  }),
+  // ---------- Fase 36: poções (caldeirão) ----------
+  pocaoBrasa: food('pocaoBrasa', 'Poção de brasa interna', '🧪', 44, 'Aguenta 30° a mais de frio por 8 minutos.', {
+    buff: { id: 'brasaInterna', seconds: 480 },
+  }),
+  pocaoOrvalho: food('pocaoOrvalho', 'Poção de orvalho', '🧪', 44, 'Aguenta 30° a mais de calor por 8 minutos.', {
+    sede: 10,
+    buff: { id: 'orvalho', seconds: 480 },
+  }),
+  pocaoFolego: food('pocaoFolego', 'Poção do fôlego', '🧪', 40, 'Nada 60% mais rápido por 8 minutos.', { buff: { id: 'folego', seconds: 480 } }),
+  pocaoCoruja: food('pocaoCoruja', 'Poção olho-de-coruja', '🧪', 46, 'Enxerga no escuro por 7 minutos.', { buff: { id: 'coruja', seconds: 420 } }),
+  pocaoCasca: food('pocaoCasca', 'Poção casca-dura', '🧪', 38, 'Defesa 20% maior por 4 minutos.', { buff: { id: 'casca', seconds: 240 } }),
+  pocaoPluma: food('pocaoPluma', 'Poção pluma', '🧪', 30, 'Pulo 40% mais alto e queda lenta por 4 minutos.', { buff: { id: 'pluma', seconds: 240 } }),
+  tonicoMente: food('tonicoMente', 'Tônico da mente', '🧪', 36, 'Energia volta 50% mais rápido por 4 minutos.', { buff: { id: 'mente', seconds: 240 } }),
   ...(Object.fromEntries(
     [
       ...runeFamily('runaBrasa', 'Runa de Brasa', '🔥', 60, 'Aguenta mais frio e fortalece o Fogo.', { cold: 8, affinity: { fogo: 5 } }),
@@ -172,6 +303,7 @@ export const MERCHANT_STOCK: readonly ItemId[] = [
   'sucoGelado',
   'chaQuente',
   'erva',
+  'mel',
   'runaBrasa',
   'runaMare',
   'runaForca',
