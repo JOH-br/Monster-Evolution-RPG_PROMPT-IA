@@ -7,7 +7,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { BASES, BASE_IDS, partsOfSlot, type BaseId, type Genome, type PartSlot } from './data/body';
 import { CORE_IDS } from './data/cores';
-import { slotOrder } from './systems/body';
+import { designGenome, slotOrder } from './systems/body';
+import { BOSS_CREATURES, BOSS_IDS } from './data/bosses';
+import { NPCS } from './data/npcs';
+import { mulberry32 } from './core/rng';
+import { VILLAGER_FACES } from './render/sculpt/faceGenome';
+import type { VillagerId } from './render/sculpt/npcRecipes';
 import { genomeOf, hatch } from './systems/monster';
 import { CreatureModel } from './render/creatureModel';
 import { loadBipedGlb } from './render/bipedGlb';
@@ -60,7 +65,11 @@ interface State {
   core: (typeof CORE_IDS)[number];
   detail: SculptDetail;
   parts: Partial<Record<PartSlot, string>>;
-  view: 'comparar' | 'todas';
+  view: 'comparar' | 'todas' | 'rostos';
+  /** Rostos: página 0 = monstros sorteados, 1 = moradores e chefes. */
+  facePage: number;
+  faceSeed: number;
+  painel: boolean;
   wire: boolean;
   anim: boolean;
   spin: boolean;
@@ -77,6 +86,9 @@ const S: State = {
   detail: 'alto',
   parts: {},
   view: 'comparar',
+  facePage: 0,
+  faceSeed: 7,
+  painel: true,
   wire: false,
   anim: true,
   spin: false,
@@ -130,7 +142,11 @@ function rebuild(): void {
     camera.position.set(0, wide ? 2.6 : 1.6, wide ? 9.5 : 5.2);
     controls.target.set(0, 0.7, 0);
   }
-  if (S.view === 'comparar') {
+  faceTiles = [];
+  panel.style.display = S.painel ? '' : 'none';
+  if (S.view === 'rostos') {
+    buildFaceGrid(place);
+  } else if (S.view === 'comparar') {
     camera.position.set(1.25, 1.6, 7.2);
     controls.target.set(1.25, 0.7, 0);
     const g = genomeFor(S.base);
@@ -142,19 +158,21 @@ function rebuild(): void {
     place(neu.root, 1.25);
     news.push(neu);
     if (S.base === 'bipede') {
-      loadBipedGlb().then((model) => {
-        if (request !== previewRequest) {
-          disposeObject(model.root);
-          return;
-        }
-        model.root.scale.setScalar(1.15);
-        model.root.position.set(3.75, 0, 0);
-        holder.add(model.root);
-        glbPreview = model.root;
-        tag('Piloto GLB (Bípede)', 3.75, true);
-      }).catch((error) => {
-        console.warn('Não foi possível carregar o piloto GLB do Bípede.', error);
-      });
+      loadBipedGlb()
+        .then((model) => {
+          if (request !== previewRequest) {
+            disposeObject(model.root);
+            return;
+          }
+          model.root.scale.setScalar(1.15);
+          model.root.position.set(3.75, 0, 0);
+          holder.add(model.root);
+          glbPreview = model.root;
+          tag('Piloto GLB (Bípede)', 3.75, true);
+        })
+        .catch((error) => {
+          console.warn('Não foi possível carregar o piloto GLB do Bípede.', error);
+        });
     }
     let oldTris = 0;
     old.root.traverse((o) => {
@@ -205,6 +223,109 @@ function rebuild(): void {
   renderPanel();
 }
 
+// ---------- rostos: grade de closes ----------
+
+interface FaceTile {
+  model: SculptCreature;
+  label: string;
+}
+let faceTiles: FaceTile[] = [];
+const faceCam = new THREE.PerspectiveCamera(30, 1, 0.02, 60);
+
+/** Monstros sorteados (semente fixa: as capturas se repetem), ou todos os moradores e chefes. */
+function buildFaceGrid(place: (o: THREE.Object3D, x: number, z?: number) => void): void {
+  const list: Array<{ make: () => SculptCreature; label: string }> = [];
+  if (S.facePage === 0) {
+    const rng = mulberry32(S.faceSeed);
+    for (let i = 0; i < 24; i++) {
+      const core = CORE_IDS[Math.floor(rng() * CORE_IDS.length)];
+      const base = BASE_IDS[Math.floor(rng() * BASE_IDS.length)];
+      const m = hatch(core, Math.floor(rng() * 1e6), base, Math.floor(rng() * 3));
+      m.merges = Math.floor(rng() * 5);
+      const g = genomeOf(m);
+      for (const slot of slotOrder) {
+        const opts = partsOfSlot(slot).filter((p) => !p.id.match(/Ancestral|mantoGelo|caudaVulcao|asasVazio/));
+        if (rng() < 0.5) g.parts[slot] = { id: opts[Math.floor(rng() * opts.length)].id, tier: Math.min(4, g.stage), element: g.parts[slot].element };
+      }
+      list.push({ make: () => new SculptCreature(g, { role: 'player', detail: S.detail, outline: S.outline }), label: `${m.name} · ${BASES[base].name}` });
+    }
+  } else {
+    for (const id of Object.keys(VILLAGER_FACES) as VillagerId[]) {
+      const name = id === 'pipo' ? 'Pipo' : NPCS[id as keyof typeof NPCS].name;
+      list.push({
+        make: () => {
+          const c = new SculptCreature(undefined, { role: 'player', detail: S.detail, outline: S.outline });
+          c.setVillager(id);
+          return c;
+        },
+        label: name,
+      });
+    }
+    for (const id of BOSS_IDS) {
+      const def = BOSS_CREATURES[id];
+      const g = designGenome(def.look, def.body.base, def.body.stage, def.body.parts, 0);
+      list.push({ make: () => new SculptCreature(g, { role: 'boss', detail: S.detail, outline: S.outline, aura: 0xb48cff }), label: `Chefe: ${def.name}` });
+    }
+  }
+  list.forEach((it, i) => {
+    const model = it.make();
+    model.wireframe = S.wire;
+    place(model.root, i * 12 - 200, -40);
+    news.push(model);
+    faceTiles.push({ model, label: it.label });
+    const d = document.createElement('div');
+    d.className = 'tag face';
+    d.textContent = it.label;
+    d.dataset.tile = String(i);
+    document.body.appendChild(d);
+    tags.push(d);
+  });
+  info = `${faceTiles.length} rostos · ${new Set(news.map((n) => n.debugInfo().face)).size} assinaturas diferentes`;
+}
+
+function tileRect(i: number, n: number, w: number, h: number): [number, number, number, number] {
+  const x0 = S.painel ? 310 : 0;
+  const W = w - x0;
+  const cols = Math.ceil(Math.sqrt((n * W) / h));
+  const rows = Math.ceil(n / cols);
+  const tw = W / cols;
+  const th = h / rows;
+  return [x0 + (i % cols) * tw, Math.floor(i / cols) * th, tw, th];
+}
+
+const faceTmp = new THREE.Vector3();
+const faceFwd = new THREE.Vector3();
+function renderFaces(w: number, h: number): void {
+  renderer.setScissorTest(true);
+  renderer.setClearColor(0x141b2c);
+  renderer.setViewport(0, 0, w, h);
+  renderer.setScissor(0, 0, w, h);
+  renderer.clear();
+  faceTiles.forEach((t, i) => {
+    const [x, y, tw, th] = tileRect(i, faceTiles.length, w, h);
+    const r = t.model.faceFocus(faceTmp);
+    // A câmera fica de frente para o rosto (um pouco de lado e de cima, como num retrato).
+    t.model.root.getWorldDirection(faceFwd);
+    faceCam.aspect = tw / th;
+    faceCam.position.copy(faceTmp).addScaledVector(faceFwd, r * 6.2);
+    faceCam.position.x += r * 1.2;
+    faceCam.position.y += r * 0.5;
+    faceCam.lookAt(faceTmp.x, faceTmp.y - r * 0.12, faceTmp.z);
+    faceCam.updateProjectionMatrix();
+    const gy = h - y - th;
+    renderer.setViewport(x + 2, gy + 2, tw - 4, th - 4);
+    renderer.setScissor(x + 2, gy + 2, tw - 4, th - 4);
+    renderer.render(scene, faceCam);
+  });
+  renderer.setScissorTest(false);
+  for (const t of tags) {
+    const i = Number(t.dataset.tile);
+    const [x, y, tw, th] = tileRect(i, faceTiles.length, w, h);
+    t.style.left = `${x + tw / 2}px`;
+    t.style.top = `${y + th - 30}px`;
+  }
+}
+
 function tag(text: string, x: number, isNew: boolean, z = 0): void {
   const d = document.createElement('div');
   d.className = `tag${isNew ? ' new' : ''}`;
@@ -251,8 +372,16 @@ function renderPanel(): void {
       [
         ['comparar', 'Comparar', S.view === 'comparar'],
         ['todas', 'Todas as bases', S.view === 'todas'],
+        ['rostos', 'Rostos', S.view === 'rostos' && S.facePage === 0],
+        ['moradores', 'Moradores e chefes', S.view === 'rostos' && S.facePage === 1],
       ],
-      (v) => ((S.view = v as State['view']), rebuild()),
+      (v) => {
+        if (v === 'rostos' || v === 'moradores') {
+          S.view = 'rostos';
+          S.facePage = v === 'rostos' ? 0 : 1;
+        } else S.view = v as State['view'];
+        rebuild();
+      },
     ),
     btns(
       'Base',
@@ -343,6 +472,16 @@ function renderPanel(): void {
     rebuild();
   };
   partsBox.appendChild(roll);
+  const rollFaces = document.createElement('button');
+  rollFaces.className = 'wide';
+  rollFaces.textContent = '🎲 Sortear rostos';
+  rollFaces.onclick = () => {
+    S.faceSeed = Math.floor(Math.random() * 1e6);
+    S.view = 'rostos';
+    S.facePage = 0;
+    rebuild();
+  };
+  partsBox.appendChild(rollFaces);
   panel.append(
     partsBox,
     check('Animação de repouso', S.anim, (v) => (S.anim = v)),
@@ -375,7 +514,11 @@ function frame(): void {
     camera.updateProjectionMatrix();
   }
   if (S.anim) {
-    for (const n of news) n.animate(dt, { ...IDLE_POSE, speedNorm: S.walk, mood: S.mood, look: lookAt });
+    for (const n of news) {
+      // Na grade de rostos cada um olha para a própria câmera de retrato.
+      const look = S.view === 'rostos' ? { x: n.root.position.x + 0.5, y: 1.2, z: n.root.position.z + 8 } : lookAt;
+      n.animate(dt, { ...IDLE_POSE, speedNorm: S.walk, mood: S.mood, look });
+    }
     for (const o of olds) o.animate(dt, { ...IDLE_POSE, speedNorm: S.walk });
   }
   if (S.spin) holder.children.forEach((c) => (c.rotation.y += dt * 0.5));
@@ -383,6 +526,11 @@ function frame(): void {
   lookAt.x = camera.position.x;
   lookAt.y = camera.position.y;
   lookAt.z = camera.position.z;
+  if (S.view === 'rostos') {
+    renderFaces(w, h);
+    requestAnimationFrame(frame);
+    return;
+  }
   renderer.render(scene, camera);
   for (const t of tags) {
     tmp.set(Number(t.dataset.x), 0, Number(t.dataset.z)).project(camera);
@@ -398,7 +546,8 @@ function frame(): void {
     ...S,
     tris: news.map((n) => n.debugInfo().tris),
     bones: news.map((n) => n.debugInfo().bones),
-    eyes: news.map(() => 2),
+    eyes: news.map((n) => n.debugInfo().eyes),
+    signatures: news.map((n) => n.debugInfo().face),
     count: news.length,
     faces: news.map((n) => n.debugInfo()),
   }),

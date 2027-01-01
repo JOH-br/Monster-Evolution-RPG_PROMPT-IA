@@ -221,9 +221,33 @@ export const PARTS: Record<PartId, PartDef> = {
   ferrao: part('ferrao', 'cauda', 'Ferrão', 'sombra', { forca: 1, velocidade: 1 }, 'veneno', 'A ponta arde.'),
   tocha: part('tocha', 'cauda', 'Cauda-tocha', 'fogo', { mente: 1, forca: 1 }, 'aura', 'Uma chama viva na ponta.'),
 
-  galhadaAncestral: part('galhadaAncestral', 'chifres', 'Galhada Ancestral', 'terra', { forca: 2, defesa: 2 }, 'investida', 'Presente do Guardião do Vale: galhos que ainda dão folhas.'),
-  mantoGelo: part('mantoGelo', 'costas', 'Manto de Gelo', 'agua', { defesa: 3, mente: 1 }, 'escudo', 'Presente do Guardião do Gelo: cristais que nunca derretem.'),
-  caudaVulcao: part('caudaVulcao', 'cauda', 'Cauda Vulcânica', 'fogo', { forca: 2, mente: 2 }, 'rabada', 'Presente do Guardião da Brasa: uma clava de rocha quente.'),
+  galhadaAncestral: part(
+    'galhadaAncestral',
+    'chifres',
+    'Galhada Ancestral',
+    'terra',
+    { forca: 2, defesa: 2 },
+    'investida',
+    'Presente do Guardião do Vale: galhos que ainda dão folhas.',
+  ),
+  mantoGelo: part(
+    'mantoGelo',
+    'costas',
+    'Manto de Gelo',
+    'agua',
+    { defesa: 3, mente: 1 },
+    'escudo',
+    'Presente do Guardião do Gelo: cristais que nunca derretem.',
+  ),
+  caudaVulcao: part(
+    'caudaVulcao',
+    'cauda',
+    'Cauda Vulcânica',
+    'fogo',
+    { forca: 2, mente: 2 },
+    'rabada',
+    'Presente do Guardião da Brasa: uma clava de rocha quente.',
+  ),
   asasVazio: part('asasVazio', 'costas', 'Asas do Vazio', 'sombra', { velocidade: 3, mente: 2 }, 'voo', 'O que sobrou do Vazio: asas que engolem a luz.'),
 };
 
@@ -288,6 +312,11 @@ export interface Genome {
   glow: number;
   /** Small proportions from the monster's seed (each around 1): no two look exactly alike. */
   shape?: { head: number; limbs: number; tail: number };
+  /**
+   * Semente extra do rosto (opcional): dois da mesma espécie com sementes diferentes têm rostos diferentes.
+   * O genoma não é salvo (sai do estado do monstro), então este campo não muda o save.
+   */
+  faceSeed?: number;
 }
 
 export const gene = (id: PartId, tier = 1, element: ElementId | null = null): PartGene => ({ id, tier, element });

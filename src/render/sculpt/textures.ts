@@ -119,14 +119,28 @@ export function patternTexture(id: PatternId): THREE.DataTexture {
   return t;
 }
 
-const EYE_CACHE = new Map<number, THREE.CanvasTexture>();
+const EYE_CACHE = new Map<string, THREE.CanvasTexture>();
+
+export interface EyeLook {
+  iris: number;
+  /** Raio da íris, 0,55 a 0,9 do máximo. */
+  irisSize?: number;
+  pupil?: 'redonda' | 'fenda' | 'horizontal' | 'estrela';
+  sclera?: number;
+}
 
 /**
  * Eye texture for a SphereGeometry: the iris faces +z (u = 0.25, v = 0.5).
- * Iris ring, darker rim, pupil and two painted highlights (cartoon style).
+ * Iris ring, darker rim, pupil (round, slit, bar or star) and two painted highlights (cartoon style).
+ * Cada combinação de íris, pupila e esclera tem a sua textura, guardada para quem tiver o mesmo olho.
  */
-export function eyeTexture(iris: number): THREE.CanvasTexture {
-  const hit = EYE_CACHE.get(iris);
+export function eyeTexture(look: number | EyeLook): THREE.CanvasTexture {
+  const L: EyeLook = typeof look === 'number' ? { iris: look } : look;
+  const irisSize = L.irisSize ?? 0.72;
+  const pupil = L.pupil ?? 'redonda';
+  const scleraHex = L.sclera ?? 0xfbf8f2;
+  const key = `${L.iris}|${irisSize.toFixed(2)}|${pupil}|${scleraHex}`;
+  const hit = EYE_CACHE.get(key);
   if (hit) return hit;
   const W = 512;
   const H = 256;
@@ -134,19 +148,32 @@ export function eyeTexture(iris: number): THREE.CanvasTexture {
   c.width = W;
   c.height = H;
   const g = c.getContext('2d')!;
+  const scl = new THREE.Color(scleraHex);
+  const dark = scl.r + scl.g + scl.b < 0.9;
+  const sc = (k: number) => `#${scl.clone().multiplyScalar(k).getHexString()}`;
   const sclera = g.createLinearGradient(0, 0, 0, H);
-  sclera.addColorStop(0, '#d9d4cc');
-  sclera.addColorStop(0.5, '#fbf8f2');
-  sclera.addColorStop(1, '#d9d4cc');
+  sclera.addColorStop(0, sc(dark ? 0.7 : 0.87));
+  sclera.addColorStop(0.5, sc(1));
+  sclera.addColorStop(1, sc(dark ? 0.7 : 0.87));
   g.fillStyle = sclera;
   g.fillRect(0, 0, W, H);
   const cx = W * 0.25;
   const cy = H * 0.5;
-  const col = new THREE.Color(iris);
+  const col = new THREE.Color(L.iris);
   const css = (k: number) => `#${col.clone().multiplyScalar(k).getHexString()}`;
-  const ir = 40;
+  const ir = Math.round(56 * irisSize);
+  // Esclera escura: a íris brilha (olhos de sombra e de chefe).
+  if (dark) {
+    const halo = g.createRadialGradient(cx, cy, ir * 0.8, cx, cy, ir * 1.6);
+    halo.addColorStop(0, css(0.6));
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = halo;
+    g.beginPath();
+    g.arc(cx, cy, ir * 1.6, 0, Math.PI * 2);
+    g.fill();
+  }
   const grad = g.createRadialGradient(cx, cy, 4, cx, cy, ir);
-  grad.addColorStop(0, css(1.25));
+  grad.addColorStop(0, css(1.3));
   grad.addColorStop(0.55, css(1));
   grad.addColorStop(0.9, css(0.55));
   grad.addColorStop(1, '#14101a');
@@ -160,25 +187,43 @@ export function eyeTexture(iris: number): THREE.CanvasTexture {
   for (let i = 0; i < 28; i++) {
     const a = (i / 28) * Math.PI * 2;
     g.beginPath();
-    g.moveTo(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20);
+    g.moveTo(cx + Math.cos(a) * ir * 0.5, cy + Math.sin(a) * ir * 0.5);
     g.lineTo(cx + Math.cos(a) * (ir - 6), cy + Math.sin(a) * (ir - 6));
     g.stroke();
   }
   g.fillStyle = '#0c0a10';
   g.beginPath();
-  g.arc(cx, cy, 17, 0, Math.PI * 2);
+  const pr = ir * 0.42;
+  if (pupil === 'fenda') g.ellipse(cx, cy, pr * 0.3, ir * 0.86, 0, 0, Math.PI * 2);
+  else if (pupil === 'horizontal') g.roundRect(cx - ir * 0.74, cy - pr * 0.36, ir * 1.48, pr * 0.72, pr * 0.36);
+  else if (pupil === 'estrela') {
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+      const rr = i % 2 ? pr * 0.5 : pr * 1.25;
+      if (i === 0) g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+      else g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+    }
+    g.closePath();
+  } else g.arc(cx, cy, pr, 0, Math.PI * 2);
   g.fill();
+  if (pupil === 'estrela') {
+    // A estrela tem um miolo colorido, para ler de longe.
+    g.fillStyle = css(1.5);
+    g.beginPath();
+    g.arc(cx, cy, pr * 0.22, 0, Math.PI * 2);
+    g.fill();
+  }
   g.fillStyle = 'rgba(255,255,255,0.95)';
   g.beginPath();
-  g.ellipse(cx - 12, cy - 12, 9, 7, -0.5, 0, Math.PI * 2);
+  g.ellipse(cx - ir * 0.3, cy - ir * 0.3, ir * 0.22, ir * 0.17, -0.5, 0, Math.PI * 2);
   g.fill();
   g.fillStyle = 'rgba(255,255,255,0.6)';
   g.beginPath();
-  g.arc(cx + 11, cy + 11, 4, 0, Math.PI * 2);
+  g.arc(cx + ir * 0.28, cy + ir * 0.28, ir * 0.1, 0, Math.PI * 2);
   g.fill();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  EYE_CACHE.set(iris, t);
+  EYE_CACHE.set(key, t);
   return t;
 }

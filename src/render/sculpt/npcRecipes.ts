@@ -6,7 +6,9 @@
  */
 import type { NpcId } from '../../data/npcs';
 import { REGION, hexLinear, type RegionColors, type V3 } from './field';
-import { Builder, add, lerp3, type SculptSpec } from './recipes';
+import { Builder, add, faceShapes, frontSkin, lerp3, type SculptSpec } from './recipes';
+import { VILLAGER_FACES, type FaceGenome } from './faceGenome';
+import { HEAD_SCALE } from './faceLayout';
 
 export type VillagerId = NpcId | 'pipo';
 
@@ -43,7 +45,7 @@ function colors(c: { body: number; belly: number; accent: number; dark: number; 
 }
 
 /** The shared villager: legs, trunk, arms with hands, neck and head with a muzzle. */
-function villager(B: Builder, o: Body) {
+function villager(B: Builder, o: Body, fg: FaceGenome) {
   const root = B.bone('root', -1, [0, 0, 0]);
   const hips = B.bone('hips', root, [0, o.hip, 0]);
   const top = o.hip + o.len;
@@ -101,12 +103,10 @@ function villager(B: Builder, o: Body) {
   B.limb(neck, neckBase, lerp3(neckBase, headC, 0.6), o.r * 0.42, o.head * 0.5, REGION.body, 0.06);
   const r = o.head;
   const at = (x: number, y: number, z: number): V3 => [headC[0] + x * r, headC[1] + y * r, headC[2] + z * r];
-  B.ball(head, headC, r, REGION.body, 0.045, [1, 0.95, 0.96]);
-  for (const s of [1, -1]) B.ball(head, at(s * 0.5, -0.3, 0.38), r * 0.42, REGION.body, 0.18);
+  B.ball(head, headC, r, REGION.body, 0.045, HEAD_SCALE);
   B.ball(head, at(0, -0.42, 0.55), r * 0.5, REGION.belly, 0.12, [1.1, 0.6, 0.75], 0);
-  B.ball(head, at(0, -0.12, 0.98), r * 0.1, REGION.dark, 0.04, [1.3, 0.8, 0.9]);
-  const eyeR = r * 0.27;
-  for (const s of [1, -1]) B.eyes.push({ bone: head, pos: at(s * 0.4, 0.12, 0.84), r: eyeR, side: s });
+  // Rosto feito à mão: olhos, bochechas, nariz e marcas de cada morador (faceGenome.ts, VILLAGER_FACES).
+  const anchors = faceShapes(B, head, at, r, fg, 0.27, -0.42);
   const jaw = B.bone('jaw', head, at(0, -0.35, 0.2));
   if (o.ears === 'coelho')
     for (const s of [1, -1]) {
@@ -121,7 +121,7 @@ function villager(B: Builder, o: Body) {
       const ear = B.bone('ear', head, base, s);
       B.ball(ear, at(s * 0.82, 0.8, -0.05), r * 0.26, REGION.body, 0.06, [1, 1, 0.45]);
     }
-  return { root, hips, chest, neck, head, jaw, headC, r, at, hands, top };
+  return { root, hips, chest, neck, head, jaw, headC, r, at, hands, top, anchors, fg };
 }
 
 function finish(B: Builder, v: ReturnType<typeof villager>, o: Body, palette: VillagerLook['palette']): VillagerLook {
@@ -134,7 +134,17 @@ function finish(B: Builder, v: ReturnType<typeof villager>, o: Body, palette: Vi
       colors: B.colors,
       hover: 0,
       pattern: 'nenhum',
-      face: { head: v.head, c: v.headC, r: v.r, jaw: v.jaw, beak: false, mouthY: -0.42, mouthZ: 0.99 },
+      face: {
+        head: v.head,
+        c: v.headC,
+        r: v.r,
+        jaw: v.jaw,
+        beak: false,
+        mouthY: v.anchors.mouthY,
+        mouthZ: frontSkin(B.prims, v.headC[0], v.headC[1] + v.anchors.mouthY * v.r, v.headC[2], v.r) / v.r + 0.03,
+        anchors: v.anchors,
+        gene: v.fg,
+      },
       dims: { headR: v.r, torsoR: o.r, upright: true, armR: o.r * 0.25, legR: 0 },
     },
     palette,
@@ -149,7 +159,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0x8fb07a, belly: 0xd8deb0, accent: 0x5d6b3a, dark: 0x3e4a25, core: 0x9fe8ff, light: 0xeeeae0 };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.42, r: 0.5, len: 0.55, head: 0.34, lean: 0.18, arm: 0.6 };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       B.ball(v.chest, [0, 0.85, -0.42], 0.68, REGION.accent, 0.08, [1.05, 1.05, 0.7], 0);
       for (let i = 0; i < 5; i++)
         B.ball(v.chest, [Math.sin(i * 1.3) * 0.32, 0.65 + (i % 3) * 0.22, -0.78 - (i % 2) * 0.04], 0.15, REGION.dark, 0.05, [1, 1, 0.4], 0);
@@ -170,7 +180,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0xc98a5a, belly: 0xf3dcc0, accent: 0x3f5f8f, dark: 0x5a2e1f, core: 0xffc94d, light: 0xd9c7a0 };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.36, r: 0.62, len: 0.5, head: 0.4, arm: 0.55, ears: 'redonda' };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       B.ball(v.head, v.at(0, 0.62, -0.05), v.r * 1.35, REGION.accent, 0.03, [1, 0.12, 1], 0);
       B.limb(v.head, v.at(0, 0.6, -0.05), v.at(0, 1.15, -0.1), v.r * 0.62, v.r * 0.56, REGION.accent, 0.04, 0);
       B.tube(
@@ -209,7 +219,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0x5e4a3e, belly: 0xe8a7a0, accent: 0x7a4a2a, dark: 0x2a2224, core: 0x9fe8ff, light: 0xf3e3d0 };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.4, r: 0.66, len: 0.55, head: 0.42, arm: 0.62 };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       B.ball(v.chest, [0, 0.82, 0.38], 0.55, REGION.accent, 0.04, [1.05, 1.25, 0.42], 0);
       B.limb(v.head, v.at(0, -0.15, 0.7), v.at(0, -0.2, 1.25), v.r * 0.3, v.r * 0.2, REGION.belly, 0.08, 0);
       B.ball(v.head, v.at(0, -0.2, 1.3), v.r * 0.14, REGION.belly, 0.04);
@@ -237,7 +247,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0xd9c3a0, belly: 0xf3e6cc, accent: 0x6f9a4a, dark: 0x5a3e22, core: 0xffe27a, light: 0xe8c86a };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.5, r: 0.42, len: 0.55, head: 0.36, arm: 0.55, robe: true, ears: 'coelho' };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       B.limb(v.hips, [0, 0.1, 0], [0, 0.95, 0], 0.62, 0.42, REGION.accent, 0.08, 0);
       B.ball(v.head, v.at(0, 0.55, 0), v.r * 1.75, REGION.light, 0.03, [1, 0.08, 1], 0);
       B.ball(v.head, v.at(0, 0.8, -0.02), v.r * 0.75, REGION.light, 0.05, [1, 0.6, 1], 0);
@@ -251,7 +261,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0xeef4fb, belly: 0xc8d8e8, accent: 0x3f6fb0, dark: 0x7f93a8, core: 0x9fe8ff, light: 0xffffff };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.42, r: 0.8, len: 0.7, head: 0.42, arm: 0.75, ears: 'redonda' };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       B.tube(
         v.chest,
         Array.from({ length: 15 }, (_, i) => [Math.sin((i / 14) * Math.PI * 2) * 0.56, v.top - 0.02, 0.02 + Math.cos((i / 14) * Math.PI * 2) * 0.52] as V3),
@@ -284,7 +294,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0x6fb08a, belly: 0xd8e8b0, accent: 0xd9643a, dark: 0x2f5a40, core: 0xffb347, light: 0xf3e3c0 };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.55, r: 0.36, len: 0.6, head: 0.33, arm: 0.58, robe: true };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       B.limb(v.hips, [0, 0.08, 0], [0, 1.0, 0], 0.5, 0.36, REGION.accent, 0.08, 0);
       B.limb(v.head, v.at(-0.8, 0.45, 0), v.at(0.8, 0.45, 0), v.r * 0.42, v.r * 0.42, REGION.light, 0.12, 0);
       B.ball(v.head, v.at(0, 0.62, -0.1), v.r * 0.75, REGION.light, 0.1, [1, 0.6, 1], 0);
@@ -305,7 +315,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0x6b5a52, belly: 0xf2ece0, accent: 0x8a6a3a, dark: 0x3a2a22, core: 0xffd27a, light: 0xe8dcc0 };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.4, r: 0.6, len: 0.5, head: 0.36, arm: 0.55, ears: 'redonda' };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       B.ball(v.chest, [0, 0.72, 0.3], 0.55, REGION.belly, 0.06, [1, 1.1, 0.5], 0);
       B.ball(v.head, v.at(0, 0.62, 0.05), v.r * 1.1, REGION.accent, 0.04, [1, 0.32, 1.12], 0);
       B.ball(v.head, v.at(0, 0.55, 0.75), v.r * 0.5, REGION.accent, 0.03, [1.1, 0.12, 0.6], 0);
@@ -319,7 +329,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0xf2c14a, belly: 0xfff0b8, accent: 0xf4f1e6, dark: 0x3a2a14, core: 0xffb347, light: 0xdff2ff };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.42, r: 0.5, len: 0.55, head: 0.36, arm: 0.5 };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       for (let i = 0; i < 3; i++)
         B.tube(
           v.chest,
@@ -344,7 +354,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0x8aa0b4, belly: 0xdfe8ee, accent: 0xc0443a, dark: 0x3c4c5c, core: 0x9fe8ff, light: 0xffffff };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.38, r: 0.58, len: 0.6, head: 0.38, arm: 0.5 };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       B.ball(v.head, v.at(0, 0.55, -0.05), v.r * 1.05, REGION.accent, 0.05, [1, 0.62, 1], 0);
       B.tube(
         v.head,
@@ -364,7 +374,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0x5a4a44, belly: 0xc9b8a8, accent: 0x8a4ab0, dark: 0x2e2420, core: 0xff8fb0, light: 0xf6f1ea };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.4, r: 0.5, len: 0.5, head: 0.32, lean: 0.12, arm: 0.5, robe: true, ears: 'redonda' };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       B.limb(v.hips, [0, 0.1, 0], [0, 0.85, 0], 0.6, 0.45, REGION.accent, 0.08, 0);
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * Math.PI * 2;
@@ -372,7 +382,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       }
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
-        B.ball(v.head, v.at(Math.sin(a) * 0.55, 0.62 + (i % 2) * 0.12, Math.cos(a) * 0.4 - 0.1), v.r * 0.42, REGION.light, 0.14, [1, 0.9, 1], 0);
+        B.ball(v.head, v.at(Math.sin(a) * 0.58, 0.72 + (i % 2) * 0.12, Math.cos(a) * 0.36 - 0.26), v.r * 0.42, REGION.light, 0.14, [1, 0.9, 1], 0);
       }
       for (const sd of [1, -1])
         B.tube(
@@ -393,7 +403,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0xe8c08a, belly: 0xfff0d8, accent: 0x2f8a8a, dark: 0x6a4a2a, core: 0x9fe8ff, light: 0xf3e3c0 };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.55, r: 0.36, len: 0.55, head: 0.32, arm: 0.6 };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       for (const sd of [1, -1]) {
         B.limb(v.head, v.at(sd * 0.45, 0.6, -0.05), v.at(sd * 1.15, 1.75, -0.1), v.r * 0.45, v.r * 0.1, REGION.body, 0.05);
         B.limb(v.head, v.at(sd * 0.5, 0.75, 0.04), v.at(sd * 1.05, 1.55, 0.0), v.r * 0.28, v.r * 0.05, REGION.belly, 0.03, 0);
@@ -434,7 +444,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0xb08a6a, belly: 0xe8d4b8, accent: 0x7a6a5a, dark: 0x4a3a2a, core: 0xffc94d, light: 0xc8ccd2 };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.4, r: 0.55, len: 0.55, head: 0.33, arm: 0.55, ears: 'redonda' };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       for (let i = 0; i < 5; i++) B.ball(v.chest, [0, 0.55 + i * 0.17, -0.3], 0.56 - Math.abs(i - 2) * 0.04, REGION.accent, 0.03, [1.05, 0.28, 0.85], 0);
       B.tube(
         v.hips,
@@ -456,7 +466,7 @@ export function villagerLook(id: VillagerId): VillagerLook {
       const c = { body: 0xb07a4a, belly: 0xf0d8b8, accent: 0x6a4ab0, dark: 0x4a2a18, core: 0xffe27a, light: 0xd9c7a0 };
       const B = new Builder(colors(c));
       const o: Body = { hip: 0.24, r: 0.32, len: 0.28, head: 0.3, arm: 0.3, ears: 'redonda' };
-      const v = villager(B, o);
+      const v = villager(B, o, VILLAGER_FACES[id]);
       B.ball(v.head, v.at(0, 0.6, -0.05), v.r * 1.25, REGION.accent, 0.03, [1, 0.12, 1], 0);
       B.limb(v.head, v.at(0, 0.62, -0.05), v.at(0.15, 1.7, -0.4), v.r * 0.7, v.r * 0.08, REGION.accent, 0.05, 0);
       B.ball(v.head, v.at(0.17, 1.75, -0.43), v.r * 0.12, REGION.core, 0.02);

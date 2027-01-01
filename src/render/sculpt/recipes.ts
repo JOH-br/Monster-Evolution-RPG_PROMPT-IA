@@ -6,6 +6,8 @@
 import { EXCLUSIVE_PARTS, renderPart, type Genome, type PartGene } from '../../data/body';
 import { ELEMENTS } from '../../data/elements';
 import { postureOf } from '../../systems/body';
+import { faceGenomeOf, type FaceGenome } from './faceGenome';
+import { HEAD_SCALE, eyePlaces, type FaceAnchors } from './faceLayout';
 import { REGION, fieldAt, hexLinear, type Prim, type RegionColors, type RegionId, type TubeSpec, type V3 } from './field';
 
 export type BoneRole =
@@ -27,6 +29,11 @@ export interface EyeSpec {
   pos: V3;
   r: number;
   side: number;
+  /** Proporção do globo (largura, altura), inclinação e se tem sobrancelha (rosto único). */
+  sx?: number;
+  sy?: number;
+  tilt?: number;
+  brow?: boolean;
 }
 
 export interface SculptSpec {
@@ -39,7 +46,7 @@ export interface SculptSpec {
   hover: number;
   pattern: PatternId;
   /** Where the face rig goes: head bone, its centre, head radius, jaw bone, beak or not. */
-  face: { head: number; c: V3; r: number; jaw: number; beak: boolean; mouthY: number; mouthZ: number };
+  face: { head: number; c: V3; r: number; jaw: number; beak: boolean; mouthY: number; mouthZ: number; anchors?: FaceAnchors; gene?: FaceGenome };
   /** Sizes for fitting equipment and the animation. */
   dims: { headR: number; torsoR: number; upright: boolean; armR: number; legR: number };
 }
@@ -278,7 +285,8 @@ export function recipe(g: Genome): SculptSpec {
   const head = B.bone('head', neck, headPos);
   B.limb(neck, neckBase, lerp3(neckBase, headPos, 0.7), torsoR * (upright ? 0.5 : 0.56), headR * 0.56, REGION.body, 0.14);
   B.ball(neck, neckBase, torsoR * (upright ? 0.56 : 0.6), REGION.body, 0.18);
-  buildHead(B, g, head, headPos, headR, P);
+  const fg = faceGenomeOf(g);
+  const anchors = buildHead(B, g, head, headPos, headR, P, fg);
 
   // Arms (upright bodies), tail, back.
   if (armsOn) buildArms(B, g, chest, shoulderX, shoulderY, shoulderZ, torsoR, P);
@@ -289,16 +297,16 @@ export function recipe(g: Genome): SculptSpec {
   const jaw = B.bones.findIndex((b) => b.role === 'jaw');
   const snout = renderPart(g.parts.cabeca.id);
   // A boca fica logo à frente da pele de verdade (a união suave pode empurrar o rosto para fora).
-  const mouthY = snout === 'focinho' ? -0.66 : -0.42;
+  const mouthY = anchors.mouthY;
   const skinZ = frontSkin(B.prims, headPos[0], headPos[1] + mouthY * headR, headPos[2], headR);
-  const face = { head, c: headPos, r: headR, jaw, beak: snout === 'bico', mouthY, mouthZ: skinZ / headR + 0.03 };
+  const face = { head, c: headPos, r: headR, jaw, beak: snout === 'bico', mouthY, mouthZ: skinZ / headR + 0.03, anchors, gene: fg };
   const legR = g.base === 'bipede' || g.base === 'quadrupede' ? (0.1 + 0.035 * P) * Math.max(0.85, g.bulk) : 0;
   const dims = { headR, torsoR, upright, armR: torsoR * 0.26, legR };
   return { bones: B.bones, prims: B.prims, tubes: B.tubes, eyes: B.eyes, colors, hover, pattern: PATTERN_OF[g.base], face, dims };
 }
 
 /** Distância da pele à frente do centro (em metros), numa altura dada: bisseção no campo. */
-function frontSkin(prims: Prim[], x: number, y: number, z0: number, r: number): number {
+export function frontSkin(prims: Prim[], x: number, y: number, z0: number, r: number): number {
   let lo = 0;
   let hi = 2 * r;
   if (fieldAt(prims, x, y, z0 + hi) <= 0) return hi;
@@ -356,40 +364,43 @@ function legs(
 
 // ---------- head ----------
 
-function buildHead(B: Builder, g: Genome, bone: number, c: V3, r: number, P: number): void {
+function buildHead(B: Builder, g: Genome, bone: number, c: V3, r: number, P: number, fg: FaceGenome): FaceAnchors {
   const headGene = g.parts.cabeca;
   const ts = tierScale(headGene);
   const at = (x: number, y: number, z: number): V3 => [c[0] + x * r, c[1] + y * r, c[2] + z * r];
-  B.ball(bone, c, r, REGION.body, 0.12, [1, 0.94, 0.96]);
-  // Cheeks and brow give the face planes instead of a plain ball.
-  for (const s of [1, -1]) B.ball(bone, at(s * 0.5, -0.3, 0.38), r * 0.42, REGION.body, 0.28);
+  B.ball(bone, c, r, REGION.body, 0.12, HEAD_SCALE);
   B.ball(bone, at(0, -0.42, 0.55), r * 0.5, REGION.belly, 0.12, [1.1, 0.6, 0.75], 0);
-  // Big friendly eyes while small, narrower as they grow; they sit on the face (lids come in phase 17).
-  const eyeR = r * (0.35 - 0.08 * P);
-  for (const s of [1, -1]) {
-    const pos = at(s * 0.4, 0.1, 0.84);
-    // Órbita: um corte raso, para o olho sentar no rosto sem virar uma cratera.
-    B.carve(bone, add(pos, [0, 0, eyeR * 0.3]), eyeR * 1.02, 0.04);
-    B.eyes.push({ bone, pos, r: eyeR, side: s });
-  }
-
   const jaw = B.bone('jaw', bone, at(0, -0.35, 0.2));
-  switch (renderPart(headGene.id)) {
+  const snout = renderPart(headGene.id);
+  // Olhos grandes no filhote, mais estreitos no adulto; forma, número e lugar vêm do rosto.
+  const anchors = faceShapes(B, bone, at, r, fg, 0.35 - 0.08 * P, snout === 'focinho' ? -0.66 : -0.42, snout === 'focinho');
+  switch (snout) {
     case 'focinho': {
-      B.limb(bone, at(0, -0.18, 0.55), at(0, -0.25, 1.05 + 0.15 * (ts - 1)), r * 0.42, r * 0.34, REGION.belly, 0.12, 0);
-      const nose = at(0, -0.1, 1.32 + 0.15 * (ts - 1));
-      B.ball(bone, nose, r * 0.13, REGION.dark, 0.05, [1.3, 0.8, 0.9]);
+      const len = 0.9 + 0.22 * fg.nose.size + 0.15 * (ts - 1);
+      B.limb(bone, at(0, -0.18, 0.55), at(0, -0.25, len), r * 0.42, r * 0.34, REGION.belly, 0.12, 0);
+      anchors.noseTip = [0, -0.12];
+      anchors.muzzle = [0.2, -0.3];
       break;
     }
     case 'bico': {
       const accent = hexLinear(elementHex(headGene, g.palette.accent));
-      B.tube(bone, [at(0, -0.16, 0.72), at(0, -0.24, 1.05), at(0, -0.36, 1.18 + 0.3 * (ts - 1))], [r * 0.32, r * 0.2, 0.004], accent, { sides: 10 });
-      B.tube(jaw, [at(0, -0.34, 0.74), at(0, -0.4, 0.98)], [r * 0.24, 0.004], accent, { sides: 10 });
+      const L = 0.8 + 0.3 * fg.nose.size;
+      const hook = (fg.eyes.tilt + 0.3) * 0.3;
+      B.tube(
+        bone,
+        [at(0, -0.16, 0.72), at(0, -0.24 + hook * 0.2, 0.72 + 0.33 * L), at(0, -0.36 - hook, 0.72 + 0.46 * L + 0.3 * (ts - 1))],
+        [r * 0.32, r * 0.2, 0.004],
+        accent,
+        {
+          sides: 10,
+        },
+      );
+      B.tube(jaw, [at(0, -0.34, 0.74), at(0, -0.4, 0.74 + 0.24 * L)], [r * 0.24, 0.004], accent, { sides: 10 });
+      anchors.noseTip = null;
       break;
     }
     case 'mandibula': {
       B.limb(jaw, at(-0.48, -0.6, 0.35), at(0.48, -0.6, 0.35), r * 0.24 * ts, r * 0.24 * ts, REGION.body, 0.14);
-      for (const s of [1, -1]) B.tube(jaw, [at(s * 0.32, -0.5, 0.7), at(s * 0.34, -0.22, 0.8)], [r * 0.08, 0.003], B.colors[REGION.light], { sides: 10 });
       break;
     }
     case 'elmo': {
@@ -403,6 +414,61 @@ function buildHead(B: Builder, g: Genome, bone: number, c: V3, r: number, P: num
   }
   horns(B, g, bone, at, r, P);
   ears(B, g, bone, at, r);
+  return anchors;
+}
+
+/**
+ * Formas do rosto que mudam o contorno (bochechas, órbitas, nariz chato, tromba, focinho curto) e os olhos.
+ * Compartilhado por monstros e moradores. Devolve onde ficam a boca, a ponta do nariz e o focinho (para a malha de detalhes).
+ */
+export function faceShapes(
+  B: Builder,
+  bone: number,
+  at: (x: number, y: number, z: number) => V3,
+  r: number,
+  fg: FaceGenome,
+  eyeBase: number,
+  mouthY: number,
+  ownSnout = false,
+): FaceAnchors {
+  for (const s of [1, -1]) B.ball(bone, at(s * 0.5, -0.3, 0.38), r * 0.42 * fg.cheeks, REGION.body, 0.28);
+  for (const e of eyePlaces(fg, eyeBase)) {
+    const pos = at(e.x, e.y, e.z);
+    const er = e.r * r;
+    // Órbita: um corte raso, para o olho sentar no rosto sem virar uma cratera.
+    B.carve(bone, add(pos, [0, 0, er * 0.3]), er * Math.max(e.sx, e.sy) * 1.0, 0.04);
+    B.eyes.push({ bone, pos, r: er, side: e.side, sx: e.sx, sy: e.sy, tilt: e.tilt, brow: e.brow });
+  }
+  const n = fg.nose;
+  const anchors: FaceAnchors = { mouthY, noseTip: [0, mouthY + 0.3], muzzle: [0.3, mouthY + 0.12] };
+  switch (n.style) {
+    case 'focinho':
+      if (ownSnout) break;
+      B.limb(bone, at(0, -0.2, 0.55), at(0, -0.24, 0.9 + 0.12 * n.size), r * 0.36, r * 0.28, REGION.belly, 0.12, 0);
+      anchors.noseTip = [0, -0.14];
+      anchors.muzzle = [0.2, -0.3];
+      anchors.mouthY = Math.min(mouthY, -0.5);
+      break;
+    case 'tromba':
+      B.limb(bone, at(0, -0.05, 0.78), at(0, -0.2, 1.02 + 0.1 * n.size), r * 0.21 * n.size, r * 0.17 * n.size, REGION.body, 0.1);
+      B.limb(bone, at(0, -0.2, 1.02 + 0.1 * n.size), at(0, -0.36, 1.14 + 0.12 * n.size), r * 0.17 * n.size, r * 0.14 * n.size, REGION.body, 0.05);
+      anchors.noseTip = [0, -0.4];
+      anchors.muzzle = [0.28, -0.32];
+      anchors.mouthY = Math.min(mouthY, -0.6);
+      break;
+    case 'chato':
+      // A pele em volta do nariz chato sobe um pouco; o disco do nariz é da malha de detalhes.
+      B.ball(bone, at(0, -0.14, 0.82), r * 0.24 * n.size, REGION.belly, 0.1, [1.3, 0.95, 0.7], 0);
+      anchors.noseTip = [0, -0.14];
+      anchors.mouthY = Math.min(mouthY, -0.5);
+      break;
+    case 'nenhum':
+      anchors.noseTip = null;
+      break;
+    default:
+      break;
+  }
+  return anchors;
 }
 
 function horns(B: Builder, g: Genome, bone: number, at: (x: number, y: number, z: number) => V3, r: number, P: number): void {
