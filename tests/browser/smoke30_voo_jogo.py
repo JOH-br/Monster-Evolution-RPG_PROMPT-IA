@@ -184,7 +184,19 @@ with sync_playwright() as p:
     M("boss(null)"); M("clearWilds()")
     check("fim da luta: o voo volta", esperar(lambda: voo()["pode"], 4), voo()["motivo"])
 
-    # 7) Fenda: sem voo lá dentro.
+    # 7) Lugar fechado (fase 31): dentro da Toca não se voa.
+    entrou = M("mapa31.entrar('toca', 'toca')")
+    check("entra na Toca", entrou, entrou)
+    time.sleep(0.4 * K)
+    v = voo()
+    check("lugar fechado: o voo é proibido com o motivo", not v["pode"] and "fechado" in (v["motivo"] or ""), (v["pode"], v["motivo"]))
+    am = segurar_pulo(1.2)
+    check("lugar fechado: segurar o pulo não decola", all(a["estado"] in ("chao", "salto") for a in am), sorted({a["estado"] for a in am}))
+    check("lugar fechado: aparece o aviso", esperar(lambda: "Sem voo em lugar fechado" in toasts(), 3), toasts()[-200:])
+    M("mapa31.sair()")
+    check("fora da Toca o voo volta", esperar(lambda: voo()["pode"], 4), voo()["motivo"])
+
+    # 8) Fenda: sem voo lá dentro.
     M("endgame({oneBoss: true})")
     esperar(lambda: M("state()")["endgame"]["portal"], 6)
     M(f"teleport({FENDA[0]}, {FENDA[1]})")

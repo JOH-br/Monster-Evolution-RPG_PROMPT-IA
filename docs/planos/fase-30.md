@@ -216,8 +216,10 @@ Os passos 1 a 7 da seção 8 estão ligados no jogo de verdade:
 6. **HUD e toque**: selo da corrente na barra de fôlego (`game.ts`, 4.º argumento de `setFolego`) e `touch.setVoo` a cada quadro.
 7. **Pose**: `poseHero` passa `voo: poseDeVoo(...)` ao modelo (asas batendo ou abertas); o sistema inclina o modelo na curva (até 0,35 rad).
 
+Com o mapa da fase 31: dentro de um espaço (masmorra, casa, Toca) não se voa e o aviso é "Sem voo em lugar fechado."; lá dentro não há corrente (as coordenadas são locais). E o pouso suave ficou robusto em aparelho lento: se um passo longo já toca o chão, toca na velocidade do arremate (achado pelo smoke no jogo sem GPU, com passos de 0,25 s).
+
 Também no sistema: as colunas de ar dos pilares em volta do J1 (uma chamada de desenho), os rastros nas pontas das asas acima de 6 m/s (desligados com "Reduzir movimento") e `Hero.ventoDoVoo` (0 a 1) para o som. O sistema de áudio (SOM) usa o maior entre o vento da região e altura e o `ventoDoVoo`, a cada quadro; por isso o voo roda antes do áudio na lista de sistemas.
 
 Ganchos de teste (`window.__mer`, só no build de teste): `corpo({base, costas})` troca o corpo pelo caminho da mutação, `voo()` mostra o estado do voo (fôlego, corrente, motivo, câmera, toque, HUD, sistemas) e `pilares(r)` lista os pilares de vento carregados em volta.
 
-Smoke no jogo: `tests/browser/smoke30_voo_jogo.py` (43 verificações): jogo novo, sem asas não voa, ganha asas, decola no planalto, sobe na corrente de um pilar até o teto, em combate a corrente gasta, o golpe não alcança o selvagem lá embaixo, pousa suave, e não voa em luta de chefe nem na Fenda. O smoke da página virou `smoke30_voo.py` (o 27 é do conteúdo).
+Smoke no jogo: `tests/browser/smoke30_voo_jogo.py` (48 verificações): jogo novo, sem asas não voa, ganha asas, decola no planalto, sobe na corrente de um pilar até o teto, em combate a corrente gasta, o golpe não alcança o selvagem lá embaixo, pousa suave, e não voa em luta de chefe, na Toca (lugar fechado) nem na Fenda. O smoke da página virou `smoke30_voo.py` (o 27 é do conteúdo).

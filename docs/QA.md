@@ -525,7 +525,7 @@ Automáticos (passam):
 - [x] Câmera: afasta até 4 m e abre o campo de visão até 8° com a velocidade; com "Reduzir movimento", campo de visão e inclinação zerados.
 - [x] Toque: segurar o botão Pular decola; o botão mostra Voar/Subir e o anel de fôlego.
 
-Integração no jogo de verdade (smoke `tests/browser/smoke30_voo_jogo.py`, 43 verificações, build de teste), conferido no jogo:
+Integração no jogo de verdade (smoke `tests/browser/smoke30_voo_jogo.py`, 48 verificações, build de teste), conferido no jogo:
 
 - [x] Jogo novo, monstro sem asas no Planalto dos Ventos: o voo não é permitido, segurar o pulo só pula e a barra de fôlego fica escondida.
 - [x] Asas entram pelo caminho da mutação (modelo, escala e barra de ações refeitos): a barra de fôlego aparece e segurar o pulo decola (salto, decolagem, voo); voando, a subida não passa de 3 m/s e o fôlego cai.
@@ -536,6 +536,7 @@ Integração no jogo de verdade (smoke `tests/browser/smoke30_voo_jogo.py`, 43 v
 - [x] Luta de chefe (Guardião do Vale): voo proibido com o aviso "Sem voo em luta de chefe." e segurar o pulo não decola; no fim da luta o voo volta.
 - [x] Fenda 1: voo proibido com o aviso "Sem voo na Fenda." e segurar o pulo não decola.
 - [x] O sistema de voo (`src/jogo/sistemas/voo.ts`) fica ligado o começo ao fim, sem erro na página.
+- [x] Dentro da Toca (lugar fechado da fase 31): voo proibido com o aviso "Sem voo em lugar fechado." e segurar o pulo não decola; saindo, o voo volta.
 
 Em jogo, com o dono (o número final de tuning é dele). Abra o jogo (ou `voo.html` para as medidas). No jogo, um monstro precisa de asas nas costas (mutação ou evolução) e de base que voe (Bípede ou Nuvem):
 
