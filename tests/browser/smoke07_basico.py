@@ -329,7 +329,8 @@ def run_desktop(p):
     time.sleep(4)
     s = st(page)
     check("wilds roam outside the clearing", len(s["wilds"]) >= 3 and all(((w["x"]) ** 2 + (w["z"] - 4) ** 2) ** 0.5 > 20 for w in s["wilds"]), len(s["wilds"]))
-    check("action bar with 10 slots (phase 9: 4 actives + dodge)", page.locator(".action-bar:visible .ab-slot").count() == 10)
+    # Fase 32: a barra ganhou o golpe pesado e o aparar (12 espaços).
+    check("action bar with 12 slots (phase 9: 4 actives + dodge; phase 32: heavy blow + parry)", page.locator(".action-bar:visible .ab-slot").count() == 12, page.locator(".action-bar:visible .ab-slot").count())
     check("energy bar on HUD", page.locator(".bar-energia").is_visible())
     spells = s["spells"]
     aff = s["monster"]["affinity"]

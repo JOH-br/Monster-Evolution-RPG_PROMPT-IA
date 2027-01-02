@@ -212,7 +212,8 @@ with sync_playwright() as p:
         curar(page)
         if ch['golpe']:
             aviso_visto = True
-        if ch['alvejavel']:
+        # Primeiro espera um golpe avisado (até 20 s); com a máquina livre, bater logo acabava a luta antes do aviso.
+        if ch['alvejavel'] and (aviso_visto or time.time() > fim_t - 40):
             page.evaluate(f"window.__mer.hitWild({ch['wildId']}, {max(1, int(ch['vidaMax'] * 0.2))})")
         time.sleep(0.35)
     s = st(page)
@@ -224,9 +225,10 @@ with sync_playwright() as p:
     check('a barra do chefe some', page.locator('.boss-bar:not(.hidden)').count() == 0)
     page.screenshot(path=str(OUT / 'c6_vitoria.png'))
 
-    # O som (fase 29) e os efeitos escutam ouvirCombate2: a cena tem de publicar cada momento da luta.
+    # O som (fase 29) e os efeitos escutam ouvirCombate2: a cena tem de publicar cada momento da luta. A marca
+    # elemental aqui é posta pelo depurador (não publica); a regra que a publica está em tests/reacoes.test.ts.
     ev = page.evaluate('window.__mer.eventosC2()')
-    faltam = [t for t in ('golpe', 'golpeAtivo', 'hitstop', 'aparoPerfeito', 'esquivaPerfeita', 'cameraLenta', 'marcaElemental', 'reacao', 'aviso', 'chefe') if not ev.get(t)]
+    faltam = [t for t in ('golpe', 'golpeAtivo', 'hitstop', 'aparoPerfeito', 'esquivaPerfeita', 'cameraLenta', 'reacao', 'aviso', 'chefe') if not ev.get(t)]
     check('a cena publica os eventos do Combate 2.0 (golpe, aparo, esquiva, reação, aviso, chefe)', not faltam, (faltam, ev))
     check('sem erro na página', not erros, erros[:3])
     b.close()
