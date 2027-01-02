@@ -1,5 +1,6 @@
 import { el, Screen } from './dom';
 
+import { L } from '../i18n';
 /** A yes/no question in the game's own style (native confirm dialogs block the game and look foreign). */
 export class ConfirmBox extends Screen {
   private readonly title: HTMLElement;
@@ -22,7 +23,7 @@ export class ConfirmBox extends Screen {
           'div',
           { class: 'confirm-row' },
           this.ok,
-          el('button', { class: 'btn', type: 'button', 'data-action': 'cancelar', onclick: () => this.onClose() }, 'Cancelar'),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'cancelar', onclick: () => this.onClose() }, L('interface.confirmBox.fixo.cancelar')),
         ),
       ),
     );

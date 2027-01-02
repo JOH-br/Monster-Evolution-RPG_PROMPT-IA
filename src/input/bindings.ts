@@ -1,3 +1,4 @@
+import { t, L, ativarTextos } from '../i18n';
 /** Every action a key, a gamepad button or a touch button can trigger. */
 export type ActionId =
   | 'frente'
@@ -39,40 +40,40 @@ export type ActionId =
 export const MOVE_ACTIONS: readonly ActionId[] = ['frente', 'tras', 'esquerda', 'direita', 'correr', 'pular'];
 
 export const ACTION_LABEL: Record<ActionId, string> = {
-  frente: 'Andar para frente',
-  tras: 'Andar para trás',
-  esquerda: 'Andar para a esquerda',
-  direita: 'Andar para a direita',
-  correr: 'Correr',
-  pular: 'Pular',
-  voar: 'Voar (segurar, no ar)',
-  atacar: 'Golpe leve (combo)',
-  golpePesado: 'Golpe pesado',
-  magia1: 'Ativa 1',
-  magia2: 'Ativa 2',
-  habilidade1: 'Ativa 3',
-  habilidade2: 'Ativa 4',
-  esquivar: 'Esquivar',
-  aparar: 'Aparar',
-  travarAlvo: 'Travar alvo',
-  descansar: 'Descansar',
-  interagir: 'Interagir',
-  comer: 'Comer',
-  beber: 'Beber',
-  bolsa: 'Bolsa',
-  equipamento: 'Equipamento',
-  habilidades: 'Árvore de habilidades',
-  arvore: 'Genealogia',
-  mapa: 'Mapa',
-  diario: 'Diário de quests',
-  codex: 'Bestiário e conquistas',
-  receitas: 'Livro de receitas',
-  lore: 'Diário de lore',
-  companheiro: 'Companheiro',
-  foto: 'Modo foto',
-  emote: 'Emotes',
-  sandbox: 'Painel do sandbox',
-  pausar: 'Pausar',
+  frente: L('sistemas.bindings.actionLabel.frente'),
+  tras: L('sistemas.bindings.actionLabel.tras'),
+  esquerda: L('sistemas.bindings.actionLabel.esquerda'),
+  direita: L('sistemas.bindings.actionLabel.direita'),
+  correr: L('sistemas.bindings.actionLabel.correr'),
+  pular: L('sistemas.bindings.actionLabel.pular'),
+  voar: L('sistemas.bindings.actionLabel.voar'),
+  atacar: L('sistemas.bindings.actionLabel.atacar'),
+  golpePesado: L('sistemas.bindings.actionLabel.golpePesado'),
+  magia1: L('sistemas.bindings.actionLabel.magia1'),
+  magia2: L('sistemas.bindings.actionLabel.magia2'),
+  habilidade1: L('sistemas.bindings.actionLabel.habilidade1'),
+  habilidade2: L('sistemas.bindings.actionLabel.habilidade2'),
+  esquivar: L('sistemas.bindings.actionLabel.esquivar'),
+  aparar: L('sistemas.bindings.actionLabel.aparar'),
+  travarAlvo: L('sistemas.bindings.actionLabel.travarAlvo'),
+  descansar: L('sistemas.bindings.actionLabel.descansar'),
+  interagir: L('sistemas.bindings.actionLabel.interagir'),
+  comer: L('sistemas.bindings.actionLabel.comer'),
+  beber: L('sistemas.bindings.actionLabel.beber'),
+  bolsa: L('sistemas.bindings.actionLabel.bolsa'),
+  equipamento: L('sistemas.bindings.actionLabel.equipamento'),
+  habilidades: L('sistemas.bindings.actionLabel.habilidades'),
+  arvore: L('sistemas.bindings.actionLabel.arvore'),
+  mapa: L('sistemas.bindings.actionLabel.mapa'),
+  diario: L('sistemas.bindings.actionLabel.diario'),
+  codex: L('sistemas.bindings.actionLabel.codex'),
+  receitas: L('sistemas.bindings.actionLabel.receitas'),
+  lore: L('sistemas.bindings.actionLabel.lore'),
+  companheiro: L('sistemas.bindings.actionLabel.companheiro'),
+  foto: L('sistemas.bindings.actionLabel.foto'),
+  emote: L('sistemas.bindings.actionLabel.emote'),
+  sandbox: L('sistemas.bindings.actionLabel.sandbox'),
+  pausar: L('sistemas.bindings.actionLabel.pausar'),
 };
 
 export const ACTION_IDS = Object.keys(ACTION_LABEL) as ActionId[];
@@ -121,15 +122,15 @@ export const DEFAULT_BINDINGS: Bindings = {
 export function keyName(code: string): string {
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
-  if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`;
+  if (code.startsWith('Numpad')) return t('sistemas.bindings.keyName.num', { slice: code.slice(6) });
   const named: Record<string, string> = {
-    Space: 'Espaço',
+    Space: t('sistemas.bindings.keyName.espaco'),
     ShiftLeft: 'Shift',
-    ShiftRight: 'Shift dir.',
-    ControlLeft: 'Ctrl',
-    ControlRight: 'Ctrl dir.',
+    ShiftRight: t('sistemas.bindings.keyName.shift_dir'),
+    ControlLeft: t('sistemas.bindings.keyName.ctrl'),
+    ControlRight: t('sistemas.bindings.keyName.ctrl_dir'),
     AltLeft: 'Alt',
-    AltRight: 'Alt Gr',
+    AltRight: t('sistemas.bindings.keyName.alt_gr'),
     ArrowUp: '↑',
     ArrowDown: '↓',
     ArrowLeft: '←',
@@ -137,7 +138,7 @@ export function keyName(code: string): string {
     Tab: 'Tab',
     Enter: 'Enter',
     Backspace: 'Backspace',
-    Escape: 'Esc',
+    Escape: t('sistemas.bindings.keyName.esc'),
   };
   return named[code] ?? code;
 }
@@ -215,8 +216,8 @@ export const GAMEPAD_LABEL: Record<number, string> = {
   5: 'RB',
   6: 'LT',
   7: 'RT',
-  8: 'Select',
-  9: 'Start',
+  8: L('sistemas.bindings.gamepadLabel.8'),
+  9: L('sistemas.bindings.gamepadLabel.9'),
   10: 'L3',
   11: 'R3',
   12: '↑',
@@ -224,3 +225,6 @@ export const GAMEPAD_LABEL: Record<number, string> = {
   14: '←',
   15: '→',
 };
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(MOVE_ACTIONS, ACTION_LABEL, ACTION_IDS, DEFAULT_BINDINGS, GAMEPAD_BUTTONS, GAMEPAD_LABEL);

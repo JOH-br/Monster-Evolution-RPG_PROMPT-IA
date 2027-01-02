@@ -3,15 +3,16 @@ import type { SpellEffect } from '../data/spells';
 import { BLIND_MISS_BY_STACK, CONTROL_STATUS, SLOW_BY_STACK, STACK_TIME_BONUS, STATUS_RULES, type StatusId } from '../data/statusRules';
 import type { WildState } from './wild';
 
+import { t, L, ativarTextos } from '../i18n';
 export type { StatusId } from '../data/statusRules';
 
 export const STATUS_LABEL: Record<StatusId, string> = {
-  queimando: 'Queimando',
-  encharcado: 'Encharcado',
-  congelado: 'Congelado',
-  atordoado: 'Atordoado',
-  cego: 'Cego',
-  envenenado: 'Envenenado',
+  queimando: L('sistemas.status.statusLabel.queimando'),
+  encharcado: L('sistemas.status.statusLabel.encharcado'),
+  congelado: L('sistemas.status.statusLabel.congelado'),
+  atordoado: L('sistemas.status.statusLabel.atordoado'),
+  cego: L('sistemas.status.statusLabel.cego'),
+  envenenado: L('sistemas.status.statusLabel.envenenado'),
 };
 
 export const STATUS_ICON: Record<StatusId, string> = {
@@ -107,24 +108,27 @@ export function elementCombo(w: WildState, element: ElementId | null): Combo | n
   if (!element) return null;
   if (element === 'fogo' && w.slowT > 0) {
     clearStatus(w, 'encharcado');
-    return { name: 'Vapor', mult: 1.5 };
+    return { name: t('sistemas.status.elementCombo.vapor'), mult: 1.5 };
   }
   if (element === 'agua' && w.slowT > 0 && w.freezeT <= 0) {
-    return { name: 'Congelou', mult: 1, effect: 'congelar' };
+    return { name: t('sistemas.status.elementCombo.congelou'), mult: 1, effect: 'congelar' };
   }
   if (element === 'terra' && w.freezeT > 0) {
     clearStatus(w, 'congelado');
-    return { name: 'Estilhaçar', mult: 2 };
+    return { name: t('sistemas.status.elementCombo.estilhacar'), mult: 2 };
   }
   if (element === 'vento' && w.burnT > 0) {
-    return { name: 'Redemoinho de Fogo', mult: 1.3, spread: 'queimar' };
+    return { name: t('sistemas.status.elementCombo.redemoinho_fogo'), mult: 1.3, spread: 'queimar' };
   }
   if (element === 'sombra' && w.blindT > 0) {
-    return { name: 'Emboscada', mult: 1.6 };
+    return { name: t('sistemas.status.elementCombo.emboscada'), mult: 1.6 };
   }
   if (element === 'luz' && w.poisonT > 0) {
     clearStatus(w, 'envenenado');
-    return { name: 'Purificação', mult: 1.8 };
+    return { name: t('sistemas.status.elementCombo.purificacao'), mult: 1.8 };
   }
   return null;
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(STATUS_LABEL, STATUS_ICON, EFFECT_STATUS, STATUS_TIMER, SPREAD_RADIUS);

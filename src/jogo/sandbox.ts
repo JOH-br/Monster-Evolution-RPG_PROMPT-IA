@@ -19,6 +19,7 @@ import { hourOf, WEATHER, type WeatherId } from '../systems/worldtime';
 import { SANDBOX_POINTS, clockAtHour, careRatio } from './comum';
 import type { Game } from '../game';
 
+import { t as tr } from '../i18n';
 /** Caixa de areia: painel de trapaças e atalhos (teleporte, selvagens, chefes). Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class SandboxPart {
   debugTeleport(this: Game, x: number, z: number): void {
@@ -89,11 +90,11 @@ export class SandboxPart {
     };
     return [
       {
-        title: 'Monstro',
+        title: tr('jogo.sandbox.sandboxSections.monstro'),
         rows: [
-          sbNumber('Nível', 'nivel', m.level, 1, MAX_LEVEL, (v) => {
+          sbNumber(tr('jogo.sandbox.sandboxSections.nivel'), 'nivel', m.level, 1, MAX_LEVEL, (v) => {
             setLevel(m, v);
-            redraw(`Nível ${m.level} aplicado (stats recalculados).`);
+            redraw(tr('jogo.sandbox.sandboxSections.nivel_aplicado_stats_recalculados', { level: m.level }));
           }),
           ...STAT_IDS.map((st) =>
             sbNumber(STAT_LABEL[st], `stat-${st}`, m.stats[st], 1, 999, (v) => {
@@ -102,18 +103,18 @@ export class SandboxPart {
             }),
           ),
           sbRow(
-            sbButton('Curar tudo', 'curar', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.curar_tudo'), 'curar', () => {
               m.hp = m.maxHp;
               m.survival = { fome: 100, sede: 100, temperatura: 37 };
               s.energy = maxEnergyFor(effectiveStats(s));
-              note('Vida, energia, fome, sede e temperatura cheias.');
+              note(tr('jogo.sandbox.sandboxSections.vida_energia_fome_sede'));
             }),
-            sbButton('Forçar evolução agora', 'forcar-evolucao', () => this.sandboxForceEvolution(), true),
+            sbButton(tr('jogo.sandbox.sandboxSections.forcar_evolucao_agora'), 'forcar-evolucao', () => this.sandboxForceEvolution(), true),
           ),
         ],
       },
       {
-        title: 'Afinidade elemental',
+        title: tr('jogo.sandbox.sandboxSections.afinidade_elemental'),
         rows: ELEMENT_IDS.map((e) =>
           sbRange(
             ELEMENTS[e].name,
@@ -131,21 +132,21 @@ export class SandboxPart {
         ),
       },
       {
-        title: 'Essências (para a próxima mesclagem)',
+        title: tr('jogo.sandbox.sandboxSections.essencias_proxima_mesclagem'),
         rows: ELEMENT_IDS.map((e) =>
           sbNumber(ELEMENTS[e].name, `essencia-${e}`, m.essences[e] ?? 0, 0, 9, (v) => {
             const n = Math.round(v);
             if (n > 0) m.essences[e] = n;
             else delete m.essences[e];
-            note(`Essência de ${ELEMENTS[e].name} = ${n}.`);
+            note(tr('jogo.sandbox.sandboxSections.essencia', { nome: ELEMENTS[e].name, n }));
           }),
         ),
       },
       {
-        title: 'Cuidado e desmaios',
+        title: tr('jogo.sandbox.sandboxSections.cuidado_desmaios'),
         rows: [
           sbRange(
-            'Cuidado',
+            tr('jogo.sandbox.sandboxSections.cuidado'),
             'cuidado',
             Math.round(careRatio(m) * 100),
             0,
@@ -154,108 +155,112 @@ export class SandboxPart {
             (v) => `${v}%`,
             (v) => setCare(m, v / 100),
           ),
-          sbNumber('Desmaios', 'desmaios', m.care.desmaios, 0, 99, (v) => {
+          sbNumber(tr('jogo.sandbox.sandboxSections.desmaios'), 'desmaios', m.care.desmaios, 0, 99, (v) => {
             m.care.desmaios = Math.round(v);
-            note(`Desmaios = ${m.care.desmaios}.`);
+            note(tr('jogo.sandbox.sandboxSections.desmaios2', { desmaios: m.care.desmaios }));
           }),
         ],
       },
       {
-        title: 'Itens e Brilhos',
+        title: tr('jogo.sandbox.sandboxSections.itens_brilhos'),
         rows: [
-          sbNumber('Brilhos', 'brilhos', s.wallet, 0, 9_999_999, (v) => {
+          sbNumber(tr('jogo.sandbox.sandboxSections.brilhos'), 'brilhos', s.wallet, 0, 9_999_999, (v) => {
             s.wallet = Math.round(v);
-            note(`Brilhos = ${s.wallet}.`);
+            note(tr('jogo.sandbox.sandboxSections.brilhos2', { wallet: s.wallet }));
           }),
           sbPicker(
             'dar-item',
             ITEM_IDS.map((id) => ({ value: id, label: `${ITEMS[id].icon} ${ITEMS[id].name}` })),
-            'Qtd.',
+            tr('jogo.sandbox.sandboxSections.qtd'),
             5,
             99,
-            'Dar',
+            tr('jogo.sandbox.sandboxSections.dar'),
             (id, qty) => {
               const got = isItemId(id) ? addItem(s.inventory, id, qty) : 0;
-              note(got ? `+${got}× ${ITEMS[id as keyof typeof ITEMS].name}.` : 'A bolsa está cheia.');
+              note(got ? `+${got}× ${ITEMS[id as keyof typeof ITEMS].name}.` : tr('jogo.sandbox.sandboxSections.bolsa_esta_cheia'));
             },
           ),
         ],
       },
       {
-        title: 'Equipamento e forja',
+        title: tr('jogo.sandbox.sandboxSections.equipamento_forja'),
         rows: [
           sbPicker(
             'dar-peca',
             GEAR_BASE_IDS.flatMap((id) =>
               RARITY_IDS.map((r) => ({ value: `${id}:${r}`, label: `${GEAR_BASES[id].icon} ${GEAR_BASES[id].name} · ${RARITIES[r].name}` })),
             ),
-            'Nível',
+            tr('jogo.sandbox.sandboxSections.nivel'),
             Math.max(1, m.level),
             30,
-            'Dar peça',
+            tr('jogo.sandbox.sandboxSections.dar_peca'),
             (v, level) => {
               const [id, r] = v.split(':');
               if (!isGearBaseId(id) || !RARITY_IDS.includes(r as Rarity)) return;
-              if (s.gear.bag.length >= 30) return note('A mochila de equipamentos está cheia.');
+              if (s.gear.bag.length >= 30) return note(tr('jogo.sandbox.sandboxSections.mochila_equipamentos_esta_cheia'));
               const it = rollGear(id, level, r as Rarity, s.gear.nextUid++, this.hitRng);
               s.gear.bag.push(it);
-              note(`+ ${gearName(it)} (${RARITIES[it.rarity].name}, ${it.sockets.length} encaixe(s)).`);
+              note(tr('jogo.sandbox.sandboxSections.encaixe_s', { gearName: gearName(it), nome: RARITIES[it.rarity].name, n: it.sockets.length }));
             },
           ),
           sbRow(
-            sbButton('Aprender todos os moldes', 'todos-moldes', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.aprender_todos_moldes'), 'todos-moldes', () => {
               let n = 0;
               for (const id of GEAR_BASE_IDS) if (learnRecipe(s.gear, id)) n++;
-              note(n ? `${n} molde(s) aprendido(s).` : 'Já conhece todos.');
+              note(n ? tr('jogo.sandbox.sandboxSections.molde_s_aprendido_s', { n }) : tr('jogo.sandbox.sandboxSections.ja_conhece_todos'));
             }),
-            sbButton('Materiais da forja (10 de cada)', 'materiais', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.materiais_forja_10_cada'), 'materiais', () => {
               for (const id of ['fibra', 'couro', 'pedraFerro', 'cristalGelo', 'escama', 'areiaVitrea', 'ambar'] as const) addItem(s.inventory, id, 10);
-              note('+10 de cada material.');
+              note(tr('jogo.sandbox.sandboxSections.10_cada_material'));
             }),
-            sbButton('Ir à forja', 'ir-forja', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.ir_forja'), 'ir-forja', () => {
               this.debugTeleport(FORGE.x + 1.5, FORGE.z + 1.5);
-              note('Na bancada do Malho.');
+              note(tr('jogo.sandbox.sandboxSections.bancada_malho'));
             }),
           ),
         ],
       },
       {
-        title: 'Monstros selvagens',
+        title: tr('jogo.sandbox.sandboxSections.monstros_selvagens'),
         rows: [
           sbPicker(
             'criar-selvagem',
             WILD_IDS.map((id) => ({ value: id, label: WILD_SPECIES[id].name })),
-            'Nível',
+            tr('jogo.sandbox.sandboxSections.nivel'),
             Math.max(1, m.level),
             30,
-            'Criar na frente',
+            tr('jogo.sandbox.sandboxSections.criar_frente'),
             (id, level) => {
               this.debugSpawnWild(id, level, 6);
-              note(`${WILD_SPECIES[id as WildSpeciesId].name} nível ${level} criado.`);
+              note(tr('jogo.sandbox.sandboxSections.nivel_criado', { nome: WILD_SPECIES[id as WildSpeciesId].name, level }));
             },
           ),
           sbRow(
-            sbButton('Remover todos', 'limpar-selvagens', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.remover_todos'), 'limpar-selvagens', () => {
               this.debugClearWilds();
-              note('Selvagens removidos.');
+              note(tr('jogo.sandbox.sandboxSections.selvagens_removidos'));
             }),
           ),
         ],
       },
       {
-        title: 'Elites e chefes',
+        title: tr('jogo.sandbox.sandboxSections.elites_chefes'),
         rows: [
           sbPicker(
             'criar-elite',
             WILD_IDS.map((id) => ({ value: id, label: WILD_SPECIES[id].name })),
-            'Nível',
+            tr('jogo.sandbox.sandboxSections.nivel'),
             Math.max(3, m.level),
             30,
-            'Criar elite',
+            tr('jogo.sandbox.sandboxSections.criar_elite'),
             (id, level) => {
               const wid = this.debugSpawnWild(id, level, 7, true);
               const w = wid === null ? null : this.combat.find(wid);
-              note(w?.elite ? `Elite: ${WILD_SPECIES[id as WildSpeciesId].name} (${w.elite.join(', ')}).` : 'Não deu para criar.');
+              note(
+                w?.elite
+                  ? tr('jogo.sandbox.sandboxSections.elite', { nome: WILD_SPECIES[id as WildSpeciesId].name, lista: w.elite.join(', ') })
+                  : tr('jogo.sandbox.sandboxSections.nao_deu_criar'),
+              );
             },
           ),
           sbRow(
@@ -268,49 +273,54 @@ export class SandboxPart {
           ),
           sbRow(
             ...BOSS_IDS.map((id) =>
-              sbButton(`Ir: ${BOSS_ARENAS[id].name}`, `arena-${id}`, () => {
+              sbButton(tr('jogo.sandbox.sandboxSections.ir', { nome: BOSS_ARENAS[id].name }), `arena-${id}`, () => {
                 this.endFight(false);
                 this.goToArena(id, BOSSES[id].arena + 6);
-                note(`Na beira de ${BOSS_ARENAS[id].name}.`);
+                note(tr('jogo.sandbox.sandboxSections.beira', { nome: BOSS_ARENAS[id].name }));
               }),
             ),
           ),
           sbRow(
-            sbButton('Encerrar luta', 'chefe-fim', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.encerrar_luta'), 'chefe-fim', () => {
               this.endFight(false);
-              note('Luta encerrada.');
+              note(tr('jogo.sandbox.sandboxSections.luta_encerrada'));
             }),
-            sbButton('Zerar vitórias', 'chefe-zerar', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.zerar_vitorias'), 'chefe-zerar', () => {
               this.endFight(false);
               s.world.bossWins = {};
               s.world.mutations = [];
-              note('Vitórias e mutações pendentes zeradas.');
+              note(tr('jogo.sandbox.sandboxSections.vitorias_mutacoes_pendentes_zeradas'));
             }),
           ),
         ],
       },
       {
-        title: 'Mundo e trapaças',
+        title: tr('jogo.sandbox.sandboxSections.mundo_trapacas'),
         rows: [
           sbRow(
             ...SANDBOX_POINTS.map((pt) =>
               sbButton(pt.label, `ir-${pt.id}`, () => {
                 this.debugTeleport(pt.x, pt.z);
-                note(`Teleportado: ${pt.label}.`);
+                note(tr('jogo.sandbox.sandboxSections.teleportado', { ptLabel: pt.label }));
               }),
             ),
           ),
-          sbToggle('Modo deus (não toma dano)', 'deus', this.cheats.god, (v) => (this.cheats.god = v)),
-          sbToggle('Congelar fome, sede e temperatura', 'congelar', this.cheats.freezeSurvival, (v) => (this.cheats.freezeSurvival = v)),
-          sbToggle('Mostrar área de acerto dos selvagens', 'hitbox', this.cheats.hitboxes, (v) => {
+          sbToggle(tr('jogo.sandbox.sandboxSections.modo_deus_nao_toma'), 'deus', this.cheats.god, (v) => (this.cheats.god = v)),
+          sbToggle(
+            tr('jogo.sandbox.sandboxSections.congelar_fome_sede_temperatura'),
+            'congelar',
+            this.cheats.freezeSurvival,
+            (v) => (this.cheats.freezeSurvival = v),
+          ),
+          sbToggle(tr('jogo.sandbox.sandboxSections.mostrar_area_acerto_selvagens'), 'hitbox', this.cheats.hitboxes, (v) => {
             this.cheats.hitboxes = v;
             this.combat.setHitboxes(v);
           }),
-          sbToggle('Mostrar FPS', 'fps', this.settings.graphics.showFps, (v) =>
+          sbToggle(tr('jogo.sandbox.sandboxSections.mostrar_fps'), 'fps', this.settings.graphics.showFps, (v) =>
             this.applySettings({ ...this.settings, graphics: { ...this.settings.graphics, showFps: v } }),
           ),
           sbRange(
-            'Velocidade do tempo',
+            tr('jogo.sandbox.sandboxSections.velocidade_tempo'),
             'tempo',
             this.cheats.timeScale,
             0.25,
@@ -322,10 +332,10 @@ export class SandboxPart {
         ],
       },
       {
-        title: 'Mundo vivo (missões, tempo, aldeias)',
+        title: tr('jogo.sandbox.sandboxSections.mundo_vivo_missoes_tempo'),
         rows: [
           sbRange(
-            'Hora do dia',
+            tr('jogo.sandbox.sandboxSections.hora_dia'),
             'hora',
             Math.floor(hourOf(s.clock) * 2) / 2,
             0,
@@ -338,28 +348,28 @@ export class SandboxPart {
             },
           ),
           sbRow(
-            sbButton('Clima automático', 'clima-auto', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.clima_automatico'), 'clima-auto', () => {
               this.weatherOverride = null;
               this.worldTimer = 0;
-              note('Clima automático (muda a cada 4 minutos por bioma).');
+              note(tr('jogo.sandbox.sandboxSections.clima_automatico_muda_cada'));
             }),
             ...(Object.keys(WEATHER) as WeatherId[]).map((id) =>
               sbButton(`${WEATHER[id].icon} ${WEATHER[id].name}`, `clima-${id}`, () => {
                 this.weatherOverride = id;
                 this.worldTimer = 0;
-                note(`Clima: ${WEATHER[id].name}.`);
+                note(tr('jogo.sandbox.sandboxSections.clima', { nome: WEATHER[id].name }));
               }),
             ),
           ),
           ...VILLAGE_IDS.map((v) =>
-            sbNumber(`Reputação: ${VILLAGES[v].name}`, `rep-${v}`, s.world.rep[v], 0, REP_MAX, (n) => {
+            sbNumber(tr('jogo.sandbox.sandboxSections.reputacao', { nome: VILLAGES[v].name }), `rep-${v}`, s.world.rep[v], 0, REP_MAX, (n) => {
               const notes = addRep(s, v, Math.round(n) - s.world.rep[v]);
               this.refreshSpells(h, true);
               note([`${VILLAGES[v].name}: ${s.world.rep[v]} (${repRank(s.world.rep[v])}).`, ...notes].join(' '));
             }),
           ),
           sbRow(
-            sbButton('Completar missões ativas', 'completar-missoes', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.completar_missoes_ativas'), 'completar-missoes', () => {
               let n = 0;
               for (const { def, st } of activeQuests(s)) {
                 if (st.state !== 'ativa') continue;
@@ -371,37 +381,37 @@ export class SandboxPart {
                 n++;
               }
               this.refreshQuestHud(h);
-              note(n ? `${n} missão(ões) pronta(s): entregue para quem pediu.` : 'Nenhuma missão ativa.');
+              note(n ? tr('jogo.sandbox.sandboxSections.missao_oes_pronta_s', { n }) : tr('jogo.sandbox.sandboxSections.nenhuma_missao_ativa'));
             }),
-            sbButton('Revelar o mapa', 'revelar-mapa', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.revelar_mapa'), 'revelar-mapa', () => {
               s.world.explored = 'f'.repeat(s.world.explored.length);
-              note('Mapa revelado.');
+              note(tr('jogo.sandbox.sandboxSections.mapa_revelado'));
             }),
-            sbButton('Acender todos os totens', 'todos-totens', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.acender_todos_totens'), 'todos-totens', () => {
               s.world.totems = [...TOTEM_IDS];
               for (const t of this.totems.values()) t.setLit(true);
-              note(`Todos os totens acesos: viaje pelo mapa (${this.keyText('mapa')}).`);
+              note(tr('jogo.sandbox.sandboxSections.todos_totens_acesos_viaje', { keyText: this.keyText('mapa') }));
             }),
           ),
           sbRow(
             ...VILLAGE_IDS.map((v) =>
-              sbButton(`Ir: ${VILLAGES[v].name}`, `ir-aldeia-${v}`, () => {
+              sbButton(tr('jogo.sandbox.sandboxSections.ir', { nome: VILLAGES[v].name }), `ir-aldeia-${v}`, () => {
                 this.debugTeleport(TOTEMS[v].x + 2, TOTEMS[v].z + 2);
-                note(`Teleportado: ${VILLAGES[v].name}.`);
+                note(tr('jogo.sandbox.sandboxSections.teleportado2', { nome: VILLAGES[v].name }));
               }),
             ),
-            sbButton('Ir ao quadro', 'ir-quadro', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.ir_ao_quadro'), 'ir-quadro', () => {
               this.debugTeleport(BOARD.x + 1.6, BOARD.z + 1.6);
-              note('No quadro de avisos.');
+              note(tr('jogo.sandbox.sandboxSections.quadro_avisos'));
             }),
           ),
         ],
       },
       {
-        title: 'Sandbox',
+        title: tr('jogo.sandbox.sandboxSections.sandbox'),
         rows: [
           sbRow(
-            sbButton('Recomeçar sandbox (novo monstro)', 'recomecar-sandbox', () => {
+            sbButton(tr('jogo.sandbox.sandboxSections.recomecar_sandbox_novo_monstro'), 'recomecar-sandbox', () => {
               deleteSave(this.store, 'sandbox');
               this.openMenu?.hide();
               this.openMenu = null;
@@ -419,7 +429,7 @@ export class SandboxPart {
     const m = this.monster;
     if (!m) return;
     if (m.merges >= MAX_MERGES) {
-      this.sandboxPanel.note('Já fez as 4 mesclagens.');
+      this.sandboxPanel.note(tr('jogo.sandbox.sandboxForceEvolution.ja_fez_4_mesclagens'));
       return;
     }
     const target = MERGE_LEVELS[m.merges];

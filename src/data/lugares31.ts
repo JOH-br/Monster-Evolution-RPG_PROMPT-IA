@@ -6,6 +6,7 @@
  */
 import type { BiomaId } from '../world/regioes';
 
+import { L, ativarTextos } from '../i18n';
 export type MasmorraId = 'grutaMusgo' | 'cavernaCristal' | 'fornoAntigo' | 'cisternaBrejo' | 'fendaVentos' | 'observatorio';
 export const MASMORRA_IDS: readonly MasmorraId[] = ['grutaMusgo', 'cavernaCristal', 'fornoAntigo', 'cisternaBrejo', 'fendaVentos', 'observatorio'];
 export const isMasmorraId = (v: unknown): v is MasmorraId => typeof v === 'string' && (MASMORRA_IDS as readonly string[]).includes(v);
@@ -21,12 +22,12 @@ export interface EntradaMasmorra {
 }
 
 export const ENTRADAS_MASMORRA: Record<MasmorraId, EntradaMasmorra> = {
-  grutaMusgo: { id: 'grutaMusgo', nome: 'Gruta do Musgo', bioma: 'verdejante', x: -192, z: 10, raio: 6 },
-  cavernaCristal: { id: 'cavernaCristal', nome: 'Caverna Cristalina', bioma: 'gelido', x: -157, z: -380, raio: 6 },
-  fornoAntigo: { id: 'fornoAntigo', nome: 'Forno Antigo', bioma: 'brasa', x: -288, z: 357, raio: 6 },
-  cisternaBrejo: { id: 'cisternaBrejo', nome: 'Cisterna Afogada', bioma: 'pantano', x: 444, z: 18, raio: 6 },
-  fendaVentos: { id: 'fendaVentos', nome: 'Fenda dos Ventos', bioma: 'planalto', x: -333, z: -150, raio: 6 },
-  observatorio: { id: 'observatorio', nome: 'Observatório Caído', bioma: 'gelido', x: 123, z: -403, raio: 6 },
+  grutaMusgo: { id: 'grutaMusgo', nome: L('mundo.lugares31.entradasMasmorra.grutaMusgo.nome'), bioma: 'verdejante', x: -192, z: 10, raio: 6 },
+  cavernaCristal: { id: 'cavernaCristal', nome: L('mundo.lugares31.entradasMasmorra.cavernaCristal.nome'), bioma: 'gelido', x: -157, z: -380, raio: 6 },
+  fornoAntigo: { id: 'fornoAntigo', nome: L('mundo.lugares31.entradasMasmorra.fornoAntigo.nome'), bioma: 'brasa', x: -288, z: 357, raio: 6 },
+  cisternaBrejo: { id: 'cisternaBrejo', nome: L('mundo.lugares31.entradasMasmorra.cisternaBrejo.nome'), bioma: 'pantano', x: 444, z: 18, raio: 6 },
+  fendaVentos: { id: 'fendaVentos', nome: L('mundo.lugares31.entradasMasmorra.fendaVentos.nome'), bioma: 'planalto', x: -333, z: -150, raio: 6 },
+  observatorio: { id: 'observatorio', nome: L('mundo.lugares31.entradasMasmorra.observatorio.nome'), bioma: 'gelido', x: 123, z: -403, raio: 6 },
 };
 
 /** Distância da entrada em que o jogo oferece "Entrar". */
@@ -52,10 +53,28 @@ export interface Arena31 {
  * As do mundo ficam numa área plana e livre de cenário; as das masmorras, na sala final (símbolo X).
  */
 export const ARENAS_31: Record<Arena31Id, Arena31> = {
-  arenaPantano: { id: 'arenaPantano', nome: 'Lagoa Turva', onde: 'mundo', bioma: 'pantano', x: 420, z: -142, raio: 18 },
-  arenaPlanalto: { id: 'arenaPlanalto', nome: 'Mesa do Vendaval', onde: 'mundo', bioma: 'planalto', x: -400, z: 10, raio: 18 },
-  arenaForno: { id: 'arenaForno', nome: 'Coração do Forno', onde: 'masmorra', masmorra: 'fornoAntigo', bioma: 'brasa', x: 0, z: -10, raio: 7 },
-  arenaEstelar: { id: 'arenaEstelar', nome: 'Cúpula Estelar', onde: 'masmorra', masmorra: 'observatorio', bioma: 'gelido', x: 0, z: -8, raio: 7 },
+  arenaPantano: { id: 'arenaPantano', nome: L('mundo.lugares31.arenas31.arenaPantano.nome'), onde: 'mundo', bioma: 'pantano', x: 420, z: -142, raio: 18 },
+  arenaPlanalto: { id: 'arenaPlanalto', nome: L('mundo.lugares31.arenas31.arenaPlanalto.nome'), onde: 'mundo', bioma: 'planalto', x: -400, z: 10, raio: 18 },
+  arenaForno: {
+    id: 'arenaForno',
+    nome: L('mundo.lugares31.arenas31.arenaForno.nome'),
+    onde: 'masmorra',
+    masmorra: 'fornoAntigo',
+    bioma: 'brasa',
+    x: 0,
+    z: -10,
+    raio: 7,
+  },
+  arenaEstelar: {
+    id: 'arenaEstelar',
+    nome: L('mundo.lugares31.arenas31.arenaEstelar.nome'),
+    onde: 'masmorra',
+    masmorra: 'observatorio',
+    bioma: 'gelido',
+    x: 0,
+    z: -8,
+    raio: 7,
+  },
 };
 
 /** Entrada da Toca do monstro: uma gruta a leste da Clareira. */
@@ -73,16 +92,16 @@ export interface NinhoDef {
 
 /** Dois ninhos por bioma. Os do pântano ficam em ilhas secas (`ILHAS_PANTANO`). */
 export const NINHOS: readonly NinhoDef[] = [
-  { id: 'ninho-campo', nome: 'Ninho do Campo', bioma: 'verdejante', x: 117, z: 34 },
-  { id: 'ninho-colina', nome: 'Ninho da Colina', bioma: 'verdejante', x: -339, z: 95 },
-  { id: 'ninho-crista', nome: 'Ninho da Crista', bioma: 'gelido', x: -57, z: -259 },
-  { id: 'ninho-geleira', nome: 'Ninho da Geleira', bioma: 'gelido', x: 294, z: -406 },
-  { id: 'ninho-duna', nome: 'Ninho da Duna', bioma: 'brasa', x: 147, z: 188 },
-  { id: 'ninho-cratera', nome: 'Ninho Escaldado', bioma: 'brasa', x: 60, z: 400 },
-  { id: 'ninho-juncal', nome: 'Ninho do Juncal', bioma: 'pantano', x: 362, z: -172 },
-  { id: 'ninho-lodo', nome: 'Ninho do Lodo', bioma: 'pantano', x: 462, z: -78 },
-  { id: 'ninho-rochedo', nome: 'Ninho do Rochedo', bioma: 'planalto', x: -430, z: -60 },
-  { id: 'ninho-vendaval', nome: 'Ninho do Vendaval', bioma: 'planalto', x: -350, z: 36 },
+  { id: 'ninho-campo', nome: L('mundo.lugares31.ninhos.ninho-campo.nome'), bioma: 'verdejante', x: 117, z: 34 },
+  { id: 'ninho-colina', nome: L('mundo.lugares31.ninhos.ninho-colina.nome'), bioma: 'verdejante', x: -339, z: 95 },
+  { id: 'ninho-crista', nome: L('mundo.lugares31.ninhos.ninho-crista.nome'), bioma: 'gelido', x: -57, z: -259 },
+  { id: 'ninho-geleira', nome: L('mundo.lugares31.ninhos.ninho-geleira.nome'), bioma: 'gelido', x: 294, z: -406 },
+  { id: 'ninho-duna', nome: L('mundo.lugares31.ninhos.ninho-duna.nome'), bioma: 'brasa', x: 147, z: 188 },
+  { id: 'ninho-cratera', nome: L('mundo.lugares31.ninhos.ninho-cratera.nome'), bioma: 'brasa', x: 60, z: 400 },
+  { id: 'ninho-juncal', nome: L('mundo.lugares31.ninhos.ninho-juncal.nome'), bioma: 'pantano', x: 362, z: -172 },
+  { id: 'ninho-lodo', nome: L('mundo.lugares31.ninhos.ninho-lodo.nome'), bioma: 'pantano', x: 462, z: -78 },
+  { id: 'ninho-rochedo', nome: L('mundo.lugares31.ninhos.ninho-rochedo.nome'), bioma: 'planalto', x: -430, z: -60 },
+  { id: 'ninho-vendaval', nome: L('mundo.lugares31.ninhos.ninho-vendaval.nome'), bioma: 'planalto', x: -350, z: 36 },
 ];
 export const NINHO_RAIO = 4;
 
@@ -109,3 +128,6 @@ export function lugaresFase31(): LugarReservado[] {
     ...NINHOS.map((n) => ({ id: n.id, tipo: 'ninho' as const, x: n.x, z: n.z, raio: NINHO_RAIO })),
   ];
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(MASMORRA_IDS, ENTRADAS_MASMORRA, ENTRADA_ALCANCE, ARENA31_IDS, ARENAS_31, TOCA_ENTRADA, NINHOS, NINHO_RAIO);

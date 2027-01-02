@@ -1,6 +1,7 @@
 import type { SaveSummary, SlotId } from '../systems/save';
 import { el, Screen } from './dom';
 
+import { t as tr, L } from '../i18n';
 export interface SlotActions {
   list: () => Array<{ slot: SlotId; summary: SaveSummary | null }>;
   play: (slot: SlotId) => void;
@@ -29,15 +30,19 @@ export class SlotScreen extends Screen {
       el(
         'div',
         { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'slot-title' },
-        el('h2', { id: 'slot-title' }, 'Slots de save'),
-        el('p', { class: 'hint' }, 'Cada slot guarda um monstro. Exporte para ter uma cópia fora do navegador.'),
+        el('h2', { id: 'slot-title' }, L('interface.slotScreen.fixo.slots_save')),
+        el('p', { class: 'hint' }, L('interface.slotScreen.fixo.cada_slot_guarda_monstro')),
         msg,
         list,
         file,
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'voltar-slots', onclick: () => actions.back() }, 'Voltar'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'voltar-slots', onclick: () => actions.back() },
+            L('interface.slotScreen.fixo.voltar'),
+          ),
         ),
       ),
     );
@@ -64,7 +69,11 @@ export class SlotScreen extends Screen {
   /** Imports text into the chosen slot (also used by automated checks, without a file dialog). */
   finishImport(text: string): void {
     const ok = this.actions.importInto(this.importTarget, text);
-    this.setMessage(ok ? `Save importado no slot ${this.importTarget}.` : 'Esse arquivo não é um save válido.');
+    this.setMessage(
+      ok
+        ? tr('interface.slotScreen.finishImport.save_importado_slot', { importTarget: this.importTarget })
+        : tr('interface.slotScreen.finishImport.esse_arquivo_nao_save'),
+    );
     this.render();
   }
 
@@ -75,7 +84,11 @@ export class SlotScreen extends Screen {
         const ask = (text: string, yes: string, go: () => void) => {
           confirmRow.replaceChildren(
             el('span', {}, text),
-            el('button', { class: 'btn btn-small', type: 'button', 'data-action': 'cancelar', onclick: () => confirmRow.classList.add('hidden') }, 'Cancelar'),
+            el(
+              'button',
+              { class: 'btn btn-small', type: 'button', 'data-action': 'cancelar', onclick: () => confirmRow.classList.add('hidden') },
+              tr('interface.slotScreen.ask.cancelar'),
+            ),
             el('button', { class: 'btn btn-small btn-danger', type: 'button', 'data-action': 'confirmar', onclick: go }, yes),
           );
           confirmRow.classList.remove('hidden');
@@ -86,14 +99,19 @@ export class SlotScreen extends Screen {
           el(
             'div',
             { class: 'slot-head' },
-            el('strong', {}, `Slot ${slot}`),
+            el('strong', {}, tr('interface.slotScreen.render.slot', { slot })),
             summary
               ? el(
                   'span',
                   {},
-                  `${summary.name}${summary.name !== summary.species ? ` (${summary.species})` : ''} · Nv ${summary.level} · ${when(summary.savedAt)}`,
+                  tr('interface.slotScreen.render.nv', {
+                    nome: summary.name,
+                    valor: summary.name !== summary.species ? ` (${summary.species})` : '',
+                    level: summary.level,
+                    when: when(summary.savedAt),
+                  }),
                 )
-              : el('span', { class: 'muted' }, 'Vazio'),
+              : el('span', { class: 'muted' }, tr('interface.slotScreen.render.vazio')),
           ),
           el(
             'div',
@@ -102,7 +120,7 @@ export class SlotScreen extends Screen {
               ? el(
                   'button',
                   { class: 'btn btn-small btn-primary', type: 'button', 'data-action': 'jogar-slot', onclick: () => this.actions.play(slot) },
-                  'Jogar',
+                  tr('interface.slotScreen.render.jogar'),
                 )
               : null,
             el(
@@ -112,15 +130,19 @@ export class SlotScreen extends Screen {
                 type: 'button',
                 'data-action': 'novo-slot',
                 onclick: () =>
-                  summary ? ask('Apagar este monstro e começar outro?', 'Começar de novo', () => this.actions.fresh(slot)) : this.actions.fresh(slot),
+                  summary
+                    ? ask(tr('interface.slotScreen.render.apagar_este_monstro_comecar'), tr('interface.slotScreen.render.comecar_novo'), () =>
+                        this.actions.fresh(slot),
+                      )
+                    : this.actions.fresh(slot),
               },
-              'Novo jogo',
+              tr('interface.slotScreen.render.novo_jogo'),
             ),
             summary
               ? el(
                   'button',
                   { class: 'btn btn-small', type: 'button', 'data-action': 'exportar-slot', onclick: () => this.actions.exportSlot(slot) },
-                  'Exportar',
+                  tr('interface.slotScreen.render.exportar'),
                 )
               : null,
             el(
@@ -134,7 +156,7 @@ export class SlotScreen extends Screen {
                   this.file.click();
                 },
               },
-              'Importar',
+              tr('interface.slotScreen.render.importar'),
             ),
             summary
               ? el(
@@ -144,12 +166,12 @@ export class SlotScreen extends Screen {
                     type: 'button',
                     'data-action': 'apagar-slot',
                     onclick: () =>
-                      ask('Apagar este save para sempre?', 'Apagar', () => {
+                      ask(tr('interface.slotScreen.render.apagar_este_save_sempre'), tr('interface.slotScreen.render.apagar'), () => {
                         this.actions.remove(slot);
                         this.render();
                       }),
                   },
-                  'Apagar',
+                  tr('interface.slotScreen.render.apagar'),
                 )
               : null,
           ),

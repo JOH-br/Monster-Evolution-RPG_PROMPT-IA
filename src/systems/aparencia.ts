@@ -4,6 +4,7 @@ import { PART_SLOTS } from '../data/body';
 import type { Profile } from './profile';
 import { sanitizeAparencia, type Aparencia } from './extrasState';
 
+import { t } from '../i18n';
 /**
  * Regras do editor de aparência (fase 36). A aparência troca só as cores, o padrão e os acessórios: a forma,
  * as partes e o rosto continuam vindo do genoma. Acessórios e alguns padrões saem de conquistas do perfil.
@@ -57,7 +58,7 @@ export function pintar(ap: Aparencia, zona: ZonaCor, cor: number | null): Aparen
 
 /** Escolhe um padrão; recusa o que ainda está preso a uma conquista. */
 export function escolherPadrao(ap: Aparencia, p: Profile, id: PadraoId): { ok: boolean; ap: Aparencia; motivo?: string } {
-  if (!padraoLiberado(p, id)) return { ok: false, ap, motivo: 'Padrão ainda não liberado.' };
+  if (!padraoLiberado(p, id)) return { ok: false, ap, motivo: t('sistemas.aparencia.escolherPadrao.padrao_ainda_nao_liberado') };
   return { ok: true, ap: { ...ap, padrao: id } };
 }
 
@@ -68,7 +69,7 @@ export function vestir(ap: Aparencia, p: Profile, id: AcessorioId | null, encaix
     if (encaixe) delete acessorios[encaixe];
     return { ok: true, ap: { ...ap, acessorios } };
   }
-  if (!acessorioLiberado(p, id)) return { ok: false, ap, motivo: 'Ganhe a conquista para usar.' };
+  if (!acessorioLiberado(p, id)) return { ok: false, ap, motivo: t('sistemas.aparencia.vestir.ganhe_conquista_usar') };
   const slot = ACESSORIOS[id].encaixe;
   if (acessorios[slot] === id) delete acessorios[slot];
   else acessorios[slot] = id;

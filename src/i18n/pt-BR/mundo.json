@@ -1,0 +1,429 @@
+{
+  "bosses": {
+    "eliteAffix": {
+      "blindado": {
+        "name": "Blindado",
+        "text": "defesa muito maior"
+      },
+      "veloz": {
+        "name": "Veloz",
+        "text": "corre e morde mais rápido"
+      },
+      "furioso": {
+        "name": "Furioso",
+        "text": "morde mais forte"
+      },
+      "vampirico": {
+        "name": "Vampírico",
+        "text": "cura com as mordidas"
+      },
+      "regenerador": {
+        "name": "Regenerador",
+        "text": "recupera vida se ninguém bate nele"
+      },
+      "espinhoso": {
+        "name": "Espinhoso",
+        "text": "quem bate de perto se fere"
+      }
+    },
+    "guardiaoVale": {
+      "name": "Guardião do Vale",
+      "title": "O bosque que esqueceu",
+      "phases": {
+        "0": {
+          "name": "Raízes"
+        },
+        "1": {
+          "name": "Galhos partidos"
+        }
+      },
+      "intro": "O chão treme. O Guardião do Vale abre os olhos cinzentos."
+    },
+    "guardiaoGelo": {
+      "name": "Guardião do Gelo",
+      "title": "A serpente do lago parado",
+      "phases": {
+        "0": {
+          "name": "Água parada"
+        },
+        "1": {
+          "name": "Lago rachado"
+        },
+        "2": {
+          "name": "Nevasca"
+        }
+      },
+      "intro": "O gelo do lago estala. Algo enorme se enrola embaixo dele."
+    },
+    "guardiaoBrasa": {
+      "name": "Guardião da Brasa",
+      "title": "O fogo que não sabe parar",
+      "phases": {
+        "0": {
+          "name": "Brasa"
+        },
+        "1": {
+          "name": "Labareda"
+        },
+        "2": {
+          "name": "Erupção"
+        }
+      },
+      "intro": "A cratera ferve. O Guardião da Brasa se levanta da lava."
+    },
+    "vazio": {
+      "name": "O Vazio",
+      "title": "O que come os elementos",
+      "phases": {
+        "0": {
+          "name": "Fenda"
+        },
+        "1": {
+          "name": "Fome"
+        },
+        "2": {
+          "name": "Silêncio"
+        }
+      },
+      "intro": "A Fenda se abre como um olho. O Vazio olha para você."
+    }
+  },
+  "fimDeJogo": {
+    "regrasEspeciais": {
+      "semCura": {
+        "nome": "Sem cura",
+        "texto": "Ervas, comidas e magias não curam."
+      },
+      "soMagia": {
+        "nome": "Só magia",
+        "texto": "Golpes de corpo quase não ferem; magias ferem mais."
+      },
+      "vidaDividida": {
+        "nome": "Vida dividida",
+        "texto": "Você começa com metade da vida máxima."
+      },
+      "relogioCurto": {
+        "nome": "Relógio curto",
+        "texto": "Um terço a menos de tempo."
+      },
+      "eliteSempre": {
+        "nome": "Elite sempre",
+        "texto": "Dois elites a mais em cada onda."
+      },
+      "velozes": {
+        "nome": "Selvagens velozes",
+        "texto": "Os selvagens correm 30% mais."
+      },
+      "energiaEscassa": {
+        "nome": "Energia escassa",
+        "texto": "A energia volta na metade da velocidade."
+      },
+      "golpeExtra": {
+        "nome": "Um a mais",
+        "texto": "Um selvagem a mais em cada onda."
+      }
+    },
+    "marcoLabel": {
+      "0": "Visto",
+      "1": "Conhecido",
+      "2": "Dominado"
+    }
+  },
+  "footsteps": {
+    "surfaceDefs": {
+      "grama": {
+        "nome": "grama"
+      },
+      "neve": {
+        "nome": "neve"
+      },
+      "areia": {
+        "nome": "areia"
+      },
+      "pedra": {
+        "nome": "pedra"
+      },
+      "madeira": {
+        "nome": "madeira"
+      },
+      "aguaRasa": {
+        "nome": "água rasa"
+      },
+      "lama": {
+        "nome": "lama"
+      }
+    }
+  },
+  "lugares31": {
+    "entradasMasmorra": {
+      "grutaMusgo": {
+        "nome": "Gruta do Musgo"
+      },
+      "cavernaCristal": {
+        "nome": "Caverna Cristalina"
+      },
+      "fornoAntigo": {
+        "nome": "Forno Antigo"
+      },
+      "cisternaBrejo": {
+        "nome": "Cisterna Afogada"
+      },
+      "fendaVentos": {
+        "nome": "Fenda dos Ventos"
+      },
+      "observatorio": {
+        "nome": "Observatório Caído"
+      }
+    },
+    "arenas31": {
+      "arenaPantano": {
+        "nome": "Lagoa Turva"
+      },
+      "arenaPlanalto": {
+        "nome": "Mesa do Vendaval"
+      },
+      "arenaForno": {
+        "nome": "Coração do Forno"
+      },
+      "arenaEstelar": {
+        "nome": "Cúpula Estelar"
+      }
+    },
+    "ninhos": {
+      "ninho-campo": {
+        "nome": "Ninho do Campo"
+      },
+      "ninho-colina": {
+        "nome": "Ninho da Colina"
+      },
+      "ninho-crista": {
+        "nome": "Ninho da Crista"
+      },
+      "ninho-geleira": {
+        "nome": "Ninho da Geleira"
+      },
+      "ninho-duna": {
+        "nome": "Ninho da Duna"
+      },
+      "ninho-cratera": {
+        "nome": "Ninho Escaldado"
+      },
+      "ninho-juncal": {
+        "nome": "Ninho do Juncal"
+      },
+      "ninho-lodo": {
+        "nome": "Ninho do Lodo"
+      },
+      "ninho-rochedo": {
+        "nome": "Ninho do Rochedo"
+      },
+      "ninho-vendaval": {
+        "nome": "Ninho do Vendaval"
+      }
+    }
+  },
+  "masmorras": {
+    "grutaMusgo": {
+      "nome": "Gruta do Musgo",
+      "descricao": "Uma gruta úmida, com raízes no teto. Alguém guardou algo lá no fundo.",
+      "dica": "A porta de baixo ouve a alavanca. A de cima só fica aberta com peso na placa."
+    },
+    "cavernaCristal": {
+      "nome": "Caverna Cristalina",
+      "descricao": "Paredes de gelo azul e duas placas que pedem peso ao mesmo tempo.",
+      "dica": "O gelo cede ao fogo. A fonte vermelha perto da entrada empresta uma chama por vez."
+    },
+    "fornoAntigo": {
+      "nome": "Forno Antigo",
+      "descricao": "Um forno de uma gente esquecida. Lá no fundo, algo ainda está aceso.",
+      "dica": "No mural: primeiro a chama do leste, depois a do oeste, por último a do meio."
+    },
+    "cisternaBrejo": {
+      "nome": "Cisterna Afogada",
+      "descricao": "Uma cisterna tomada pela água do brejo. A porta pede dois pesos.",
+      "dica": "A laje velha ergue uma ponte com a força da terra. Blocos também passam por ela."
+    },
+    "fendaVentos": {
+      "nome": "Fenda dos Ventos",
+      "descricao": "Turbinas de pedra paradas há muito tempo. O vento sabe o caminho.",
+      "dica": "Cada turbina gira com um sopro de vento. A fonte azul empresta um sopro por vez."
+    },
+    "observatorio": {
+      "nome": "Observatório Caído",
+      "descricao": "Uma torre que caiu do céu, ou quase. Os cristais esperam luz.",
+      "dica": "Gravado no chão: a do meio, depois a do oeste, depois a do leste."
+    }
+  },
+  "places": {
+    "villages": {
+      "vale": {
+        "name": "Aldeia do Vale"
+      },
+      "geada": {
+        "name": "Vila Geada"
+      },
+      "oasis": {
+        "name": "Oásis Rubro"
+      }
+    },
+    "totems": {
+      "clareira": {
+        "name": "Clareira"
+      },
+      "vale": {
+        "name": "Aldeia do Vale"
+      },
+      "geada": {
+        "name": "Vila Geada"
+      },
+      "oasis": {
+        "name": "Oásis Rubro"
+      },
+      "ruinaNorte": {
+        "name": "Ruína do Norte"
+      },
+      "ruinaOeste": {
+        "name": "Ruína do Oeste"
+      },
+      "cumeNorte": {
+        "name": "Cume Gélido"
+      },
+      "dunasLeste": {
+        "name": "Dunas do Leste"
+      },
+      "ruinaSul": {
+        "name": "Ruína do Sul"
+      },
+      "margemOeste": {
+        "name": "Margem Oeste"
+      },
+      "brejo": {
+        "name": "Brejo das Brumas"
+      },
+      "planaltoVento": {
+        "name": "Planalto dos Ventos"
+      }
+    },
+    "repRanks": {
+      "0": {
+        "name": "Desconhecido"
+      },
+      "1": {
+        "name": "Conhecido"
+      },
+      "2": {
+        "name": "Amigo"
+      },
+      "3": {
+        "name": "Honrado"
+      },
+      "4": {
+        "name": "Herói"
+      }
+    },
+    "bossArenas": {
+      "guardiaoVale": {
+        "name": "Bosque do Guardião"
+      },
+      "guardiaoGelo": {
+        "name": "Lago Congelado"
+      },
+      "guardiaoBrasa": {
+        "name": "Cratera de Brasa"
+      },
+      "vazio": {
+        "name": "A Fenda"
+      }
+    }
+  },
+  "riftModifiers": {
+    "sangueQuente": {
+      "name": "Sangue quente",
+      "text": "Selvagens 2 níveis acima, e mais experiência."
+    },
+    "enxame": {
+      "name": "Enxame",
+      "text": "Duas criaturas a mais em cada onda."
+    },
+    "elite": {
+      "name": "Elite",
+      "text": "Um elite em cada onda, e mais Brilhos."
+    },
+    "cronometro": {
+      "name": "Cronômetro",
+      "text": "Ondas mais curtas: menos tempo para cada uma."
+    },
+    "calmaria": {
+      "name": "Calmaria",
+      "text": "Uma criatura a menos por onda e mais tempo."
+    },
+    "tesouro": {
+      "name": "Tesouro",
+      "text": "Recompensa em Brilhos bem maior."
+    },
+    "sabedoria": {
+      "name": "Sabedoria",
+      "text": "Recompensa em experiência bem maior."
+    }
+  },
+  "soundscapes": {
+    "verdejante": {
+      "nome": "Campos de Verdelume"
+    },
+    "gelido": {
+      "nome": "Ermos Gélidos"
+    },
+    "brasa": {
+      "nome": "Dunas de Brasa"
+    },
+    "pantano": {
+      "nome": "Pântano da Névoa"
+    },
+    "planalto": {
+      "nome": "Planalto dos Ventos"
+    },
+    "caverna": {
+      "nome": "Caverna"
+    },
+    "aldeia": {
+      "nome": "Aldeia"
+    }
+  },
+  "vfxCombate": {
+    "chefeMecanica": {
+      "brumagoa": "névoa",
+      "lumiara": "escudo e espelhos"
+    }
+  },
+  "wild": {
+    "especiesV1": {
+      "rasteiro": {
+        "name": "Rasteiro"
+      },
+      "geadinho": {
+        "name": "Geadinho"
+      },
+      "escaldante": {
+        "name": "Escaldante"
+      }
+    }
+  },
+  "wild31": {
+    "lodoso": {
+      "name": "Lodoso",
+      "nota": "Vive meio dentro da lama. Só briga se for cutucado."
+    },
+    "brumeiro": {
+      "name": "Brumeiro",
+      "nota": "Some na névoa e aparece atrás. Quatro olhos para não perder ninguém."
+    },
+    "ventania": {
+      "name": "Ventania",
+      "nota": "Plana nas rajadas do planalto e mergulha de cima."
+    },
+    "rochedo": {
+      "name": "Rochedo",
+      "nota": "Parece um pilar até abrir os olhos. Aguenta muito e bate devagar."
+    }
+  }
+}

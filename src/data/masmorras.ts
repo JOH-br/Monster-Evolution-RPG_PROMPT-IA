@@ -13,6 +13,7 @@ import type { ItemId } from './items';
 import type { Arena31Id, MasmorraId } from './lugares31';
 import type { BiomaId } from '../world/regioes';
 
+import { L, ativarTextos } from '../i18n';
 export interface PortaRegra {
   /** Abre enquanto todos os sinais forem verdadeiros. */
   quando?: string[];
@@ -46,10 +47,10 @@ export interface MasmorraDef {
 export const MASMORRAS: Record<MasmorraId, MasmorraDef> = {
   grutaMusgo: {
     id: 'grutaMusgo',
-    nome: 'Gruta do Musgo',
+    nome: L('mundo.masmorras.grutaMusgo.nome'),
     tema: 'verdejante',
-    descricao: 'Uma gruta úmida, com raízes no teto. Alguém guardou algo lá no fundo.',
-    dica: 'A porta de baixo ouve a alavanca. A de cima só fica aberta com peso na placa.',
+    descricao: L('mundo.masmorras.grutaMusgo.descricao'),
+    dica: L('mundo.masmorras.grutaMusgo.dica'),
     grade: [
       '###############',
       '######$X.######',
@@ -79,10 +80,10 @@ export const MASMORRAS: Record<MasmorraId, MasmorraDef> = {
   },
   cavernaCristal: {
     id: 'cavernaCristal',
-    nome: 'Caverna Cristalina',
+    nome: L('mundo.masmorras.cavernaCristal.nome'),
     tema: 'gelido',
-    descricao: 'Paredes de gelo azul e duas placas que pedem peso ao mesmo tempo.',
-    dica: 'O gelo cede ao fogo. A fonte vermelha perto da entrada empresta uma chama por vez.',
+    descricao: L('mundo.masmorras.cavernaCristal.descricao'),
+    dica: L('mundo.masmorras.cavernaCristal.dica'),
     grade: [
       '###############',
       '######.X$######',
@@ -110,10 +111,10 @@ export const MASMORRAS: Record<MasmorraId, MasmorraDef> = {
   },
   fornoAntigo: {
     id: 'fornoAntigo',
-    nome: 'Forno Antigo',
+    nome: L('mundo.masmorras.fornoAntigo.nome'),
     tema: 'brasa',
-    descricao: 'Um forno de uma gente esquecida. Lá no fundo, algo ainda está aceso.',
-    dica: 'No mural: primeiro a chama do leste, depois a do oeste, por último a do meio.',
+    descricao: L('mundo.masmorras.fornoAntigo.descricao'),
+    dica: L('mundo.masmorras.fornoAntigo.dica'),
     grade: [
       '#################',
       '####.........####',
@@ -147,10 +148,10 @@ export const MASMORRAS: Record<MasmorraId, MasmorraDef> = {
   },
   cisternaBrejo: {
     id: 'cisternaBrejo',
-    nome: 'Cisterna Afogada',
+    nome: L('mundo.masmorras.cisternaBrejo.nome'),
     tema: 'pantano',
-    descricao: 'Uma cisterna tomada pela água do brejo. A porta pede dois pesos.',
-    dica: 'A laje velha ergue uma ponte com a força da terra. Blocos também passam por ela.',
+    descricao: L('mundo.masmorras.cisternaBrejo.descricao'),
+    dica: L('mundo.masmorras.cisternaBrejo.dica'),
     grade: [
       '###############',
       '######.X.######',
@@ -176,10 +177,10 @@ export const MASMORRAS: Record<MasmorraId, MasmorraDef> = {
   },
   fendaVentos: {
     id: 'fendaVentos',
-    nome: 'Fenda dos Ventos',
+    nome: L('mundo.masmorras.fendaVentos.nome'),
     tema: 'planalto',
-    descricao: 'Turbinas de pedra paradas há muito tempo. O vento sabe o caminho.',
-    dica: 'Cada turbina gira com um sopro de vento. A fonte azul empresta um sopro por vez.',
+    descricao: L('mundo.masmorras.fendaVentos.descricao'),
+    dica: L('mundo.masmorras.fendaVentos.dica'),
     grade: [
       '###############',
       '######.X.######',
@@ -207,10 +208,10 @@ export const MASMORRAS: Record<MasmorraId, MasmorraDef> = {
   },
   observatorio: {
     id: 'observatorio',
-    nome: 'Observatório Caído',
+    nome: L('mundo.masmorras.observatorio.nome'),
     tema: 'gelido',
-    descricao: 'Uma torre que caiu do céu, ou quase. Os cristais esperam luz.',
-    dica: 'Gravado no chão: a do meio, depois a do oeste, depois a do leste.',
+    descricao: L('mundo.masmorras.observatorio.descricao'),
+    dica: L('mundo.masmorras.observatorio.dica'),
     grade: [
       '#################',
       '####.........####',
@@ -241,3 +242,6 @@ export const MASMORRAS: Record<MasmorraId, MasmorraDef> = {
     arena: 'arenaEstelar',
   },
 };
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(MASMORRAS);

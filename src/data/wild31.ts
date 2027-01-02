@@ -7,6 +7,7 @@
 import type { RegiaoId } from '../world/regioes';
 import type { WildSpeciesDef } from './wild';
 
+import { L, ativarTextos } from '../i18n';
 export type WildId31 = 'lodoso' | 'brumeiro' | 'ventania' | 'rochedo';
 export const WILD31_IDS: readonly WildId31[] = ['lodoso', 'brumeiro', 'ventania', 'rochedo'];
 
@@ -38,7 +39,7 @@ export interface WildDef31 extends Omit<WildSpeciesDef, 'id' | 'biome'> {
 export const WILD31: Record<WildId31, WildDef31> = {
   lodoso: {
     id: 'lodoso',
-    name: 'Lodoso',
+    name: L('mundo.wild31.lodoso.name'),
     bioma: 'pantano',
     element: 'agua',
     temperament: 'passivo',
@@ -84,11 +85,11 @@ export const WILD31: Record<WildId31, WildDef31> = {
       marcas: 'pintas',
       corMarca: 0xc9b27a,
     },
-    nota: 'Vive meio dentro da lama. Só briga se for cutucado.',
+    nota: L('mundo.wild31.lodoso.nota'),
   },
   brumeiro: {
     id: 'brumeiro',
-    name: 'Brumeiro',
+    name: L('mundo.wild31.brumeiro.name'),
     bioma: 'pantano',
     element: 'sombra',
     temperament: 'agressivo',
@@ -133,11 +134,11 @@ export const WILD31: Record<WildId31, WildDef31> = {
       marcas: 'mascara',
       corMarca: 0x2a2438,
     },
-    nota: 'Some na névoa e aparece atrás. Quatro olhos para não perder ninguém.',
+    nota: L('mundo.wild31.brumeiro.nota'),
   },
   ventania: {
     id: 'ventania',
-    name: 'Ventania',
+    name: L('mundo.wild31.ventania.name'),
     bioma: 'planalto',
     element: 'vento',
     temperament: 'agressivo',
@@ -178,11 +179,11 @@ export const WILD31: Record<WildId31, WildDef31> = {
       marcas: 'lagrimas',
       corMarca: 0x4a7fb8,
     },
-    nota: 'Plana nas rajadas do planalto e mergulha de cima.',
+    nota: L('mundo.wild31.ventania.nota'),
   },
   rochedo: {
     id: 'rochedo',
-    name: 'Rochedo',
+    name: L('mundo.wild31.rochedo.name'),
     bioma: 'planalto',
     element: 'terra',
     temperament: 'passivo',
@@ -227,7 +228,7 @@ export const WILD31: Record<WildId31, WildDef31> = {
       marcas: 'rachaduras',
       corMarca: 0x6b5232,
     },
-    nota: 'Parece um pilar até abrir os olhos. Aguenta muito e bate devagar.',
+    nota: L('mundo.wild31.rochedo.nota'),
   },
 };
 
@@ -239,3 +240,6 @@ export function diferencaDeRosto(a: RostoFixo, b: RostoFixo): number {
   const campos: Array<keyof RostoFixo> = ['olhos', 'formaOlho', 'posicaoOlho', 'pupila', 'esclera', 'sobrancelha', 'nariz', 'boca', 'dentes', 'marcas'];
   return campos.filter((k) => a[k] !== b[k]).length;
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(WILD31_IDS, WILD31);

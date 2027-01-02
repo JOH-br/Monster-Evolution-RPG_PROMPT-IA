@@ -6,6 +6,7 @@ import type { MonsterLook } from './species';
 
 import { WILD31, WILD31_IDS, type WildId31 } from './wild31';
 
+import { L, ativarTextos } from '../i18n';
 /** As 3 espécies da v1 e as 4 dos biomas novos da fase 31 (`src/data/wild31.ts`). */
 export type WildSpeciesId = 'rasteiro' | 'geadinho' | 'escaldante' | WildId31;
 
@@ -43,7 +44,7 @@ export interface WildSpeciesDef {
 const ESPECIES_V1: Record<'rasteiro' | 'geadinho' | 'escaldante', WildSpeciesDef> = {
   rasteiro: {
     id: 'rasteiro',
-    name: 'Rasteiro',
+    name: L('mundo.wild.especiesV1.rasteiro.name'),
     biome: 'verdejante',
     element: 'terra',
     temperament: 'passivo',
@@ -77,7 +78,7 @@ const ESPECIES_V1: Record<'rasteiro' | 'geadinho' | 'escaldante', WildSpeciesDef
   },
   geadinho: {
     id: 'geadinho',
-    name: 'Geadinho',
+    name: L('mundo.wild.especiesV1.geadinho.name'),
     biome: 'gelido',
     element: 'agua',
     temperament: 'agressivo',
@@ -115,7 +116,7 @@ const ESPECIES_V1: Record<'rasteiro' | 'geadinho' | 'escaldante', WildSpeciesDef
   },
   escaldante: {
     id: 'escaldante',
-    name: 'Escaldante',
+    name: L('mundo.wild.especiesV1.escaldante.name'),
     biome: 'brasa',
     element: 'fogo',
     temperament: 'agressivo',
@@ -194,3 +195,6 @@ export const wildsOfBiome = (biome: BiomaId): WildSpeciesDef[] => {
   const todas = WILD_IDS.map((id) => WILD_SPECIES[id]).filter((w) => w.biome === biome);
   return todas.length ? todas : [WILD_SPECIES.rasteiro];
 };
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(ESPECIES_V1, ESPECIES_31, WILD_SPECIES, WILD_IDS, WILD_TUNING, WILD_GROWTH, WILD_COMECO);

@@ -3,14 +3,15 @@ import type { FrameDef } from '../data/cosmetics';
 import { canShare, isAndroidApp, saveNative, shareImage } from '../platform/native';
 import { el, Screen } from './dom';
 
+import { t as tr, L, ativarTextos } from '../i18n';
 /** Photo filters (phase 15): CSS on the screen, the same filter on the saved PNG. */
 export const PHOTO_FILTERS: Record<string, { label: string; css: string }> = {
-  normal: { label: 'Normal', css: 'none' },
-  quente: { label: 'Quente', css: 'sepia(0.25) saturate(1.3) hue-rotate(-8deg)' },
-  frio: { label: 'Frio', css: 'saturate(0.9) hue-rotate(14deg) brightness(1.05)' },
-  pb: { label: 'Preto e branco', css: 'grayscale(1) contrast(1.1)' },
-  sepia: { label: 'Sépia', css: 'sepia(0.85) contrast(1.05)' },
-  vivido: { label: 'Vívido', css: 'saturate(1.6) contrast(1.1)' },
+  normal: { label: L('interface.photoMode.photoFilters.normal.label'), css: 'none' },
+  quente: { label: L('interface.photoMode.photoFilters.quente.label'), css: L('interface.photoMode.photoFilters.quente.css') },
+  frio: { label: L('interface.photoMode.photoFilters.frio.label'), css: L('interface.photoMode.photoFilters.frio.css') },
+  pb: { label: L('interface.photoMode.photoFilters.pb.label'), css: L('interface.photoMode.photoFilters.pb.css') },
+  sepia: { label: L('interface.photoMode.photoFilters.sepia.label'), css: L('interface.photoMode.photoFilters.sepia.css') },
+  vivido: { label: L('interface.photoMode.photoFilters.vivido.label'), css: L('interface.photoMode.photoFilters.vivido.css') },
 };
 
 export interface PhotoActions {
@@ -41,7 +42,7 @@ export class PhotoMode extends Screen {
     super('photo-screen');
     const filters = el(
       'div',
-      { class: 'photo-filters', role: 'group', 'aria-label': 'Filtro' },
+      { class: 'photo-filters', role: 'group', 'aria-label': L('interface.photoMode.fixo.filtro') },
       ...Object.entries(PHOTO_FILTERS).map(([id, f]) =>
         el(
           'button',
@@ -50,11 +51,11 @@ export class PhotoMode extends Screen {
         ),
       ),
     );
-    this.previewImg = el('img', { class: 'photo-preview-img', alt: 'Prévia da imagem salva' }) as HTMLImageElement;
+    this.previewImg = el('img', { class: 'photo-preview-img', alt: L('interface.photoMode.fixo.previa_imagem_salva') }) as HTMLImageElement;
     this.previewLink = el(
       'a',
       { class: 'btn btn-primary', 'data-action': 'baixar-imagem' },
-      isAndroidApp() ? 'Salvar na galeria' : 'Baixar PNG',
+      isAndroidApp() ? tr('interface.photoMode.fixo.salvar_galeria') : tr('interface.photoMode.fixo.baixar_png'),
     ) as HTMLAnchorElement;
     // In the Android app a link cannot download: the shell saves to the gallery instead.
     this.previewLink.addEventListener('click', (e) => {
@@ -63,7 +64,11 @@ export class PhotoMode extends Screen {
       e.preventDefault();
       this.note(res.message, res.ok);
     });
-    this.shareBtn = el('button', { class: 'btn hidden', type: 'button', 'data-action': 'compartilhar-imagem' }, 'Compartilhar') as HTMLButtonElement;
+    this.shareBtn = el(
+      'button',
+      { class: 'btn hidden', type: 'button', 'data-action': 'compartilhar-imagem' },
+      L('interface.photoMode.fixo.compartilhar'),
+    ) as HTMLButtonElement;
     this.shareBtn.addEventListener('click', () => {
       void shareImage(this.previewLink.href, this.previewLink.download).then((err) => {
         if (err) this.note(err, false);
@@ -80,30 +85,34 @@ export class PhotoMode extends Screen {
         { class: 'photo-row' },
         this.previewLink,
         this.shareBtn,
-        el('button', { class: 'btn', type: 'button', 'data-action': 'fechar-previa', onclick: () => this.preview.classList.add('hidden') }, 'Fechar'),
+        el(
+          'button',
+          { class: 'btn', type: 'button', 'data-action': 'fechar-previa', onclick: () => this.preview.classList.add('hidden') },
+          L('interface.photoMode.fixo.fechar'),
+        ),
       ),
     );
     this.root.append(
       el(
         'div',
         { class: 'photo-panel' },
-        el('p', { class: 'photo-hint' }, 'Arraste para girar a câmera, role para aproximar. Esc sai.'),
+        el('p', { class: 'photo-hint' }, L('interface.photoMode.fixo.arraste_girar_camera_role')),
         filters,
         el(
           'div',
           { class: 'photo-row' },
-          el('button', { class: 'btn', type: 'button', 'data-action': 'pose', onclick: () => this.actions.pose() }, 'Pose'),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'pose', onclick: () => this.actions.pose() }, L('interface.photoMode.fixo.pose')),
           el(
             'button',
             { class: 'btn btn-primary', type: 'button', 'data-action': 'salvar-foto', onclick: () => this.actions.photo(this.filter) },
-            'Salvar foto',
+            L('interface.photoMode.fixo.salvar_foto'),
           ),
           el(
             'button',
             { class: 'btn btn-primary', type: 'button', 'data-action': 'cartao', onclick: () => this.actions.card(this.filter) },
-            'Cartão do monstro',
+            L('interface.photoMode.fixo.cartao_monstro'),
           ),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'sair-foto', onclick: () => this.actions.close() }, 'Sair'),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'sair-foto', onclick: () => this.actions.close() }, L('interface.photoMode.fixo.sair')),
         ),
       ),
       this.preview,
@@ -265,7 +274,7 @@ export function drawCard(info: CardInfo, portrait: CanvasImageSource | null, fil
   g.textAlign = 'right';
   g.fillStyle = '#ffd36b';
   g.font = 'bold 36px system-ui, sans-serif';
-  g.fillText(`Nv ${info.level}`, CARD_W - 48, 84);
+  g.fillText(tr('interface.photoMode.drawCard.nv', { level: info.level }), CARD_W - 48, 84);
   g.textAlign = 'left';
   // Identity line.
   g.fillStyle = '#cfd8ea';
@@ -304,15 +313,20 @@ export function drawCard(info: CardInfo, portrait: CanvasImageSource | null, fil
     x += w + 10;
   }
   // Record.
-  const record = [`${info.merges} mesclagens`, `${info.kills} vitórias`, `${info.bosses} chefes`, `${info.achievements} conquistas`];
-  if (info.cycle > 0) record.push(`NG+${info.cycle}`);
-  if (info.rift > 0) record.push(`Fenda ${info.rift}`);
+  const record = [
+    `${info.merges} mesclagens`,
+    tr('interface.photoMode.drawCard.vitorias', { kills: info.kills }),
+    `${info.bosses} chefes`,
+    `${info.achievements} conquistas`,
+  ];
+  if (info.cycle > 0) record.push(tr('interface.photoMode.drawCard.ng', { cycle: info.cycle }));
+  if (info.rift > 0) record.push(tr('interface.photoMode.drawCard.fenda', { rift: info.rift }));
   g.fillStyle = '#9fb0cf';
   g.font = '20px system-ui, sans-serif';
   g.fillText(record.join(' · '), 48, CARD_H - 70, CARD_W - 96);
   g.fillStyle = '#5d6b88';
   g.font = '16px system-ui, sans-serif';
-  g.fillText('Monster Evolution', 48, CARD_H - 42);
+  g.fillText(tr('interface.photoMode.drawCard.monster_evolution'), 48, CARD_H - 42);
   if (frame) drawFrame(g, CARD_W, CARD_H, frame);
   return c;
 }
@@ -326,3 +340,6 @@ function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number,
   g.arcTo(x, y, x + w, y, r);
   g.closePath();
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(PHOTO_FILTERS, CARD_W, CARD_H);

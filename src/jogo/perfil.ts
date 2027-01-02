@@ -8,13 +8,22 @@ import { FRAMES, TITLES } from '../data/cosmetics';
 import { type ChoosableKind } from '../ui/achievementsScreen';
 import type { Game } from '../game';
 
+import { t } from '../i18n';
 /** Perfil e conquistas: perfil do aparelho, cosméticos, fotos e cartas. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class PerfilPart {
   /** Unlocks what is due, with a toast per tier, and keeps the profile on disk. */
   checkProfile(this: Game, s: Session): void {
     const got = checkAchievements(s, this.prof);
     for (const a of got) {
-      this.toast(`${a.icon} Conquista ${TIER_LABEL[a.tier]}: ${a.name}!${a.reward ? ' 🎁 Recompensa nova em Conquistas.' : ''}`, 'good');
+      this.toast(
+        t('jogo.perfil.checkProfile.conquista', {
+          icon: a.icon,
+          valor: TIER_LABEL[a.tier],
+          nome: a.name,
+          valor2: a.reward ? t('jogo.perfil.checkProfile.recompensa_nova_conquistas') : '',
+        }),
+        'good',
+      );
       this.audio.achievement(a.tier);
     }
     if (got.length || this.profileDirty) this.storeProfile();

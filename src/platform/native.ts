@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Native helpers (phase 21). On Android the shell adds `window.MerAndroid` (see
  * android/.../MainActivity.java) to save a picture to the gallery or share it; elsewhere the
@@ -19,7 +20,7 @@ export function saveNative(dataUrl: string, name: string): { ok: boolean; messag
   const a = android();
   if (!a) return null;
   const err = a.saveImage(base64Of(dataUrl), name);
-  return err ? { ok: false, message: err } : { ok: true, message: 'Salvo na galeria, em Imagens › Monster Evolution.' };
+  return err ? { ok: false, message: err } : { ok: true, message: t('sistemas.native.saveNative.salvo_galeria_imagens_monster') };
 }
 
 /** Whether sharing is possible here (the app, or a browser with file sharing). */
@@ -40,9 +41,9 @@ export async function shareImage(dataUrl: string, name: string): Promise<string>
   if (a) return a.shareImage(base64Of(dataUrl), name);
   try {
     const blob = await (await fetch(dataUrl)).blob();
-    await navigator.share({ files: [new File([blob], name, { type: 'image/png' })], title: 'Monster Evolution' });
+    await navigator.share({ files: [new File([blob], name, { type: 'image/png' })], title: t('sistemas.native.shareImage.monster_evolution') });
     return '';
   } catch (e) {
-    return e instanceof Error && e.name === 'AbortError' ? '' : 'Não deu para compartilhar aqui.';
+    return e instanceof Error && e.name === 'AbortError' ? '' : t('sistemas.native.shareImage.nao_deu_compartilhar_aqui');
   }
 }

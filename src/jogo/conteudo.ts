@@ -62,6 +62,7 @@ import type { Interactable } from './comum';
 import type { Hero } from '../hero';
 import type { Game } from '../game';
 
+import { t as tr } from '../i18n';
 /**
  * Conteúdo da v4 (fases 36 a 38) ligado ao jogo: as telas novas, a cozinha, os presentes e a voz dos moradores,
  * as cenas de câmera, os modos de fim de jogo e o placar local. As regras ficam em src/systems; o que roda a cada
@@ -118,9 +119,7 @@ export class ConteudoPart {
     });
     // No jogo, o próprio herói é a prévia 3D: o painel vai para a direita e a câmera olha o monstro de frente.
     aparencia.root.classList.add('ap-3d');
-    aparencia.root
-      .querySelector('.ap-side')
-      ?.append(el('p', { class: 'ap-3d-dica' }, 'A prévia é o seu monstro, ao lado: cada mudança aparece nele na hora. Salve para ficar.'));
+    aparencia.root.querySelector('.ap-side')?.append(el('p', { class: 'ap-3d-dica' }, tr('jogo.conteudo.montarConteudo.previa_seu_monstro_ao')));
     const receitas = new ReceitasScreen({ get: () => ({ s: s(), estacao: this.estacaoAqui() }), cozinhar: (id) => this.cozinharAqui(id), fechar });
     const lore = new LoreScreen({ get: () => ({ s: s() }), fechar });
     const moradores = new MoradoresScreen({
@@ -190,17 +189,17 @@ export class ConteudoPart {
     raiz.append(...Object.values(this.conteudo.telas).map((t) => t.root));
     // Menu de pausa: um bloco com as telas novas, logo depois do Diário.
     const botoes: Array<[TelaConteudo, string]> = [
-      ['aparencia', 'Aparência'],
-      ['companheiro', 'Companheiro'],
-      ['receitas', 'Receitas'],
-      ['moradores', 'Moradores'],
-      ['lore', 'Diário de lore'],
-      ['desafios', 'Desafios'],
-      ['placar', 'Placar'],
+      ['aparencia', tr('jogo.conteudo.montarConteudo.aparencia')],
+      ['companheiro', tr('jogo.conteudo.montarConteudo.companheiro')],
+      ['receitas', tr('jogo.conteudo.montarConteudo.receitas')],
+      ['moradores', tr('jogo.conteudo.montarConteudo.moradores')],
+      ['lore', tr('jogo.conteudo.montarConteudo.diario_lore')],
+      ['desafios', tr('jogo.conteudo.montarConteudo.desafios')],
+      ['placar', tr('jogo.conteudo.montarConteudo.placar')],
     ];
     const bloco = el(
       'div',
-      { class: 'pausa-v4', role: 'group', 'aria-label': 'Aventura' },
+      { class: 'pausa-v4', role: 'group', 'aria-label': tr('jogo.conteudo.montarConteudo.aventura') },
       ...botoes.map(([t, nome]) => el('button', { class: 'btn', type: 'button', 'data-action': `abrir-${t}`, onclick: () => this.abrirTelaConteudo(t) }, nome)),
     );
     const depois = this.pause.root.querySelector('[data-action=diario]');
@@ -335,7 +334,7 @@ export class ConteudoPart {
     const s = this.p1.requireSession();
     const w = this.combat.find(wildId);
     const n = w ? necessidadeDe(w.id, dayOf(s.clock)) : null;
-    if (!w || !n || !isWildSpecies(w.species)) return { ok: false, message: 'Esse selvagem já foi embora.' };
+    if (!w || !n || !isWildSpecies(w.species)) return { ok: false, message: tr('jogo.conteudo.ajudarSelvagemAqui.esse_selvagem_ja_foi') };
     const r = ajudarSelvagem(s, { id: w.id, species: w.species, level: w.level }, n);
     if (!r.ok) {
       this.toast(r.message, 'warn');
@@ -351,23 +350,35 @@ export class ConteudoPart {
     // Sem companheiro, o grato já vem junto; com um, fica na lista (tela Companheiro) para trocar quando quiser.
     const c = !s.extras.companheiro && r.ajudado ? convidarCompanheiro(s, r.ajudado.uid, this.p1.body.x, this.p1.body.z) : null;
     if (c?.ok) this.count('companheiros');
-    this.toast(c?.ok ? `${r.ajudado!.nome} ficou grato e agora anda com você.` : `${r.message} (tela Companheiro)`, 'good');
+    this.toast(
+      c?.ok
+        ? tr('jogo.conteudo.ajudarSelvagemAqui.ficou_grato_agora_anda', { nome: r.ajudado!.nome })
+        : tr('jogo.conteudo.ajudarSelvagemAqui.tela_companheiro', { message: r.message }),
+      'good',
+    );
     this.saveNow();
     return r;
   }
 
   /** Rótulos de interagir das coisas novas. */
   rotuloConteudo(this: Game, t: Interactable): { desktop: string; touch: string } {
-    if (t.kind === 'estacao') return { desktop: `${ESTACAO_LABEL[t.id]}: cozinhar`, touch: 'Cozinhar' };
+    if (t.kind === 'estacao')
+      return { desktop: tr('jogo.conteudo.rotuloConteudo.cozinhar', { valor: ESTACAO_LABEL[t.id] }), touch: tr('jogo.conteudo.rotuloConteudo.cozinhar2') };
     if (t.kind === 'selvagem') {
       const w = this.combat.find(t.id);
       const s = this.session;
       const n = w && s ? necessidadeDe(w.id, dayOf(s.clock)) : null;
       if (w && n && isWildSpecies(w.species))
-        return { desktop: `Ajudar (${NECESSIDADE_LABEL[n].toLowerCase()}: ${ITEMS[itemParaNecessidade(w.species, n)].name})`, touch: 'Ajudar' };
-      return { desktop: 'Ajudar', touch: 'Ajudar' };
+        return {
+          desktop: tr('jogo.conteudo.rotuloConteudo.ajudar', {
+            toLowerCase: NECESSIDADE_LABEL[n].toLowerCase(),
+            nome: ITEMS[itemParaNecessidade(w.species, n)].name,
+          }),
+          touch: tr('jogo.conteudo.rotuloConteudo.ajudar2'),
+        };
+      return { desktop: tr('jogo.conteudo.rotuloConteudo.ajudar2'), touch: tr('jogo.conteudo.rotuloConteudo.ajudar2') };
     }
-    return { desktop: 'Usar', touch: 'Usar' };
+    return { desktop: tr('jogo.conteudo.rotuloConteudo.usar'), touch: tr('jogo.conteudo.rotuloConteudo.usar') };
   }
 
   // ---------- Moradores: afinidade, presentes e voz ----------
@@ -398,11 +409,11 @@ export class ConteudoPart {
 
   avisarAfinidade(this: Game, npc: NpcId, m: MudancaAfinidade): void {
     if (m.coracoesNovos > 0) {
-      this.toast(`♥ Amizade com ${NPCS[npc].name} subiu: ${coracoes(m.depois)} de 5 corações!`, 'good');
+      this.toast(tr('jogo.conteudo.avisarAfinidade.amizade_subiu_5_coracoes', { nome: NPCS[npc].name, coracoes: coracoes(m.depois) }), 'good');
       this.audio.fanfare();
       this.count('coracoes', m.coracoesNovos);
     }
-    if (m.historiasNovas.length) this.toast(`${NPCS[npc].name} tem uma história nova para contar (Moradores).`, 'info');
+    if (m.historiasNovas.length) this.toast(tr('jogo.conteudo.avisarAfinidade.tem_historia_nova_contar', { nome: NPCS[npc].name }), 'info');
     for (const n of m.notas) this.toast(n, 'good');
   }
 
@@ -410,7 +421,7 @@ export class ConteudoPart {
   opcoesDaConversa(this: Game, npc: NpcId, options: DialogOption[]): DialogOption[] {
     if (!this.conteudo || this.conteudo.conversa !== npc) return options;
     this.conteudo.conversa = null;
-    const amizade: DialogOption = { label: 'Amizade ♥', action: 'amizade-v4' };
+    const amizade: DialogOption = { label: tr('jogo.conteudo.opcoesDaConversa.amizade'), action: 'amizade-v4' };
     const i = options.findIndex((o) => o.action === 'sair');
     return i >= 0 ? [...options.slice(0, i), amizade, ...options.slice(i)] : [...options, amizade];
   }
@@ -471,7 +482,7 @@ export class ConteudoPart {
     const fechadas = new Map<number, string>();
     let primeira = -1;
     for (const o of todas) {
-      if (!o.aberta) fechadas.set(o.index, o.motivo ?? 'Essa escolha ainda não está aberta.');
+      if (!o.aberta) fechadas.set(o.index, o.motivo ?? tr('jogo.conteudo.opcoesDaEscolha.essa_escolha_ainda_nao'));
       else if (primeira < 0) primeira = o.index;
     }
     const options = todas.map((o) => ({
@@ -485,7 +496,8 @@ export class ConteudoPart {
   /** Recompensas novas no texto da missão: afinidade e receita. */
   recompensasConteudo(this: Game, r: QuestRewards): string[] {
     const out: string[] = [];
-    for (const [npc, n] of Object.entries(r.afinidade ?? {}) as Array<[NpcId, number]>) out.push(`+${n} de afinidade com ${NPCS[npc].name}`);
+    for (const [npc, n] of Object.entries(r.afinidade ?? {}) as Array<[NpcId, number]>)
+      out.push(tr('jogo.conteudo.recompensasConteudo.afinidade', { n, nome: NPCS[npc].name }));
     if (r.receita) out.push(`receita: ${RECEITAS[r.receita].nome}`);
     return out;
   }
@@ -513,17 +525,21 @@ export class ConteudoPart {
     const s = this.p1.requireSession();
     const f = finalAtual(s);
     const linhas = epilogo(s);
-    const titulo = f ? FINAIS[f].nome : 'Epílogo';
+    const titulo = f ? FINAIS[f].nome : tr('jogo.conteudo.mostrarEpilogo.epilogo');
     const passo = (i: number) => {
       if (i >= linhas.length) {
         this.closeMenu();
-        this.toast('Fim da campanha. O mundo continua: o Novo Jogo+ está no menu de pausa.', 'good');
+        this.toast(tr('jogo.conteudo.passo.fim_campanha_mundo_continua'), 'good');
         this.saveNow();
         return;
       }
       this.openMenuScreen(this.dialog, () =>
-        this.dialog.open(titulo, 'Epílogo', linhas[i], [{ label: i === linhas.length - 1 ? 'Fim' : 'Continuar', action: 'ok', primary: true }], () =>
-          passo(i + 1),
+        this.dialog.open(
+          titulo,
+          'Epílogo',
+          linhas[i],
+          [{ label: i === linhas.length - 1 ? tr('jogo.conteudo.passo.fim') : tr('jogo.conteudo.passo.continuar'), action: 'ok', primary: true }],
+          () => passo(i + 1),
         ),
       );
     };
@@ -577,7 +593,7 @@ export class ConteudoPart {
   /** Nome de quem fala numa tomada (o narrador não tem nome). */
   nomeDoFalante(this: Game, quem: string): string {
     if (quem === 'narrador') return '';
-    if (quem === 'eco') return 'Eco';
+    if (quem === 'eco') return tr('jogo.conteudo.nomeDoFalante.eco');
     return quem in NPCS ? NPCS[quem as NpcId].name : '';
   }
 
@@ -595,9 +611,9 @@ export class ConteudoPart {
         'portal',
         'A Fenda pulsa. Entrar na próxima, ou escolher um desafio (da semana, corrida de chefes, sem fim)?',
         [
-          { label: `Entrar na Fenda ${proxima}`, action: 'fenda', primary: true },
-          { label: 'Desafios', action: 'desafios' },
-          { label: 'Voltar', action: 'sair' },
+          { label: tr('jogo.conteudo.menuDaFenda.entrar_fenda', { proxima }), action: 'fenda', primary: true },
+          { label: tr('jogo.conteudo.menuDaFenda.desafios'), action: 'desafios' },
+          { label: tr('jogo.conteudo.menuDaFenda.voltar'), action: 'sair' },
         ],
         (a) => {
           if (a === 'fenda') {
@@ -622,11 +638,11 @@ export class ConteudoPart {
   /** Pode começar um modo de fim de jogo agora? */
   podeComecarModo(this: Game): boolean {
     if (this.net || this.players.length > 1) {
-      this.toast('Os desafios são de um jogador só.', 'warn');
+      this.toast(tr('jogo.conteudo.podeComecarModo.desafios_sao_jogador_so'), 'warn');
       return false;
     }
     if (this.rift || this.fight || this.conteudo.corrida) {
-      this.toast('Termine a luta de agora primeiro.', 'warn');
+      this.toast(tr('jogo.conteudo.podeComecarModo.termine_luta_agora_primeiro'), 'warn');
       return false;
     }
     return true;
@@ -653,7 +669,14 @@ export class ConteudoPart {
     };
     this.startRift(planoDoDesafio(d));
     this.toast(
-      `Desafio da semana: ${r.icone} ${r.nome}. ${r.texto} ${d.ondas.length} ondas em ${d.segundos} s. ${vale ? 'Vale para o placar.' : 'Treino: não conta.'}`,
+      tr('jogo.conteudo.iniciarDesafioSemanal.desafio_semana_ondas_s', {
+        icone: r.icone,
+        nome: r.nome,
+        texto: r.texto,
+        ondasLength: d.ondas.length,
+        segundos: d.segundos,
+        valor: vale ? tr('jogo.conteudo.iniciarDesafioSemanal.vale_placar') : tr('jogo.conteudo.iniciarDesafioSemanal.treino_nao_conta'),
+      }),
       'warn',
     );
   }
@@ -669,14 +692,24 @@ export class ConteudoPart {
     this.conteudo.modoFenda = { tipo: 'semFim', desafio: null, regra: null, vale: true, andar, semente, premio: plano.reward, vidaPerdida: 0, desmaiou: false };
     this.startRift(plano);
     const mods = plano.modificadores.map((m) => `${m.icon} ${m.name}`).join(', ');
-    this.toast(`Fenda sem fim, andar ${andar}: ${plano.waves.length} ondas em ${plano.seconds} s.${mods ? ` Regras: ${mods}.` : ''}`, 'warn');
+    this.toast(
+      tr('jogo.conteudo.iniciarSemFim.fenda_sem_fim_andar', {
+        andar,
+        wavesLength: plano.waves.length,
+        seconds: plano.seconds,
+        valor: mods ? tr('jogo.conteudo.iniciarSemFim.regras', { mods }) : '',
+      }),
+      'warn',
+    );
   }
 
   /** Nome na barra do alto durante um modo da Fenda. */
   nomeDoModoFenda(this: Game): string {
     const m = this.conteudo.modoFenda;
-    if (!m) return 'Fenda';
-    return m.tipo === 'semana' ? `Desafio da semana${m.regra ? ` · ${m.regra.icone} ${m.regra.nome}` : ''}` : `Fenda sem fim · andar ${m.andar}`;
+    if (!m) return tr('jogo.conteudo.nomeDoModoFenda.fenda');
+    return m.tipo === 'semana'
+      ? tr('jogo.conteudo.nomeDoModoFenda.desafio_semana', { valor: m.regra ? ` · ${m.regra.icone} ${m.regra.nome}` : '' })
+      : tr('jogo.conteudo.nomeDoModoFenda.fenda_sem_fim_andar', { andar: m.andar });
   }
 
   /** Fim de um modo especial da Fenda (chamado pelo endRift). */
@@ -693,10 +726,13 @@ export class ConteudoPart {
         const pos = r.recorde ? this.registrarRecorde(r.recorde) : null;
         this.conteudo.ultimo = { tipo: 'semana', pontos, posicao: pos };
         this.count('desafios');
-        this.toast(`Desafio da semana: ${pontos} pontos${pos ? `, ${pos}º lugar no placar` : ''}.`, 'good');
+        this.toast(
+          tr('jogo.conteudo.fimDoModoFenda.desafio_semana_pontos', { pontos, valor: pos ? tr('jogo.conteudo.fimDoModoFenda.lugar_placar', { pos }) : '' }),
+          'good',
+        );
       } else {
         this.conteudo.ultimo = { tipo: 'treino', pontos, posicao: null };
-        this.toast(`Treino do desafio: ${pontos} pontos (não conta para o placar).`, 'info');
+        this.toast(tr('jogo.conteudo.fimDoModoFenda.treino_desafio_pontos_nao', { pontos }), 'info');
       }
       if (won) this.audio.fanfare();
     } else if (m.tipo === 'semFim') {
@@ -704,7 +740,10 @@ export class ConteudoPart {
         s.wallet += m.premio.brilhos;
         this.grantXp(this.p1, m.premio.xp);
         this.audio.defeat();
-        this.toast(`Andar ${m.andar} vencido! +${m.premio.xp} XP, +${m.premio.brilhos} ✦. Descendo para o andar ${m.andar + 1}…`, 'good');
+        this.toast(
+          tr('jogo.conteudo.fimDoModoFenda.andar_vencido_xp_descendo', { andar: m.andar, xp: m.premio.xp, brilhos: m.premio.brilhos, valor: m.andar + 1 }),
+          'good',
+        );
         this.saveNow();
         window.setTimeout(() => {
           if (this.session === s && !this.rift && !this.fight) this.iniciarSemFim(m.andar + 1, m.semente);
@@ -716,7 +755,12 @@ export class ConteudoPart {
       this.conteudo.ultimo = { tipo: 'semFim', pontos: m.andar - 1, posicao: pos };
       this.count('semFim');
       this.toast(
-        m.andar > 1 ? `Fenda sem fim: ${m.andar - 1} andar(es) vencido(s)${pos ? `, ${pos}º lugar no placar` : ''}.` : 'Fenda sem fim: caiu no primeiro andar.',
+        m.andar > 1
+          ? tr('jogo.conteudo.fimDoModoFenda.fenda_sem_fim_andar', {
+              n: m.andar - 1,
+              valor2: pos ? tr('jogo.conteudo.fimDoModoFenda.lugar_placar', { pos }) : '',
+            })
+          : tr('jogo.conteudo.fimDoModoFenda.fenda_sem_fim_caiu'),
         'info',
       );
     }
@@ -728,7 +772,7 @@ export class ConteudoPart {
     if (!corridaLiberada(s) || !this.podeComecarModo()) return;
     if (this.mode === 'menu') this.closeMenu();
     this.conteudo.corrida = { c: iniciarCorrida(), t: 0, lutando: null, vitoriasAntes: 0, vitorias: 0 };
-    this.toast(`Corrida de chefes: ${BOSS_IDS.length} chefes seguidos, contra o relógio. Um quarto da vida volta entre um e outro.`, 'warn');
+    this.toast(tr('jogo.conteudo.iniciarCorridaDeChefes.corrida_chefes_chefes_seguidos', { BOSS_IDSLength: BOSS_IDS.length }), 'warn');
     this.proximoDaCorrida();
   }
 
@@ -769,7 +813,7 @@ export class ConteudoPart {
     s.monster.hp = Math.round(vidaEntreChefes(s.monster.hp, s.monster.maxHp));
     if (k.c.terminada) this.fecharCorridaDeChefes();
     else {
-      this.toast(`Chefe ${k.c.indice} de ${k.c.ordem.length} em ${seg} s. O próximo vem aí!`, 'good');
+      this.toast(tr('jogo.conteudo.fimDaLutaDaCorrida.chefe_s_proximo_vem', { indice: k.c.indice, ordemLength: k.c.ordem.length, seg }), 'good');
       window.setTimeout(() => this.proximoDaCorrida(), 3000);
     }
   }
@@ -785,10 +829,14 @@ export class ConteudoPart {
     this.count('corridas');
     if (r)
       this.toast(
-        `Corrida de chefes completa em ${Math.floor(r.pontos / 60)}:${String(r.pontos % 60).padStart(2, '0')}${pos ? `, ${pos}º lugar no placar` : ''}!`,
+        tr('jogo.conteudo.fecharCorridaDeChefes.corrida_chefes_completa', {
+          n: Math.floor(r.pontos / 60),
+          padStart: String(r.pontos % 60).padStart(2, '0'),
+          valor: pos ? tr('jogo.conteudo.fecharCorridaDeChefes.lugar_placar', { pos }) : '',
+        }),
         'good',
       );
-    else this.toast(`Corrida de chefes encerrada (${k.vitorias} de ${k.c.ordem.length}). Só a corrida completa vai para o placar.`, 'info');
+    else this.toast(tr('jogo.conteudo.fecharCorridaDeChefes.corrida_chefes_encerrada_so', { vitorias: k.vitorias, ordemLength: k.c.ordem.length }), 'info');
     this.saveNow();
   }
 

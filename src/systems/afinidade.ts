@@ -17,6 +17,7 @@ import { addItem, countOf, removeItem } from './inventory';
 import type { Session } from './session';
 import { dayOf } from './training';
 
+import { t } from '../i18n';
 /**
  * Afinidade com os moradores (fase 37): conversa do dia, um presente por dia em faixas, dia favorito,
  * corações, histórias curtas e os presentes dos marcos de 3 e 5 corações.
@@ -65,7 +66,8 @@ function marcos(s: Session, npc: NpcId): string[] {
   const notas: string[] = [];
   if (c >= 3 && !a.marcos.includes(3)) {
     a.marcos.push(3);
-    if (m.marco3.receita && aprenderReceita(s.extras, m.marco3.receita)) notas.push(`Receita nova: ${RECEITAS[m.marco3.receita].nome}`);
+    if (m.marco3.receita && aprenderReceita(s.extras, m.marco3.receita))
+      notas.push(t('sistemas.afinidade.marcos.receita_nova', { nome: RECEITAS[m.marco3.receita].nome }));
     else if (addItem(s.inventory, m.marco3.item[0], m.marco3.item[1])) notas.push(`${m.marco3.item[1]}× ${ITEMS[m.marco3.item[0]].name}`);
   }
   if (c >= 5 && !a.marcos.includes(5)) {
@@ -107,9 +109,9 @@ export const diaFavoritoHoje = (s: Session, npc: NpcId): boolean => diaDaSemana(
 
 /** Um presente por dia por morador. Amado +8, gostou +4, neutro +1, não gostou −2; o dia favorito dobra. */
 export function darPresente(s: Session, npc: NpcId, item: ItemId): PresenteResult {
-  if (presenteHojeDado(s, npc)) return { ok: false, message: `${NPCS[npc].name} já ganhou presente hoje.` };
-  if (countOf(s.inventory, item) < 1) return { ok: false, message: `Você não tem ${ITEMS[item].name}.` };
-  if (ITEMS[item].kind === 'runa') return { ok: false, message: 'Runas são preciosas demais para presente.' };
+  if (presenteHojeDado(s, npc)) return { ok: false, message: t('sistemas.afinidade.darPresente.ja_ganhou_presente_hoje', { nome: NPCS[npc].name }) };
+  if (countOf(s.inventory, item) < 1) return { ok: false, message: t('sistemas.afinidade.darPresente.voce_nao_tem', { nome: ITEMS[item].name }) };
+  if (ITEMS[item].kind === 'runa') return { ok: false, message: t('sistemas.afinidade.darPresente.runas_sao_preciosas_demais') };
   const reacao = reacaoA(s, npc, item);
   const base = GANHO[reacao];
   const ganho = diaFavoritoHoje(s, npc) && base > 0 ? base * 2 : base;
@@ -126,7 +128,17 @@ export function darPresente(s: Session, npc: NpcId, item: ItemId): PresenteResul
 export const historiasAbertas = (s: Session, npc: NpcId): string[] => MORADORES[npc].historias.filter((_, i) => coracoesDe(s, npc) >= CORACOES_HISTORIA[i]);
 
 /** Resumo para a tela de moradores. */
-export function resumoMorador(s: Session, npc: NpcId): { pontos: number; coracoes: number; max: number; presenteHoje: boolean; favoritoHoje: boolean; historias: number } {
+export function resumoMorador(
+  s: Session,
+  npc: NpcId,
+): { pontos: number; coracoes: number; max: number; presenteHoje: boolean; favoritoHoje: boolean; historias: number } {
   const pontos = s.extras.afinidade[npc]?.pontos ?? 0;
-  return { pontos, coracoes: coracoes(pontos), max: AFINIDADE_MAX, presenteHoje: presenteHojeDado(s, npc), favoritoHoje: diaFavoritoHoje(s, npc), historias: historiasAbertas(s, npc).length };
+  return {
+    pontos,
+    coracoes: coracoes(pontos),
+    max: AFINIDADE_MAX,
+    presenteHoje: presenteHojeDado(s, npc),
+    favoritoHoje: diaFavoritoHoje(s, npc),
+    historias: historiasAbertas(s, npc).length,
+  };
 }

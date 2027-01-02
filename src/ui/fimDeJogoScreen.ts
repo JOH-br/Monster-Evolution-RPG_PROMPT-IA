@@ -23,6 +23,7 @@ import { el, Screen } from './dom';
 import { fmtTempo, placarLista } from './placarScreen';
 import { abas, medidor } from './v4comum';
 
+import { t as tr, L, ativarTextos } from '../i18n';
 /**
  * Fim de jogo (fase 38): o desafio da semana (a mesma Fenda para todo mundo), a corrida de chefes, a Fenda sem
  * fim, o bestiário com recompensas e o placar local. Os botões de começar só chamam o jogo; as regras estão em
@@ -30,11 +31,11 @@ import { abas, medidor } from './v4comum';
  */
 export type FimTab = 'semana' | 'chefes' | 'semFim' | 'bestiario' | 'placar';
 const TAB_LABEL: Record<FimTab, string> = {
-  semana: 'Desafio da semana',
-  chefes: 'Corrida de chefes',
-  semFim: 'Fenda sem fim',
-  bestiario: 'Bestiário',
-  placar: 'Placar',
+  semana: L('interface.fimDeJogoScreen.tabLabel.semana'),
+  chefes: L('interface.fimDeJogoScreen.tabLabel.chefes'),
+  semFim: L('interface.fimDeJogoScreen.tabLabel.semFim'),
+  bestiario: L('interface.fimDeJogoScreen.tabLabel.bestiario'),
+  placar: L('interface.fimDeJogoScreen.tabLabel.placar'),
 };
 
 export interface FimDeJogoActions {
@@ -59,18 +60,22 @@ export class FimDeJogoScreen extends Screen {
     const bodyEl = el('div', { class: 'v4-body' });
     const msgEl = el('p', { class: 'v4-msg', role: 'status' });
     super(
-      'v4-screen fim-screen',
+      L('interface.fimDeJogoScreen.fixo.v4_screen_fim_screen'),
       el(
         'div',
         { class: 'panel panel-wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fim-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'fim-title' }, 'Desafios')),
+        el('div', { class: 'panel-head' }, el('h2', { id: 'fim-title' }, L('interface.fimDeJogoScreen.fixo.desafios'))),
         tabsEl,
         bodyEl,
         msgEl,
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-desafios', onclick: () => actions.fechar() }, 'Fechar'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-desafios', onclick: () => actions.fechar() },
+            L('interface.fimDeJogoScreen.fixo.fechar'),
+          ),
         ),
       ),
     );
@@ -116,11 +121,11 @@ export class FimDeJogoScreen extends Screen {
     return el(
       'section',
       { 'data-semana': String(semana) },
-      el('h3', {}, `Semana de ${rotuloDaSemana(semana)}`),
+      el('h3', {}, tr('interface.fimDeJogoScreen.semana.semana', { rotuloDaSemana: rotuloDaSemana(semana) })),
       el(
         'p',
         { class: 'muted' },
-        `A mesma Fenda para todo mundo nesta semana: selvagens nível ${d.nivel}, ${d.ondas.length} ondas, ${fmtTempo(d.segundos)} de relógio.`,
+        tr('interface.fimDeJogoScreen.semana.mesma_fenda_todo_mundo', { nivel: d.nivel, ondasLength: d.ondas.length, tempo: fmtTempo(d.segundos) }),
       ),
       el(
         'div',
@@ -148,7 +153,7 @@ export class FimDeJogoScreen extends Screen {
           el(
             'div',
             {},
-            el('b', {}, `Onda ${i + 1}: `),
+            el('b', {}, tr('interface.fimDeJogoScreen.semana.onda', { valor: i + 1 })),
             ...onda.map((f, k) => el('span', { class: f.elite ? 'elite' : '' }, `${k ? ', ' : ''}${f.elite ? '★ ' : ''}${CREATURES[f.species].name}`)),
           ),
         ),
@@ -156,19 +161,24 @@ export class FimDeJogoScreen extends Screen {
       el(
         'small',
         { class: 'muted' },
-        `Pontos: ${DESAFIO.porOnda} por onda, ${DESAFIO.porSegundo} por segundo que sobrar, ${DESAFIO.semDesmaio} sem desmaiar, menos ${DESAFIO.porVidaPerdida} por ponto de vida perdido. Só a primeira tentativa da semana vale; as outras são treino.`,
+        tr('interface.fimDeJogoScreen.semana.pontos_por_onda_por', {
+          porOnda: DESAFIO.porOnda,
+          porSegundo: DESAFIO.porSegundo,
+          semDesmaio: DESAFIO.semDesmaio,
+          porVidaPerdida: DESAFIO.porVidaPerdida,
+        }),
       ),
-      meus !== undefined ? el('p', {}, `Sua pontuação desta semana: `, el('b', {}, `${meus} pts`)) : null,
+      meus !== undefined ? el('p', {}, tr('interface.fimDeJogoScreen.semana.sua_pontuacao_desta_semana'), el('b', {}, `${meus} pts`)) : null,
       el(
         'div',
         { class: 'panel-actions' },
         el(
           'button',
           { class: 'btn btn-primary', type: 'button', 'data-action': 'iniciar-desafio', onclick: () => this.actions.iniciarDesafio(d, !tentou) },
-          tentou ? 'Treinar (não conta)' : 'Começar (vale para o placar)',
+          tentou ? tr('interface.fimDeJogoScreen.semana.treinar_nao_conta') : tr('interface.fimDeJogoScreen.semana.comecar_vale_placar'),
         ),
       ),
-      el('h4', { class: 'mini-title' }, 'Melhores desta semana'),
+      el('h4', { class: 'mini-title' }, tr('interface.fimDeJogoScreen.semana.melhores_desta_semana')),
       placarLista(placar, `semana:${semana}`),
     );
   }
@@ -179,22 +189,31 @@ export class FimDeJogoScreen extends Screen {
     return el(
       'section',
       {},
-      el('h3', {}, 'Corrida de chefes'),
+      el('h3', {}, tr('interface.fimDeJogoScreen.chefes.corrida_chefes')),
       el(
         'p',
         { class: 'muted' },
-        `Os ${BOSS_IDS.length} chefes, um atrás do outro, sem voltar à aldeia. O primeiro começa no nível ${CORRIDA.nivelBase} e cada um sobe ${CORRIDA.nivelPorChefe}; entre as lutas você recupera ${Math.round(CORRIDA.curaEntreChefes * 100)}% da vida. Vale o menor tempo somado.`,
+        tr('interface.fimDeJogoScreen.chefes.chefes_atras_outro_sem', {
+          BOSS_IDSLength: BOSS_IDS.length,
+          nivelBase: CORRIDA.nivelBase,
+          nivelPorChefe: CORRIDA.nivelPorChefe,
+          n: Math.round(CORRIDA.curaEntreChefes * 100),
+        }),
       ),
       el(
         'ol',
         { class: 'fim-waves' },
-        ...BOSS_IDS.map((b, i) => el('li', {}, `${CREATURES[b].name} (nível ${CORRIDA.nivelBase + CORRIDA.nivelPorChefe * i})`)),
+        ...BOSS_IDS.map((b, i) =>
+          el('li', {}, tr('interface.fimDeJogoScreen.chefes.nivel', { nome: CREATURES[b].name, valor: CORRIDA.nivelBase + CORRIDA.nivelPorChefe * i })),
+        ),
       ),
       el(
         'p',
         {},
-        c.melhor !== null ? `Seu melhor tempo: ${fmtTempo(c.melhor)}` : 'Ainda sem tempo registrado.',
-        el('small', { class: 'muted' }, ` · ${c.vezes} tentativa(s)`),
+        c.melhor !== null
+          ? tr('interface.fimDeJogoScreen.chefes.seu_melhor_tempo', { tempo: fmtTempo(c.melhor) })
+          : tr('interface.fimDeJogoScreen.chefes.ainda_sem_tempo_registrado'),
+        el('small', { class: 'muted' }, tr('interface.fimDeJogoScreen.chefes.tentativa_s', { n: c.vezes })),
       ),
       el(
         'div',
@@ -208,10 +227,10 @@ export class FimDeJogoScreen extends Screen {
             disabled: livre ? undefined : 'true',
             onclick: () => this.actions.iniciarCorrida(),
           },
-          livre ? 'Começar a corrida' : '🔒 Vença cada chefe uma vez',
+          livre ? tr('interface.fimDeJogoScreen.chefes.comecar_corrida') : tr('interface.fimDeJogoScreen.chefes.venca_cada_chefe_vez'),
         ),
       ),
-      el('h4', { class: 'mini-title' }, 'Melhores tempos'),
+      el('h4', { class: 'mini-title' }, tr('interface.fimDeJogoScreen.chefes.melhores_tempos')),
       placarLista(placar, 'chefes'),
     );
   }
@@ -223,13 +242,23 @@ export class FimDeJogoScreen extends Screen {
     return el(
       'section',
       {},
-      el('h3', {}, 'Fenda sem fim'),
+      el('h3', {}, tr('interface.fimDeJogoScreen.semFim.fenda_sem_fim')),
       el(
         'p',
         { class: 'muted' },
-        `Andar após andar, até cair. A cada ${SEM_FIM.andaresPorModificador} andares entra mais um modificador (${exemplos.map((e) => `andar ${e.a}: ${e.n}`).join(' · ')}). O recorde é o andar mais alto vencido.`,
+        tr('interface.fimDeJogoScreen.semFim.andar_apos_andar_ate', {
+          andaresPorModificador: SEM_FIM.andaresPorModificador,
+          lista: exemplos.map((e) => tr('interface.fimDeJogoScreen.semFim.andar', { a: e.a, n: e.n })).join(' · '),
+        }),
       ),
-      el('p', {}, f.melhor > 0 ? `Seu recorde: andar ${f.melhor}` : 'Ainda sem recorde.', el('small', { class: 'muted' }, ` · ${f.vezes} descida(s)`)),
+      el(
+        'p',
+        {},
+        f.melhor > 0
+          ? tr('interface.fimDeJogoScreen.semFim.seu_recorde_andar', { melhor: f.melhor })
+          : tr('interface.fimDeJogoScreen.semFim.ainda_sem_recorde'),
+        el('small', { class: 'muted' }, tr('interface.fimDeJogoScreen.semFim.descida_s', { n: f.vezes })),
+      ),
       el(
         'div',
         { class: 'panel-actions' },
@@ -242,10 +271,12 @@ export class FimDeJogoScreen extends Screen {
             disabled: livre ? undefined : 'true',
             onclick: () => this.actions.iniciarSemFim(),
           },
-          livre ? 'Descer' : `🔒 Chegue ao nível ${SEM_FIM.liberaNaFenda} da Fenda`,
+          livre
+            ? tr('interface.fimDeJogoScreen.semFim.descer')
+            : tr('interface.fimDeJogoScreen.semFim.chegue_ao_nivel_fenda', { liberaNaFenda: SEM_FIM.liberaNaFenda }),
         ),
       ),
-      el('h4', { class: 'mini-title' }, 'Andares mais fundos'),
+      el('h4', { class: 'mini-title' }, tr('interface.fimDeJogoScreen.semFim.andares_mais_fundos')),
       placarLista(placar, 'semFim'),
     );
   }
@@ -256,7 +287,7 @@ export class FimDeJogoScreen extends Screen {
     return el(
       'section',
       {},
-      el('p', {}, `${prog.feitos} de ${prog.total} marcos alcançados`),
+      el('p', {}, tr('interface.fimDeJogoScreen.bestiario.marcos_alcancados', { feitos: prog.feitos, total: prog.total })),
       medidor(prog.feitos / prog.total),
       el('div', { class: 'v4-grid' }, ...marcos.map((m) => this.criatura(m))),
     );
@@ -266,17 +297,23 @@ export class FimDeJogoScreen extends Screen {
     const visto = m.alcancados > 0 || m.valor > 0;
     const rec = (m.chefe ? RECOMPENSA_MARCO_CHEFE : RECOMPENSA_MARCO)[Math.min(2, m.resgatados)];
     const pode = m.resgatados < m.alcancados;
-    const unidade = m.chefe ? 'vitórias' : 'derrotados';
+    const unidade = m.chefe ? tr('interface.fimDeJogoScreen.criatura.vitorias') : 'derrotados';
     return el(
       'article',
       { class: `v4-card ${visto ? '' : 'locked'}`, 'data-criatura': m.id },
       el('strong', {}, visto ? CREATURES[m.id].name : '???', m.chefe ? ' 👑' : ''),
       el(
         'div',
-        { class: 'best-marks', 'aria-label': `${m.alcancados} de 3 marcos` },
+        { class: 'best-marks', 'aria-label': tr('interface.fimDeJogoScreen.criatura.3_marcos', { alcancados: m.alcancados }) },
         ...MARCO_LABEL.map((l, i) => el('i', { class: i < m.resgatados ? 'claimed' : i < m.alcancados ? 'on' : '', title: l }, l)),
       ),
-      el('small', {}, m.proximo !== null ? `${m.valor} ${unidade} · próximo marco: ${m.proximo}` : `${m.valor} ${unidade} · completo`),
+      el(
+        'small',
+        {},
+        m.proximo !== null
+          ? tr('interface.fimDeJogoScreen.criatura.proximo_marco', { valor: m.valor, unidade, proximo: m.proximo })
+          : tr('interface.fimDeJogoScreen.criatura.completo', { valor: m.valor, unidade }),
+      ),
       pode
         ? el(
             'button',
@@ -291,14 +328,21 @@ export class FimDeJogoScreen extends Screen {
                 this.msgEl.classList.toggle('ok', out.ok);
               },
             },
-            `Resgatar: ${rec.brilhos} Brilhos${(rec.items ?? []).map(([i, n]) => ` + ${n}× ${ITEMS[i].name}`).join('')}`,
+            tr('interface.fimDeJogoScreen.criatura.resgatar_brilhos', {
+              brilhos: rec.brilhos,
+              lista: (rec.items ?? []).map(([i, n]) => ` + ${n}× ${ITEMS[i].name}`).join(''),
+            }),
           )
         : null,
     );
   }
 
   private placar(placar: Placar, semana: number): HTMLElement {
-    const modos: Record<string, string> = { [`semana:${semana}`]: 'Semana', chefes: 'Chefes', semFim: 'Sem fim' };
+    const modos: Record<string, string> = {
+      [`semana:${semana}`]: tr('interface.fimDeJogoScreen.placar.semana'),
+      chefes: tr('interface.fimDeJogoScreen.placar.chefes'),
+      semFim: tr('interface.fimDeJogoScreen.placar.sem_fim'),
+    };
     if (!(this.modoPlacar in modos)) this.modoPlacar = `semana:${semana}`;
     return el(
       'section',
@@ -323,7 +367,10 @@ export class FimDeJogoScreen extends Screen {
         ),
       ),
       placarLista(placar, this.modoPlacar),
-      el('small', { class: 'muted' }, 'Só deste aparelho. O placar online ficou para depois.'),
+      el('small', { class: 'muted' }, tr('interface.fimDeJogoScreen.placar.so_deste_aparelho_placar')),
     );
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(TAB_LABEL);

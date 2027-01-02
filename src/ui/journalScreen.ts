@@ -11,8 +11,14 @@ import { BIOMES } from '../world/biomes';
 import { BIOMAS } from '../world/regioes';
 import { el, Screen } from './dom';
 
+import { t as tr, L, ativarTextos } from '../i18n';
 export type JournalTab = 'missoes' | 'bestiario' | 'conquistas' | 'aldeias';
-const TAB_LABEL: Record<JournalTab, string> = { missoes: 'Missões', bestiario: 'Bestiário', conquistas: 'Conquistas', aldeias: 'Aldeias' };
+const TAB_LABEL: Record<JournalTab, string> = {
+  missoes: L('interface.journalScreen.tabLabel.missoes'),
+  bestiario: L('interface.journalScreen.tabLabel.bestiario'),
+  conquistas: L('interface.journalScreen.tabLabel.conquistas'),
+  aldeias: L('interface.journalScreen.tabLabel.aldeias'),
+};
 
 export interface JournalActions {
   get: () => Session;
@@ -25,7 +31,11 @@ export interface JournalActions {
   close: () => void;
 }
 
-const STATE_LABEL = { ativa: 'Ativa', concluida: 'Pronta para entregar', entregue: 'Entregue' } as const;
+const STATE_LABEL = {
+  ativa: L('interface.journalScreen.stateLabel.ativa'),
+  concluida: L('interface.journalScreen.stateLabel.concluida'),
+  entregue: L('interface.journalScreen.stateLabel.entregue'),
+} as const;
 
 /** Journal (J): quests by act, bestiary, achievements and village reputation. */
 export class JournalScreen extends Screen {
@@ -43,13 +53,17 @@ export class JournalScreen extends Screen {
       el(
         'div',
         { class: 'panel panel-wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'journal-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'journal-title' }, 'Diário')),
+        el('div', { class: 'panel-head' }, el('h2', { id: 'journal-title' }, L('interface.journalScreen.fixo.diario'))),
         tabsEl,
         bodyEl,
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-diario', onclick: () => actions.close() }, 'Fechar'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-diario', onclick: () => actions.close() },
+            L('interface.journalScreen.fixo.fechar'),
+          ),
         ),
       ),
     );
@@ -111,7 +125,12 @@ export class JournalScreen extends Screen {
           { class: 'quest-mark', 'aria-hidden': 'true' },
           s.world.tracked === d.id ? '◆' : st?.state === 'concluida' ? '!' : st?.state === 'entregue' ? '✓' : '·',
         ),
-        el('span', { class: 'quest-row-text' }, el('strong', {}, d.title), el('small', {}, st ? STATE_LABEL[st.state] : 'Disponível')),
+        el(
+          'span',
+          { class: 'quest-row-text' },
+          el('strong', {}, d.title),
+          el('small', {}, st ? STATE_LABEL[st.state] : tr('interface.journalScreen.row.disponivel')),
+        ),
       );
     };
     const groups: HTMLElement[] = [];
@@ -120,38 +139,45 @@ export class JournalScreen extends Screen {
       if (defs.length) groups.push(el('h3', { class: 'mini-title' }, ACT_NAMES[act]), ...defs.map(row));
     }
     const side = QUESTS.filter((d) => d.kind === 'lateral' && s.world.quests[d.id]);
-    if (side.length) groups.push(el('h3', { class: 'mini-title' }, 'Missões laterais'), ...side.map(row));
+    if (side.length) groups.push(el('h3', { class: 'mini-title' }, tr('interface.journalScreen.quests.missoes_laterais')), ...side.map(row));
     const daily = open.filter((x) => x.def.kind === 'diaria').map((x) => x.def);
-    if (daily.length) groups.push(el('h3', { class: 'mini-title' }, 'Quadro de avisos (hoje)'), ...daily.map(row));
+    if (daily.length) groups.push(el('h3', { class: 'mini-title' }, tr('interface.journalScreen.quests.quadro_avisos_hoje')), ...daily.map(row));
     const avail = QUESTS.filter((d) => d.kind === 'lateral' && !s.world.quests[d.id] && questBlock(s, d) === null);
     const hints = avail.length
       ? el(
           'div',
           { class: 'quest-hints' },
-          el('h3', { class: 'mini-title' }, 'Pedidos por aí'),
-          el('ul', {}, ...avail.map((d) => el('li', {}, `${d.title}: fale com ${giverName(d.giver)}.`))),
+          el('h3', { class: 'mini-title' }, tr('interface.journalScreen.quests.pedidos_por_ai')),
+          el('ul', {}, ...avail.map((d) => el('li', {}, tr('interface.journalScreen.quests.fale', { dTitle: d.title, giverName: giverName(d.giver) })))),
         )
       : null;
     return el(
       'div',
       { class: 'journal-cols' },
-      el('div', { class: 'quest-list' }, ...(groups.length ? groups : [el('p', { class: 'muted' }, 'Nenhuma missão ainda. Fale com o Velho Tomo.')]), hints),
+      el(
+        'div',
+        { class: 'quest-list' },
+        ...(groups.length ? groups : [el('p', { class: 'muted' }, tr('interface.journalScreen.quests.nenhuma_missao_ainda_fale'))]),
+        hints,
+      ),
       this.questDetail(s),
     );
   }
 
   private questDetail(s: Session): HTMLElement {
     const d = this.selected ? questDef(this.selected) : null;
-    if (!d) return el('div', { class: 'quest-detail muted' }, 'Escolha uma missão.');
+    if (!d) return el('div', { class: 'quest-detail muted' }, tr('interface.journalScreen.questDetail.escolha_missao'));
     const st = s.world.quests[d.id];
     const r = d.rewards;
     const rewards = [
       `${r.xp} XP`,
       `${r.brilhos} ✦`,
-      ...(r.skillPoints ? [`${r.skillPoints} ponto(s) de habilidade`] : []),
+      ...(r.skillPoints ? [tr('interface.journalScreen.questDetail.ponto_s_habilidade', { n: r.skillPoints })] : []),
       ...(r.items ?? []).map(([id, q]) => `${q}× ${ITEMS[id].name}`),
-      ...Object.entries(r.rep ?? {}).map(([v, n]) => `+${n} reputação (${VILLAGES[v as keyof typeof VILLAGES].name})`),
-      ...(r.recipe ? ['um molde da forja'] : []),
+      ...Object.entries(r.rep ?? {}).map(([v, n]) =>
+        tr('interface.journalScreen.questDetail.reputacao', { n, nome: VILLAGES[v as keyof typeof VILLAGES].name }),
+      ),
+      ...(r.recipe ? [tr('interface.journalScreen.questDetail.molde_forja')] : []),
     ];
     const canAbandon = st && st.state !== 'entregue' && d.kind !== 'campanha';
     return el(
@@ -161,18 +187,31 @@ export class JournalScreen extends Screen {
       el(
         'p',
         { class: 'muted' },
-        `${d.kind === 'campanha' ? 'Campanha' : d.kind === 'lateral' ? 'Lateral' : 'Diária'} · de ${giverName(d.giver)} · entregar para ${giverName(turnInOf(d))}`,
+        tr('interface.journalScreen.questDetail.entregar', {
+          valor:
+            d.kind === 'campanha'
+              ? tr('interface.journalScreen.questDetail.campanha')
+              : d.kind === 'lateral'
+                ? tr('interface.journalScreen.questDetail.lateral')
+                : tr('interface.journalScreen.questDetail.diaria'),
+          giverName: giverName(d.giver),
+          giverName2: giverName(turnInOf(d)),
+        }),
       ),
       el('p', {}, d.intro),
-      el('p', { class: 'quest-progress' }, st ? progressText(s, d) : `Disponível com ${giverName(d.giver)}.`),
-      el('p', { class: 'muted' }, `Recompensa: ${rewards.join(', ')}.`),
+      el('p', { class: 'quest-progress' }, st ? progressText(s, d) : tr('interface.journalScreen.questDetail.disponivel', { giverName: giverName(d.giver) })),
+      el('p', { class: 'muted' }, tr('interface.journalScreen.questDetail.recompensa', { lista: rewards.join(', ') })),
       el(
         'div',
         { class: 'panel-actions' },
         st && st.state !== 'entregue' && s.world.tracked !== d.id
-          ? el('button', { class: 'btn', type: 'button', 'data-action': 'acompanhar', onclick: () => this.actions.track(d.id) }, 'Acompanhar')
+          ? el(
+              'button',
+              { class: 'btn', type: 'button', 'data-action': 'acompanhar', onclick: () => this.actions.track(d.id) },
+              tr('interface.journalScreen.questDetail.acompanhar'),
+            )
           : null,
-        st && s.world.tracked === d.id ? el('span', { class: 'muted' }, '◆ Acompanhando') : null,
+        st && s.world.tracked === d.id ? el('span', { class: 'muted' }, tr('interface.journalScreen.questDetail.acompanhando')) : null,
         canAbandon
           ? el(
               'button',
@@ -188,7 +227,7 @@ export class JournalScreen extends Screen {
                   }
                 },
               },
-              this.confirmAbandon ? 'Confirmar abandono' : 'Abandonar',
+              this.confirmAbandon ? tr('interface.journalScreen.questDetail.confirmar_abandono') : tr('interface.journalScreen.questDetail.abandonar'),
             )
           : null,
       ),
@@ -203,18 +242,32 @@ export class JournalScreen extends Screen {
         const d = WILD_SPECIES[id];
         const seen = s.world.seen.includes(id);
         const kills = s.kills[id] ?? 0;
-        if (!seen) return el('div', { class: 'beast unknown', 'data-beast': id }, el('strong', {}, '???'), el('small', {}, `Vive em: ${BIOMAS[d.biome].name}`));
+        if (!seen)
+          return el(
+            'div',
+            { class: 'beast unknown', 'data-beast': id },
+            el('strong', {}, '???'),
+            el('small', {}, tr('interface.journalScreen.bestiary.vive', { nome: BIOMAS[d.biome].name })),
+          );
         const weak = Object.keys(ELEMENTS).filter((e) => elementMultiplier(e as keyof typeof ELEMENTS, d.element) > 1);
         return el(
           'div',
           { class: 'beast', 'data-beast': id },
           el('strong', {}, d.name),
-          el('small', {}, `${BIOMAS[d.biome].name} · ${ELEMENTS[d.element].name} · ${d.temperament === 'agressivo' ? 'agressivo' : 'só revida'}`),
-          el('small', {}, `Fraco contra: ${weak.map((e) => ELEMENTS[e as keyof typeof ELEMENTS].name).join(', ') || '—'}`),
-          el('small', {}, `Derrotados: ${kills}`),
+          el(
+            'small',
+            {},
+            `${BIOMAS[d.biome].name} · ${ELEMENTS[d.element].name} · ${d.temperament === 'agressivo' ? 'agressivo' : tr('interface.journalScreen.bestiary.so_revida')}`,
+          ),
+          el(
+            'small',
+            {},
+            tr('interface.journalScreen.bestiary.fraco_contra', { valor: weak.map((e) => ELEMENTS[e as keyof typeof ELEMENTS].name).join(', ') || '—' }),
+          ),
+          el('small', {}, tr('interface.journalScreen.bestiary.derrotados', { kills })),
           kills
-            ? el('small', {}, `Deixa: ${d.drops.map((x) => ITEMS[x.id].name).join(', ')}`)
-            : el('small', { class: 'muted' }, 'Derrote um para saber o que deixa.'),
+            ? el('small', {}, tr('interface.journalScreen.bestiary.deixa', { lista: d.drops.map((x) => ITEMS[x.id].name).join(', ') }))
+            : el('small', { class: 'muted' }, tr('interface.journalScreen.bestiary.derrote_saber_deixa')),
         );
       }),
     );
@@ -225,14 +278,14 @@ export class JournalScreen extends Screen {
     return el(
       'div',
       { class: 'ach-journal' },
-      el('p', {}, el('strong', {}, `${r.count} de ${r.total}`), ` conquistas · ${r.points} pontos (valem para todos os saves deste aparelho).`),
+      el('p', {}, el('strong', {}, `${r.count} de ${r.total}`), tr('interface.journalScreen.achievements.conquistas_pontos_valem_todos', { points: r.points })),
       r.last.length
         ? el('ul', { class: 'ach-recent' }, ...r.last.map((a) => el('li', {}, el('span', { 'aria-hidden': 'true' }, a.icon), ` ${a.name}`)))
-        : el('p', { class: 'muted' }, 'Nenhuma conquista ainda.'),
+        : el('p', { class: 'muted' }, tr('interface.journalScreen.achievements.nenhuma_conquista_ainda')),
       el(
         'button',
         { class: 'btn btn-primary', type: 'button', 'data-action': 'abrir-conquistas', onclick: () => this.actions.openAchievements() },
-        'Ver todas as conquistas',
+        tr('interface.journalScreen.achievements.ver_todas_conquistas'),
       ),
     );
   }
@@ -248,8 +301,8 @@ export class JournalScreen extends Screen {
         return el(
           'div',
           { class: 'village', 'data-village': id },
-          el('strong', {}, known ? v.name : `${v.name} (não visitada)`),
-          el('small', {}, `${BIOMES[v.biome].name} · chefe: ${NPCS[v.chief].name}`),
+          el('strong', {}, known ? v.name : tr('interface.journalScreen.villages.nao_visitada', { nome: v.name })),
+          el('small', {}, tr('interface.journalScreen.villages.chefe', { nome: BIOMES[v.biome].name, nome2: NPCS[v.chief].name })),
           el(
             'div',
             {
@@ -258,13 +311,16 @@ export class JournalScreen extends Screen {
               'aria-valuemin': '0',
               'aria-valuemax': String(REP_MAX),
               'aria-valuenow': String(rep),
-              'aria-label': `Reputação em ${v.name}`,
+              'aria-label': tr('interface.journalScreen.villages.reputacao', { nome: v.name }),
             },
             el('i', { style: `width:${(rep / REP_MAX) * 100}%` }),
           ),
-          el('small', {}, `${repRank(rep)} · ${rep}/${REP_MAX}. Amigo (30): um molde. Herói (90): um ponto de habilidade.`),
+          el('small', {}, tr('interface.journalScreen.villages.amigo_30_molde_heroi', { repRank: repRank(rep), rep, REP_MAX })),
         );
       }),
     );
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(TAB_LABEL, STATE_LABEL);

@@ -1,3 +1,4 @@
+import { L, ativarTextos } from '../i18n';
 /**
  * Paisagens sonoras (fase 29): o leito em laço e os disparos aleatórios de cada bioma e lugar,
  * mais as camadas por proximidade (água, fogo, chuva e vento forte). Dados puros.
@@ -148,7 +149,7 @@ const periodos = (amanhecer: number, dia: number, entardecer: number, noite: num
 export const SOUNDSCAPES: Record<SoundscapeId, Soundscape> = {
   verdejante: {
     id: 'verdejante',
-    nome: 'Campos de Verdelume',
+    nome: L('mundo.soundscapes.verdejante.nome'),
     leito: {
       camadas: [
         // Brisa: rosa abafado que respira devagar.
@@ -168,7 +169,7 @@ export const SOUNDSCAPES: Record<SoundscapeId, Soundscape> = {
   },
   gelido: {
     id: 'gelido',
-    nome: 'Ermos Gélidos',
+    nome: L('mundo.soundscapes.gelido.nome'),
     leito: {
       camadas: [
         // Vento uivando: ressonância estreita que anda para cima e para baixo.
@@ -196,7 +197,7 @@ export const SOUNDSCAPES: Record<SoundscapeId, Soundscape> = {
   },
   brasa: {
     id: 'brasa',
-    nome: 'Dunas de Brasa',
+    nome: L('mundo.soundscapes.brasa.nome'),
     leito: {
       camadas: [
         // Vento seco e arenoso.
@@ -217,7 +218,7 @@ export const SOUNDSCAPES: Record<SoundscapeId, Soundscape> = {
   },
   pantano: {
     id: 'pantano',
-    nome: 'Pântano da Névoa',
+    nome: L('mundo.soundscapes.pantano.nome'),
     leito: {
       camadas: [
         // Ar úmido e parado, grave.
@@ -247,7 +248,7 @@ export const SOUNDSCAPES: Record<SoundscapeId, Soundscape> = {
   },
   planalto: {
     id: 'planalto',
-    nome: 'Planalto dos Ventos',
+    nome: L('mundo.soundscapes.planalto.nome'),
     leito: {
       camadas: [
         // Vento forte com duas ressonâncias que andam em sentidos opostos.
@@ -284,7 +285,7 @@ export const SOUNDSCAPES: Record<SoundscapeId, Soundscape> = {
   },
   caverna: {
     id: 'caverna',
-    nome: 'Caverna',
+    nome: L('mundo.soundscapes.caverna.nome'),
     leito: {
       camadas: [
         // Ar parado, quase só grave: o "tom de sala" da caverna.
@@ -303,7 +304,7 @@ export const SOUNDSCAPES: Record<SoundscapeId, Soundscape> = {
   },
   aldeia: {
     id: 'aldeia',
-    nome: 'Aldeia',
+    nome: L('mundo.soundscapes.aldeia.nome'),
     leito: {
       camadas: [
         { ruido: 'rosa', filtro: 'lowpass', freq: 550, q: 0.7, ganho: 1, pulsar: { ciclos: [1, 2], profundidade: 0.3 } },
@@ -420,3 +421,6 @@ export function soundscapeFor(bioma: string, lugar: PlaceKind = 'aberto'): Sound
   if (b.startsWith('cavern') || b.startsWith('masmorr')) return 'caverna';
   return 'verdejante';
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(SOUNDSCAPE_IDS, OPEN_SOUNDSCAPES, OVERLAY_IDS, PERIODOS, EMITTER_KINDS, SOUNDSCAPES, OVERLAYS);

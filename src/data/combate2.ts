@@ -1,3 +1,4 @@
+import { L, ativarTextos } from '../i18n';
 /**
  * Números do Combate 2.0 (fase 32, complemento da §14): aparar, esquiva perfeita, buffer de entrada, hitstop,
  * combos leves e pesados e postura. Todo tempo aqui é em milissegundos, para a janela ser medida e testada.
@@ -71,13 +72,23 @@ export interface PassoCombo {
 export const JANELA_EMENDA = 380;
 
 export const COMBOS: readonly PassoCombo[] = [
-  { corrente: 'L', nome: 'Patada', preparo: 110, ativo: 60, recuperacao: 180, dano: 0.65, postura: 6 },
-  { corrente: 'LL', nome: 'Patada dupla', preparo: 100, ativo: 60, recuperacao: 200, dano: 0.7, postura: 7 },
-  { corrente: 'LLL', nome: 'Rodopio', preparo: 130, ativo: 80, recuperacao: 320, dano: 1.1, postura: 12, fim: true, empurra: true },
-  { corrente: 'P', nome: 'Pancada', preparo: 280, ativo: 90, recuperacao: 380, dano: 1.4, postura: 22 },
-  { corrente: 'LP', nome: 'Impulso', preparo: 240, ativo: 90, recuperacao: 360, dano: 1.3, postura: 20, derruba: true },
-  { corrente: 'LLP', nome: 'Quebra-guarda', preparo: 300, ativo: 100, recuperacao: 420, dano: 1.7, postura: 45, fim: true, quebraGuarda: true },
-  { corrente: 'PP', nome: 'Esmagar', preparo: 360, ativo: 110, recuperacao: 480, dano: 1.9, postura: 35, fim: true },
+  { corrente: 'L', nome: L('combate.combate2.combos.0.nome'), preparo: 110, ativo: 60, recuperacao: 180, dano: 0.65, postura: 6 },
+  { corrente: 'LL', nome: L('combate.combate2.combos.1.nome'), preparo: 100, ativo: 60, recuperacao: 200, dano: 0.7, postura: 7 },
+  { corrente: 'LLL', nome: L('combate.combate2.combos.2.nome'), preparo: 130, ativo: 80, recuperacao: 320, dano: 1.1, postura: 12, fim: true, empurra: true },
+  { corrente: 'P', nome: L('combate.combate2.combos.3.nome'), preparo: 280, ativo: 90, recuperacao: 380, dano: 1.4, postura: 22 },
+  { corrente: 'LP', nome: L('combate.combate2.combos.4.nome'), preparo: 240, ativo: 90, recuperacao: 360, dano: 1.3, postura: 20, derruba: true },
+  {
+    corrente: 'LLP',
+    nome: L('combate.combate2.combos.5.nome'),
+    preparo: 300,
+    ativo: 100,
+    recuperacao: 420,
+    dano: 1.7,
+    postura: 45,
+    fim: true,
+    quebraGuarda: true,
+  },
+  { corrente: 'PP', nome: L('combate.combate2.combos.6.nome'), preparo: 360, ativo: 110, recuperacao: 480, dano: 1.9, postura: 35, fim: true },
 ];
 
 export const passoDe = (corrente: string): PassoCombo | undefined => COMBOS.find((c) => c.corrente === corrente);
@@ -96,3 +107,6 @@ export const POSTURA = {
 
 /** Postura de um escudeiro pelo nível. */
 export const posturaEscudeiro = (nivel: number): number => 60 + 3 * Math.max(1, nivel);
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(JANELAS, GUARDA_DANO, CAMERA_LENTA, CONTRA_GOLPE, HITSTOP, JANELA_EMENDA, COMBOS, POSTURA);

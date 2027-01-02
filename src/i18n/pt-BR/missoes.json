@@ -1,0 +1,244 @@
+{
+  "missoesV4": {
+    "lugarNovoPedido": {
+      "pantanoLuzes": "Pântano: um trecho de água rasa com luzes flutuando à noite.",
+      "pantanoRa": "Pântano: uma pedra grande no meio do brejo, boa para uma rã cantar.",
+      "planaltoVento": "Planalto de vento: o ponto mais alto, com pedras que assobiam.",
+      "planaltoPipas": "Planalto de vento: uma borda de penhasco aberta, boa para soltar pipa.",
+      "masmorraPorta": "Masmorra: a entrada (porta de pedra) da primeira masmorra.",
+      "masmorraEco": "Masmorra: a sala mais funda de uma caverna com eco."
+    },
+    "lugaresNovos": {
+      "pantanoRa": {
+        "label": "Pedra do Juncal"
+      }
+    },
+    "questsV4": {
+      "l_amigo": {
+        "title": "Um amigo selvagem",
+        "summary": "Ajude um selvagem que precisa de ajuda.",
+        "intro": "Nem todo selvagem quer briga. Às vezes um está ferido, com fome ou com sede. Dê o que ele precisa e veja o que acontece.",
+        "done": "Ele te olhou diferente, não foi? Quem ajuda ganha amigo. Chame ele para andar com você, se quiser."
+      },
+      "l_cozinha": {
+        "title": "Cozinha de campo",
+        "summary": "Cozinhe 2 pratos ou poções.",
+        "intro": "Comida pronta vende que é uma beleza. Cozinhe alguma coisa na fogueira ou no caldeirão do Tomo. Duas, para eu provar uma.",
+        "done": "Hum! Tempero de aventureiro. Tome, uma receita que eu troquei com um mascate das dunas."
+      },
+      "l_pedras": {
+        "title": "Pedras que falam",
+        "summary": "Tenha 3 páginas no diário de lore.",
+        "intro": "O mundo conta histórias para quem presta atenção: nas ruínas, nos bichos, nos guardiões. Junte três no seu diário.",
+        "done": "Três histórias. Logo você sabe mais de Verdelume que eu."
+      },
+      "l_coruja": {
+        "title": "Olhos de coruja",
+        "summary": "Prepare uma Poção olho-de-coruja no caldeirão.",
+        "intro": "As abelhas não voam de noite, mas eu preciso ver as colmeias. Dizem que cogumelo-lume com erva faz enxergar no escuro. Faz uma?",
+        "done": "Tudo azulzinho e claro! Agora eu vejo até as abelhas roncando."
+      },
+      "n_luzes": {
+        "title": "Luzes no brejo",
+        "summary": "Descubra de onde vêm as luzes do pântano.",
+        "intro": "Os viajantes falam de luzinhas que dançam no pântano, de noite. Uns dizem que é alma perdida. Eu acho que é bicho. Vá ver.",
+        "done": "Vaga-lumes do tamanho de uma maçã? Ah, eu sabia que era bicho!"
+      },
+      "n_ra": {
+        "title": "A rã cantora",
+        "summary": "Ache a pedra onde a rã cantora se apresenta, no pântano.",
+        "intro": "Tem uma rã no pântano que canta tão bonito que as minhas abelhas fogem para ouvir. Ache a pedra dela!",
+        "done": "Uma rã de coroa? Ela cantou para você? Que inveja boa."
+      },
+      "n_vento": {
+        "title": "O vento que fala",
+        "summary": "Suba ao ponto mais alto do planalto de vento.",
+        "intro": "Hm. No planalto, dizem, o vento fala. Meu pai ouviu uma vez. Nunca contou o quê. Suba e me diga.",
+        "done": "Ele disse o seu nome? Hm. Com o meu pai foi igual."
+      },
+      "n_pipas": {
+        "title": "Pipas do planalto",
+        "summary": "Leve a pipa do Ferrolho até a borda do planalto.",
+        "intro": "Fiz uma pipa medida duas vezes. Só falta vento de verdade. No planalto tem de sobra. Solta ela lá da beira?",
+        "done": "Subiu reta! Medi daqui: uns cem metros. Próxima vez, duzentos."
+      },
+      "n_porta": {
+        "title": "A porta de pedra",
+        "summary": "Ache a porta de pedra da primeira masmorra.",
+        "intro": "Minha bigorna veio de uma ruína. Tem mais de onde ela veio: uma porta de pedra debaixo da terra. Ache a entrada.",
+        "done": "Uma porta com desenhos de martelo? Meu avô falava dela! Vou pensar numa fechadura nova…"
+      },
+      "n_eco": {
+        "title": "O eco na caverna",
+        "summary": "Chegue à boca da caverna do eco, a Fenda dos Ventos.",
+        "intro": "Tem uma caverna onde o eco responde antes de você falar. Isso me lembra uma coisa que eu prefiro esquecer. Vá até o fundo.",
+        "done": "Respondeu antes, foi? Então o Vazio passou por lá um dia. Bom saber."
+      }
+    }
+  },
+  "quests": {
+    "c1_passos": {
+      "title": "Primeiros passos",
+      "summary": "Fale com Dona Fivela, a mercadora da clareira.",
+      "intro": "Antes de ir longe, conheça quem vive aqui. A Fivela vende o que você vai precisar.",
+      "done": "Ótimo. Quem conhece a clareira não passa fome."
+    },
+    "c1_forja": {
+      "title": "Ferro e fogo",
+      "summary": "Forje uma peça de equipamento com o Malho.",
+      "intro": "O mundo lá fora morde. O Malho forja peças com couro, fibra e pedra-ferro. Faça a sua primeira.",
+      "done": "Agora sim, parece um aventureiro. Tome um ponto de habilidade."
+    },
+    "c1_vale": {
+      "title": "Rumo ao Vale",
+      "summary": "Chegue à Aldeia do Vale, a oeste da clareira.",
+      "intro": "A oeste fica a Aldeia do Vale. A Mestra Trigal anda preocupada: o trigal está secando. Vá ver.",
+      "done": "Você achou o Vale. A Trigal vai gostar de ajuda.",
+      "objective": {
+        "label": "Aldeia do Vale"
+      }
+    },
+    "c1_praga": {
+      "title": "Praga no trigal",
+      "summary": "Derrote 5 Rasteiros nos campos.",
+      "intro": "Os Rasteiros estão roendo as raízes. Eles não eram assim… algo cinzento os deixa famintos. Espante cinco.",
+      "done": "Já dá para ouvir o trigal respirar de novo. Obrigada."
+    },
+    "c1_pipo": {
+      "title": "O mascate perdido",
+      "summary": "Leve o mascate Pipo do Vale até a clareira, perto da Fivela.",
+      "intro": "O Pipo, mascate da Fivela, se perdeu aqui. Ele tem medo de andar sozinho. Leve-o de volta à clareira?",
+      "done": "Pipo! Eu já achava que você tinha virado comida. Obrigada, viu? Leve isso.",
+      "objective": {
+        "who": "Pipo"
+      }
+    },
+    "c1_guardiao": {
+      "title": "O Guardião do Vale",
+      "summary": "Derrote o Guardião do Vale no bosque a oeste.",
+      "intro": "O velho Guardião do bosque protegia o Vale. Agora tem os olhos cinzentos. Liberte-o, por favor.",
+      "done": "O bosque voltou a cantar. O Vale nunca vai esquecer."
+    },
+    "c2_geada": {
+      "title": "Frio que queima",
+      "summary": "Chegue à Vila Geada, no norte gelado.",
+      "intro": "O Guardião do Vale não caiu sozinho. No norte, a Vila Geada mandou um corvo: o lago congelou ao contrário.",
+      "done": "Você aguentou o frio. O Nevasco espera.",
+      "objective": {
+        "label": "Vila Geada"
+      }
+    },
+    "c2_cristais": {
+      "title": "Cristais para o inverno",
+      "summary": "Entregue 6 Cristais de gelo ao Nevasco.",
+      "intro": "Hum. Precisamos de cristais para as lamparinas. Seis. Os veios azuis dão, e os Geadinhos também.",
+      "done": "Lamparinas acesas. A vila vai dormir quente."
+    },
+    "c2_oasis": {
+      "title": "Areias inquietas",
+      "summary": "Chegue ao Oásis Rubro, nas dunas do sul.",
+      "intro": "Do sul também vêm notícias: a cratera de brasa está fervendo. A Zaira cuida do Oásis Rubro.",
+      "done": "As dunas te deixaram passar. Bom sinal.",
+      "objective": {
+        "label": "Oásis Rubro"
+      }
+    },
+    "c2_escaldantes": {
+      "title": "Escamas quentes",
+      "summary": "Derrote 6 Escaldantes de nível 6 ou mais.",
+      "intro": "Os Escaldantes estão rondando a água. Só os fortes vêm até aqui. Mostre a eles quem manda: seis.",
+      "done": "O oásis respira. Você tem o sangue quente, pequeno."
+    },
+    "c2_gelo": {
+      "title": "O lago ao contrário",
+      "summary": "Derrote o Guardião do Gelo no lago congelado.",
+      "intro": "O Guardião do lago gela tudo o que toca. Liberte-o antes que a vila vire estátua.",
+      "done": "O gelo voltou a ser gelo. Herói da Geada, é o que você é."
+    },
+    "c2_brasa": {
+      "title": "A cratera ferve",
+      "summary": "Derrote o Guardião de Brasa na cratera.",
+      "intro": "Na cratera mora o Guardião de Brasa. Ele está queimando o próprio lar. Acabe com isso.",
+      "done": "A cratera dorme de novo. O Oásis é seu."
+    },
+    "c3_fenda": {
+      "title": "A Fenda",
+      "summary": "Ache o totem da Ruína do Norte, perto da Fenda.",
+      "intro": "Três guardiões, três correntes cinzentas. Todas puxam para o nordeste, para a velha ruína. A Fenda está lá.",
+      "done": "Então é verdade… a Fenda se abriu. Prepare-se."
+    },
+    "c3_ancestral": {
+      "title": "Força ancestral",
+      "summary": "Chegue ao nível 22.",
+      "intro": "O que mora na Fenda é antigo. Só um corpo que mesclou tudo o que viveu aguenta encará-lo. Cresça.",
+      "done": "Você virou algo que eu nunca vi. Está pronto."
+    },
+    "c3_vazio": {
+      "title": "O Vazio",
+      "summary": "Feche a Fenda: derrote o Vazio.",
+      "intro": "Entre na Fenda e derrote o Vazio. Volte vivo. É tudo o que eu peço.",
+      "done": "Os elementos voltaram. Verdelume respira. E foi você, pequeno monstro."
+    },
+    "l_frutas": {
+      "title": "Doce de fruta",
+      "summary": "Entregue 8 Frutas-doces à Fivela.",
+      "intro": "Quero fazer doce para vender, mas não saio da banca. Me traz oito frutas-doces?",
+      "done": "Que cheiro! Tome, para você e para a viagem."
+    },
+    "l_veios": {
+      "title": "Veio bom",
+      "summary": "Minere 5 veios de pedra.",
+      "intro": "Quero saber se você aguenta trabalho de verdade. Minere cinco veios, de qualquer lugar.",
+      "done": "Braço firme! Tome um molde que eu guardava: Escudo de couro."
+    },
+    "l_disciplina": {
+      "title": "Disciplina",
+      "summary": "Ganhe uma medalha de prata em qualquer campo de treino.",
+      "intro": "Os campos de treino em volta da clareira não estão aí de enfeite. Traga uma prata.",
+      "done": "Disciplina é metade da força. Tome um ponto de habilidade."
+    },
+    "l_couro": {
+      "title": "Couro para o celeiro",
+      "summary": "Entregue 6 Couros leves à Mestra Trigal.",
+      "intro": "O telhado do celeiro rasgou. Seis couros leves resolvem.",
+      "done": "Celeiro seco, trigo seguro. Muito obrigada."
+    },
+    "l_ruinaOeste": {
+      "title": "A ruína do oeste",
+      "summary": "Ache o totem da Ruína do Oeste.",
+      "intro": "Bem a oeste tem uma ruína com um totem antigo. Dizem que quem acende o totem volta lá num piscar de olhos.",
+      "done": "Você acendeu! Agora dá para viajar até lá pelo mapa."
+    },
+    "l_geadinhos": {
+      "title": "Geadinhos famintos",
+      "summary": "Derrote 6 Geadinhos.",
+      "intro": "Os Geadinhos estão rondando a vila à noite. Seis a menos já ajuda.",
+      "done": "Agora a gente dorme. Bom trabalho."
+    },
+    "l_pele": {
+      "title": "Pele dura",
+      "summary": "Ganhe uma medalha de ouro na Cachoeira (Defesa).",
+      "intro": "Aqui no norte só fica quem aguenta pancada. Volte com ouro na Cachoeira da clareira.",
+      "done": "Pele de rocha. Tome, um ponto de habilidade."
+    },
+    "l_ambar": {
+      "title": "Âmbar raro",
+      "summary": "Entregue 4 Âmbares de brasa à Zaira.",
+      "intro": "Âmbar de brasa guarda o calor das dunas. Os veios laranja dão. Quatro, por favor.",
+      "done": "Lindo. Vou fazer amuletos para as crianças."
+    },
+    "l_lamina": {
+      "title": "Lâmina do deserto",
+      "summary": "Forje uma peça rara ou melhor.",
+      "intro": "Quero ver do que o seu ferreiro é capaz. Traga uma peça rara, épica ou lendária forjada por você.",
+      "done": "Boa forja. Fale com o Malho que eu mandei lembranças."
+    },
+    "actNames": {
+      "1": "Ato 1: O Vale",
+      "2": "Ato 2: Gelo e Brasa",
+      "3": "Ato 3: A Fenda",
+      "4": "Ato 4: Os Ecos",
+      "5": "Ato 5: O Coração de Verdelume"
+    }
+  }
+}

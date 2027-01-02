@@ -1,3 +1,4 @@
+import { L, ativarTextos } from '../i18n';
 /**
  * Papéis dos selvagens num bando (fase 32, §14): atirador, curandeiro, escudeiro e líder, além do comum.
  * Cada papel muda vida, mordida e comportamento, e tem um sinal visual e sonoro para o jogador ler o grupo
@@ -20,42 +21,42 @@ export interface PapelDef {
 }
 
 export const PAPEIS: Record<PapelId, PapelDef> = {
-  comum: { id: 'comum', nome: 'Comum', vida: 1, mordida: 1, icone: '', acessorio: 'nenhum', dica: 'Morde de perto.' },
+  comum: { id: 'comum', nome: L('combate.papeis.comum.nome'), vida: 1, mordida: 1, icone: '', acessorio: 'nenhum', dica: L('combate.papeis.comum.dica') },
   atirador: {
     id: 'atirador',
-    nome: 'Atirador',
+    nome: L('combate.papeis.atirador.nome'),
     vida: 0.7,
     mordida: 0.8,
     icone: '🎯',
     acessorio: 'bolsaDePedras',
-    dica: 'Atira de longe e foge quando você chega perto. Apare o tiro para devolvê-lo.',
+    dica: L('combate.papeis.atirador.dica'),
   },
   curandeiro: {
     id: 'curandeiro',
-    nome: 'Curandeiro',
+    nome: L('combate.papeis.curandeiro.nome'),
     vida: 0.8,
     mordida: 0.5,
     icone: '✚',
     acessorio: 'folhasDeCura',
-    dica: 'Cura os outros. Um golpe interrompe a cura: derrube-o primeiro.',
+    dica: L('combate.papeis.curandeiro.dica'),
   },
   escudeiro: {
     id: 'escudeiro',
-    nome: 'Escudeiro',
+    nome: L('combate.papeis.escudeiro.nome'),
     vida: 1.4,
     mordida: 0.9,
     icone: '🛡',
     acessorio: 'casco',
-    dica: 'Protege os outros de frente. Quebre a guarda com golpe pesado ou aparando.',
+    dica: L('combate.papeis.escudeiro.dica'),
   },
   lider: {
     id: 'lider',
-    nome: 'Líder do bando',
+    nome: L('combate.papeis.lider.nome'),
     vida: 1.6,
     mordida: 1.2,
     icone: '♛',
     acessorio: 'penacho',
-    dica: 'Deixa o bando mais forte. Se cair, os outros podem fugir.',
+    dica: L('combate.papeis.lider.dica'),
   },
 };
 
@@ -71,3 +72,6 @@ export const IA_PAPEL = {
 
 /** Vida de cada membro num bando de `n`: o grupo todo vale um pouco mais que um selvagem sozinho. */
 export const vidaEmGrupo = (n: number): number => 1 / (1 + 0.25 * Math.max(0, n - 1));
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(PAPEL_IDS, PAPEIS, IA_PAPEL);

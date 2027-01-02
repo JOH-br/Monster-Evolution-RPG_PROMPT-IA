@@ -7,6 +7,7 @@ import { Hero } from '../hero';
 import { GUEST_ACTIONS } from './comum';
 import type { Game } from '../game';
 
+import { t } from '../i18n';
 /** Entrada: teclado, mouse, toque, controles, ações e dicas de tecla. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class EntradaPart {
   /** Keyboard, pad or touch: prompts, the action bar and the tip follow the last one used. */
@@ -48,7 +49,7 @@ export class EntradaPart {
   updateHint(this: Game): void {
     const padInUse = this.pads.size > 0;
     const needsClick = this.mode === 'playing' && !this.device.touch && !padInUse && !this.input.keyboardMouse.locked;
-    this.hud.setHint(needsClick ? 'Clique na tela para controlar a câmera' : null);
+    this.hud.setHint(needsClick ? t('jogo.entrada.updateHint.clique_tela_controlar_camera') : null);
   }
 
   /** Esc / back button: closes the top menu, or pauses / resumes. */
@@ -251,7 +252,7 @@ export class EntradaPart {
         const need = action === 'comer' ? 'fome' : 'sede';
         const id = bestConsumable(s, need);
         if (!id) {
-          this.toast(action === 'comer' ? 'Nada para comer na bolsa.' : 'Nada para beber na bolsa.', 'warn');
+          this.toast(action === 'comer' ? t('jogo.entrada.onAction.nada_comer_bolsa') : t('jogo.entrada.onAction.nada_beber_bolsa'), 'warn');
           break;
         }
         const r = consume(s, id);

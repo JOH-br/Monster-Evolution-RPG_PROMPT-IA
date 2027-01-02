@@ -1,18 +1,9 @@
 import { clamp } from '../core/math';
-import {
-  BASES,
-  gene,
-  type BaseId,
-  type BaseMods,
-  type BodyParts,
-  type Genome,
-  type Palette,
-  type PartId,
-  type PartSlot,
-} from '../data/body';
+import { BASES, gene, type BaseId, type BaseMods, type BodyParts, type Genome, type Palette, type PartId, type PartSlot } from '../data/body';
 import type { LineageId } from '../data/lineages';
 import type { HornStyle, EarStyle, MonsterLook } from '../data/species';
 
+import { L, ativarTextos } from '../i18n';
 // ---------- Colour helpers (pure, sRGB hex) ----------
 
 export function hexToHsl(hex: number): [number, number, number] {
@@ -49,13 +40,19 @@ const shift = (hex: number, dh: number, ds = 0, dl = 0): number => {
 };
 
 export const PALETTE_VARIANTS = 3;
-export const PALETTE_LABEL = ['Natural', 'Variante', 'Rara'];
+export const PALETTE_LABEL = [L('sistemas.body.paletteLabel.0'), L('sistemas.body.paletteLabel.1'), L('sistemas.body.paletteLabel.2')];
 
 /** Palette 0 is the species' own colours; 1 shifts the hue a little; 2 is a rare, bolder shift. */
 export function paletteOf(look: MonsterLook, variant: number): Palette {
   const base: Palette = { body: look.body, belly: look.belly, accent: look.accent, core: look.core };
   if (variant === 1) return { body: shift(base.body, 0.08, 0.05), belly: shift(base.belly, 0.04), accent: shift(base.accent, -0.1, 0.05), core: base.core };
-  if (variant === 2) return { body: shift(base.body, 0.5, 0.1, -0.05), belly: shift(base.belly, 0.45, 0, 0.03), accent: shift(base.accent, 0.5, 0.1), core: shift(base.core, 0.35, 0.1) };
+  if (variant === 2)
+    return {
+      body: shift(base.body, 0.5, 0.1, -0.05),
+      belly: shift(base.belly, 0.45, 0, 0.03),
+      accent: shift(base.accent, 0.5, 0.1),
+      core: shift(base.core, 0.35, 0.1),
+    };
   return base;
 }
 
@@ -99,14 +96,7 @@ export function defaultParts(look: MonsterLook, lineage: LineageId, stage: numbe
 }
 
 /** Builds a genome. `parts` overrides the defaults slot by slot (merges, wild designs). */
-export function makeGenome(
-  look: MonsterLook,
-  lineage: LineageId,
-  base: BaseId,
-  stage: number,
-  paletteVariant = 0,
-  parts: Partial<BodyParts> = {},
-): Genome {
+export function makeGenome(look: MonsterLook, lineage: LineageId, base: BaseId, stage: number, paletteVariant = 0, parts: Partial<BodyParts> = {}): Genome {
   const [sx, sy, sz] = look.bodyScale;
   return {
     base,
@@ -150,3 +140,6 @@ export function designGenome(look: MonsterLook, base: BaseId, stage: number, par
   }
   return makeGenome(look, 'fera', base, stage, paletteVariant, genes);
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(PALETTE_VARIANTS, PALETTE_LABEL, HORN_PART, EAR_PART, LINEAGE_LOOK, slotOrder, NEUTRAL_LOOK);

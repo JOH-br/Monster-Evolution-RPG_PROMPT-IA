@@ -1,0 +1,1215 @@
+{
+  "achievementsScreen": {
+    "tabLabel": {
+      "lista": "Conquistas",
+      "recompensas": "Recompensas",
+      "linha": "Linha do tempo"
+    },
+    "fmtDate": {
+      "antes_v3": "antes da v3"
+    },
+    "fixo": {
+      "conquistas": "Conquistas",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "conquistas": "conquistas",
+      "pontos": "pontos",
+      "progresso_total": "Progresso total"
+    },
+    "list": {
+      "todas": "Todas",
+      "faltam": "Faltam"
+    },
+    "card": {
+      "conquista_secreta_continue_jogando": "Conquista secreta: continue jogando."
+    },
+    "section": {
+      "nenhum": "Nenhum",
+      "ganhe": "Ganhe \"{valor}\""
+    },
+    "rewards": {
+      "rugir": "Rugir",
+      "girar": "Girar",
+      "titulo_cartao": "Título no cartão",
+      "moldura_fotos_cartao": "Moldura das fotos e do cartão",
+      "cores_monstro": "Cores do monstro",
+      "emotes_extras": "Emotes extras",
+      "aparecem_roda_emotes": "{lista} — aparecem na roda de emotes.",
+      "recompensas_mudam_so_aparencia": "As recompensas mudam só a aparência: nunca dão força."
+    },
+    "line": {
+      "nenhuma_conquista_ainda_primeira": "Nenhuma conquista ainda. A primeira está a um passo.",
+      "com": "{date} · com {monster}"
+    }
+  },
+  "actionBar": {
+    "root": {
+      "acoes": "Ações"
+    }
+  },
+  "aparenciaScreen": {
+    "tabLabel": {
+      "cores": "Cores",
+      "padrao": "Padrão",
+      "acessorios": "Acessórios"
+    },
+    "fixo": {
+      "previa_aparencia": "Prévia da aparência",
+      "v4_screen_aparencia_screen": "v4-screen aparencia-screen",
+      "aparencia": "Aparência",
+      "restaurar_original": "Restaurar original",
+      "fechar": "Fechar",
+      "salvar": "Salvar"
+    },
+    "salvar": {
+      "aparencia_salva": "Aparência salva."
+    },
+    "restaurar": {
+      "volta_cores_nascenca_salve": "De volta às cores de nascença. Salve para confirmar."
+    },
+    "cores": {
+      "zona_corpo": "Zona do corpo",
+      "cor": "Cor de {toLowerCase}",
+      "cor2": "Cor {hex}",
+      "cor_original_desta_zona": "Cor original desta zona",
+      "forma_rosto_continuam_nascenca": "A forma e o rosto continuam os de nascença ({base}). As cores nunca mudam a força."
+    },
+    "padrao": {
+      "ganhe": "Ganhe \"{valor}\"",
+      "cor_padrao": "Cor do padrão",
+      "cor_padrao2": "Cor do padrão {hex}",
+      "intensidade": "Intensidade: {n}%",
+      "intensidade_padrao": "Intensidade do padrão"
+    },
+    "acessorios": {
+      "nada": "Nada",
+      "ganhe_conquista": "Ganhe a conquista \"{valor}\"",
+      "acessorios_saem_conquistas_valem": "Acessórios saem das conquistas (valem para todos os saves deste aparelho)."
+    }
+  },
+  "bossBar": {
+    "show": {
+      "nv": "{nome} · Nv {level}",
+      "imune": " (imune)",
+      "fase": "{vTitle} — fase {valor}: {phaseName}{valor2}"
+    }
+  },
+  "cenaScreen": {
+    "fixo": {
+      "pular": "Pular ⏭"
+    }
+  },
+  "companheiroScreen": {
+    "estadoLabel": {
+      "segue": "Seguindo você",
+      "luta": "Lutando",
+      "desmaiado": "Desmaiado (volta logo)"
+    },
+    "fixo": {
+      "v4_screen_companheiro_screen": "v4-screen companheiro-screen",
+      "companheiro": "Companheiro",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "ninguem_anda_voce_ajude": "Ninguém anda com você. Ajude um selvagem ferido, faminto ou com sede e ele pode vir junto.",
+      "selvagens_voce_ajudou": "Selvagens que você ajudou ({ajudadosLength}/{AJUDADOS_MAX})",
+      "ha_dia_s": {
+        "one": "há {n} dia",
+        "other": "há {n} dias"
+      },
+      "nivel_ajudado": "{nome} · nível {nivel} · ajudado {valor}",
+      "trocar_por_este": "Trocar por este",
+      "chamar_grupo": "Chamar para o grupo",
+      "ainda_ninguem": "Ainda ninguém.",
+      "ajudados_total": "Ajudados no total: {ajudadosTotal}",
+      "hoje": "hoje"
+    },
+    "atual": {
+      "nome_companheiro": "Nome do companheiro",
+      "nivel": "{nome} · nível {nivel}",
+      "vitoria_s_juntos": {
+        "one": "{estado} · {n} vitória juntos",
+        "other": "{estado} · {n} vitórias juntos"
+      },
+      "vida": "Vida {n}/{maxHp}",
+      "ataque_defesa": "Ataque {ataque} · Defesa {defesa}",
+      "nome_trocado": "Nome trocado.",
+      "escreva_nome": "Escreva um nome.",
+      "renomear": "Renomear",
+      "voltou_casa_chamar_novo": "{nome} voltou para casa. Dá para chamar de novo quando quiser.",
+      "mandar_casa": "Mandar para casa"
+    }
+  },
+  "confirmBox": {
+    "fixo": {
+      "cancelar": "Cancelar"
+    }
+  },
+  "controlsScreen": {
+    "groups": {
+      "0": {
+        "title": "Movimento",
+        "rows": {
+          "0": {
+            "label": "Andar"
+          },
+          "1": {
+            "label": "Correr"
+          },
+          "2": {
+            "label": "Pular"
+          },
+          "3": {
+            "label": "Câmera",
+            "fixed": {
+              "teclado": "Mouse (clique na tela)",
+              "controle": "Analógico dir.",
+              "toque": "Arraste à direita"
+            }
+          },
+          "4": {
+            "label": "Zoom",
+            "fixed": {
+              "teclado": "Roda do mouse"
+            }
+          }
+        }
+      },
+      "1": {
+        "title": "Combate",
+        "rows": {
+          "0": {
+            "label": "Golpe leve (combo)"
+          },
+          "1": {
+            "label": "Golpe pesado"
+          },
+          "2": {
+            "label": "Ativas 1 a 4"
+          },
+          "3": {
+            "label": "Esquivar"
+          },
+          "4": {
+            "label": "Aparar"
+          },
+          "5": {
+            "label": "Travar alvo"
+          }
+        }
+      },
+      "2": {
+        "title": "Sobreviver e explorar",
+        "rows": {
+          "0": {
+            "label": "Interagir"
+          },
+          "1": {
+            "label": "Descansar"
+          },
+          "2": {
+            "label": "Comer e beber"
+          },
+          "3": {
+            "label": "Emotes"
+          },
+          "4": {
+            "label": "Modo foto"
+          }
+        }
+      },
+      "3": {
+        "title": "Menus",
+        "rows": {
+          "0": {
+            "label": "Bolsa"
+          },
+          "1": {
+            "label": "Equipamento"
+          },
+          "2": {
+            "label": "Habilidades"
+          },
+          "3": {
+            "label": "Mapa"
+          },
+          "4": {
+            "label": "Diário"
+          },
+          "5": {
+            "label": "Pausar"
+          },
+          "6": {
+            "label": "Nos menus",
+            "fixed": {
+              "teclado": "Mouse, Tab e Enter · Esc volta",
+              "controle": "Direcional ou analógico · A confirma · B volta · LB/RB abas",
+              "toque": "Toque · ✕ ou Voltar fecha"
+            }
+          }
+        }
+      }
+    },
+    "fixo": {
+      "controles": "Controles",
+      "trocar_teclas": "Trocar teclas",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "uso": "em uso"
+    }
+  },
+  "coopHud": {
+    "update": {
+      "j_nv": "J{valor} · {nome} · Nv {level}",
+      "reerguendo": "Reerguendo…",
+      "caido_s_parceiro_perto": "Caído! {n} s — um parceiro perto reergue"
+    },
+    "make": {
+      "duelo": "Duelo"
+    }
+  },
+  "coopScreen": {
+    "fixo": {
+      "co_op_local": "Co-op local",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "rede_local_experimental": "Rede local (experimental)",
+      "outro_computador_ou_celular": "Outro computador ou celular na mesma rede, cada um na sua tela.",
+      "convidar_pela_rede": "Convidar pela rede",
+      "tela_dividida_so_computador": "A tela dividida é só para computador, com controles. No celular cada um joga no seu aparelho.",
+      "nv": "{nome} · Nv {level}",
+      "sair_salva": "Sair (salva)",
+      "selected": " selected",
+      "slot": "Slot {slot}: {sLabel}",
+      "monstro_teste_nao_salva": "Monstro de teste (não salva)",
+      "conecte_controle_aperte_qualquer": "Conecte um controle e aperte qualquer botão nele.",
+      "tela_dividida_mesmo_computador": "Tela dividida no mesmo computador. {OFFICIAL_PLAYERS} jogadores é o modo oficial; 3 e 4 são experimentais.",
+      "jogo_esta_cheio": "O jogo está cheio.",
+      "novo_jogador_monstro": "Novo jogador: monstro",
+      "controle": "Controle",
+      "entrar_jogo": "Entrar no jogo",
+      "cada_joga_proprio_save": "Cada um joga com o próprio save e fica com o próprio saque. O mundo, as missões e a hora são do J1; as mortes de selvagens contam para as missões de todos. Quem cai pode ser reerguido: fique perto por 3 s. Chefes ganham +60% de vida por jogador a mais. Combos que um prepara e o outro fecha batem mais forte. Duelo: o ringue a leste da clareira."
+    },
+    "join": {
+      "entrou_feche_esta_tela": "Entrou! Feche esta tela para jogar."
+    },
+    "leave": {
+      "j_saiu_save_dele": "J{valor} saiu. O save dele foi gravado."
+    }
+  },
+  "coreSelect": {
+    "fixo": {
+      "tende": "Tende a: {lista}",
+      "escolha_nucleo": "Escolha um núcleo",
+      "nucleo_nao_decide_quem": "O núcleo não decide quem vai nascer, só para onde ele tende. O resto é sorte.",
+      "voltar": "Voltar"
+    }
+  },
+  "emoteBar": {
+    "root": {
+      "emotes": "Emotes"
+    }
+  },
+  "equipScreen": {
+    "fixo": {
+      "equipado": "Equipado",
+      "mochila_equipamentos": "Mochila de equipamentos",
+      "equipamento": "Equipamento",
+      "mochila": "Mochila",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "vazio_escolha_peca_mochila": "{valor}: vazio. Escolha uma peça na mochila.",
+      "vazio": "Vazio",
+      "palavras_runicas": "Palavras rúnicas: {lista}.",
+      "duas_armas_nas_armas": "Duas armas: +{n}% nas armas (corpo bípede).",
+      "corpo_bipede_arma_cada": "Corpo bípede: com uma arma em cada mão, as armas rendem +{n}%.",
+      "nv": "{nome} · {lista} · Nv {level}",
+      "nada_guardado_ferreiro_malho": "Nada guardado. O ferreiro Malho forja peças; monstros às vezes deixam algumas."
+    },
+    "renderDetail": {
+      "escolha_peca_ver_detalhes": "Escolha uma peça para ver os detalhes.",
+      "de": "+{valor} de {valor2}",
+      "4_afinidade_8_dano": "{nome}: +4 de afinidade e +8% de dano",
+      "aguenta_mais_frio": "Aguenta {cold}° a mais de frio",
+      "aguenta_mais_calor": "Aguenta {heat}° a mais de calor",
+      "encaixe_vazio": "Encaixe vazio",
+      "tirar": "Tirar",
+      "tirar2": "Tirar ({unsocketCost} ✦)",
+      "encaixar_runa": "Encaixar runa",
+      "trocando": "Trocando {gearName} ({valor})",
+      "vazio": "Em {valor} (vazio)",
+      "guardar": "Guardar",
+      "equipar": "Equipar em {valor}",
+      "equipar2": "Equipar",
+      "nv": "{nome} · Nv {level}{valor}",
+      "sem_encaixes_runa": "Sem encaixes de runa.",
+      "palavra_runica": "Palavra rúnica: {nome}. {description}",
+      "runas_ordem_certa_formam": "Runas na ordem certa formam palavras rúnicas (o Malho conhece todas)."
+    },
+    "runePicker": {
+      "nenhuma_runa_bolsa_fivela": "Nenhuma runa na bolsa. A Fivela vende; os veios às vezes dão.",
+      "escolha_runa": "Escolha a runa"
+    },
+    "previewRadar": {
+      "status": "Status",
+      "peca": "com a peça"
+    }
+  },
+  "evolutionScreen": {
+    "begin": {
+      "o_que": "O quê?!",
+      "esta_evoluindo": "{name} está evoluindo…"
+    },
+    "chip": {
+      "sugeridas": "Sugeridas",
+      "cada_parte": "uma de cada parte"
+    },
+    "choose": {
+      "mesclagem_nivel": "Mesclagem {valor} de {MAX_MERGES} · nível {level}",
+      "vai_virar": "{nome} vai virar {becomes}!",
+      "esta_mesclando": "{nome} está mesclando!",
+      "escolha_parte_vai_mudar": "Escolha a parte que vai mudar",
+      "parte_corpo": "Parte do corpo",
+      "lugar": " no lugar de {nome}",
+      "parte_nivel": "Parte nível {tier}",
+      "sem_bonus_status": "Sem bônus de status",
+      "abre_ramo": "Abre o ramo {branch}",
+      "nada_novo_esta_parte": "Nada novo para esta parte agora. Escolha outra."
+    },
+    "reveal": {
+      "linhagem": " · linhagem {nome}",
+      "estagio": "Estágio {stage}{valor}",
+      "evoluiu": "{nome} evoluiu para {nome2}!",
+      "agora": "{name} agora é {archetype}!",
+      "nova_parte": "Nova parte: ",
+      "abre_ramo": " · abre o ramo {branch}",
+      "por": "Por quê",
+      "continuar": "Continuar"
+    }
+  },
+  "fimDeJogoScreen": {
+    "tabLabel": {
+      "semana": "Desafio da semana",
+      "chefes": "Corrida de chefes",
+      "semFim": "Fenda sem fim",
+      "bestiario": "Bestiário",
+      "placar": "Placar"
+    },
+    "fixo": {
+      "v4_screen_fim_screen": "v4-screen fim-screen",
+      "desafios": "Desafios",
+      "fechar": "Fechar"
+    },
+    "semana": {
+      "semana": "Semana de {rotuloDaSemana}",
+      "mesma_fenda_todo_mundo": "A mesma Fenda para todo mundo nesta semana: selvagens nível {nivel}, {ondasLength} ondas, {tempo} de relógio.",
+      "onda": "Onda {valor}: ",
+      "pontos_por_onda_por": "Pontos: {porOnda} por onda, {porSegundo} por segundo que sobrar, {semDesmaio} sem desmaiar, menos {porVidaPerdida} por ponto de vida perdido. Só a primeira tentativa da semana vale; as outras são treino.",
+      "sua_pontuacao_desta_semana": "Sua pontuação desta semana: ",
+      "treinar_nao_conta": "Treinar (não conta)",
+      "comecar_vale_placar": "Começar (vale para o placar)",
+      "melhores_desta_semana": "Melhores desta semana"
+    },
+    "chefes": {
+      "corrida_chefes": "Corrida de chefes",
+      "chefes_atras_outro_sem": "Os {BOSS_IDSLength} chefes, um atrás do outro, sem voltar à aldeia. O primeiro começa no nível {nivelBase} e cada um sobe {nivelPorChefe}; entre as lutas você recupera {n}% da vida. Vale o menor tempo somado.",
+      "nivel": "{nome} (nível {valor})",
+      "seu_melhor_tempo": "Seu melhor tempo: {tempo}",
+      "ainda_sem_tempo_registrado": "Ainda sem tempo registrado.",
+      "tentativa_s": {
+        "one": " · {n} tentativa",
+        "other": " · {n} tentativas"
+      },
+      "comecar_corrida": "Começar a corrida",
+      "venca_cada_chefe_vez": "🔒 Vença cada chefe uma vez",
+      "melhores_tempos": "Melhores tempos"
+    },
+    "semFim": {
+      "fenda_sem_fim": "Fenda sem fim",
+      "andar": "andar {a}: {n}",
+      "andar_apos_andar_ate": "Andar após andar, até cair. A cada {andaresPorModificador} andares entra mais um modificador ({lista}). O recorde é o andar mais alto vencido.",
+      "seu_recorde_andar": "Seu recorde: andar {melhor}",
+      "ainda_sem_recorde": "Ainda sem recorde.",
+      "descida_s": {
+        "one": " · {n} descida",
+        "other": " · {n} descidas"
+      },
+      "descer": "Descer",
+      "chegue_ao_nivel_fenda": "🔒 Chegue ao nível {liberaNaFenda} da Fenda",
+      "andares_mais_fundos": "Andares mais fundos"
+    },
+    "bestiario": {
+      "marcos_alcancados": "{feitos} de {total} marcos alcançados"
+    },
+    "criatura": {
+      "vitorias": "vitórias",
+      "3_marcos": "{alcancados} de 3 marcos",
+      "proximo_marco": "{valor} {unidade} · próximo marco: {proximo}",
+      "completo": "{valor} {unidade} · completo",
+      "resgatar_brilhos": "Resgatar: {brilhos} Brilhos{lista}"
+    },
+    "placar": {
+      "semana": "Semana",
+      "chefes": "Chefes",
+      "sem_fim": "Sem fim",
+      "so_deste_aparelho_placar": "Só deste aparelho. O placar online ficou para depois."
+    }
+  },
+  "forgeScreen": {
+    "tabLabel": {
+      "forjar": "Forjar",
+      "runas": "Runas",
+      "desmontar": "Desmontar"
+    },
+    "fixo": {
+      "forja_malho": "Forja do Malho",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "sandbox_gratis": " · sandbox: grátis"
+    },
+    "recipes": {
+      "molde_desconhecido": "Molde desconhecido",
+      "qualquer_lugar": "qualquer lugar",
+      "cai_monstros": "{lista} · cai de monstros: {valor}",
+      "nivel": "{lista} · {lista2} · nível {level}+",
+      "brilhos": "✦ {brilhos} Brilhos",
+      "refino_peca_melhor": "Refino: {qty}× {nome} (peça melhor)",
+      "forjar": "Forjar",
+      "falta": "Falta",
+      "chances_quanto_maior_nivel": "Chances: {lista}. Quanto maior o nível, melhores as chances."
+    },
+    "runes": {
+      "fundir_3": "Fundir 3{valor}",
+      "precisa_3": "Precisa de 3",
+      "nivel_maximo": "Nível máximo",
+      "nenhuma_runa_bolsa": "Nenhuma runa na bolsa.",
+      "palavras_runicas": "Palavras rúnicas"
+    },
+    "salvageList": {
+      "nada_guardado_desmontar_pecas": "Nada guardado para desmontar. Peças equipadas precisam ser guardadas antes.",
+      "runas": " e as runas",
+      "devolve": "{nome} · devolve {lista}{valor}",
+      "confirmar": "Confirmar",
+      "desmontar": "Desmontar"
+    }
+  },
+  "hatchScreen": {
+    "fixo": {
+      "base_corpo": "Base do corpo",
+      "cores": "Cores",
+      "eclosao": "Eclosão",
+      "como_ele_vai_chamar": "Como ele vai se chamar?",
+      "outro_nucleo": "Outro núcleo",
+      "comecar": "Começar"
+    },
+    "present": {
+      "nasceu": "Nasceu um {nome}!",
+      "linhagem": "Linhagem {nome}"
+    },
+    "confirm": {
+      "use_letras_ou_numeros": "Use letras ou números (até 16)."
+    }
+  },
+  "hud": {
+    "thermalLabel": {
+      "hipotermia": "Hipotermia",
+      "frio": "Frio",
+      "normal": "Normal",
+      "calor": "Calor",
+      "hipertermia": "Superaquecido"
+    },
+    "hp": {
+      "vida": "Vida"
+    },
+    "fome": {
+      "fome": "Fome"
+    },
+    "sede": {
+      "sede": "Sede"
+    },
+    "energia": {
+      "energia": "Energia"
+    },
+    "folego": {
+      "folego": "Fôlego"
+    },
+    "fixo": {
+      "corpo": "Corpo",
+      "brilhos": "Brilhos",
+      "bolsa": "Bolsa",
+      "pausar": "Pausar"
+    },
+    "setMonster": {
+      "nv": "Nv {level}"
+    },
+    "setLocation": {
+      "ar_c": "Ar {n} °C"
+    }
+  },
+  "inventoryScreen": {
+    "effectText": {
+      "fome": "Fome +{fome}",
+      "sede": "Sede +{sede}",
+      "vida": "Vida +{hp}",
+      "energia": "Energia +{energia}",
+      "por_min": "{valor} por {n} min",
+      "resiste_ao_frio_c": "Resiste ao frio +{cold} °C",
+      "resiste_ao_calor_c": "Resiste ao calor +{heat} °C"
+    },
+    "fixo": {
+      "itens": "Itens",
+      "bolsa": "Bolsa",
+      "runas_equipadas": "Runas equipadas",
+      "status": "Status",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "brilhos": "✦ {wallet} Brilhos",
+      "clique_tirar": "{nome} (clique para tirar)",
+      "vazio": "Vazio",
+      "voltou_bolsa": "{nome} voltou para a bolsa.",
+      "escolha_item_ver_ele": "Escolha um item para ver o que ele faz.",
+      "equipar": "Equipar",
+      "usar": "Usar",
+      "vende_por_cada": "{qty}× · vende por {precoVenda} cada",
+      "descartou_1": "Descartou 1× {nome}.",
+      "descartar_1": "Descartar 1"
+    }
+  },
+  "journalScreen": {
+    "tabLabel": {
+      "missoes": "Missões",
+      "bestiario": "Bestiário",
+      "conquistas": "Conquistas",
+      "aldeias": "Aldeias"
+    },
+    "stateLabel": {
+      "ativa": "Ativa",
+      "concluida": "Pronta para entregar",
+      "entregue": "Entregue"
+    },
+    "fixo": {
+      "diario": "Diário",
+      "fechar": "Fechar"
+    },
+    "row": {
+      "disponivel": "Disponível"
+    },
+    "quests": {
+      "missoes_laterais": "Missões laterais",
+      "quadro_avisos_hoje": "Quadro de avisos (hoje)",
+      "pedidos_por_ai": "Pedidos por aí",
+      "fale": "{dTitle}: fale com {giverName}.",
+      "nenhuma_missao_ainda_fale": "Nenhuma missão ainda. Fale com o Velho Tomo."
+    },
+    "questDetail": {
+      "escolha_missao": "Escolha uma missão.",
+      "ponto_s_habilidade": {
+        "one": "{n} ponto de habilidade",
+        "other": "{n} pontos de habilidade"
+      },
+      "reputacao": "+{n} reputação ({nome})",
+      "molde_forja": "um molde da forja",
+      "campanha": "Campanha",
+      "lateral": "Lateral",
+      "diaria": "Diária",
+      "entregar": "{valor} · de {giverName} · entregar para {giverName2}",
+      "disponivel": "Disponível com {giverName}.",
+      "recompensa": "Recompensa: {lista}.",
+      "acompanhar": "Acompanhar",
+      "acompanhando": "◆ Acompanhando",
+      "confirmar_abandono": "Confirmar abandono",
+      "abandonar": "Abandonar"
+    },
+    "bestiary": {
+      "vive": "Vive em: {nome}",
+      "so_revida": "só revida",
+      "fraco_contra": "Fraco contra: {valor}",
+      "derrotados": "Derrotados: {kills}",
+      "deixa": "Deixa: {lista}",
+      "derrote_saber_deixa": "Derrote um para saber o que deixa."
+    },
+    "achievements": {
+      "conquistas_pontos_valem_todos": " conquistas · {points} pontos (valem para todos os saves deste aparelho).",
+      "nenhuma_conquista_ainda": "Nenhuma conquista ainda.",
+      "ver_todas_conquistas": "Ver todas as conquistas"
+    },
+    "villages": {
+      "nao_visitada": "{nome} (não visitada)",
+      "chefe": "{nome} · chefe: {nome2}",
+      "reputacao": "Reputação em {nome}",
+      "amigo_30_molde_heroi": "{repRank} · {rep}/{REP_MAX}. Amigo (30): um molde. Herói (90): um ponto de habilidade."
+    }
+  },
+  "keyChip": {
+    "keyChip": {
+      "kc_kc_pad_kc": "kc kc-pad kc-pad-{pad}",
+      "kc_kc": "kc kc-{kind}"
+    }
+  },
+  "lanScreen": {
+    "codeBox": {
+      "qr": "QR: {label}",
+      "copiar": "Copiar"
+    },
+    "fixo": {
+      "rede_local": "Rede local",
+      "fechar": "Fechar",
+      "experimental": "experimental"
+    },
+    "openHost": {
+      "convidar_pela_rede_local": "Convidar pela rede local",
+      "codigo_convite": "Código do convite",
+      "cole_aqui_resposta_parceiro": "Cole aqui a resposta do parceiro",
+      "conectar": "Conectar",
+      "ler_qr_resposta": "Ler QR da resposta",
+      "ler_resposta_parceiro": "Ler a resposta do parceiro",
+      "resposta_lida_toque_conectar": "Resposta lida. Toque em Conectar.",
+      "2_resposta": "2. A resposta",
+      "gerar_convite": "Gerar convite",
+      "codigo_copiado": "Código copiado.",
+      "selecione_codigo_copie": "Selecione o código e copie.",
+      "preparando_convite": "Preparando o convite…",
+      "mande_codigo_ou_mostre": "Mande o código (ou mostre o QR) para quem vai entrar. Depois cole a resposta abaixo.",
+      "nao_deu_criar_convite": "Não deu para criar o convite neste navegador.",
+      "conectando": "Conectando…",
+      "conectando_parceiro_aparece_mundo": "Conectando… o parceiro aparece no mundo em instantes.",
+      "outro_computador_ou_celular": "Outro computador ou celular na mesma rede (Wi-Fi ou cabo) joga junto, cada um na sua tela. Sem servidor: o convite é um código que vocês trocam.",
+      "1_convite": "1. O convite"
+    },
+    "openJoin": {
+      "entrar_numa_sala": "Entrar numa sala",
+      "cole_aqui_codigo_sala": "Cole aqui o código da sala (ou abra o link do convite)",
+      "gerar_resposta": "Gerar resposta",
+      "ler_qr_convite": "Ler QR do convite",
+      "ler_convite_sala": "Ler o convite da sala",
+      "convite_lido_escolha_monstro": "Convite lido. Escolha o monstro e toque em Gerar resposta.",
+      "codigo_resposta": "Código de resposta",
+      "resposta_copiada": "Resposta copiada.",
+      "selecione_resposta_copie": "Selecione a resposta e copie.",
+      "lendo_convite": "Lendo o convite…",
+      "mande_esta_resposta_quem": "Mande esta resposta para quem hospeda. Esperando a conexão…",
+      "seu_monstro_vai_jogo": "Seu monstro vai para o jogo de quem hospeda: o mundo, as missões e a hora são de lá, e o seu save é atualizado aqui enquanto joga.",
+      "monstro": "Monstro",
+      "convite": "Convite",
+      "crie_monstro_primeiro_novo": "Crie um monstro primeiro (Novo Jogo): é ele que entra na sala."
+    },
+    "paintSlots": {
+      "selected": " selected",
+      "slot": "Slot {slot}: {sLabel}"
+    }
+  },
+  "loreScreen": {
+    "fixo": {
+      "capitulos": "Capítulos",
+      "v4_screen_lore_screen": "v4-screen lore-screen",
+      "diario_verdelume": "Diário de Verdelume",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "paginas_encontradas": "{abertas} de {loreTotal} páginas encontradas",
+      "ensina_receita": "📖 Ensina a receita: {nome}"
+    }
+  },
+  "mapScreen": {
+    "fixo": {
+      "mapa_mundo": "Mapa do mundo",
+      "mapa": "Mapa",
+      "voce_missao_totem_aceso": "▲ você · ◆ missão · 🔥 totem aceso (toque para viajar) · ❔ totem apagado · 🏘️ aldeia · ☠ chefe · N no topo",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "viajar": "Viajar: {nome}",
+      "totem_lit": "totem lit",
+      "chegue_perto_acender": "{nome}: chegue perto para acender",
+      "missao": "Missão: {targetLabel}",
+      "voce": "Você"
+    }
+  },
+  "monsterCharts": {
+    "affinityRadar": {
+      "afinidade_elemental": "Afinidade elemental",
+      "linha_tracejada_partir_daqui": "Linha tracejada: a partir daqui a forma Elemental fica possível"
+    },
+    "statsRadar": {
+      "status_runas": "Status (com runas)"
+    }
+  },
+  "moradoresScreen": {
+    "fixo": {
+      "moradores": "Moradores",
+      "v4_screen_moradores_screen": "v4-screen moradores-screen",
+      "fechar": "Fechar"
+    },
+    "detalhe": {
+      "proximo_coracao": "{pontos}/{proximo} para o próximo coração",
+      "amizade_completa": "Amizade completa!",
+      "hoje_presentes_valem_dobro": " (hoje! presentes valem o dobro)",
+      "dia_favorito": "Dia favorito: {valor}{valor2}",
+      "ama": "Ama: {lista}",
+      "gosta": "Gosta: {lista}",
+      "nao_gosta": "Não gosta: {lista}",
+      "ja_ganhou_presente_hoje": "Já ganhou presente hoje.",
+      "aceita_presente_hoje": "Aceita um presente hoje.",
+      "historias": "Histórias",
+      "coracao": "coração",
+      "coracoes": "corações",
+      "com": "Com {valor} {valor2}.",
+      "receita": "a receita de {nome}",
+      "3_coracoes_5": "Com 3 corações: {valor}. Com 5: {valor2}× {nome}.",
+      "coracoes2": "com {CORACOES_PEDIDO} corações.",
+      "feito": "\"{pedidoTitle}\" (feito).",
+      "andamento": "\"{pedidoTitle}\" (em andamento).",
+      "fale": "\"{pedidoTitle}\" (fale com {nome}).",
+      "pedido_pessoal": "Pedido pessoal: {valor}"
+    },
+    "presentes": {
+      "dar_presente": "Dar um presente",
+      "bolsa_esta_vazia": "A bolsa está vazia."
+    }
+  },
+  "padNav": {
+    "focusable": "button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea, a[href], [tabindex]:not([tabindex=\"-1\"])"
+  },
+  "pauseMenu": {
+    "fixo": {
+      "painel_sandbox_f1": "Painel do sandbox (F1)",
+      "pausado": "Pausado",
+      "retomar": "Retomar",
+      "habilidades": "Habilidades",
+      "equipamento": "Equipamento",
+      "diario": "Diário",
+      "conquistas": "Conquistas",
+      "mapa": "Mapa",
+      "co_op_local": "Co-op local",
+      "genealogia": "Genealogia",
+      "modo_foto": "Modo foto",
+      "emotes": "Emotes",
+      "controles": "Controles",
+      "novo_jogo": "Novo Jogo+",
+      "configuracoes": "Configurações",
+      "salvar_sair": "Salvar e sair",
+      "sala_outra_pessoa_jogo": "Na sala de outra pessoa o jogo não para: os menus do monstro ficam para quando você jogar o seu save.",
+      "jogo_salva_sozinho_todos": "O jogo salva sozinho. Todos os comandos estão em Controles."
+    },
+    "setRemote": {
+      "sair_sala": "Sair da sala",
+      "salvar_sair": "Salvar e sair"
+    }
+  },
+  "photoMode": {
+    "photoFilters": {
+      "normal": {
+        "label": "Normal"
+      },
+      "quente": {
+        "label": "Quente",
+        "css": "sepia(0.25) saturate(1.3) hue-rotate(-8deg)"
+      },
+      "frio": {
+        "label": "Frio",
+        "css": "saturate(0.9) hue-rotate(14deg) brightness(1.05)"
+      },
+      "pb": {
+        "label": "Preto e branco",
+        "css": "grayscale(1) contrast(1.1)"
+      },
+      "sepia": {
+        "label": "Sépia",
+        "css": "sepia(0.85) contrast(1.05)"
+      },
+      "vivido": {
+        "label": "Vívido",
+        "css": "saturate(1.6) contrast(1.1)"
+      }
+    },
+    "fixo": {
+      "filtro": "Filtro",
+      "previa_imagem_salva": "Prévia da imagem salva",
+      "salvar_galeria": "Salvar na galeria",
+      "baixar_png": "Baixar PNG",
+      "compartilhar": "Compartilhar",
+      "fechar": "Fechar",
+      "arraste_girar_camera_role": "Arraste para girar a câmera, role para aproximar. Esc sai.",
+      "pose": "Pose",
+      "salvar_foto": "Salvar foto",
+      "cartao_monstro": "Cartão do monstro",
+      "sair": "Sair"
+    },
+    "drawCard": {
+      "nv": "Nv {level}",
+      "vitorias": "{kills} vitórias",
+      "ng": "NG+{cycle}",
+      "fenda": "Fenda {rift}",
+      "monster_evolution": "Monster Evolution"
+    }
+  },
+  "placarScreen": {
+    "placarLista": {
+      "nenhum_recorde_ainda_primeiro": "Nenhum recorde ainda. O primeiro lugar está livre!"
+    },
+    "fixo": {
+      "v4_screen_placar_screen": "v4-screen placar-screen",
+      "placar": "Placar",
+      "recordes_deste_aparelho_apagar": "Recordes deste aparelho. Apagar ou importar um save não apaga o placar.",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "semana_atual": "Semana atual",
+      "semana": "Semana {slice}"
+    }
+  },
+  "qrScanner": {
+    "cameraError": {
+      "permissao_camera_negada_libere": "Permissão da câmera negada. Libere a câmera para este site ou escolha uma foto do QR.",
+      "nenhuma_camera_encontrada_escolha": "Nenhuma câmera encontrada. Escolha uma foto do QR.",
+      "nao_deu_abrir_camera": "Não deu para abrir a câmera. Escolha uma foto do QR."
+    },
+    "fixo": {
+      "ler_qr": "Ler QR",
+      "imagem_camera": "Imagem da câmera",
+      "foto_qr": "Foto com o QR",
+      "escolher_foto_qr": "Escolher foto do QR",
+      "cancelar": "Cancelar"
+    },
+    "startCamera": {
+      "camera_nao_abre_neste": "A câmera não abre neste endereço (o navegador só libera a câmera em HTTPS ou no próprio aparelho). Escolha uma foto do QR.",
+      "abrindo_camera": "Abrindo a câmera…",
+      "aponte_camera_qr_sala": "Aponte a câmera para o QR da sala."
+    },
+    "found": {
+      "esse_qr_nao_desta": "Esse QR não é o desta tela. Continue procurando ou escolha outro."
+    },
+    "fromPhoto": {
+      "lendo_foto": "Lendo a foto…",
+      "nao_achei_qr_nesta": "Não achei um QR nesta foto. Tente de mais perto, sem reflexo e com o código inteiro.",
+      "foto_tem_qr_mas": "A foto tem um QR, mas não é o desta tela. Escolha outra foto.",
+      "nao_consegui_abrir_esta": "Não consegui abrir esta imagem. Escolha outra foto."
+    }
+  },
+  "questHud": {
+    "fixo": {
+      "abrir_diario": "Abrir o diário",
+      "bussola": "Bússola"
+    },
+    "setTracker": {
+      "aqui_perto": "aqui perto"
+    }
+  },
+  "receitasScreen": {
+    "filtroLabel": {
+      "todas": "Todas",
+      "fogueira": "🔥 Fogueira",
+      "caldeirao": "⚗️ Caldeirão"
+    },
+    "fixo": {
+      "v4_screen_receitas_screen": "v4-screen receitas-screen",
+      "livro_receitas": "Livro de receitas",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "voce_esta_perto": "Você está perto de: ",
+      "chegue_perto_fogueira_ou": "Chegue perto de uma fogueira ou do caldeirão para cozinhar.",
+      "receitas": " · {sabidas} de {listaLength} receitas"
+    },
+    "card": {
+      "receita_ainda_desconhecida": "Receita ainda desconhecida.",
+      "precisa": "Precisa de {toLowerCase}.",
+      "faltam_ingredientes": "Faltam ingredientes.",
+      "cozinhar_fogueira": "Cozinhar na fogueira",
+      "preparar_caldeirao": "Preparar no caldeirão"
+    }
+  },
+  "sandboxPanel": {
+    "fixo": {
+      "sandbox": "Sandbox",
+      "save_separado_nada_aqui": "Save separado: nada aqui mexe nos seus slots",
+      "voltar_ao_jogo": "Voltar ao jogo"
+    }
+  },
+  "settingsPanel": {
+    "touchLabel": {
+      "auto": "Automático",
+      "sempre": "Sempre",
+      "nunca": "Nunca"
+    },
+    "fixo": {
+      "configuracoes": "Configurações",
+      "restaurar_padrao": "Restaurar padrão",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "audio": "Áudio",
+      "volume_geral": "Volume geral",
+      "musica": "Música",
+      "efeitos": "Efeitos",
+      "ambiente": "Ambiente",
+      "vozes": "Vozes",
+      "interface": "Interface",
+      "saida": "Saída",
+      "celular_menos_graves_mais": "Celular: menos graves e mais compressão, para ouvir bem no alto-falante. Automática escolhe pelo aparelho.",
+      "graficos": "Gráficos",
+      "qualidade": "Qualidade",
+      "baixa_recomendada_celular_sem": "Baixa é a recomendada para celular: sem sombras e menos vegetação.",
+      "mostrar_fps": "Mostrar FPS",
+      "compacto_painel_menor_so": "Compacto: painel menor, só ícones. Mínimo: só vida e energia, e a barra de ações some fora de combate.",
+      "dicas_primeira_vez": "Dicas na primeira vez",
+      "rever_dicas": "Rever as dicas",
+      "ver_controles": "Ver controles",
+      "controles": "Controles",
+      "sensibilidade_camera": "Sensibilidade da câmera",
+      "inverter_eixo_vertical": "Inverter eixo vertical",
+      "controles_toque": "Controles de toque",
+      "correr_toque_vez_segurar": "Correr com um toque (em vez de segurar)",
+      "travar_alvo_so_enquanto": "Travar alvo só enquanto segura a tecla",
+      "segurar_ataque_ou_ativa": "Segurar ataque ou ativa repete o golpe",
+      "jogo_acessibilidade": "Jogo e acessibilidade",
+      "dificuldade": "Dificuldade",
+      "pode_trocar_qualquer_hora": "Pode trocar a qualquer hora. Fácil: inimigos mais frágeis e menos dano recebido.",
+      "alto_contraste_paineis_escuros": "Alto contraste (painéis escuros e bordas brancas)",
+      "modo_assistido_metade_dano": "Modo assistido (metade do dano e da fome e sede, mira mais ampla)",
+      "tamanho_texto": "Tamanho do texto",
+      "reduzir_movimento_sem_giros": "Reduzir movimento (sem giros e animações fortes)",
+      "tremor_camera_impactos": "Tremor de câmera em impactos",
+      "brilho_nas_magias_bloom": "Brilho nas magias (bloom)",
+      "qualidade_automatica_baixa_sozinha": "Qualidade automática (baixa sozinha se o jogo ficar lento)",
+      "controle_gamepad": "Controle (gamepad)",
+      "analogico_esquerdo_move_direito": "Analógico esquerdo move, direito gira a câmera. L3 alterna correr. Nos menus: direcional ou analógico navega, A confirma, B volta, LB/RB trocam de aba."
+    },
+    "keysGroup": {
+      "pressione_tecla": "Pressione uma tecla…",
+      "teclas": "Teclas",
+      "clique_numa_acao_aperte": "Clique numa ação e aperte a nova tecla (Esc cancela). Esc sempre pausa.",
+      "teclas_padrao": "Teclas padrão"
+    }
+  },
+  "shopScreen": {
+    "fixo": {
+      "banca_fivela": "Banca da Fivela",
+      "comprar": "Comprar",
+      "vender_preco_muda_vendas": "Vender (o preço muda com as vendas)",
+      "toque_vende_1_segure": "Toque: vende 1 · Segure (ou Shift+Enter): vende tudo",
+      "sair_banca": "Sair da banca"
+    },
+    "askSellAll": {
+      "vender_tudo": "Vender tudo?",
+      "por": "{qty}× {icon} {nome} por ",
+      "runa_depois_so_comprando": "É uma runa: depois só comprando de novo.",
+      "cancelar": "Cancelar",
+      "vender_tudo2": "Vender tudo"
+    },
+    "show": {
+      "clique_comprar_ou_vender": "Clique para comprar ou vender 1. Segure um item da bolsa para vender tudo."
+    },
+    "render": {
+      "brilhos": "✦ {wallet} Brilhos",
+      "voce_tem": "Você tem {countOf}",
+      "segure_vender_tudo": "Segure para vender tudo",
+      "sua_bolsa_esta_vazia": "Sua bolsa está vazia."
+    }
+  },
+  "skillScreen": {
+    "fixo": {
+      "barra_acoes": "Barra de ações",
+      "habilidades": "Habilidades",
+      "fechar": "Fechar"
+    },
+    "render": {
+      "ponto_livre": {
+        "one": "{n} ponto livre",
+        "other": "{n} pontos livres"
+      },
+      "1_por_nivel_missoes": " de {totalPoints} (1 por nível; missões e chefes dão mais). A árvore muda quando o corpo muda nas mesclagens.",
+      "vazio": "Vazio",
+      "depois_pontos": " · depois de {KEYSTONE_GATE} pontos"
+    },
+    "nodeView": {
+      "nivel": "Nível {rank} de {maxRank}",
+      "aprender": "Aprender",
+      "ativa_inata": "Ativa · inata",
+      "custo": "Custo: {drawback}",
+      "por_barra": "Pôr {nome} na barra",
+      "slot": "Slot {valor}"
+    },
+    "renderRespec": {
+      "redistribuir_pontos": "Redistribuir pontos…",
+      "previa_redistribuicao": "Prévia da redistribuição",
+      "devolve_ponto": {
+        "one": "Devolve {n} ponto. ",
+        "other": "Devolve {n} pontos. "
+      },
+      "gratis_sandbox": "Grátis no sandbox.",
+      "custa_brilhos_voce_tem": "Custa {cost} Brilhos (você tem {wallet}).",
+      "esquece": "Esquece:",
+      "magias_afinidade_continuam_barra": "As magias da afinidade continuam na barra.",
+      "cancelar": "Cancelar",
+      "redistribuir": "Redistribuir",
+      "brilhos_insuficientes": "Brilhos insuficientes"
+    }
+  },
+  "slotScreen": {
+    "fixo": {
+      "slots_save": "Slots de save",
+      "cada_slot_guarda_monstro": "Cada slot guarda um monstro. Exporte para ter uma cópia fora do navegador.",
+      "voltar": "Voltar"
+    },
+    "finishImport": {
+      "save_importado_slot": "Save importado no slot {importTarget}.",
+      "esse_arquivo_nao_save": "Esse arquivo não é um save válido."
+    },
+    "ask": {
+      "cancelar": "Cancelar"
+    },
+    "render": {
+      "slot": "Slot {slot}",
+      "nv": "{nome}{valor} · Nv {level} · {when}",
+      "vazio": "Vazio",
+      "jogar": "Jogar",
+      "apagar_este_monstro_comecar": "Apagar este monstro e começar outro?",
+      "comecar_novo": "Começar de novo",
+      "novo_jogo": "Novo jogo",
+      "exportar": "Exportar",
+      "importar": "Importar",
+      "apagar_este_save_sempre": "Apagar este save para sempre?",
+      "apagar": "Apagar"
+    }
+  },
+  "tipBox": {
+    "render": {
+      "fechar_dica": "Fechar dica"
+    }
+  },
+  "titleScreen": {
+    "fixo": {
+      "continuar": "Continuar",
+      "rpg_mundo_aberto": "RPG de mundo aberto",
+      "monster": "Monster",
+      "evolution": "Evolution",
+      "voce_monstro_como_voce": "Você é o monstro. Como você vive decide no que você se torna.",
+      "novo_jogo": "Novo Jogo",
+      "slots_save": "Slots de save",
+      "sandbox": "Sandbox",
+      "teste_tudo_sem_mexer": "Teste tudo sem mexer no seu save",
+      "galeria_modelos": "Galeria de modelos",
+      "antes_depois_nova_arte": "Antes e depois da nova arte",
+      "entrar_numa_sala": "Entrar numa sala",
+      "rede_local_experimental": "Rede local, experimental",
+      "controles": "Controles",
+      "configuracoes": "Configurações"
+    },
+    "setContinue": {
+      "nenhum_jogo_salvo_ainda": "Nenhum jogo salvo ainda",
+      "nv": "{nome}{valor} · Nv {level}"
+    },
+    "ask": {
+      "cancelar": "Cancelar"
+    }
+  },
+  "toast": {
+    "show": {
+      "toast_destaque": " toast-destaque"
+    }
+  },
+  "tocaScreen": {
+    "motivoTexto": {
+      "fora": "Não cabe aí: passa da parede.",
+      "sobrepoe": "Já tem outra peça nesse lugar.",
+      "parede": "Peça de parede só encostada numa parede.",
+      "porta": "A porta e o caminho dela ficam livres.",
+      "tranca": "Assim uma peça ficaria sem acesso.",
+      "custo": "Faltam materiais na bolsa.",
+      "requisito": "Ainda não conquistou esta peça.",
+      "peca": "Peça desconhecida.",
+      "limite": "A Toca já tem {n} peças."
+    },
+    "camada": {
+      "tapete": "Tapete",
+      "movel": "Móvel",
+      "parede": "Parede"
+    },
+    "fixo": {
+      "planta_toca": "Planta da Toca",
+      "girar": "Girar",
+      "toca_monstro": "Toca do monstro",
+      "pronto": "Pronto"
+    },
+    "show": {
+      "escolha_peca_toque_num": "Escolha uma peça e toque num lugar da planta. Toque numa peça posta para guardar."
+    },
+    "render": {
+      "conforto_100_descansar_aqui": "Conforto {conforto} de 100 · descansar aqui cura {n}% mais rápido · {pecasLength} de {TOCA_MAX_PECAS} peças",
+      "toca_porta": " toca-porta",
+      "toque_guardar": "{nome} (toque para guardar)",
+      "porta": "Porta",
+      "trofeu": "troféu",
+      "ativa": " ativa",
+      "falta": " falta",
+      "toque_num_lugar_planta": "{nome}: toque num lugar da planta.",
+      "conforto": "{valor} {w}×{d} · conforto +{conforto} · {custo}"
+    },
+    "tocar": {
+      "guardada_ela_volta_graca": "{nome} guardada. Ela volta de graça quando quiser."
+    }
+  },
+  "treeScreen": {
+    "temperLabel": {
+      "nobre": "Nobre (bem cuidado)",
+      "bravio": "Bravio (vida dura)",
+      "neutro": "Equilibrado"
+    },
+    "fixo": {
+      "genealogia": "Genealogia",
+      "arquetipos_descobertos": "Arquétipos descobertos",
+      "fechar": "Fechar"
+    },
+    "lineage": {
+      "eclosao_nv_1": "Eclosão · nv 1",
+      "filhote": "Filhote",
+      "mesclagem_nv": "Mesclagem {valor} · nv {level}",
+      "mesclagem": "Mesclagem {valor}",
+      "antes_v2": "Antes da v2",
+      "partes_forma_antiga": "Partes da forma antiga",
+      "nivel": "Nível {valor}",
+      "linha_genealogia": "Linha da genealogia"
+    },
+    "partsCard": {
+      "corpo": "Corpo",
+      "nivel_parte": "Nível de parte {tier}"
+    },
+    "likelyCard": {
+      "ofertas_provaveis": "Ofertas prováveis",
+      "4_mesclagens_ja_foram": "As 4 mesclagens já foram feitas.",
+      "mesclagem_nivel_muda_afinidade": "Na mesclagem do nível {next}. Muda com a afinidade, os status, o cuidado e as essências.",
+      "cuidado": "Cuidado",
+      "temperamento": "Temperamento: {valor}",
+      "desmaios_nobre_puxa_coroa": "Desmaios: {desmaios} · Nobre puxa coroa, asas, carapaça; Bravio puxa espinhos, lâminas, ferrão"
+    },
+    "render": {
+      "estagio_5_linhagem": " · {archetypeName} · {nome} · estágio {bodyStage} de 5 · linhagem {nome2}. ",
+      "proxima_mesclagem_nivel_agora": "Próxima mesclagem no nível {next} (agora {level}).",
+      "todas_mesclagens_feitas": "Todas as mesclagens feitas."
+    }
+  },
+  "v4comum": {
+    "coracoesEl": {
+      "coracoes": "{n} de {max} corações"
+    },
+    "textoEfeito": {
+      "fome": "Fome +{fome}",
+      "sede": "Sede +{sede}",
+      "vida": "Vida +{hp}",
+      "energia": "Energia +{energia}",
+      "frio": "+{cold}° no frio",
+      "calor": "+{heat}° no calor",
+      "fome_cai_mais_devagar": "fome cai {replace} mais devagar",
+      "vida_por_segundo": "+{regen} de vida por segundo",
+      "enxerga_escuro": "enxerga no escuro",
+      "cai_devagar": "cai devagar"
+    }
+  }
+}

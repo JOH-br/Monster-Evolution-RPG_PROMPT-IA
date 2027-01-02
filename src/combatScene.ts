@@ -33,6 +33,7 @@ import type { NetFx, NetWild } from './net/protocol';
 import { el } from './ui/dom';
 import type { WorldOverlay } from './ui/worldOverlay';
 
+import { t as tr } from './i18n';
 export const MAX_WILDS = 10;
 const SPAWN_EVERY = 1.6;
 const DESPAWN_DISTANCE = 115;
@@ -313,7 +314,7 @@ export class CombatScene {
     const tag = el(
       'div',
       { class: `wild-tag ${def.temperament === 'agressivo' ? 'hostile' : ''} ${w.elite ? 'elite' : ''} ${big ? 'hidden' : ''}`, 'data-wild': String(w.id) },
-      el('span', { class: 'wild-name' }, `${w.elite ? '★ ' : ''}${def.name} `, el('b', {}, `Nv ${w.level}`)),
+      el('span', { class: 'wild-name' }, `${w.elite ? '★ ' : ''}${def.name} `, el('b', {}, tr('jogo.combatScene.addView.nv', { level: w.level }))),
       w.elite ? el('small', { class: 'wild-affixes' }, affixes) : null,
       el('span', { class: 'wild-bar' }, fill),
     );
@@ -366,8 +367,8 @@ export class CombatScene {
     const v = this.views.get(w.id);
     const y = this.ground.heightAt(w.x, w.z) + 1.6 * sizeOf(w);
     if (w.invulnT > 0) {
-      this.overlay.float('Imune', 'float-miss', w.x, y, w.z, 0.7);
-      this.hooks.fx?.({ k: 'float', text: 'Imune', cls: 'float-miss', x: w.x, y, z: w.z });
+      this.overlay.float(tr('jogo.combatScene.hit.imune'), 'float-miss', w.x, y, w.z, 0.7);
+      this.hooks.fx?.({ k: 'float', text: tr('jogo.combatScene.hit.imune'), cls: 'float-miss', x: w.x, y, z: w.z });
       return;
     }
     // Fase 32: o golpe pode mudar (guarda do escudeiro, mecânicas do chefe novo) ou não entrar (o gancho avisa na tela).

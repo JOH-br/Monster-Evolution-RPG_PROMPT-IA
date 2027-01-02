@@ -1,6 +1,7 @@
 import { decodeQrRgba, type RgbaImage } from '../net/qrScan';
 import { el, Screen } from './dom';
 
+import { t as tr, L } from '../i18n';
 export interface QrScanRequest {
   title: string;
   /** Only the texts that are really for this screen end the reading; other QR codes are skipped. */
@@ -30,9 +31,9 @@ function rgbaOf(source: CanvasImageSource, w: number, h: number, max: number): R
 
 function cameraError(e: unknown): string {
   const name = e instanceof DOMException ? e.name : '';
-  if (name === 'NotAllowedError') return 'Permissão da câmera negada. Libere a câmera para este site ou escolha uma foto do QR.';
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'Nenhuma câmera encontrada. Escolha uma foto do QR.';
-  return 'Não deu para abrir a câmera. Escolha uma foto do QR.';
+  if (name === 'NotAllowedError') return tr('interface.qrScanner.cameraError.permissao_camera_negada_libere');
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return tr('interface.qrScanner.cameraError.nenhuma_camera_encontrada_escolha');
+  return tr('interface.qrScanner.cameraError.nao_deu_abrir_camera');
 }
 
 /**
@@ -53,14 +54,20 @@ export class QrScanner extends Screen {
   private lastMiss = '';
 
   constructor() {
-    const title = el('h2', { id: 'qr-scan-title' }, 'Ler QR');
-    const video = el('video', { class: 'qr-video', 'aria-label': 'Imagem da câmera' }) as HTMLVideoElement;
+    const title = el('h2', { id: 'qr-scan-title' }, L('interface.qrScanner.fixo.ler_qr'));
+    const video = el('video', { class: 'qr-video', 'aria-label': L('interface.qrScanner.fixo.imagem_camera') }) as HTMLVideoElement;
     video.muted = true;
     video.setAttribute('playsinline', '');
     const note = el('p', { class: 'qr-note', role: 'status', 'aria-live': 'polite' });
-    const photo = el('input', { type: 'file', accept: 'image/*', class: 'hidden', 'data-field': 'foto-qr', 'aria-label': 'Foto com o QR' }) as HTMLInputElement;
-    const photoBtn = el('button', { class: 'btn', type: 'button', 'data-action': 'escolher-foto-qr' }, 'Escolher foto do QR');
-    const cancelBtn = el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'cancelar-qr' }, 'Cancelar');
+    const photo = el('input', {
+      type: 'file',
+      accept: 'image/*',
+      class: 'hidden',
+      'data-field': 'foto-qr',
+      'aria-label': L('interface.qrScanner.fixo.foto_qr'),
+    }) as HTMLInputElement;
+    const photoBtn = el('button', { class: 'btn', type: 'button', 'data-action': 'escolher-foto-qr' }, L('interface.qrScanner.fixo.escolher_foto_qr'));
+    const cancelBtn = el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'cancelar-qr' }, L('interface.qrScanner.fixo.cancelar'));
     super(
       'qr-scan',
       el(
@@ -111,10 +118,10 @@ export class QrScanner extends Screen {
     const media = navigator.mediaDevices;
     // Browsers open the camera only in a secure context: HTTPS, localhost, or the app itself.
     if (!window.isSecureContext || !media?.getUserMedia) {
-      this.setNote('A câmera não abre neste endereço (o navegador só libera a câmera em HTTPS ou no próprio aparelho). Escolha uma foto do QR.');
+      this.setNote(tr('interface.qrScanner.startCamera.camera_nao_abre_neste'));
       return;
     }
-    this.setNote('Abrindo a câmera…');
+    this.setNote(tr('interface.qrScanner.startCamera.abrindo_camera'));
     try {
       const stream = await media.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
       if (session !== this.session || !this.request) {
@@ -124,7 +131,7 @@ export class QrScanner extends Screen {
       this.stream = stream;
       this.video.srcObject = stream;
       await this.video.play().catch(() => undefined);
-      this.setNote('Aponte a câmera para o QR da sala.');
+      this.setNote(tr('interface.qrScanner.startCamera.aponte_camera_qr_sala'));
       this.schedule();
     } catch (e) {
       if (session === this.session) this.setNote(cameraError(e));
@@ -151,7 +158,7 @@ export class QrScanner extends Screen {
     const req = this.request;
     if (!req) return false;
     if (!req.accept(text)) {
-      if (this.lastMiss !== text) this.setNote('Esse QR não é o desta tela. Continue procurando ou escolha outro.');
+      if (this.lastMiss !== text) this.setNote(tr('interface.qrScanner.found.esse_qr_nao_desta'));
       this.lastMiss = text;
       return false;
     }
@@ -163,16 +170,16 @@ export class QrScanner extends Screen {
   private async fromPhoto(file: File): Promise<void> {
     if (!this.request) return;
     this.stopCamera();
-    this.setNote('Lendo a foto…');
+    this.setNote(tr('interface.qrScanner.fromPhoto.lendo_foto'));
     try {
       const bmp = await createImageBitmap(file);
       const img = rgbaOf(bmp, bmp.width, bmp.height, PHOTO_SIDE);
       bmp.close();
       const text = img ? decodeQrRgba(img) : null;
-      if (!text) this.setNote('Não achei um QR nesta foto. Tente de mais perto, sem reflexo e com o código inteiro.');
-      else if (!this.found(text)) this.setNote('A foto tem um QR, mas não é o desta tela. Escolha outra foto.');
+      if (!text) this.setNote(tr('interface.qrScanner.fromPhoto.nao_achei_qr_nesta'));
+      else if (!this.found(text)) this.setNote(tr('interface.qrScanner.fromPhoto.foto_tem_qr_mas'));
     } catch {
-      this.setNote('Não consegui abrir esta imagem. Escolha outra foto.');
+      this.setNote(tr('interface.qrScanner.fromPhoto.nao_consegui_abrir_esta'));
     }
   }
 

@@ -4,6 +4,7 @@ import { ELEMENT_IDS, type ElementId, type StatId } from '../data/elements';
 import { elementMultiplier, train } from './combat';
 import type { MonsterState } from './monster';
 
+import { L, ativarTextos } from '../i18n';
 /**
  * Training grounds (phase 9): six minigames around the clearing. Each run scores points;
  * the score gives a medal (bronze, prata, ouro) and the medal gives training progress and XP.
@@ -37,10 +38,10 @@ export const dayOf = (clock: number): number => Math.floor(clock / DAY_SECONDS);
 export const GROUNDS: Record<GroundId, GroundDef> = {
   forca: {
     id: 'forca',
-    name: 'Pedreira',
+    name: L('sistemas.training.grounds.forca.name'),
     icon: '🪨',
-    trains: 'Força',
-    howTo: 'Quebre as rochas com ataques.',
+    trains: L('sistemas.training.grounds.forca.trains'),
+    howTo: L('sistemas.training.grounds.forca.howTo'),
     x: 13,
     z: 9,
     duration: 25,
@@ -49,10 +50,10 @@ export const GROUNDS: Record<GroundId, GroundDef> = {
   },
   defesa: {
     id: 'defesa',
-    name: 'Cachoeira',
+    name: L('sistemas.training.grounds.defesa.name'),
     icon: '🌊',
-    trains: 'Defesa',
-    howTo: 'Fique dentro do círculo enquanto a água empurra.',
+    trains: L('sistemas.training.grounds.defesa.trains'),
+    howTo: L('sistemas.training.grounds.defesa.howTo'),
     x: -12,
     z: 13,
     duration: 25,
@@ -61,10 +62,10 @@ export const GROUNDS: Record<GroundId, GroundDef> = {
   },
   agilidade: {
     id: 'agilidade',
-    name: 'Argolas',
+    name: L('sistemas.training.grounds.agilidade.name'),
     icon: '⭕',
-    trains: 'Velocidade',
-    howTo: 'Passe pelas argolas antes que sumam.',
+    trains: L('sistemas.training.grounds.agilidade.trains'),
+    howTo: L('sistemas.training.grounds.agilidade.howTo'),
     x: 0,
     z: 15,
     duration: 30,
@@ -73,10 +74,10 @@ export const GROUNDS: Record<GroundId, GroundDef> = {
   },
   mente: {
     id: 'mente',
-    name: 'Runas',
+    name: L('sistemas.training.grounds.mente.name'),
     icon: '🔷',
-    trains: 'Mente',
-    howTo: 'Repita a sequência de runas (1 a 4).',
+    trains: L('sistemas.training.grounds.mente.trains'),
+    howTo: L('sistemas.training.grounds.mente.howTo'),
     x: 15,
     z: -2,
     duration: 60,
@@ -85,10 +86,10 @@ export const GROUNDS: Record<GroundId, GroundDef> = {
   },
   magia: {
     id: 'magia',
-    name: 'Alvos elementais',
+    name: L('sistemas.training.grounds.magia.name'),
     icon: '🎯',
-    trains: 'Mente e afinidade',
-    howTo: 'Acerte os alvos com magias fortes contra eles.',
+    trains: L('sistemas.training.grounds.magia.trains'),
+    howTo: L('sistemas.training.grounds.magia.howTo'),
     x: -15,
     z: 4,
     duration: 30,
@@ -97,10 +98,10 @@ export const GROUNDS: Record<GroundId, GroundDef> = {
   },
   habilidade: {
     id: 'habilidade',
-    name: 'Bonecos',
+    name: L('sistemas.training.grounds.habilidade.name'),
     icon: '🥋',
-    trains: 'Força e Velocidade',
-    howTo: 'Faça a sequência pedida perto do boneco.',
+    trains: L('sistemas.training.grounds.habilidade.trains'),
+    howTo: L('sistemas.training.grounds.habilidade.howTo'),
     x: 9,
     z: 15,
     duration: 30,
@@ -109,7 +110,12 @@ export const GROUNDS: Record<GroundId, GroundDef> = {
   },
 };
 
-export const MEDAL_LABEL = ['Sem medalha', 'Bronze', 'Prata', 'Ouro'] as const;
+export const MEDAL_LABEL = [
+  L('sistemas.training.medalLabel.0'),
+  L('sistemas.training.medalLabel.1'),
+  L('sistemas.training.medalLabel.2'),
+  L('sistemas.training.medalLabel.3'),
+] as const;
 export const MEDAL_ICON = ['·', '🥉', '🥈', '🥇'] as const;
 
 export function medalFor(id: GroundId, score: number): number {
@@ -366,7 +372,11 @@ export function targetsShot(
 /** Bonecos: a sequence like atacar → ativa → atacar, each step within COMBO_WINDOW of the last. */
 export type ComboStep = 'atacar' | 'ativa' | 'esquivar';
 export const COMBO_WINDOW = 2;
-export const COMBO_LABEL: Record<ComboStep, string> = { atacar: 'Ataque', ativa: 'Habilidade', esquivar: 'Esquiva' };
+export const COMBO_LABEL: Record<ComboStep, string> = {
+  atacar: L('sistemas.training.comboLabel.atacar'),
+  ativa: L('sistemas.training.comboLabel.ativa'),
+  esquivar: L('sistemas.training.comboLabel.esquivar'),
+};
 
 export interface ComboState {
   seq: ComboStep[];
@@ -408,3 +418,25 @@ export function comboAction(st: ComboState, action: ComboStep): 'step' | 'combo'
 
 /** Seed of a run: different each run, the same for the same monster, ground and run count. */
 export const runSeed = (m: MonsterState, id: GroundId, runs: number): number => hashCell(GROUND_IDS.indexOf(id), runs + m.level * 31, m.seed);
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(
+  GROUND_IDS,
+  DAY_SECONDS,
+  GROUNDS,
+  MEDAL_LABEL,
+  MEDAL_ICON,
+  DAY_FALLOFF,
+  MEDAL_POINTS,
+  MEDAL_XP,
+  GROUND_STATS,
+  RING_RADIUS,
+  RING_TIME,
+  FALL_RADIUS,
+  WAVE_EVERY,
+  RUNE_COUNT,
+  RUNE_SYMBOLS,
+  COMBO_WINDOW,
+  COMBO_LABEL,
+  COMBOS,
+);

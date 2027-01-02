@@ -17,15 +17,15 @@ import { BOSS_ARENAS } from '../data/places';
 import { RIFT_COLOR } from './comum';
 import type { Game } from '../game';
 
+import { t as tr, fmtLista } from '../i18n';
 /** Chefes e Fenda: luta, passos do chefe, lacaios, mutações, altares e ondas da Fenda. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class ChefesPart {
   /** Why this boss will not wake up now, or null. */
   bossBlock(this: Game, s: Session, id: BossId): string | null {
     const def = BOSSES[id];
     if (this.sandbox) return null;
-    if (s.monster.level < def.minLevel) return `${def.name} dorme aqui. Volte no nível ${def.minLevel}.`;
-    if (id === 'vazio' && !s.world.bossWins.vazio && s.world.quests.c3_vazio?.state !== 'ativa')
-      return 'A Fenda está selada. Siga a campanha da guia para abri-la.';
+    if (s.monster.level < def.minLevel) return tr('jogo.chefes.bossBlock.dorme_aqui_volte_nivel', { nome: def.name, minLevel: def.minLevel });
+    if (id === 'vazio' && !s.world.bossWins.vazio && s.world.quests.c3_vazio?.state !== 'ativa') return tr('jogo.chefes.bossBlock.fenda_esta_selada_siga');
     return null;
   }
 
@@ -50,7 +50,7 @@ export class ChefesPart {
       }
       if (this.players.every((o) => Math.hypot(o.body.x - f.cx, o.body.z - f.cz) > def.arena + ARENA_LEASH)) {
         this.endFight(false);
-        this.toast(`Você saiu da arena. ${def.name} volta a dormir e se recupera.`, 'warn');
+        this.toast(tr('jogo.chefes.updateBoss.voce_saiu_arena_volta', { nome: def.name }), 'warn');
       }
       return;
     }
@@ -92,8 +92,8 @@ export class ChefesPart {
     if (altar) altar.group.visible = false;
     this.audio.setBattle(def.music, 0);
     this.toast(`☠ ${def.intro}`, 'bad');
-    if (wins) this.toast(`Revanche ${wins + 1}: ${def.name} no nível ${level}, mais forte e mais rápido.`, 'warn');
-    if (players > 1) this.toast(`Co-op: ${def.name} tem +${Math.round((coopBossMult(players) - 1) * 100)}% de vida.`, 'info');
+    if (wins) this.toast(tr('jogo.chefes.startBoss.revanche_nivel_mais_forte', { valor: wins + 1, nome: def.name, level }), 'warn');
+    if (players > 1) this.toast(tr('jogo.chefes.startBoss.co_op_tem_vida', { nome: def.name, n: Math.round((coopBossMult(players) - 1) * 100) }), 'info');
   }
 
   endFight(this: Game, won: boolean): void {
@@ -137,12 +137,12 @@ export class ChefesPart {
     }
     if (step.landed.some((t) => t.attack !== 'invocar')) this.audio.land();
     if (step.summon > 0) this.summonMinions(f, w, step.summon);
-    if (step.enraged) this.toast(`${def.name} enfurece! Os golpes especiais vêm mais rápidos.`, 'bad');
+    if (step.enraged) this.toast(tr('jogo.chefes.bossStep.enfurece_golpes_especiais_vem', { nome: def.name }), 'bad');
     if (step.phaseChanged !== null) {
       const ph = def.phases[step.phaseChanged];
-      this.toast(`${def.name} — fase ${step.phaseChanged + 1}: ${ph.name}!`, 'warn');
+      this.toast(tr('jogo.chefes.bossStep.fase', { nome: def.name, valor: step.phaseChanged + 1, nome2: ph.name }), 'warn');
       this.audio.setBattle(def.music, step.phaseChanged);
-      this.overlay.float('RUGIDO!', 'float-crit', w.x, this.world.heightAt(w.x, w.z) + 4, w.z, 1.4);
+      this.overlay.float(tr('jogo.chefes.bossStep.rugido'), 'float-crit', w.x, this.world.heightAt(w.x, w.z) + 4, w.z, 1.4);
     }
     return step.rooted;
   }
@@ -161,7 +161,7 @@ export class ChefesPart {
     }
     // Fase 32: os ajudantes chegam em bando (vida em grupo e papéis), não com a dureza de quem anda sozinho.
     this.ajudantesDoGuardiaoC2(chamados);
-    if (count) this.toast(`${def.name} chamou ajuda!`, 'warn');
+    if (count) this.toast(tr('jogo.chefes.summonMinions.chamou_ajuda', { nome: def.name }), 'warn');
   }
 
   onBossDefeated(this: Game, h: Hero, w: WildState, id: BossId): void {
@@ -175,25 +175,35 @@ export class ChefesPart {
     const m = s.monster;
     if (r.skillPoints) {
       m.skills.bonus += r.skillPoints;
-      got.push(`+${r.skillPoints} pontos de habilidade`);
+      got.push(tr('jogo.chefes.onBossDefeated.pontos_habilidade', { skillPoints: r.skillPoints }));
     }
     const have = m.essences[def.element] ?? 0;
     const ess = Math.min(9, have + r.essences) - have;
     if (ess > 0) {
       m.essences[def.element] = have + ess;
-      got.push(`${ess} essência${ess > 1 ? 's' : ''} de ${ELEMENTS[def.element].name}`);
+      got.push(tr('jogo.chefes.onBossDefeated.essencia', { n: ess, nome: ELEMENTS[def.element].name }));
     }
     // The guardian's piece always comes, even past the bag limit (free some space after).
     const it = rollGear(def.reward.gear, w.level, r.gearRarity, s.gear.nextUid++, this.hitRng, def.element);
     s.gear.bag.push(it);
-    got.push(`${gearName(it)} (${RARITIES[it.rarity].name})${s.gear.bag.length > GEAR_BAG ? ' — mochila acima do limite' : ''}`);
+    got.push(`${gearName(it)} (${RARITIES[it.rarity].name})${s.gear.bag.length > GEAR_BAG ? tr('jogo.chefes.onBossDefeated.mochila_acima_limite') : ''}`);
     if (r.mutation && !s.world.mutations.includes(id)) s.world.mutations.push(id);
     this.questEvents({ type: 'boss', boss: id }, h);
     this.endFight(true);
     this.audio.defeat();
     h.model.celebrate();
     this.grantXp(h, r.xp);
-    this.toast(`${this.who(h)}☠ ${def.name} derrotado${wins ? ` (revanche ${wins + 1})` : ''}: ${got.join(', ')}`, 'good', null, true);
+    this.toast(
+      tr('jogo.chefes.onBossDefeated.derrotado', {
+        who: this.who(h),
+        nome: def.name,
+        valor: wins ? tr('jogo.chefes.onBossDefeated.revanche', { valor: wins + 1 }) : '',
+        lista: got.join(', '),
+      }),
+      'good',
+      null,
+      true,
+    );
     this.overlay.float(`+${r.xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 3, w.z, 1.6);
     this.saveNow();
     // Guests keep theirs at the altar (their save); only J1 gets the dialog now.
@@ -206,20 +216,26 @@ export class ChefesPart {
     if (!s || this.mode !== 'playing' || !s.world.mutations.includes(id)) return;
     const mu = BOSSES[id].reward.mutation;
     const cur = s.monster.parts[mu.slot];
-    const text = `A essência de ${BOSSES[id].name} pulsa no altar. Trocar ${PARTS[cur.id].name} (${PART_SLOT_LABEL[mu.slot]}) por ${PARTS[mu.part].name}? ${PARTS[mu.part].description} Esta parte nunca aparece em fusões.`;
+    const text = tr('jogo.chefes.offerMutation.essencia_pulsa_altar_trocar', {
+      nome: BOSSES[id].name,
+      nome2: PARTS[cur.id].name,
+      valor: PART_SLOT_LABEL[mu.slot],
+      nome3: PARTS[mu.part].name,
+      description: PARTS[mu.part].description,
+    });
     this.openMenuScreen(this.dialog, () =>
       this.dialog.open(
         'Altar',
         BOSS_ARENAS[id].name,
         text,
         [
-          { label: 'Aceitar a mutação', action: 'sim', primary: true },
-          { label: 'Depois (fica no altar)', action: 'nao' },
+          { label: tr('jogo.chefes.offerMutation.aceitar_mutacao'), action: 'sim', primary: true },
+          { label: tr('jogo.chefes.offerMutation.depois_fica_altar'), action: 'nao' },
         ],
         (a) => {
           this.closeMenu();
           if (a === 'sim') this.applyMutation(id);
-          else this.toast('A mutação espera no altar da arena.', 'info');
+          else this.toast(tr('jogo.chefes.offerMutation.mutacao_espera_altar_arena'), 'info');
         },
       ),
     );
@@ -235,13 +251,13 @@ export class ChefesPart {
     m.parts[mu.slot] = { id: mu.part, tier: Math.max(m.parts[mu.slot].tier, 2), element: def.element };
     s.world.mutations = s.world.mutations.filter((b) => b !== id);
     const pruned = pruneSkills(m, effectiveAffinity(s));
-    if (pruned.refund > 0) this.toast(`Ramo ${pruned.closed.join(', ')} fechou: ${pruned.refund} ponto(s) de volta.`, 'info');
+    if (pruned.refund > 0) this.toast(tr('jogo.chefes.applyMutation.ramo_fechou_ponto_s', { lista: fmtLista(pruned.closed), n: pruned.refund }), 'info');
     h.model.setGenome(this.heroGenome(h, m));
     this.applyStageScale(h);
     h.model.celebrate();
     this.audio.jump();
     this.refreshSpells(h, true);
-    this.toast(`Mutação: ${PARTS[mu.part].name}!`, 'good');
+    this.toast(tr('jogo.chefes.applyMutation.mutacao', { nome: PARTS[mu.part].name }), 'good');
     this.saveNow();
   }
 
@@ -251,9 +267,18 @@ export class ChefesPart {
     const def = BOSSES[id];
     const wins = s.world.bossWins[id] ?? 0;
     const opts: DialogOption[] = [];
-    if (s.world.mutations.includes(id)) opts.push({ label: `Mutação: ${PARTS[def.reward.mutation.part].name}`, action: 'mutacao', primary: true });
-    opts.push({ label: `Revanche (Nv ${bossLevel(id, wins)})`, action: 'revanche', primary: !opts.length }, { label: 'Sair', action: 'sair' });
-    const text = `${def.name}, ${def.title.toLowerCase()}. Vitórias: ${wins}. A revanche é no nível ${bossLevel(id, wins)}, com mais vida e ataques mais rápidos; paga menos, mas pode dar outra peça lendária.`;
+    if (s.world.mutations.includes(id))
+      opts.push({ label: tr('jogo.chefes.useAltar.mutacao', { nome: PARTS[def.reward.mutation.part].name }), action: 'mutacao', primary: true });
+    opts.push(
+      { label: tr('jogo.chefes.useAltar.revanche_nv', { bossLevel: bossLevel(id, wins) }), action: 'revanche', primary: !opts.length },
+      { label: tr('jogo.chefes.useAltar.sair'), action: 'sair' },
+    );
+    const text = tr('jogo.chefes.useAltar.vitorias_revanche_nivel_mais', {
+      nome: def.name,
+      toLowerCase: def.title.toLowerCase(),
+      wins,
+      bossLevel: bossLevel(id, wins),
+    });
     this.openMenuScreen(this.dialog, () =>
       this.dialog.open('Altar', BOSS_ARENAS[id].name, text, opts, (a) => {
         this.closeMenu();
@@ -306,8 +331,12 @@ export class ChefesPart {
     this.rift = { plan, wave: -1, ids: [], left: plan.seconds };
     this.nextRiftWave();
     if (especial) return;
-    const rule = plan.modifier ? ` Regra do dia: ${plan.modifier.name}, ${plan.modifier.text}` : '';
-    this.toast(`Fenda ${plan.tier}: ${plan.waves.length} ondas em ${plan.seconds} s. Não se afaste do portal.${rule}`, 'warn', 'todos');
+    const rule = plan.modifier ? tr('jogo.chefes.startRift.regra_dia', { nome: plan.modifier.name, text: plan.modifier.text }) : '';
+    this.toast(
+      tr('jogo.chefes.startRift.fenda_ondas_s_nao', { tier: plan.tier, wavesLength: plan.waves.length, seconds: plan.seconds, rule }),
+      'warn',
+      'todos',
+    );
   }
 
   nextRiftWave(this: Game): void {
@@ -327,7 +356,7 @@ export class ChefesPart {
     for (const w of onda) w.angry = 120;
     r.ids = onda.map((w) => w.id);
     this.combat.effects.ring(RIFT.x, y, RIFT.z, 9, RIFT_COLOR, 0.8);
-    if (r.wave > 0) this.toast(`Onda ${r.wave + 1} de ${r.plan.waves.length}!`, 'warn', 'todos');
+    if (r.wave > 0) this.toast(tr('jogo.chefes.nextRiftWave.onda', { valor: r.wave + 1, wavesLength: r.plan.waves.length }), 'warn', 'todos');
   }
 
   updateRift(this: Game, dt: number): void {
@@ -369,8 +398,13 @@ export class ChefesPart {
       return w && w.mode !== 'morto';
     }).length;
     this.bossBar.show({
-      name: this.conteudo.modoFenda ? this.nomeDoModoFenda() : `Fenda ${r.plan.tier}`,
-      title: `Onda ${r.wave + 1} de ${r.plan.waves.length} · ${alive} restante(s) · ${Math.ceil(Math.max(0, r.left))} s`,
+      name: this.conteudo.modoFenda ? this.nomeDoModoFenda() : tr('jogo.chefes.updateRift.fenda', { tier: r.plan.tier }),
+      title: tr('jogo.chefes.updateRift.onda_restante_s_s', {
+        onda: r.wave + 1,
+        total: r.plan.waves.length,
+        n: alive,
+        segundos: Math.ceil(Math.max(0, r.left)),
+      }),
       level: r.plan.waves[r.wave][0].level,
       hp: Math.max(0, r.left),
       maxHp: r.plan.seconds,
@@ -380,9 +414,9 @@ export class ChefesPart {
       immune: false,
     });
     const away = Math.hypot(h.body.x - RIFT.x, h.body.z - RIFT.z) > RIFT.r;
-    if (r.left <= 0) this.endRift(false, 'O tempo acabou e a Fenda se fechou.');
-    else if (away) this.endRift(false, 'Você se afastou e a Fenda se fechou.');
-    else if (isDown(h.downState)) this.endRift(false, 'Você caiu e a Fenda se fechou.');
+    if (r.left <= 0) this.endRift(false, tr('jogo.chefes.updateRift.tempo_acabou_fenda_fechou'));
+    else if (away) this.endRift(false, tr('jogo.chefes.updateRift.voce_afastou_fenda_fechou'));
+    else if (isDown(h.downState)) this.endRift(false, tr('jogo.chefes.updateRift.voce_caiu_fenda_fechou'));
     else if (alive === 0) {
       if (r.wave + 1 >= r.plan.waves.length) this.endRift(true, null);
       else this.nextRiftWave();
@@ -425,7 +459,11 @@ export class ChefesPart {
         size: [0.16, 0.3],
       });
       this.audio.defeat();
-      this.toast(`Fenda ${r.plan.tier} vencida! +${r.plan.reward.xp} XP, +${r.plan.reward.brilhos} ✦. Próxima: Fenda ${r.plan.tier + 1}.`, 'good', 'todos');
+      this.toast(
+        tr('jogo.chefes.endRift.fenda_vencida_xp_proxima', { tier: r.plan.tier, xp: r.plan.reward.xp, brilhos: r.plan.reward.brilhos, valor: r.plan.tier + 1 }),
+        'good',
+        'todos',
+      );
     } else if (why) {
       this.toast(why, 'bad', 'todos');
     }

@@ -18,7 +18,12 @@ import {
 import { ACTION_IDS, ACTION_LABEL, DEFAULT_BINDINGS, GAMEPAD_BUTTONS, GAMEPAD_LABEL, keyName, rebind, type ActionId } from '../input/bindings';
 import { el, Screen } from './dom';
 
-const TOUCH_LABEL: Record<TouchMode, string> = { auto: 'Automático', sempre: 'Sempre', nunca: 'Nunca' };
+import { t, L, ativarTextos } from '../i18n';
+const TOUCH_LABEL: Record<TouchMode, string> = {
+  auto: L('interface.settingsPanel.touchLabel.auto'),
+  sempre: L('interface.settingsPanel.touchLabel.sempre'),
+  nunca: L('interface.settingsPanel.touchLabel.nunca'),
+};
 
 export interface SettingsActions {
   get: () => Settings;
@@ -44,13 +49,21 @@ export class SettingsPanel extends Screen {
       el(
         'div',
         { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'settings-title' },
-        el('h2', { id: 'settings-title' }, 'Configurações'),
+        el('h2', { id: 'settings-title' }, L('interface.settingsPanel.fixo.configuracoes')),
         body,
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'restaurar', onclick: () => actions.reset() }, 'Restaurar padrão'),
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar', onclick: () => actions.close() }, 'Fechar'),
+          el(
+            'button',
+            { class: 'btn btn-ghost', type: 'button', 'data-action': 'restaurar', onclick: () => actions.reset() },
+            L('interface.settingsPanel.fixo.restaurar_padrao'),
+          ),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar', onclick: () => actions.close() },
+            L('interface.settingsPanel.fixo.fechar'),
+          ),
         ),
       ),
     );
@@ -93,40 +106,40 @@ export class SettingsPanel extends Screen {
       el(
         'section',
         { class: 'settings-group' },
-        el('h3', {}, 'Áudio'),
-        this.slider('Volume geral', 'vol-geral', s.audio.master, (v) => this.update((n) => (n.audio.master = v))),
-        this.slider('Música', 'vol-musica', s.audio.music, (v) => this.update((n) => (n.audio.music = v))),
-        this.slider('Efeitos', 'vol-efeitos', s.audio.sfx, (v) => this.update((n) => (n.audio.sfx = v))),
-        this.slider('Ambiente', 'vol-ambiente', s.audio.ambience, (v) => this.update((n) => (n.audio.ambience = v))),
-        this.slider('Vozes', 'vol-vozes', s.audio.voice, (v) => this.update((n) => (n.audio.voice = v))),
-        this.slider('Interface', 'vol-interface', s.audio.ui, (v) => this.update((n) => (n.audio.ui = v))),
+        el('h3', {}, t('interface.settingsPanel.render.audio')),
+        this.slider(t('interface.settingsPanel.render.volume_geral'), 'vol-geral', s.audio.master, (v) => this.update((n) => (n.audio.master = v))),
+        this.slider(t('interface.settingsPanel.render.musica'), 'vol-musica', s.audio.music, (v) => this.update((n) => (n.audio.music = v))),
+        this.slider(t('interface.settingsPanel.render.efeitos'), 'vol-efeitos', s.audio.sfx, (v) => this.update((n) => (n.audio.sfx = v))),
+        this.slider(t('interface.settingsPanel.render.ambiente'), 'vol-ambiente', s.audio.ambience, (v) => this.update((n) => (n.audio.ambience = v))),
+        this.slider(t('interface.settingsPanel.render.vozes'), 'vol-vozes', s.audio.voice, (v) => this.update((n) => (n.audio.voice = v))),
+        this.slider(t('interface.settingsPanel.render.interface'), 'vol-interface', s.audio.ui, (v) => this.update((n) => (n.audio.ui = v))),
         this.segmented(
-          'Saída',
+          t('interface.settingsPanel.render.saida'),
           'saida-som',
           SAIDAS_DE_SOM.map((o) => ({ value: o, label: SAIDA_DE_SOM_LABEL[o] })),
           s.audio.saida,
           (v) => this.update((n) => (n.audio.saida = v)),
         ),
-        el('p', { class: 'hint' }, 'Celular: menos graves e mais compressão, para ouvir bem no alto-falante. Automática escolhe pelo aparelho.'),
+        el('p', { class: 'hint' }, t('interface.settingsPanel.render.celular_menos_graves_mais')),
       ),
       el(
         'section',
         { class: 'settings-group' },
-        el('h3', {}, 'Gráficos'),
+        el('h3', {}, t('interface.settingsPanel.render.graficos')),
         this.segmented(
-          'Qualidade',
+          t('interface.settingsPanel.render.qualidade'),
           'qualidade',
           QUALITIES.map((q) => ({ value: q, label: QUALITY_LABEL[q] })),
           s.graphics.quality,
           (v) => this.update((n) => (n.graphics.quality = v)),
         ),
-        el('p', { class: 'hint' }, 'Baixa é a recomendada para celular: sem sombras e menos vegetação.'),
-        this.toggle('Mostrar FPS', 'mostrar-fps', s.graphics.showFps, (v) => this.update((n) => (n.graphics.showFps = v))),
+        el('p', { class: 'hint' }, t('interface.settingsPanel.render.baixa_recomendada_celular_sem')),
+        this.toggle(t('interface.settingsPanel.render.mostrar_fps'), 'mostrar-fps', s.graphics.showFps, (v) => this.update((n) => (n.graphics.showFps = v))),
       ),
       el(
         'section',
         { class: 'settings-group' },
-        el('h3', {}, 'Interface'),
+        el('h3', {}, t('interface.settingsPanel.render.interface')),
         this.segmented(
           'HUD',
           'hud',
@@ -134,8 +147,8 @@ export class SettingsPanel extends Screen {
           s.ui.hud,
           (v) => this.update((n) => (n.ui.hud = v)),
         ),
-        el('p', { class: 'hint' }, 'Compacto: painel menor, só ícones. Mínimo: só vida e energia, e a barra de ações some fora de combate.'),
-        this.toggle('Dicas na primeira vez', 'dicas', s.ui.tips, (v) => this.update((n) => (n.ui.tips = v))),
+        el('p', { class: 'hint' }, t('interface.settingsPanel.render.compacto_painel_menor_so')),
+        this.toggle(t('interface.settingsPanel.render.dicas_primeira_vez'), 'dicas', s.ui.tips, (v) => this.update((n) => (n.ui.tips = v))),
         el(
           'div',
           { class: 'panel-actions settings-inline' },
@@ -143,14 +156,14 @@ export class SettingsPanel extends Screen {
             ? el(
                 'button',
                 { class: 'btn btn-small btn-ghost', type: 'button', 'data-action': 'rever-dicas', onclick: () => this.actions.resetTips?.() },
-                'Rever as dicas',
+                t('interface.settingsPanel.render.rever_dicas'),
               )
             : null,
           this.actions.openControls
             ? el(
                 'button',
                 { class: 'btn btn-small', type: 'button', 'data-action': 'ver-controles', onclick: () => this.actions.openControls?.() },
-                'Ver controles',
+                t('interface.settingsPanel.render.ver_controles'),
               )
             : null,
         ),
@@ -158,9 +171,9 @@ export class SettingsPanel extends Screen {
       el(
         'section',
         { class: 'settings-group' },
-        el('h3', {}, 'Controles'),
+        el('h3', {}, t('interface.settingsPanel.render.controles')),
         this.range(
-          'Sensibilidade da câmera',
+          t('interface.settingsPanel.render.sensibilidade_camera'),
           'sensibilidade',
           s.controls.sensitivity,
           SENSITIVITY_MIN,
@@ -169,40 +182,46 @@ export class SettingsPanel extends Screen {
           (v) => `${v.toFixed(2)}×`,
           (v) => this.update((n) => (n.controls.sensitivity = v)),
         ),
-        this.toggle('Inverter eixo vertical', 'inverter-y', s.controls.invertY, (v) => this.update((n) => (n.controls.invertY = v))),
+        this.toggle(t('interface.settingsPanel.render.inverter_eixo_vertical'), 'inverter-y', s.controls.invertY, (v) =>
+          this.update((n) => (n.controls.invertY = v)),
+        ),
         this.segmented(
-          'Controles de toque',
+          t('interface.settingsPanel.render.controles_toque'),
           'toque',
           TOUCH_MODES.map((m) => ({ value: m, label: TOUCH_LABEL[m] })),
           s.controls.touchControls,
           (v) => this.update((n) => (n.controls.touchControls = v)),
         ),
-        this.toggle('Correr com um toque (em vez de segurar)', 'correr-alternar', s.controls.sprintToggle, (v) =>
+        this.toggle(t('interface.settingsPanel.render.correr_toque_vez_segurar'), 'correr-alternar', s.controls.sprintToggle, (v) =>
           this.update((n) => (n.controls.sprintToggle = v)),
         ),
-        this.toggle('Travar alvo só enquanto segura a tecla', 'travar-segurando', s.controls.lockHold, (v) => this.update((n) => (n.controls.lockHold = v))),
-        this.toggle('Segurar ataque ou ativa repete o golpe', 'segurar-repete', s.controls.holdRepeat, (v) => this.update((n) => (n.controls.holdRepeat = v))),
+        this.toggle(t('interface.settingsPanel.render.travar_alvo_so_enquanto'), 'travar-segurando', s.controls.lockHold, (v) =>
+          this.update((n) => (n.controls.lockHold = v)),
+        ),
+        this.toggle(t('interface.settingsPanel.render.segurar_ataque_ou_ativa'), 'segurar-repete', s.controls.holdRepeat, (v) =>
+          this.update((n) => (n.controls.holdRepeat = v)),
+        ),
       ),
       el(
         'section',
         { class: 'settings-group' },
-        el('h3', {}, 'Jogo e acessibilidade'),
+        el('h3', {}, t('interface.settingsPanel.render.jogo_acessibilidade')),
         this.segmented(
-          'Dificuldade',
+          t('interface.settingsPanel.render.dificuldade'),
           'dificuldade',
           DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABEL[d] })),
           s.game.difficulty,
           (v) => this.update((n) => (n.game.difficulty = v)),
         ),
-        el('p', { class: 'hint' }, 'Pode trocar a qualquer hora. Fácil: inimigos mais frágeis e menos dano recebido.'),
-        this.toggle('Alto contraste (painéis escuros e bordas brancas)', 'alto-contraste', s.access.highContrast, (v) =>
+        el('p', { class: 'hint' }, t('interface.settingsPanel.render.pode_trocar_qualquer_hora')),
+        this.toggle(t('interface.settingsPanel.render.alto_contraste_paineis_escuros'), 'alto-contraste', s.access.highContrast, (v) =>
           this.update((n) => (n.access.highContrast = v)),
         ),
-        this.toggle('Modo assistido (metade do dano e da fome e sede, mira mais ampla)', 'assistido', s.access.assist, (v) =>
+        this.toggle(t('interface.settingsPanel.render.modo_assistido_metade_dano'), 'assistido', s.access.assist, (v) =>
           this.update((n) => (n.access.assist = v)),
         ),
         this.range(
-          'Tamanho do texto',
+          t('interface.settingsPanel.render.tamanho_texto'),
           'tamanho-texto',
           s.access.textScale,
           TEXT_SCALE_MIN,
@@ -211,12 +230,14 @@ export class SettingsPanel extends Screen {
           (v) => `${Math.round(v * 100)}%`,
           (v) => this.update((n) => (n.access.textScale = v)),
         ),
-        this.toggle('Reduzir movimento (sem giros e animações fortes)', 'reduzir-movimento', s.access.reduceMotion, (v) =>
+        this.toggle(t('interface.settingsPanel.render.reduzir_movimento_sem_giros'), 'reduzir-movimento', s.access.reduceMotion, (v) =>
           this.update((n) => (n.access.reduceMotion = v)),
         ),
-        this.toggle('Tremor de câmera em impactos', 'tremor', s.access.screenShake, (v) => this.update((n) => (n.access.screenShake = v))),
-        this.toggle('Brilho nas magias (bloom)', 'bloom', s.graphics.bloom, (v) => this.update((n) => (n.graphics.bloom = v))),
-        this.toggle('Qualidade automática (baixa sozinha se o jogo ficar lento)', 'qualidade-auto', s.graphics.autoQuality, (v) =>
+        this.toggle(t('interface.settingsPanel.render.tremor_camera_impactos'), 'tremor', s.access.screenShake, (v) =>
+          this.update((n) => (n.access.screenShake = v)),
+        ),
+        this.toggle(t('interface.settingsPanel.render.brilho_nas_magias_bloom'), 'bloom', s.graphics.bloom, (v) => this.update((n) => (n.graphics.bloom = v))),
+        this.toggle(t('interface.settingsPanel.render.qualidade_automatica_baixa_sozinha'), 'qualidade-auto', s.graphics.autoQuality, (v) =>
           this.update((n) => (n.graphics.autoQuality = v)),
         ),
       ),
@@ -224,12 +245,8 @@ export class SettingsPanel extends Screen {
       el(
         'section',
         { class: 'settings-group' },
-        el('h3', {}, 'Controle (gamepad)'),
-        el(
-          'p',
-          { class: 'hint' },
-          'Analógico esquerdo move, direito gira a câmera. L3 alterna correr. Nos menus: direcional ou analógico navega, A confirma, B volta, LB/RB trocam de aba.',
-        ),
+        el('h3', {}, t('interface.settingsPanel.render.controle_gamepad')),
+        el('p', { class: 'hint' }, t('interface.settingsPanel.render.analogico_esquerdo_move_direito')),
         el(
           'ul',
           { class: 'pad-map' },
@@ -259,15 +276,15 @@ export class SettingsPanel extends Screen {
               this.render();
             },
           },
-          waiting ? 'Pressione uma tecla…' : keys.map(keyName).join(' / '),
+          waiting ? t('interface.settingsPanel.keysGroup.pressione_tecla') : keys.map(keyName).join(' / '),
         ),
       );
     });
     return el(
       'section',
       { class: 'settings-group' },
-      el('h3', {}, 'Teclas'),
-      el('p', { class: 'hint' }, 'Clique numa ação e aperte a nova tecla (Esc cancela). Esc sempre pausa.'),
+      el('h3', {}, t('interface.settingsPanel.keysGroup.teclas')),
+      el('p', { class: 'hint' }, t('interface.settingsPanel.keysGroup.clique_numa_acao_aperte')),
       el('div', { class: 'key-list' }, ...rows),
       el(
         'button',
@@ -280,7 +297,7 @@ export class SettingsPanel extends Screen {
             this.render();
           },
         },
-        'Teclas padrão',
+        t('interface.settingsPanel.keysGroup.teclas_padrao'),
       ),
     );
   }
@@ -334,3 +351,6 @@ export class SettingsPanel extends Screen {
     return el('div', { class: 'field' }, el('span', { class: 'field-label' }, label), group);
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(TOUCH_LABEL);

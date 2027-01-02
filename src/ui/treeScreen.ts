@@ -9,8 +9,13 @@ import type { Session } from '../systems/session';
 import { el, Screen } from './dom';
 import { affinityRadar, statsRadar } from './monsterCharts';
 
+import { t, L, ativarTextos } from '../i18n';
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
-const TEMPER_LABEL = { nobre: 'Nobre (bem cuidado)', bravio: 'Bravio (vida dura)', neutro: 'Equilibrado' } as const;
+const TEMPER_LABEL = {
+  nobre: L('interface.treeScreen.temperLabel.nobre'),
+  bravio: L('interface.treeScreen.temperLabel.bravio'),
+  neutro: L('interface.treeScreen.temperLabel.neutro'),
+} as const;
 
 /**
  * Genealogy (T): the merges so far, the body part by part, the radars, the likely offers of the next merge
@@ -32,14 +37,18 @@ export class TreeScreen extends Screen {
       el(
         'div',
         { class: 'panel panel-wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tree-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'tree-title' }, 'Genealogia')),
+        el('div', { class: 'panel-head' }, el('h2', { id: 'tree-title' }, L('interface.treeScreen.fixo.genealogia'))),
         status,
-        el('h3', { class: 'mini-title' }, 'Arquétipos descobertos'),
+        el('h3', { class: 'mini-title' }, L('interface.treeScreen.fixo.arquetipos_descobertos')),
         body,
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-arvore', onclick: () => onClose() }, 'Fechar'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-arvore', onclick: () => onClose() },
+            L('interface.treeScreen.fixo.fechar'),
+          ),
         ),
       ),
     );
@@ -60,8 +69,8 @@ export class TreeScreen extends Screen {
       el(
         'li',
         { class: 'gen-node done' },
-        el('small', {}, 'Eclosão · nv 1'),
-        el('strong', {}, first.stage === 1 ? first.name : 'Filhote'),
+        el('small', {}, t('interface.treeScreen.lineage.eclosao_nv_1')),
+        el('strong', {}, first.stage === 1 ? first.name : t('interface.treeScreen.lineage.filhote')),
         el('span', {}, BASES[m.base].name),
       ),
     ];
@@ -73,7 +82,7 @@ export class TreeScreen extends Screen {
           el(
             'li',
             { class: 'gen-node done', 'data-merge': String(i + 1) },
-            el('small', {}, `Mesclagem ${i + 1} · nv ${r.level}`),
+            el('small', {}, t('interface.treeScreen.lineage.mesclagem_nv', { valor: i + 1, level: r.level })),
             el('strong', {}, titled(SPECIES[r.archetype].name, i + 2)),
             el('span', {}, `${PART_SLOT_LABEL[r.slot]}: ${p.name}${r.element ? ` de ${ELEMENTS[r.element].name}` : ''}`),
           ),
@@ -83,9 +92,9 @@ export class TreeScreen extends Screen {
           el(
             'li',
             { class: 'gen-node done' },
-            el('small', {}, `Mesclagem ${i + 1}`),
-            el('strong', {}, 'Antes da v2'),
-            el('span', {}, 'Partes da forma antiga'),
+            el('small', {}, t('interface.treeScreen.lineage.mesclagem', { valor: i + 1 })),
+            el('strong', {}, t('interface.treeScreen.lineage.antes_v2')),
+            el('span', {}, t('interface.treeScreen.lineage.partes_forma_antiga')),
           ),
         );
       } else {
@@ -93,14 +102,14 @@ export class TreeScreen extends Screen {
           el(
             'li',
             { class: `gen-node ahead ${i === m.merges ? 'next' : ''}` },
-            el('small', {}, `Mesclagem ${i + 1}`),
-            el('strong', {}, `Nível ${MERGE_LEVELS[i]}`),
+            el('small', {}, t('interface.treeScreen.lineage.mesclagem', { valor: i + 1 })),
+            el('strong', {}, t('interface.treeScreen.lineage.nivel', { valor: MERGE_LEVELS[i] })),
             el('span', {}, '?'),
           ),
         );
       }
     }
-    return el('ol', { class: 'gen-line', 'aria-label': 'Linha da genealogia' }, ...nodes);
+    return el('ol', { class: 'gen-line', 'aria-label': t('interface.treeScreen.lineage.linha_genealogia') }, ...nodes);
   }
 
   private partsCard(s: Session): HTMLElement {
@@ -108,7 +117,7 @@ export class TreeScreen extends Screen {
     return el(
       'div',
       { class: 'tend-card' },
-      el('h3', { class: 'mini-title' }, 'Corpo'),
+      el('h3', { class: 'mini-title' }, t('interface.treeScreen.partsCard.corpo')),
       el(
         'ul',
         { class: 'part-list' },
@@ -121,7 +130,11 @@ export class TreeScreen extends Screen {
             { 'data-part-slot': slot },
             el('span', { class: 'part-slot' }, PART_SLOT_LABEL[slot]),
             el('strong', {}, p.name),
-            el('span', { class: 'part-tier', 'aria-label': `Nível de parte ${g.tier}` }, '●'.repeat(g.tier) + '○'.repeat(4 - g.tier)),
+            el(
+              'span',
+              { class: 'part-tier', 'aria-label': t('interface.treeScreen.partsCard.nivel_parte', { tier: g.tier }) },
+              '●'.repeat(g.tier) + '○'.repeat(4 - g.tier),
+            ),
             g.element ? el('span', { class: 'tag', style: `--tag:${ELEMENTS[g.element].color}` }, ELEMENTS[g.element].name) : el('span', {}),
             branch ? el('small', {}, `ramo ${branch}`) : el('small', {}),
           );
@@ -136,12 +149,12 @@ export class TreeScreen extends Screen {
     const next = nextMergeLevel(m);
     const care = careScore(m);
     const pct = Math.round(care * 100);
-    const children: Array<HTMLElement> = [el('h3', { class: 'mini-title' }, 'Ofertas prováveis')];
+    const children: Array<HTMLElement> = [el('h3', { class: 'mini-title' }, t('interface.treeScreen.likelyCard.ofertas_provaveis'))];
     if (next === null) {
-      children.push(el('p', {}, 'As 4 mesclagens já foram feitas.'));
+      children.push(el('p', {}, t('interface.treeScreen.likelyCard.4_mesclagens_ja_foram')));
     } else {
       children.push(
-        el('p', { class: 'muted' }, `Na mesclagem do nível ${next}. Muda com a afinidade, os status, o cuidado e as essências.`),
+        el('p', { class: 'muted' }, t('interface.treeScreen.likelyCard.mesclagem_nivel_muda_afinidade', { next })),
         el(
           'ol',
           { class: 'likely-list' },
@@ -160,8 +173,15 @@ export class TreeScreen extends Screen {
     children.push(
       el(
         'div',
-        { class: 'care-meter', role: 'meter', 'aria-label': 'Cuidado', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct },
-        el('span', { class: 'care-label' }, `Temperamento: ${TEMPER_LABEL[temperOf(m)]}`),
+        {
+          class: 'care-meter',
+          role: 'meter',
+          'aria-label': t('interface.treeScreen.likelyCard.cuidado'),
+          'aria-valuemin': 0,
+          'aria-valuemax': 100,
+          'aria-valuenow': pct,
+        },
+        el('span', { class: 'care-label' }, t('interface.treeScreen.likelyCard.temperamento', { valor: TEMPER_LABEL[temperOf(m)] })),
         el(
           'span',
           { class: 'care-track' },
@@ -169,7 +189,7 @@ export class TreeScreen extends Screen {
           el('span', { class: 'care-mark m45' }),
           el('span', { class: 'care-mark m60' }),
         ),
-        el('small', {}, `Desmaios: ${m.care.desmaios} · Nobre puxa coroa, asas, carapaça; Bravio puxa espinhos, lâminas, ferrão`),
+        el('small', {}, t('interface.treeScreen.likelyCard.desmaios_nobre_puxa_coroa', { desmaios: m.care.desmaios })),
       ),
     );
     return el('div', { class: 'tend-card' }, ...children);
@@ -186,8 +206,15 @@ export class TreeScreen extends Screen {
         'p',
         {},
         el('strong', {}, m.name),
-        ` · ${archetypeName(m)} · ${BASES[m.base].name} · estágio ${bodyStage(m)} de 5 · linhagem ${LINEAGES[m.lineage].name}. `,
-        next ? `Próxima mesclagem no nível ${next} (agora ${m.level}).` : 'Todas as mesclagens feitas.',
+        t('interface.treeScreen.render.estagio_5_linhagem', {
+          archetypeName: archetypeName(m),
+          nome: BASES[m.base].name,
+          bodyStage: bodyStage(m),
+          nome2: LINEAGES[m.lineage].name,
+        }),
+        next
+          ? t('interface.treeScreen.render.proxima_mesclagem_nivel_agora', { next, level: m.level })
+          : t('interface.treeScreen.render.todas_mesclagens_feitas'),
       ),
       this.lineage(s),
       el('div', { class: 'tree-charts' }, affinityRadar(m), statsRadar(s), this.likelyCard(s), this.partsCard(s)),
@@ -228,3 +255,6 @@ export class TreeScreen extends Screen {
     );
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(TEMPER_LABEL);

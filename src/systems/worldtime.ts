@@ -7,6 +7,7 @@ import type { ElementId } from '../data/elements';
 import type { BiomeId } from '../world/biomes';
 import { DAY_SECONDS } from './training';
 
+import { L, ativarTextos } from '../i18n';
 /** The game starts at 7:00. */
 export const START_HOUR = 7;
 
@@ -51,11 +52,11 @@ export interface WeatherDef {
 }
 
 export const WEATHER: Record<WeatherId, WeatherDef> = {
-  limpo: { name: 'Céu limpo', icon: '☀️', temp: 0, fog: 1, light: 1, thirst: 0, element: {} },
-  nublado: { name: 'Nublado', icon: '☁️', temp: -2, fog: 0.85, light: 0.75, thirst: 0, element: {} },
-  chuva: { name: 'Chuva', icon: '🌧️', temp: -4, fog: 0.6, light: 0.6, thirst: 0.25, element: { agua: 0.2, fogo: -0.2 } },
-  neve: { name: 'Nevasca', icon: '🌨️', temp: -7, fog: 0.5, light: 0.75, thirst: 0, element: { agua: 0.1, vento: 0.1 } },
-  areia: { name: 'Tempestade de areia', icon: '🌪️', temp: 4, fog: 0.4, light: 0.7, thirst: 0, element: { terra: 0.2, vento: 0.1 } },
+  limpo: { name: L('sistemas.worldtime.weather.limpo.name'), icon: '☀️', temp: 0, fog: 1, light: 1, thirst: 0, element: {} },
+  nublado: { name: L('sistemas.worldtime.weather.nublado.name'), icon: '☁️', temp: -2, fog: 0.85, light: 0.75, thirst: 0, element: {} },
+  chuva: { name: L('sistemas.worldtime.weather.chuva.name'), icon: '🌧️', temp: -4, fog: 0.6, light: 0.6, thirst: 0.25, element: { agua: 0.2, fogo: -0.2 } },
+  neve: { name: L('sistemas.worldtime.weather.neve.name'), icon: '🌨️', temp: -7, fog: 0.5, light: 0.75, thirst: 0, element: { agua: 0.1, vento: 0.1 } },
+  areia: { name: L('sistemas.worldtime.weather.areia.name'), icon: '🌪️', temp: 4, fog: 0.4, light: 0.7, thirst: 0, element: { terra: 0.2, vento: 0.1 } },
 };
 
 const WEATHER_TABLE: Record<BiomeId, Array<[WeatherId, number]>> = {
@@ -137,3 +138,6 @@ export function skyLook(clock: number, weather: WeatherId): SkyLook {
     fog: w.fog,
   };
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(START_HOUR, WEATHER, WEATHER_TABLE, WEATHER_PERIOD, BIOME_SALT);

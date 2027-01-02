@@ -10,6 +10,7 @@ import { ocupa, TOCA_H, TOCA_MAX_PECAS, TOCA_PORTA, TOCA_W, type Motivo, type Pe
 import { el, Screen } from './dom';
 import '../styles/mapa31.css';
 
+import { t as tr, L, ativarTextos } from '../i18n';
 export interface TocaTelaAcoes {
   catalogo(): Array<{ id: PecaId; guardadas: number; falta: string | null }>;
   toca(): TocaState;
@@ -23,18 +24,24 @@ export interface TocaTelaAcoes {
 
 /** Texto de cada motivo para a peça não entrar. */
 export const MOTIVO_TEXTO: Record<Motivo, string> = {
-  fora: 'Não cabe aí: passa da parede.',
-  sobrepoe: 'Já tem outra peça nesse lugar.',
-  parede: 'Peça de parede só encostada numa parede.',
-  porta: 'A porta e o caminho dela ficam livres.',
-  tranca: 'Assim uma peça ficaria sem acesso.',
-  limite: `A Toca já tem ${TOCA_MAX_PECAS} peças.`,
-  custo: 'Faltam materiais na bolsa.',
-  requisito: 'Ainda não conquistou esta peça.',
-  peca: 'Peça desconhecida.',
+  fora: L('interface.tocaScreen.motivoTexto.fora'),
+  sobrepoe: L('interface.tocaScreen.motivoTexto.sobrepoe'),
+  parede: L('interface.tocaScreen.motivoTexto.parede'),
+  porta: L('interface.tocaScreen.motivoTexto.porta'),
+  tranca: L('interface.tocaScreen.motivoTexto.tranca'),
+  get limite() {
+    return tr('interface.tocaScreen.motivoTexto.limite', { n: TOCA_MAX_PECAS });
+  },
+  custo: L('interface.tocaScreen.motivoTexto.custo'),
+  requisito: L('interface.tocaScreen.motivoTexto.requisito'),
+  peca: L('interface.tocaScreen.motivoTexto.peca'),
 };
 
-const CAMADA: Record<string, string> = { tapete: 'Tapete', movel: 'Móvel', parede: 'Parede' };
+const CAMADA: Record<string, string> = {
+  tapete: L('interface.tocaScreen.camada.tapete'),
+  movel: L('interface.tocaScreen.camada.movel'),
+  parede: L('interface.tocaScreen.camada.parede'),
+};
 
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
@@ -49,7 +56,7 @@ export class TocaScreen extends Screen {
 
   constructor(private readonly acoes: TocaTelaAcoes) {
     super('toca-screen');
-    this.planta = el('div', { class: 'toca-planta', role: 'grid', 'aria-label': 'Planta da Toca' });
+    this.planta = el('div', { class: 'toca-planta', role: 'grid', 'aria-label': L('interface.tocaScreen.fixo.planta_toca') });
     this.lista = el('div', { class: 'toca-lista' });
     this.info = el('p', { class: 'toca-info' });
     this.aviso = el('p', { class: 'toca-aviso', role: 'status' });
@@ -64,13 +71,13 @@ export class TocaScreen extends Screen {
           this.render();
         },
       },
-      'Girar',
+      L('interface.tocaScreen.fixo.girar'),
     ) as HTMLButtonElement;
     this.root.append(
       el(
         'div',
         { class: 'panel toca-panel' },
-        el('h2', {}, 'Toca do monstro'),
+        el('h2', {}, L('interface.tocaScreen.fixo.toca_monstro')),
         this.info,
         el(
           'div',
@@ -81,7 +88,11 @@ export class TocaScreen extends Screen {
         el(
           'div',
           { class: 'confirm-row' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-toca', onclick: () => this.acoes.fechar() }, 'Pronto'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-toca', onclick: () => this.acoes.fechar() },
+            L('interface.tocaScreen.fixo.pronto'),
+          ),
         ),
       ),
     );
@@ -90,7 +101,7 @@ export class TocaScreen extends Screen {
   override show(): void {
     this.escolhida = null;
     this.rot = 0;
-    this.aviso.textContent = 'Escolha uma peça e toque num lugar da planta. Toque numa peça posta para guardar.';
+    this.aviso.textContent = tr('interface.tocaScreen.show.escolha_peca_toque_num');
     this.render();
     super.show();
   }
@@ -99,7 +110,12 @@ export class TocaScreen extends Screen {
   render(): void {
     const t = this.acoes.toca();
     const conforto = this.acoes.conforto();
-    this.info.textContent = `Conforto ${conforto} de 100 · descansar aqui cura ${Math.round((this.acoes.bonus() - 1) * 100)}% mais rápido · ${t.pecas.length} de ${TOCA_MAX_PECAS} peças`;
+    this.info.textContent = tr('interface.tocaScreen.render.conforto_100_descansar_aqui', {
+      conforto,
+      n: Math.round((this.acoes.bonus() - 1) * 100),
+      pecasLength: t.pecas.length,
+      TOCA_MAX_PECAS,
+    });
     // Planta: quem ocupa cada ladrilho (o móvel por cima do tapete).
     const dono = new Map<string, number>();
     t.pecas.forEach((c, n) => {
@@ -118,10 +134,14 @@ export class TocaScreen extends Screen {
         const b = el(
           'button',
           {
-            class: `toca-cel${def ? ` toca-${def.camada}` : ''}${porta ? ' toca-porta' : ''}`,
+            class: `toca-cel${def ? ` toca-${def.camada}` : ''}${porta ? tr('interface.tocaScreen.render.toca_porta') : ''}`,
             type: 'button',
             'data-cel': `${i},${j}`,
-            title: def ? `${def.nome} (toque para guardar)` : porta ? 'Porta' : `${i + 1}, ${j + 1}`,
+            title: def
+              ? tr('interface.tocaScreen.render.toque_guardar', { nome: def.nome })
+              : porta
+                ? tr('interface.tocaScreen.render.porta')
+                : `${i + 1}, ${j + 1}`,
             onclick: () => this.tocar(i, j, n),
           },
           def ? def.nome.slice(0, 2) : porta ? '⇩' : '',
@@ -140,23 +160,23 @@ export class TocaScreen extends Screen {
           ? `${c.guardadas} guardada${c.guardadas > 1 ? 's' : ''}`
           : def.custo.length
             ? def.custo.map((k) => `${k.qtd} ${ITEMS[k.item].name}`).join(', ')
-            : 'troféu';
+            : tr('interface.tocaScreen.render.trofeu');
       return el(
         'button',
         {
-          class: `toca-peca${this.escolhida === c.id ? ' ativa' : ''}${c.falta ? ' falta' : ''}`,
+          class: `toca-peca${this.escolhida === c.id ? tr('interface.tocaScreen.render.ativa') : ''}${c.falta ? tr('interface.tocaScreen.render.falta') : ''}`,
           type: 'button',
           'data-peca': c.id,
           'aria-pressed': this.escolhida === c.id ? 'true' : 'false',
           onclick: () => {
             this.escolhida = this.escolhida === c.id ? null : c.id;
-            this.aviso.textContent = this.escolhida ? `${def.nome}: toque num lugar da planta.` : '';
+            this.aviso.textContent = this.escolhida ? tr('interface.tocaScreen.render.toque_num_lugar_planta', { nome: def.nome }) : '';
             this.render();
           },
         },
         el('span', { class: 'toca-amostra', style: `background:${hex(def.cor)}` }),
         el('strong', {}, def.nome),
-        el('small', {}, `${CAMADA[def.camada]} ${w}×${d} · conforto +${def.conforto} · ${custo}`),
+        el('small', {}, tr('interface.tocaScreen.render.conforto', { valor: CAMADA[def.camada], w, d, conforto: def.conforto, custo })),
         c.falta ? el('small', { class: 'toca-falta' }, c.falta) : null,
       );
     });
@@ -168,7 +188,7 @@ export class TocaScreen extends Screen {
     if (!this.escolhida) {
       if (n === undefined) return;
       const nome = PECAS[this.acoes.toca().pecas[n].peca].nome;
-      if (this.acoes.guardar(n)) this.aviso.textContent = `${nome} guardada. Ela volta de graça quando quiser.`;
+      if (this.acoes.guardar(n)) this.aviso.textContent = tr('interface.tocaScreen.tocar.guardada_ela_volta_graca', { nome });
       this.render();
       return;
     }
@@ -178,3 +198,6 @@ export class TocaScreen extends Screen {
     this.render();
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(MOTIVO_TEXTO, CAMADA);

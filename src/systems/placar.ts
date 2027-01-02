@@ -3,6 +3,7 @@ import { PLACAR_MAX } from '../data/fimDeJogo';
 import type { RecordeLocal } from './extrasState';
 import type { Session } from './session';
 
+import { t as tr } from '../i18n';
 /**
  * Placar local (fase 38). Fica no aparelho, numa chave própria, fora dos saves: importar ou apagar um save
  * não apaga o placar. Os recordes que um save traz entram no placar sem duplicar. O placar online é da fase 33,
@@ -21,7 +22,15 @@ export const placarVazio = (): Placar => ({ v: 1, modos: {} });
 export const menorMelhor = (modo: string): boolean => modo === 'chefes';
 
 export const NOME_MODO = (modo: string): string =>
-  modo === 'chefes' ? 'Corrida de chefes' : modo === 'semFim' ? 'Fenda sem fim' : modo === 'fenda' ? 'Fenda' : modo.startsWith('semana:') ? 'Desafio da semana' : modo;
+  modo === 'chefes'
+    ? tr('sistemas.placar.NOME_MODO.corrida_chefes')
+    : modo === 'semFim'
+      ? tr('sistemas.placar.NOME_MODO.fenda_sem_fim')
+      : modo === 'fenda'
+        ? tr('sistemas.placar.NOME_MODO.fenda')
+        : modo.startsWith('semana:')
+          ? tr('sistemas.placar.NOME_MODO.desafio_semana')
+          : modo;
 
 /** Comparação sem depender do idioma do aparelho: minúsculas, sem acento, por código. */
 const chaveNome = (n: string): string =>

@@ -1,6 +1,7 @@
 import { MAX_PLAYERS, OFFICIAL_PLAYERS } from '../systems/coop';
 import { el, Screen } from './dom';
 
+import { t, L } from '../i18n';
 export type GuestSource = 1 | 2 | 3 | 'teste';
 
 export interface CoopPlayerView {
@@ -49,13 +50,13 @@ export class CoopScreen extends Screen {
       el(
         'div',
         { class: 'panel panel-wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'coop-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'coop-title' }, 'Co-op local')),
+        el('div', { class: 'panel-head' }, el('h2', { id: 'coop-title' }, L('interface.coopScreen.fixo.co_op_local'))),
         body,
         note,
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn', type: 'button', 'data-action': 'fechar-coop', onclick: () => actions.close() }, 'Fechar'),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'fechar-coop', onclick: () => actions.close() }, L('interface.coopScreen.fixo.fechar')),
         ),
       ),
     );
@@ -78,16 +79,17 @@ export class CoopScreen extends Screen {
       ? el(
           'div',
           { class: 'coop-lan' },
-          el('h3', {}, 'Rede local (experimental)'),
-          el('p', { class: 'muted' }, 'Outro computador ou celular na mesma rede, cada um na sua tela.'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'convidar-rede', onclick: () => this.actions.lan() }, 'Convidar pela rede'),
+          el('h3', {}, t('interface.coopScreen.render.rede_local_experimental')),
+          el('p', { class: 'muted' }, t('interface.coopScreen.render.outro_computador_ou_celular')),
+          el(
+            'button',
+            { class: 'btn', type: 'button', 'data-action': 'convidar-rede', onclick: () => this.actions.lan() },
+            t('interface.coopScreen.render.convidar_pela_rede'),
+          ),
         )
       : null;
     if (v.touch) {
-      this.body.replaceChildren(
-        el('p', {}, 'A tela dividida é só para computador, com controles. No celular cada um joga no seu aparelho.'),
-        ...(lanBtn ? [lanBtn] : []),
-      );
+      this.body.replaceChildren(el('p', {}, t('interface.coopScreen.render.tela_dividida_so_computador')), ...(lanBtn ? [lanBtn] : []));
       return;
     }
     const full = v.players.length >= MAX_PLAYERS;
@@ -99,10 +101,14 @@ export class CoopScreen extends Screen {
           'li',
           { class: 'coop-player', 'data-player': String(p.index) },
           el('strong', {}, `J${p.index + 1}`),
-          el('span', {}, `${p.name} · Nv ${p.level}`),
+          el('span', {}, t('interface.coopScreen.render.nv', { nome: p.name, level: p.level })),
           el('small', { class: 'muted' }, `${p.input} · ${p.slot}`),
           p.index > 0
-            ? el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': `sair-${p.index}`, onclick: () => this.leave(p.index) }, 'Sair (salva)')
+            ? el(
+                'button',
+                { class: 'btn btn-ghost', type: 'button', 'data-action': `sair-${p.index}`, onclick: () => this.leave(p.index) },
+                t('interface.coopScreen.render.sair_salva'),
+              )
             : null,
         ),
       ),
@@ -112,26 +118,26 @@ export class CoopScreen extends Screen {
         el(
           'button',
           {
-            class: `btn coop-pick${this.source === s.slot ? ' selected' : ''}`,
+            class: `btn coop-pick${this.source === s.slot ? t('interface.coopScreen.render.selected') : ''}`,
             type: 'button',
             'data-source': String(s.slot),
             'aria-pressed': this.source === s.slot ? 'true' : 'false',
             onclick: () => this.pick('source', s.slot),
           },
-          `Slot ${s.slot}: ${s.label}`,
+          t('interface.coopScreen.render.slot', { slot: s.slot, sLabel: s.label }),
         ),
       ),
       v.sandbox
         ? el(
             'button',
             {
-              class: `btn coop-pick${this.source === 'teste' ? ' selected' : ''}`,
+              class: `btn coop-pick${this.source === 'teste' ? t('interface.coopScreen.render.selected') : ''}`,
               type: 'button',
               'data-source': 'teste',
               'aria-pressed': this.source === 'teste' ? 'true' : 'false',
               onclick: () => this.pick('source', 'teste'),
             },
-            'Monstro de teste (não salva)',
+            t('interface.coopScreen.render.monstro_teste_nao_salva'),
           )
         : null,
     ];
@@ -140,7 +146,7 @@ export class CoopScreen extends Screen {
           el(
             'button',
             {
-              class: `btn coop-pick${this.pad === p.index ? ' selected' : ''}`,
+              class: `btn coop-pick${this.pad === p.index ? t('interface.coopScreen.render.selected') : ''}`,
               type: 'button',
               'data-pad': String(p.index),
               'aria-pressed': this.pad === p.index ? 'true' : 'false',
@@ -149,31 +155,27 @@ export class CoopScreen extends Screen {
             p.label,
           ),
         )
-      : [el('p', { class: 'muted' }, 'Conecte um controle e aperte qualquer botão nele.')];
+      : [el('p', { class: 'muted' }, t('interface.coopScreen.render.conecte_controle_aperte_qualquer'))];
     const ready = this.source !== null && this.pad !== null && !full;
     this.body.replaceChildren(
-      el('p', { class: 'muted' }, `Tela dividida no mesmo computador. ${OFFICIAL_PLAYERS} jogadores é o modo oficial; 3 e 4 são experimentais.`),
+      el('p', { class: 'muted' }, t('interface.coopScreen.render.tela_dividida_mesmo_computador', { OFFICIAL_PLAYERS })),
       list,
       full
-        ? el('p', { class: 'muted' }, 'O jogo está cheio.')
+        ? el('p', { class: 'muted' }, t('interface.coopScreen.render.jogo_esta_cheio'))
         : el(
             'div',
             { class: 'coop-add' },
-            el('h3', {}, 'Novo jogador: monstro'),
+            el('h3', {}, t('interface.coopScreen.render.novo_jogador_monstro')),
             el('div', { class: 'coop-row' }, ...sources),
-            el('h3', {}, 'Controle'),
+            el('h3', {}, t('interface.coopScreen.render.controle')),
             el('div', { class: 'coop-row' }, ...pads),
             el(
               'button',
               { class: 'btn btn-primary', type: 'button', 'data-action': 'entrar-coop', disabled: !ready, onclick: () => this.join() },
-              'Entrar no jogo',
+              t('interface.coopScreen.render.entrar_jogo'),
             ),
           ),
-      el(
-        'p',
-        { class: 'muted coop-help' },
-        'Cada um joga com o próprio save e fica com o próprio saque. O mundo, as missões e a hora são do J1; as mortes de selvagens contam para as missões de todos. Quem cai pode ser reerguido: fique perto por 3 s. Chefes ganham +60% de vida por jogador a mais. Combos que um prepara e o outro fecha batem mais forte. Duelo: o ringue a leste da clareira.',
-      ),
+      el('p', { class: 'muted coop-help' }, t('interface.coopScreen.render.cada_joga_proprio_save')),
       ...(lanBtn ? [lanBtn] : []),
     );
   }
@@ -190,12 +192,12 @@ export class CoopScreen extends Screen {
     this.source = null;
     this.pad = null;
     this.render();
-    this.note.textContent = err ?? 'Entrou! Feche esta tela para jogar.';
+    this.note.textContent = err ?? t('interface.coopScreen.join.entrou_feche_esta_tela');
   }
 
   private leave(index: number): void {
     this.actions.leave(index);
     this.render();
-    this.note.textContent = `J${index + 1} saiu. O save dele foi gravado.`;
+    this.note.textContent = t('interface.coopScreen.leave.j_saiu_save_dele', { valor: index + 1 });
   }
 }

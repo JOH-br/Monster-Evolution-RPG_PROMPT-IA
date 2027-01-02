@@ -1,12 +1,13 @@
 import { EMOTES, type EmoteId } from '../render/sculpt/sculptCreature';
 import { el } from './dom';
 
+import { L } from '../i18n';
 /**
  * Emote picker (phase 18): H opens a small bar over the action bar; a click, a tap
  * or keys 1-5 play one. It closes by itself after a few seconds.
  */
 export class EmoteBar {
-  readonly root = el('div', { class: 'emote-bar hidden', role: 'toolbar', 'aria-label': 'Emotes' });
+  readonly root = el('div', { class: 'emote-bar hidden', role: 'toolbar', 'aria-label': L('interface.emoteBar.root.emotes') });
   private list: EmoteId[] = [];
   private timer = 0;
 

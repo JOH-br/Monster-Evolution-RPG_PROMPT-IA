@@ -1,5 +1,6 @@
 import { el } from './dom';
 
+import { t, L } from '../i18n';
 export interface CompassMarker {
   x: number;
   z: number;
@@ -43,13 +44,25 @@ export class QuestHud {
     this.trackDist = el('span', { class: 'tracker-dist' });
     this.tracker = el(
       'button',
-      { class: 'quest-tracker hidden', type: 'button', 'data-action': 'abrir-diario', title: 'Abrir o diário', onclick: () => onTracker() },
+      {
+        class: 'quest-tracker hidden',
+        type: 'button',
+        'data-action': 'abrir-diario',
+        title: L('interface.questHud.fixo.abrir_diario'),
+        onclick: () => onTracker(),
+      },
       this.trackTitle,
       this.trackLine,
       this.trackDist,
     );
     this.clock = el('div', { class: 'world-clock', role: 'status' });
-    this.root = el('div', { class: 'quest-hud' }, el('div', { class: 'compass', role: 'img', 'aria-label': 'Bússola' }, this.strip), this.clock, this.tracker);
+    this.root = el(
+      'div',
+      { class: 'quest-hud' },
+      el('div', { class: 'compass', role: 'img', 'aria-label': L('interface.questHud.fixo.bussola') }, this.strip),
+      this.clock,
+      this.tracker,
+    );
     for (const [k] of CARDINALS) {
       const c = el('span', { class: `compass-card ${k === 'N' ? 'north' : ''}` }, k);
       this.cards.set(k, c);
@@ -99,7 +112,7 @@ export class QuestHud {
     if (!v) return;
     if (this.trackTitle.textContent !== v.title) this.trackTitle.textContent = v.title;
     if (this.trackLine.textContent !== v.line) this.trackLine.textContent = v.line;
-    const d = v.distance === null ? '' : v.distance < 15 ? 'aqui perto' : `${Math.round(v.distance)} m`;
+    const d = v.distance === null ? '' : v.distance < 15 ? t('interface.questHud.setTracker.aqui_perto') : `${Math.round(v.distance)} m`;
     if (this.trackDist.textContent !== d) this.trackDist.textContent = d;
   }
 

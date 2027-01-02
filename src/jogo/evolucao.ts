@@ -8,6 +8,7 @@ import { Hero } from '../hero';
 import { STAGE_SCALE, EVOLVE_REVEAL } from './comum';
 import type { Game } from '../game';
 
+import { t as tr, fmtLista } from '../i18n';
 /** Mesclagem e evolução: cena, ofertas de mutação, escala por estágio. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class EvolucaoPart {
   /** Bigger body for later stages; the camera looks a bit higher. */
@@ -83,7 +84,7 @@ export class EvolucaoPart {
       index: e.plan.index,
       level: e.plan.level,
       becomes,
-      lineageChange: sp && sp.lineage !== m.lineage ? `Muda para a linhagem ${LINEAGES[sp.lineage].name}.` : null,
+      lineageChange: sp && sp.lineage !== m.lineage ? tr('jogo.evolucao.showOffers.muda_linhagem', { nome: LINEAGES[sp.lineage].name }) : null,
       reasons: sp?.reasons ?? [],
       monster: e.probe,
       slot,
@@ -109,7 +110,7 @@ export class EvolucaoPart {
     e.done = true;
     // A replaced part may close a skill branch: its points come back.
     const pruned = pruneSkills(s.monster, effectiveAffinity(s));
-    if (pruned.refund > 0) this.toast(`Ramo ${pruned.closed.join(', ')} fechou: ${pruned.refund} ponto(s) de volta.`, 'info');
+    if (pruned.refund > 0) this.toast(tr('jogo.evolucao.pickMutation.ramo_fechou_ponto_s', { lista: fmtLista(pruned.closed), n: pruned.refund }), 'info');
     h.model.setGenome(this.heroGenome(h, s.monster));
     this.applyStageScale(h);
     h.model.celebrate();
@@ -133,6 +134,6 @@ export class EvolucaoPart {
     const name = this.evo.hero.requireSession().monster.name;
     this.evo = null;
     this.closeMenu();
-    this.toast(`${name} está mais forte. Veja a genealogia (${this.keyText('arvore')}).`, 'good');
+    this.toast(tr('jogo.evolucao.finishEvolution.esta_mais_forte_veja', { name, keyText: this.keyText('arvore') }), 'good');
   }
 }

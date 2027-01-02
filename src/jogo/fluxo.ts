@@ -15,6 +15,7 @@ import { addToSet, importLegacy } from '../systems/profile';
 import { SPAWN, randomSeed } from './comum';
 import type { Game } from '../game';
 
+import { t as tr } from '../i18n';
 /** Fluxo da partida: título, slots, novo jogo, entrar no mundo, salvar, voltar ao título e Novo Jogo+. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class FluxoPart {
   refreshTitle(this: Game): void {
@@ -42,7 +43,7 @@ export class FluxoPart {
     const slot = freeSlot(this.store);
     if (slot === null) {
       this.openSlots();
-      this.slotScreen.setMessage('Os três slots estão em uso. Escolha qual substituir com "Novo jogo".');
+      this.slotScreen.setMessage(tr('jogo.fluxo.newGame.tres_slots_estao_uso'));
       return;
     }
     this.startNewGame(slot);
@@ -109,9 +110,9 @@ export class FluxoPart {
     h.body.placeAt(SPAWN.x, SPAWN.z, this.world);
     this.enterWorld(m.seed);
     const lineage = LINEAGES[m.lineage].name;
-    this.toast(`${m.name} chegou ao mundo. Linhagem ${lineage}.`, 'good');
-    if (this.sandbox) this.toast('Sandbox: aperte F1 (ou Pausa › Painel) para mudar qualquer coisa.', 'info');
-    else this.toast('Fale com o Velho Tomo, à direita da fogueira.', 'info');
+    this.toast(tr('jogo.fluxo.beginAdventure.chegou_ao_mundo_linhagem', { nome: m.name, lineage }), 'good');
+    if (this.sandbox) this.toast(tr('jogo.fluxo.beginAdventure.sandbox_aperte_f1_ou'), 'info');
+    else this.toast(tr('jogo.fluxo.beginAdventure.fale_velho_tomo_direita'), 'info');
     this.saveNow();
   }
 
@@ -180,7 +181,7 @@ export class FluxoPart {
     h.body.applyBase(baseMods(m.base));
     h.body.placeAt(this.world.clampToBounds(data.player.x), this.world.clampToBounds(data.player.z), this.world, data.player.facing);
     this.enterWorld((m.seed ^ Math.floor(data.session.clock)) >>> 0);
-    this.toast(`Bem-vindo de volta, ${m.name}!`, 'good');
+    this.toast(tr('jogo.fluxo.continueGame.bem_vindo_volta', { nome: m.name }), 'good');
   }
 
   /** Writes the save. Safe to call any time: it only saves a monster that is out in the world. */
@@ -204,7 +205,7 @@ export class FluxoPart {
     a.click();
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    this.slotScreen.setMessage(`Slot ${slot} exportado.`);
+    this.slotScreen.setMessage(tr('jogo.fluxo.exportSlot.slot_exportado', { slot }));
   }
 
   startPlaying(this: Game): void {
@@ -220,7 +221,7 @@ export class FluxoPart {
   toTitle(this: Game, showTitle = true): void {
     if (this.session) this.sistemas.emitir('aoSairDoMundo', this);
     if (this.net) this.leaveRoom(true);
-    this.closeRemotes('Quem hospeda saiu do jogo.');
+    this.closeRemotes(tr('jogo.fluxo.toTitle.quem_hospeda_saiu_jogo'));
     this.saveNow();
     for (const g of this.guests) this.leaveGuest(g.index, true);
     this.duel = null;
@@ -279,9 +280,9 @@ export class FluxoPart {
     const s = this.p1.session;
     if (!s || !canStartNgPlus(s)) return;
     this.confirmBox.ask(
-      `Novo Jogo+ (ciclo ${s.world.ng + 1})`,
-      `As missões, a reputação e os chefes recomeçam, com selvagens ${ngLevelBonus(s.world.ng + 1)} níveis acima e mais vida. ${s.monster.name} mantém nível, corpo, habilidades, equipamento, bolsa e Brilhos; o mapa, os totens, o bestiário, as conquistas, o recorde das Fendas e as obras das aldeias ficam.`,
-      'Começar o Novo Jogo+',
+      tr('jogo.fluxo.askNgPlus.novo_jogo_ciclo', { valor: s.world.ng + 1 }),
+      tr('jogo.fluxo.askNgPlus.missoes_reputacao_chefes_recomecam', { ngLevelBonus: ngLevelBonus(s.world.ng + 1), nome: s.monster.name }),
+      tr('jogo.fluxo.askNgPlus.comecar_novo_jogo'),
       () => this.beginNgPlus(),
     );
     this.openFromPause(this.confirmBox);
@@ -315,7 +316,7 @@ export class FluxoPart {
       size: [0.16, 0.3],
     });
     this.refreshQuestHud(h);
-    this.toast(`Novo Jogo+ ${cycle}: o mundo ficou mais forte. Fale com o Velho Tomo para recomeçar a história.`, 'good', 'todos');
+    this.toast(tr('jogo.fluxo.beginNgPlus.novo_jogo_mundo_ficou', { cycle }), 'good', 'todos');
     this.saveNow();
   }
 }

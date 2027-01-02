@@ -4,6 +4,7 @@ import type { Stats } from '../data/elements';
 import { critChance, meleePower, spellPower } from './combat';
 import { maxHpFor } from './monster';
 
+import { t as tr } from '../i18n';
 /**
  * Voo com fôlego (fase 30). Regra pura, sem Three.js: o corpo do jogador (`entities/player.ts`)
  * aplica a velocidade vertical que esta máquina devolve, e a luta/o HUD leem os mesmos números.
@@ -256,11 +257,11 @@ export interface ContextoVoo {
 
 /** Motivo de o voo estar bloqueado agora, para mostrar ao jogador; `null` quer dizer que pode voar. */
 export function bloqueioDoVoo(c: ContextoVoo): string | null {
-  if (c.caido) return 'Caído não voa.';
-  if (c.luta) return 'Sem voo em luta de chefe.';
-  if (c.fenda) return 'Sem voo na Fenda.';
-  if (c.ringue) return 'Sem voo no ringue de duelo.';
-  if (c.naAgua) return 'Sem voo dentro da água.';
+  if (c.caido) return tr('sistemas.flight.bloqueioDoVoo.caido_nao_voa');
+  if (c.luta) return tr('sistemas.flight.bloqueioDoVoo.sem_voo_luta_chefe');
+  if (c.fenda) return tr('sistemas.flight.bloqueioDoVoo.sem_voo_fenda');
+  if (c.ringue) return tr('sistemas.flight.bloqueioDoVoo.sem_voo_ringue_duelo');
+  if (c.naAgua) return tr('sistemas.flight.bloqueioDoVoo.sem_voo_dentro_agua');
   return null;
 }
 
@@ -279,8 +280,8 @@ export function poderDeCombate(stats: Stats, level: number, fracaoNoAr: number):
 export function podeVoarAgora(base: BaseId, costas: PartId, ramos: readonly string[], c: ContextoVoo): { pode: boolean; motivo: string | null } {
   const temAsas = costas === 'asas' || costas === 'asasVazio';
   if (!temAsas) return { pode: false, motivo: null };
-  if (!BASES[base].mods.flight) return { pode: false, motivo: 'Este corpo é pesado demais para voar.' };
-  if (!ramos.includes('voo')) return { pode: false, motivo: 'Desbloqueie o ramo Voo para voar.' };
+  if (!BASES[base].mods.flight) return { pode: false, motivo: tr('sistemas.flight.podeVoarAgora.este_corpo_pesado_demais') };
+  if (!ramos.includes('voo')) return { pode: false, motivo: tr('sistemas.flight.podeVoarAgora.desbloqueie_ramo_voo_voar') };
   const bloqueio = bloqueioDoVoo(c);
   return { pode: bloqueio === null, motivo: bloqueio };
 }

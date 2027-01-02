@@ -13,6 +13,7 @@ import type { Camada } from './vfx';
 import { CAMPOS, MARCA_MS, REACOES, type ReacaoId } from './reacoes';
 import type { ChefeId } from './chefes';
 
+import { L, ativarTextos } from '../i18n';
 export interface EfeitoFx {
   /** Só magia passa do limiar do bloom. */
   brilha: boolean;
@@ -956,13 +957,16 @@ export const corDoCampo = (id: ReacaoId): number | null => {
 
 /** Chefes que voam, se escondem ou têm escudo (para a página de teste montar a cena certa). */
 export const CHEFE_MECANICA: Record<ChefeId, string> = {
-  brumagoa: 'névoa',
+  brumagoa: L('mundo.vfxCombate.chefeMecanica.brumagoa'),
   altaneiro: 'voo',
   grilhao: 'guarda',
-  lumiara: 'escudo e espelhos',
+  lumiara: L('mundo.vfxCombate.chefeMecanica.lumiara'),
 };
 
 /** Assinatura visual de um efeito: as primitivas e estilos, em ordem (teste de "nenhuma reação igual"). */
 export function assinaturaFx(e: EfeitoFx): string {
   return e.camadas.map((c) => `${c.p}:${c.estilo ?? c.sprite ?? ''}`).join('+');
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(CLARAO_REDUZIDO, EFEITO_REACAO, EFEITO_COMBATE, EFEITO_GOLPE, EFEITO_PAPEL, COR_AVISO, EFEITO_AVISO, EFEITO_CHEFE, CHEFE_MECANICA);

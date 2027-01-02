@@ -28,6 +28,7 @@ import { Hero } from '../hero';
 import { GUEST_ACTIONS, MENU_ACTIONS } from './comum';
 import type { Game } from '../game';
 
+import { t } from '../i18n';
 /** Co-op local: convidados, desmaio e resgate, HUD dos convidados e duelo. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class CoopPart {
   heroAt(this: Game, i: number): Hero {
@@ -56,7 +57,7 @@ export class CoopPart {
           .filter((x) => x.slot !== 'sandbox' && !inGame.has(x.slot))
           .map((x) => ({
             slot: x.slot as 1 | 2 | 3,
-            label: x.summary ? `${x.summary.name} · Nv ${x.summary.level}` : 'vazio (monstro novo)',
+            label: x.summary ? t('jogo.coop.coopView.nv', { nome: x.summary.name, level: x.summary.level }) : t('jogo.coop.coopView.vazio_monstro_novo'),
             free: !x.summary,
           }));
     return {
@@ -66,11 +67,16 @@ export class CoopPart {
         index: h.index,
         name: h.monster!.name,
         level: h.monster!.level,
-        input: h.index === 0 ? 'teclado, mouse e controles livres' : h.remote ? 'rede local' : `controle ${(h.pad ?? 0) + 1}`,
-        slot: h.remote ? 'save no aparelho dele' : h.saves ? `slot ${h.slot}` : 'teste, não salva',
+        input:
+          h.index === 0
+            ? t('jogo.coop.coopView.teclado_mouse_controles_livres')
+            : h.remote
+              ? t('jogo.coop.coopView.rede_local')
+              : `controle ${(h.pad ?? 0) + 1}`,
+        slot: h.remote ? t('jogo.coop.coopView.save_aparelho_dele') : h.saves ? `slot ${h.slot}` : t('jogo.coop.coopView.teste_nao_salva'),
       })),
       slots,
-      pads: [...this.pads.keys()].filter((i) => !this.guestOnPad(i)).map((i) => ({ index: i, label: `Controle ${i + 1}` })),
+      pads: [...this.pads.keys()].filter((i) => !this.guestOnPad(i)).map((i) => ({ index: i, label: t('jogo.coop.coopView.controle', { valor: i + 1 }) })),
       lan: !this.sandbox && this.players.length < MAX_PLAYERS && typeof RTCPeerConnection !== 'undefined',
     };
   }
@@ -78,10 +84,10 @@ export class CoopPart {
   /** A guest joins with their own save (or a stand-in in the sandbox) on a gamepad. */
   joinGuest(this: Game, source: GuestSource, pad: number): string | null {
     const host = this.session;
-    if (this.device.touch) return 'A tela dividida não existe no celular.';
-    if (!host) return 'Comece uma partida antes.';
-    if (this.players.length >= MAX_PLAYERS) return 'O jogo está cheio.';
-    if (this.guestOnPad(pad)) return 'Esse controle já tem dono.';
+    if (this.device.touch) return t('jogo.coop.joinGuest.tela_dividida_nao_existe');
+    if (!host) return t('jogo.coop.joinGuest.comece_partida_antes');
+    if (this.players.length >= MAX_PLAYERS) return t('jogo.coop.joinGuest.jogo_esta_cheio');
+    if (this.guestOnPad(pad)) return t('jogo.coop.joinGuest.esse_controle_ja_tem');
     let session: Session;
     let slot: SlotId;
     let saves = true;
@@ -91,20 +97,20 @@ export class CoopPart {
       return createSession(m);
     };
     if (source === 'teste') {
-      if (!this.sandbox) return 'Monstros de teste só no sandbox.';
-      session = fresh(this.heroes.length, `Parceiro ${this.players.length + 1}`);
+      if (!this.sandbox) return t('jogo.coop.joinGuest.monstros_teste_so_sandbox');
+      session = fresh(this.heroes.length, t('jogo.coop.joinGuest.parceiro', { valor: this.players.length + 1 }));
       slot = 'sandbox';
       saves = false;
     } else {
-      if (this.sandbox) return 'No sandbox, só monstros de teste (o sandbox não mexe nos saves).';
-      if (this.players.some((h) => h.saves && h.slot === source)) return 'Esse save já está no jogo.';
-      session = readSave(this.store, source)?.session ?? fresh(source, `Parceiro ${source}`);
+      if (this.sandbox) return t('jogo.coop.joinGuest.sandbox_so_monstros_teste');
+      if (this.players.some((h) => h.saves && h.slot === source)) return t('jogo.coop.joinGuest.esse_save_ja_esta');
+      session = readSave(this.store, source)?.session ?? fresh(source, t('jogo.coop.joinGuest.parceiro2', { source }));
       slot = source;
     }
     const h = this.seat(session, slot, saves, pad);
     this.pads.get(pad)?.reset();
     this.saveNow();
-    this.toast(`${h.tag} entrou: ${h.monster!.name} (Nv ${h.monster!.level}).`, 'good');
+    this.toast(t('jogo.coop.joinGuest.entrou_nv', { tag: h.tag, nome: h.monster!.name, level: h.monster!.level }), 'good');
     this.count('coop');
     return null;
   }
@@ -170,7 +176,7 @@ export class CoopPart {
     this.overlay.remove(`lock-on-${index}`);
     this.gfx.scene.remove(h.model.root);
     this.overlay.remove(`hero-${index}`);
-    if (!quiet) this.toast(`${h.tag} saiu do jogo.`, 'info');
+    if (!quiet) this.toast(t('jogo.coop.leaveGuest.saiu_jogo', { tag: h.tag }), 'info');
   }
 
   onGuestAction(this: Game, h: Hero, action: ActionId): void {
@@ -184,7 +190,7 @@ export class CoopPart {
     else if (action === 'interagir') {
       if (!this.duel && inRing(h.body.x, h.body.z)) this.tryStartDuel();
     } else if (action === 'pausar') this.pauseGame();
-    else if (MENU_ACTIONS.has(action)) this.toast(`${h.tag}: os menus ficam com o J1.`, 'info');
+    else if (MENU_ACTIONS.has(action)) this.toast(t('jogo.coop.onGuestAction.menus_ficam_j1', { tag: h.tag }), 'info');
   }
 
   /** HP hit zero: in co-op the hero goes down and waits for a partner; alone (or all down) it faints. */
@@ -195,7 +201,7 @@ export class CoopPart {
       h.lock = null;
       this.overlay.remove(`lock-on-${h.index}`);
       this.audio.hurt();
-      this.toast(`${h.tag} ${h.monster!.name} caiu! Um parceiro perto por 3 s reergue.`, 'bad', 'todos');
+      this.toast(t('jogo.coop.knockOut.caiu_parceiro_perto_por', { tag: h.tag, nome: h.monster!.name }), 'bad', 'todos');
       return;
     }
     // Nobody left standing: the whole team faints (the first faint resets the wilds and the boss).
@@ -217,7 +223,7 @@ export class CoopPart {
         h.invuln = REVIVE_GRACE;
         h.model.celebrate();
         this.audio.jump();
-        this.toast(`${h.tag} ${m.name} voltou à luta!`, 'good', 'todos');
+        this.toast(t('jogo.coop.updateDowned.voltou_luta', { tag: h.tag, nome: m.name }), 'good', 'todos');
       } else if (r === 'desmaiou') this.faint(h);
     }
   }
@@ -260,7 +266,7 @@ export class CoopPart {
     if (this.duel) return;
     const inside = this.players.filter((h) => this.standing(h) && inRing(h.body.x, h.body.z));
     if (inside.length < 2) {
-      this.toast('Duelo: pelo menos dois jogadores dentro do ringue.', 'info');
+      this.toast(t('jogo.coop.tryStartDuel.duelo_pelo_menos_dois'), 'info');
       return;
     }
     this.duel = startDuel(
@@ -268,7 +274,7 @@ export class CoopPart {
       inside.map((h) => h.monster!.maxHp),
     );
     this.audio.growl();
-    this.toast(`Duelo: ${inside.map((h) => h.tag).join(' × ')}! Sair do ringue é desistir. Começa em 3…`, 'warn', 'todos');
+    this.toast(t('jogo.coop.tryStartDuel.duelo_sair_ringue_desistir', { lista: inside.map((h) => h.tag).join(' × ') }), 'warn', 'todos');
   }
 
   updateDuel(this: Game, dt: number): void {
@@ -279,13 +285,13 @@ export class CoopPart {
       const before = Math.ceil(d.countdown);
       d.countdown -= dt;
       const now = Math.ceil(Math.max(0, d.countdown));
-      if (now !== before) this.toast(now > 0 ? `${now}…` : 'Lutem!', now > 0 ? 'info' : 'warn', 'todos');
+      if (now !== before) this.toast(now > 0 ? `${now}…` : t('jogo.coop.updateDuel.lutem'), now > 0 ? 'info' : 'warn', 'todos');
     }
     d.players.forEach((i, k) => {
       const h = this.heroes[i];
       if (d.winner !== null || d.hp[k] <= 0) return;
       if (!h?.session || isDown(h.downState) || !inRing(h.body.x, h.body.z)) {
-        if (h?.session) this.toast(`${h.tag} saiu do ringue e desistiu.`, 'info', 'todos');
+        if (h?.session) this.toast(t('jogo.coop.updateDuel.saiu_ringue_desistiu', { tag: h.tag }), 'info', 'todos');
         duelForfeit(d, i);
       }
     });
@@ -311,9 +317,9 @@ export class CoopPart {
     const w = d.winner !== null ? this.heroes[d.winner] : null;
     if (w?.session) {
       w.model.celebrate();
-      this.toast(`🏆 ${w.tag} ${w.monster!.name} venceu o duelo!`, 'good', 'todos');
+      this.toast(t('jogo.coop.endDuel.venceu_duelo', { tag: w.tag, nome: w.monster!.name }), 'good', 'todos');
       this.count('duelos');
-    } else this.toast('Duelo sem vencedor.', 'info');
+    } else this.toast(t('jogo.coop.endDuel.duelo_sem_vencedor'), 'info');
     this.audio.defeat();
   }
 
@@ -346,7 +352,7 @@ export class CoopPart {
     const h = this.heroes[i];
     if (!d || !duelLive(d) || !h?.session) return;
     if (h.invuln > 0) {
-      this.overlay.float('Esquivou!', 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
+      this.overlay.float(t('jogo.coop.duelDamage.esquivou'), 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
       return;
     }
     const k = d.players.indexOf(i);

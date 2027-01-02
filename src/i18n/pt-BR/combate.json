@@ -1,0 +1,249 @@
+{
+  "chefes": {
+    "brumagoa": {
+      "nome": "Brumagoa",
+      "titulo": "A Mãe da Névoa",
+      "fases": {
+        "0": {
+          "nome": "Brejo"
+        },
+        "1": {
+          "nome": "Névoa fechada"
+        }
+      },
+      "golpes": {
+        "lingua": {
+          "nome": "Língua de lodo"
+        },
+        "bote": {
+          "nome": "Bote da névoa"
+        },
+        "onda": {
+          "nome": "Onda do brejo"
+        },
+        "bolhas": {
+          "nome": "Bolhas de lodo"
+        }
+      },
+      "intro": "A névoa do brejo se move sozinha. Dois olhos amarelos sobem da água.",
+      "dicas": {
+        "0": "Na névoa, ela só ataca com o bote: esquive bem na hora e ela aparece.",
+        "1": "A Tempestade (água e vento) espanta a névoa por um tempo.",
+        "2": "A língua de lodo pode ser aparada."
+      }
+    },
+    "altaneiro": {
+      "nome": "Altaneiro",
+      "titulo": "O Gavião das Pedras",
+      "fases": {
+        "0": {
+          "nome": "Pedras altas"
+        },
+        "1": {
+          "nome": "Ciclone"
+        }
+      },
+      "golpes": {
+        "garras": {
+          "nome": "Garras cruzadas"
+        },
+        "penas": {
+          "nome": "Penas-lâmina"
+        },
+        "mergulho": {
+          "nome": "Mergulho"
+        },
+        "rajada": {
+          "nome": "Rajada"
+        }
+      },
+      "intro": "O vento para de repente. Uma sombra de asas passa sobre as pedras.",
+      "dicas": {
+        "0": "No ar ele quase não sente os golpes: espere o mergulho.",
+        "1": "Esquive do mergulho bem na hora e ele fica preso no chão.",
+        "2": "As penas-lâmina aparadas voltam para ele."
+      }
+    },
+    "grilhao": {
+      "nome": "Grilhão",
+      "titulo": "O Carcereiro de Musgo",
+      "fases": {
+        "0": {
+          "nome": "Guarda fechada"
+        },
+        "1": {
+          "nome": "Correntes soltas"
+        }
+      },
+      "golpes": {
+        "corrente": {
+          "nome": "Corrente tripla"
+        },
+        "martelo": {
+          "nome": "Martelo de musgo"
+        },
+        "salto": {
+          "nome": "Salto do carcereiro"
+        },
+        "grilhoes": {
+          "nome": "Grilhões"
+        }
+      },
+      "intro": "Correntes se arrastam no escuro. O Carcereiro de Musgo levanta o escudo.",
+      "dicas": {
+        "0": "De frente e de guarda, ele quase não sente os golpes.",
+        "1": "Apare as correntes e use o Quebra-guarda (leve, leve, pesado) para abrir a guarda.",
+        "2": "Fuja do salto: esquive bem na hora para ganhar um tempo de ataque."
+      }
+    },
+    "lumiara": {
+      "nome": "Lumiara",
+      "titulo": "A Tecelã de Espelhos",
+      "fases": {
+        "0": {
+          "nome": "Galeria"
+        },
+        "1": {
+          "nome": "Vitral partido"
+        },
+        "2": {
+          "nome": "Sol quebrado"
+        }
+      },
+      "golpes": {
+        "raio": {
+          "nome": "Raio refletido"
+        },
+        "leque": {
+          "nome": "Leque de luz"
+        },
+        "vitral": {
+          "nome": "Chuva de vitral"
+        }
+      },
+      "intro": "Cem reflexos viram a cabeça ao mesmo tempo. Só uma delas respira.",
+      "dicas": {
+        "0": "Só a verdadeira sente os golpes. Apare o raio para quebrar um espelho.",
+        "1": "Qualquer reação entre elementos quebra um espelho e o escudo de luz.",
+        "2": "A marca de luz dela volta sozinha: acerte com outro elemento."
+      }
+    }
+  },
+  "combate2": {
+    "combos": {
+      "0": {
+        "nome": "Patada"
+      },
+      "1": {
+        "nome": "Patada dupla"
+      },
+      "2": {
+        "nome": "Rodopio"
+      },
+      "3": {
+        "nome": "Pancada"
+      },
+      "4": {
+        "nome": "Impulso"
+      },
+      "5": {
+        "nome": "Quebra-guarda"
+      },
+      "6": {
+        "nome": "Esmagar"
+      }
+    }
+  },
+  "papeis": {
+    "comum": {
+      "nome": "Comum",
+      "dica": "Morde de perto."
+    },
+    "atirador": {
+      "nome": "Atirador",
+      "dica": "Atira de longe e foge quando você chega perto. Apare o tiro para devolvê-lo."
+    },
+    "curandeiro": {
+      "nome": "Curandeiro",
+      "dica": "Cura os outros. Um golpe interrompe a cura: derrube-o primeiro."
+    },
+    "escudeiro": {
+      "nome": "Escudeiro",
+      "dica": "Protege os outros de frente. Quebre a guarda com golpe pesado ou aparando."
+    },
+    "lider": {
+      "nome": "Líder do bando",
+      "dica": "Deixa o bando mais forte. Se cair, os outros podem fugir."
+    }
+  },
+  "reacoes": {
+    "vapor": {
+      "nome": "Vapor",
+      "texto": "Nuvem quente que cega quem está perto."
+    },
+    "labareda": {
+      "nome": "Labareda",
+      "texto": "O vento espalha o fogo."
+    },
+    "brasa": {
+      "nome": "Brasa",
+      "texto": "Deixa um chão de brasas que queima."
+    },
+    "clarao": {
+      "nome": "Clarão",
+      "texto": "Luz forte que cega."
+    },
+    "fogoFatuo": {
+      "nome": "Fogo-fátuo",
+      "texto": "Chama fria que queima e envenena."
+    },
+    "tempestade": {
+      "nome": "Tempestade",
+      "texto": "Raio e chuva: atordoa e acerta em volta."
+    },
+    "lama": {
+      "nome": "Lama",
+      "texto": "Prende os pés e deixa uma poça de lama."
+    },
+    "prisma": {
+      "nome": "Prisma",
+      "texto": "Arco de luz que cura quem acertou."
+    },
+    "mareNegra": {
+      "nome": "Maré Negra",
+      "texto": "Puxa os vizinhos para o alvo."
+    },
+    "tempestadeDeAreia": {
+      "nome": "Tempestade de Areia",
+      "texto": "Areia nos olhos de quem está perto."
+    },
+    "relampago": {
+      "nome": "Relâmpago",
+      "texto": "Um golpe de luz veloz que atordoa."
+    },
+    "uivo": {
+      "nome": "Uivo",
+      "texto": "Abala a postura e empurra."
+    },
+    "cristal": {
+      "nome": "Cristal",
+      "texto": "Prende o alvo em cristal."
+    },
+    "areiaMovedica": {
+      "nome": "Areia Movediça",
+      "texto": "O chão engole os pés de quem está perto."
+    },
+    "eclipse": {
+      "nome": "Eclipse",
+      "texto": "Luz e sombra se anulam: dano enorme e apaga as marcas."
+    },
+    "campos": {
+      "brasas": {
+        "nome": "Brasas"
+      },
+      "lama": {
+        "nome": "Lama"
+      }
+    }
+  }
+}

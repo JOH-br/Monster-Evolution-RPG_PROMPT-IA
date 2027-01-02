@@ -7,6 +7,7 @@ import type { Session } from '../systems/session';
 import { BIOMES } from '../world/biomes';
 import { el, Screen } from './dom';
 
+import { t as tr, L, ativarTextos, fmtListaOu } from '../i18n';
 export type ForgeTab = 'forjar' | 'runas' | 'desmontar';
 
 export interface ForgeActions {
@@ -17,7 +18,11 @@ export interface ForgeActions {
   close: () => void;
 }
 
-const TAB_LABEL: Record<ForgeTab, string> = { forjar: 'Forjar', runas: 'Runas', desmontar: 'Desmontar' };
+const TAB_LABEL: Record<ForgeTab, string> = {
+  forjar: L('interface.forgeScreen.tabLabel.forjar'),
+  runas: L('interface.forgeScreen.tabLabel.runas'),
+  desmontar: L('interface.forgeScreen.tabLabel.desmontar'),
+};
 
 /** The smith's forge: recipes with materials, rune fusion with the runeword list, and salvage. */
 export class ForgeScreen extends Screen {
@@ -38,14 +43,18 @@ export class ForgeScreen extends Screen {
       el(
         'div',
         { class: 'panel panel-wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'forge-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'forge-title' }, 'Forja do Malho'), walletEl),
+        el('div', { class: 'panel-head' }, el('h2', { id: 'forge-title' }, L('interface.forgeScreen.fixo.forja_malho')), walletEl),
         tabsEl,
         bodyEl,
         noteEl,
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-forja', onclick: () => actions.close() }, 'Fechar'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-forja', onclick: () => actions.close() },
+            L('interface.forgeScreen.fixo.fechar'),
+          ),
         ),
       ),
     );
@@ -74,7 +83,7 @@ export class ForgeScreen extends Screen {
 
   render(): void {
     const { session: s, free } = this.actions.get();
-    this.walletEl.textContent = `✦ ${s.wallet}${free ? ' · sandbox: grátis' : ''}`;
+    this.walletEl.textContent = `✦ ${s.wallet}${free ? tr('interface.forgeScreen.render.sandbox_gratis') : ''}`;
     this.tabsEl.replaceChildren(
       ...(Object.keys(TAB_LABEL) as ForgeTab[]).map((t) =>
         el(
@@ -111,13 +120,14 @@ export class ForgeScreen extends Screen {
             el(
               'div',
               { class: 'recipe-text' },
-              el('strong', {}, 'Molde desconhecido'),
+              el('strong', {}, tr('interface.forgeScreen.recipes.molde_desconhecido')),
               el(
                 'small',
                 {},
-                `${slotsFor(b.type)
-                  .map((x) => SLOT_LABEL[x])
-                  .join(' ou ')} · cai de monstros: ${b.biome ? BIOMES[b.biome].name : 'qualquer lugar'}`,
+                tr('interface.forgeScreen.recipes.cai_monstros', {
+                  lista: fmtListaOu(slotsFor(b.type).map((x) => SLOT_LABEL[x])),
+                  valor: b.biome ? BIOMES[b.biome].name : tr('interface.forgeScreen.recipes.qualquer_lugar'),
+                }),
               ),
             ),
           );
@@ -135,9 +145,11 @@ export class ForgeScreen extends Screen {
             el(
               'small',
               {},
-              `${slotsFor(b.type)
-                .map((x) => SLOT_LABEL[x])
-                .join(' ou ')} · ${stats.join(', ')} · nível ${b.level}+`,
+              tr('interface.forgeScreen.recipes.nivel', {
+                lista: fmtListaOu(slotsFor(b.type).map((x) => SLOT_LABEL[x])),
+                lista2: stats.join(', '),
+                level: b.level,
+              }),
             ),
             el(
               'ul',
@@ -146,9 +158,15 @@ export class ForgeScreen extends Screen {
                 const have = countOf(s.inventory, m);
                 return el('li', { class: have >= q ? 'have' : 'lack' }, `${ITEMS[m].icon} ${ITEMS[m].name} ${Math.min(have, q)}/${q}${have >= q ? ' ✓' : ''}`);
               }),
-              el('li', { class: s.wallet >= b.brilhos || free ? 'have' : 'lack' }, `✦ ${b.brilhos} Brilhos`),
+              el('li', { class: s.wallet >= b.brilhos || free ? 'have' : 'lack' }, tr('interface.forgeScreen.recipes.brilhos', { brilhos: b.brilhos })),
               // Phase 32: a refining material in the bag makes the piece of its grade.
-              FORGE_REFINO[id] ? el('li', { class: refinoOf(s, id) ? 'have' : 'lack' }, `Refino: ${FORGE_REFINO[id]!.qty}× ${ITEMS[FORGE_REFINO[id]!.item].name} (peça melhor)`) : null,
+              FORGE_REFINO[id]
+                ? el(
+                    'li',
+                    { class: refinoOf(s, id) ? 'have' : 'lack' },
+                    tr('interface.forgeScreen.recipes.refino_peca_melhor', { qty: FORGE_REFINO[id]!.qty, nome: ITEMS[FORGE_REFINO[id]!.item].name }),
+                  )
+                : null,
             ),
           ),
           el(
@@ -158,17 +176,19 @@ export class ForgeScreen extends Screen {
               type: 'button',
               'data-forge': id,
               disabled: !!block,
-              title: block ?? 'Forjar',
+              title: block ?? tr('interface.forgeScreen.recipes.forjar'),
               onclick: () => this.actions.craft(id),
             },
-            block ? 'Falta' : 'Forjar',
+            block ? tr('interface.forgeScreen.recipes.falta') : tr('interface.forgeScreen.recipes.forjar'),
           ),
         );
       }),
       el(
         'p',
         { class: 'muted' },
-        `Chances: ${(['comum', 'incomum', 'raro', 'epico', 'lendario'] as const).map((r) => RARITIES[r].name).join(' → ')}. Quanto maior o nível, melhores as chances.`,
+        tr('interface.forgeScreen.recipes.chances_quanto_maior_nivel', {
+          lista: (['comum', 'incomum', 'raro', 'epico', 'lendario'] as const).map((r) => RARITIES[r].name).join(' → '),
+        }),
       ),
     );
   }
@@ -188,14 +208,16 @@ export class ForgeScreen extends Screen {
           ? el(
               'button',
               { class: 'btn btn-small', type: 'button', 'data-fuse': id, disabled: !can, onclick: () => this.actions.fuse(id) },
-              can ? `Fundir 3${free ? '' : ` (${fuseCost(d.tier ?? 1)} ✦)`}` : `Precisa de 3`,
+              can
+                ? tr('interface.forgeScreen.runes.fundir_3', { valor: free ? '' : ` (${fuseCost(d.tier ?? 1)} ✦)` })
+                : tr('interface.forgeScreen.runes.precisa_3'),
             )
-          : el('small', { class: 'muted' }, 'Nível máximo'),
+          : el('small', { class: 'muted' }, tr('interface.forgeScreen.runes.nivel_maximo')),
       );
     });
     return [
-      el('div', { class: 'rune-list' }, ...(list.length ? list : [el('p', { class: 'muted' }, 'Nenhuma runa na bolsa.')])),
-      el('h3', { class: 'mini-title' }, 'Palavras rúnicas'),
+      el('div', { class: 'rune-list' }, ...(list.length ? list : [el('p', { class: 'muted' }, tr('interface.forgeScreen.runes.nenhuma_runa_bolsa'))])),
+      el('h3', { class: 'mini-title' }, tr('interface.forgeScreen.runes.palavras_runicas')),
       el(
         'ul',
         { class: 'runeword-list' },
@@ -212,7 +234,7 @@ export class ForgeScreen extends Screen {
   }
 
   private salvageList(s: Session): HTMLElement {
-    if (!s.gear.bag.length) return el('p', { class: 'muted' }, 'Nada guardado para desmontar. Peças equipadas precisam ser guardadas antes.');
+    if (!s.gear.bag.length) return el('p', { class: 'muted' }, tr('interface.forgeScreen.salvageList.nada_guardado_desmontar_pecas'));
     return el(
       'div',
       { class: 'recipe-list' },
@@ -230,7 +252,11 @@ export class ForgeScreen extends Screen {
             el(
               'small',
               {},
-              `${RARITIES[it.rarity].name} · devolve ${b.materials.map(([m, q]) => `${Math.max(1, Math.floor(q / 2))}× ${ITEMS[m].name}`).join(', ')}${it.sockets.some(Boolean) ? ' e as runas' : ''}`,
+              tr('interface.forgeScreen.salvageList.devolve', {
+                nome: RARITIES[it.rarity].name,
+                lista: b.materials.map(([m, q]) => `${Math.max(1, Math.floor(q / 2))}× ${ITEMS[m].name}`).join(', '),
+                valor: it.sockets.some(Boolean) ? tr('interface.forgeScreen.salvageList.runas') : '',
+              }),
             ),
           ),
           el(
@@ -247,10 +273,13 @@ export class ForgeScreen extends Screen {
                 }
               },
             },
-            confirming ? 'Confirmar' : 'Desmontar',
+            confirming ? tr('interface.forgeScreen.salvageList.confirmar') : tr('interface.forgeScreen.salvageList.desmontar'),
           ),
         );
       }),
     );
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(TAB_LABEL);

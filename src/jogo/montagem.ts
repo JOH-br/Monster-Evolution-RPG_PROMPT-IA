@@ -57,6 +57,7 @@ import { SPAWN } from './comum';
 import type { QualityPreset } from '../core/quality';
 import type { Game } from '../game';
 
+import { t as tr } from '../i18n';
 /** Montagem do jogo: o que o construtor de Game cria, em etapas, na mesma ordem de antes (fase 35). */
 export class MontagemPart {
   /** O mundo fixo: árvores e pedras (menos onde há lugares), arbustos, veios, blocos do mapa, aldeias, Fenda e altares. */
@@ -269,7 +270,7 @@ export class MontagemPart {
         this.tipsSeen.clear();
         this.store.set(TIPS_KEY, '[]');
         this.playSeconds = 0;
-        this.toast('As dicas vão aparecer de novo.', 'info');
+        this.toast(tr('jogo.montagem.montarTelas.dicas_vao_aparecer_novo'), 'info');
       },
     });
     this.controlsScreen = new ControlsScreen({
@@ -311,7 +312,7 @@ export class MontagemPart {
           this.audio.click();
           this.refreshSpells(this.p1, true);
           this.skillScreen.render();
-          this.skillScreen.note('Aprendido.');
+          this.skillScreen.note(tr('jogo.montagem.montarTelas.aprendido'));
           this.saveNow();
         }
       },
@@ -331,7 +332,9 @@ export class MontagemPart {
         const back = respecSkills(s.monster, effectiveAffinity(s));
         this.refreshSpells(this.p1, true);
         this.skillScreen.render();
-        this.skillScreen.note(`${back} ponto(s) devolvido(s)${cost ? ` por ${cost} Brilhos` : ''}.`);
+        this.skillScreen.note(
+          tr('jogo.montagem.montarTelas.ponto_s_devolvido_s', { n: back, valor: cost ? tr('jogo.montagem.montarTelas.por_brilhos', { cost }) : '' }),
+        );
         this.audio.click();
         this.saveNow();
       },
@@ -369,7 +372,7 @@ export class MontagemPart {
       },
       abandon: (id) => {
         if (abandonQuest(this.p1.requireSession(), id)) {
-          this.toast('Missão abandonada. Pode aceitar de novo com quem a deu.', 'info');
+          this.toast(tr('jogo.montagem.montarTelas.missao_abandonada_pode_aceitar'), 'info');
           this.journal.render();
           this.saveNow();
         }
@@ -493,7 +496,7 @@ export class MontagemPart {
     window.addEventListener('resize', () => this.gfx.resize());
     window.addEventListener('gamepadconnected', (e) => {
       this.pads.set(e.gamepad.index, this.pads.get(e.gamepad.index) ?? new GamepadSource(e.gamepad.index));
-      this.toast(`Controle ${e.gamepad.index + 1} conectado.`, 'info');
+      this.toast(tr('jogo.montagem.ligarEventos.controle_conectado', { valor: e.gamepad.index + 1 }), 'info');
     });
     window.addEventListener('gamepaddisconnected', (e) => {
       this.pads.delete(e.gamepad.index);

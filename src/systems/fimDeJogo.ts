@@ -1,6 +1,18 @@
 import { hashCell } from '../core/rng';
 import { BOSS_IDS, CREATURES, isBossId, type BossId, type CreatureId } from '../data/bosses';
-import { CORRIDA, DESAFIO, ESPECIES_DESAFIO, MARCOS, RECOMPENSA_MARCO, RECOMPENSA_MARCO_CHEFE, REGRA_IDS, REGRAS_ESPECIAIS, SEM_FIM, type RegraEspecialDef, type RegraEspecialId } from '../data/fimDeJogo';
+import {
+  CORRIDA,
+  DESAFIO,
+  ESPECIES_DESAFIO,
+  MARCOS,
+  RECOMPENSA_MARCO,
+  RECOMPENSA_MARCO_CHEFE,
+  REGRA_IDS,
+  REGRAS_ESPECIAIS,
+  SEM_FIM,
+  type RegraEspecialDef,
+  type RegraEspecialId,
+} from '../data/fimDeJogo';
 import { ITEMS } from '../data/items';
 import { RECEITAS } from '../data/receitas';
 import { RIFT_MODIFIER_IDS, RIFT_MODIFIERS, type RiftModifierDef, type RiftModifierId } from '../data/riftModifiers';
@@ -10,6 +22,7 @@ import { aprenderReceita, RECORDES_SAVE_MAX, type RecordeLocal } from './extrasS
 import { addItem } from './inventory';
 import type { Session } from './session';
 
+import { t as tr } from '../i18n';
 /**
  * Fim de jogo (fase 38): desafio da semana (a mesma semente para todos), corrida de chefes, Fenda sem fim e
  * bestiário com recompensas. Sem Math.random, sem fuso e sem idioma: o mesmo resultado em qualquer aparelho.
@@ -66,7 +79,12 @@ export function desafioDaSemana(semana: number): DesafioSemanal {
     const count = Math.max(1, Math.min(DESAFIO.maxPorOnda, 2 + w + foes));
     const eliteCount = Math.min(count, (w === DESAFIO.ondas - 1 ? 2 : w >= 2 ? 1 : 0) + elites);
     const onda: RiftFoe[] = [];
-    for (let i = 0; i < count; i++) onda.push({ species: ESPECIES_DESAFIO[h(100 + w * 16 + i) % ESPECIES_DESAFIO.length], level: nivel + (w === DESAFIO.ondas - 1 ? 1 : 0), elite: i < eliteCount });
+    for (let i = 0; i < count; i++)
+      onda.push({
+        species: ESPECIES_DESAFIO[h(100 + w * 16 + i) % ESPECIES_DESAFIO.length],
+        level: nivel + (w === DESAFIO.ondas - 1 ? 1 : 0),
+        elite: i < eliteCount,
+      });
     ondas.push(onda);
   }
   const total = ondas.reduce((a, o) => a + o.length, 0);
@@ -192,7 +210,11 @@ export function planoSemFim(andar: number, semente: number, nivelMonstro: number
     const count = Math.max(1, Math.min(SEM_FIM.maxPorOnda, 2 + w + Math.floor(a / 3) + foes));
     const e = Math.min(count, (w === 2 ? (a >= 6 ? 2 : a >= 3 ? 1 : 0) : 0) + elites);
     waves.push(
-      Array.from({ length: count }, (_, i) => ({ species: WILD_IDS[hashCell(semente, a * 31 + w * 7 + i, 0x51f) % WILD_IDS.length] as WildSpeciesId, level: level + (w === 2 ? 1 : 0), elite: i < e })),
+      Array.from({ length: count }, (_, i) => ({
+        species: WILD_IDS[hashCell(semente, a * 31 + w * 7 + i, 0x51f) % WILD_IDS.length] as WildSpeciesId,
+        level: level + (w === 2 ? 1 : 0),
+        elite: i < e,
+      })),
     );
   }
   const total = waves.reduce((n, w) => n + w.length, 0);
@@ -242,7 +264,14 @@ export function marcoDe(s: Session, id: CreatureId): MarcoBestiario {
   const limites = chefe ? MARCOS.chefe : MARCOS.selvagem;
   let alcancados = 0;
   for (let i = 0; i < 3; i++) if ((i === 0 && !chefe ? visto : valor >= limites[i]) && alcancados === i) alcancados++;
-  return { id, chefe, alcancados, resgatados: Math.min(alcancados, s.extras.fim.bestiario[id] ?? 0), valor, proximo: alcancados < 3 ? limites[alcancados] : null };
+  return {
+    id,
+    chefe,
+    alcancados,
+    resgatados: Math.min(alcancados, s.extras.fim.bestiario[id] ?? 0),
+    valor,
+    proximo: alcancados < 3 ? limites[alcancados] : null,
+  };
 }
 
 export const marcosDoBestiario = (s: Session): MarcoBestiario[] => CRIATURAS_BESTIARIO().map((id) => marcoDe(s, id));
@@ -251,14 +280,14 @@ export const marcosDoBestiario = (s: Session): MarcoBestiario[] => CRIATURAS_BES
 export function resgatarMarco(s: Session, id: CreatureId): { ok: boolean; message: string } {
   const m = marcoDe(s, id);
   const ja = s.extras.fim.bestiario[id] ?? 0;
-  if (ja >= m.alcancados) return { ok: false, message: 'Nada para resgatar agora.' };
+  if (ja >= m.alcancados) return { ok: false, message: tr('sistemas.fimDeJogo.resgatarMarco.nada_resgatar_agora') };
   const r = (m.chefe ? RECOMPENSA_MARCO_CHEFE : RECOMPENSA_MARCO)[ja];
   s.wallet += r.brilhos;
   const notas = [`${r.brilhos} Brilhos`];
   for (const [item, n] of r.items ?? []) if (addItem(s.inventory, item, n)) notas.push(`${n}× ${ITEMS[item].name}`);
   if (r.receita && aprenderReceita(s.extras, r.receita)) notas.push(`receita: ${RECEITAS[r.receita].nome}`);
   s.extras.fim.bestiario[id] = ja + 1;
-  return { ok: true, message: `Recompensa: ${notas.join(', ')}.` };
+  return { ok: true, message: tr('sistemas.fimDeJogo.resgatarMarco.recompensa', { lista: notas.join(', ') }) };
 }
 
 /** Todas as criaturas com os 3 marcos alcançados. */

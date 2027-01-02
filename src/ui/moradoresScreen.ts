@@ -9,6 +9,7 @@ import type { Session } from '../systems/session';
 import { el, Screen } from './dom';
 import { coracoesEl, medidor } from './v4comum';
 
+import { t, L } from '../i18n';
 /**
  * Moradores (fase 37): a afinidade com cada um, os gostos que já se descobriu, as três histórias e o pedido
  * pessoal. Quando o monstro está perto de um morador, dá para escolher um presente da bolsa.
@@ -33,20 +34,24 @@ export class MoradoresScreen extends Screen {
   private atual: NpcId = MORADOR_IDS[0];
 
   constructor(private readonly actions: MoradoresActions) {
-    const listEl = el('nav', { class: 'lore-caps', 'aria-label': 'Moradores' });
+    const listEl = el('nav', { class: 'lore-caps', 'aria-label': L('interface.moradoresScreen.fixo.moradores') });
     const bodyEl = el('div', { class: 'v4-body' });
     const msgEl = el('p', { class: 'v4-msg', role: 'status' });
     super(
-      'v4-screen moradores-screen',
+      L('interface.moradoresScreen.fixo.v4_screen_moradores_screen'),
       el(
         'div',
         { class: 'panel panel-wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mor-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'mor-title' }, 'Moradores')),
+        el('div', { class: 'panel-head' }, el('h2', { id: 'mor-title' }, L('interface.moradoresScreen.fixo.moradores'))),
         el('div', { class: 'v4-cols' }, el('div', { class: 'v4-body' }, listEl), el('div', {}, bodyEl, msgEl)),
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-moradores', onclick: () => actions.fechar() }, 'Fechar'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-moradores', onclick: () => actions.fechar() },
+            L('interface.moradoresScreen.fixo.fechar'),
+          ),
         ),
       ),
     );
@@ -100,38 +105,73 @@ export class MoradoresScreen extends Screen {
         'div',
         { class: 'v4-row' },
         coracoesEl(r.coracoes, CORACOES_MAX),
-        el('small', { class: 'muted' }, proximo ? `${r.pontos}/${proximo} para o próximo coração` : 'Amizade completa!'),
+        el(
+          'small',
+          { class: 'muted' },
+          proximo
+            ? t('interface.moradoresScreen.detalhe.proximo_coracao', { pontos: r.pontos, proximo })
+            : t('interface.moradoresScreen.detalhe.amizade_completa'),
+        ),
       ),
       medidor(r.pontos / r.max),
       el(
         'div',
         { class: 'v4-card' },
-        el('small', {}, `Dia favorito: ${DIAS_SEMANA[d.diaFavorito]}${r.favoritoHoje ? ' (hoje! presentes valem o dobro)' : ''}`),
-        el('small', {}, `Ama: ${lista(g.amados)}`),
-        el('small', {}, `Gosta: ${lista(g.gosta)}`),
-        el('small', {}, `Não gosta: ${lista(g.naoGosta)}`),
-        el('small', {}, r.presenteHoje ? 'Já ganhou presente hoje.' : 'Aceita um presente hoje.'),
+        el(
+          'small',
+          {},
+          t('interface.moradoresScreen.detalhe.dia_favorito', {
+            valor: DIAS_SEMANA[d.diaFavorito],
+            valor2: r.favoritoHoje ? t('interface.moradoresScreen.detalhe.hoje_presentes_valem_dobro') : '',
+          }),
+        ),
+        el('small', {}, t('interface.moradoresScreen.detalhe.ama', { lista: lista(g.amados) })),
+        el('small', {}, t('interface.moradoresScreen.detalhe.gosta', { lista: lista(g.gosta) })),
+        el('small', {}, t('interface.moradoresScreen.detalhe.nao_gosta', { lista: lista(g.naoGosta) })),
+        el(
+          'small',
+          {},
+          r.presenteHoje ? t('interface.moradoresScreen.detalhe.ja_ganhou_presente_hoje') : t('interface.moradoresScreen.detalhe.aceita_presente_hoje'),
+        ),
       ),
-      el('h4', { class: 'mini-title' }, 'Histórias'),
+      el('h4', { class: 'mini-title' }, t('interface.moradoresScreen.detalhe.historias')),
       ...d.historias.map((h, i) =>
         r.coracoes >= CORACOES_HISTORIA[i]
           ? el('p', { class: 'mor-story', 'data-historia': String(i) }, h)
           : el(
               'p',
               { class: 'mor-story locked', 'data-historia': String(i) },
-              `Com ${CORACOES_HISTORIA[i]} ${CORACOES_HISTORIA[i] === 1 ? 'coração' : 'corações'}.`,
+              t('interface.moradoresScreen.detalhe.com', {
+                valor: CORACOES_HISTORIA[i],
+                valor2: CORACOES_HISTORIA[i] === 1 ? t('interface.moradoresScreen.detalhe.coracao') : t('interface.moradoresScreen.detalhe.coracoes'),
+              }),
             ),
       ),
       el(
         'small',
         { class: 'muted' },
-        `Com 3 corações: ${d.marco3.receita ? `a receita de ${RECEITAS[d.marco3.receita].nome}` : `${d.marco3.item[1]}× ${ITEMS[d.marco3.item[0]].name}`}. Com 5: ${d.marco5[1]}× ${ITEMS[d.marco5[0]].name}.`,
+        t('interface.moradoresScreen.detalhe.3_coracoes_5', {
+          valor: d.marco3.receita
+            ? t('interface.moradoresScreen.detalhe.receita', { nome: RECEITAS[d.marco3.receita].nome })
+            : `${d.marco3.item[1]}× ${ITEMS[d.marco3.item[0]].name}`,
+          valor2: d.marco5[1],
+          nome: ITEMS[d.marco5[0]].name,
+        }),
       ),
       pedido
         ? el(
             'p',
             { class: 'muted', 'data-pedido': pedido.id },
-            `Pedido pessoal: ${r.coracoes < CORACOES_PEDIDO ? `com ${CORACOES_PEDIDO} corações.` : estado === 'entregue' ? `"${pedido.title}" (feito).` : estado ? `"${pedido.title}" (em andamento).` : `"${pedido.title}" (fale com ${NPCS[npc].name}).`}`,
+            t('interface.moradoresScreen.detalhe.pedido_pessoal', {
+              valor:
+                r.coracoes < CORACOES_PEDIDO
+                  ? t('interface.moradoresScreen.detalhe.coracoes2', { CORACOES_PEDIDO })
+                  : estado === 'entregue'
+                    ? t('interface.moradoresScreen.detalhe.feito', { pedidoTitle: pedido.title })
+                    : estado
+                      ? t('interface.moradoresScreen.detalhe.andamento', { pedidoTitle: pedido.title })
+                      : t('interface.moradoresScreen.detalhe.fale', { pedidoTitle: pedido.title, nome: NPCS[npc].name }),
+            }),
           )
         : null,
       perto && this.actions.presentear && !r.presenteHoje ? this.presentes(s, npc) : null,
@@ -143,7 +183,7 @@ export class MoradoresScreen extends Screen {
     return el(
       'div',
       {},
-      el('h4', { class: 'mini-title' }, 'Dar um presente'),
+      el('h4', { class: 'mini-title' }, t('interface.moradoresScreen.presentes.dar_presente')),
       itens.length
         ? el(
             'div',
@@ -166,7 +206,7 @@ export class MoradoresScreen extends Screen {
               ),
             ),
           )
-        : el('p', { class: 'muted' }, 'A bolsa está vazia.'),
+        : el('p', { class: 'muted' }, t('interface.moradoresScreen.presentes.bolsa_esta_vazia')),
     );
   }
 }

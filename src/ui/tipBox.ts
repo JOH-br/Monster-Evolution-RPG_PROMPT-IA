@@ -5,6 +5,7 @@ import type { InputDevice } from '../input/prompts';
 import { el } from './dom';
 import { keyChip } from './keyChip';
 
+import { t as tr } from '../i18n';
 /** A small card that shows one first-time tip at a time (phase 20). */
 export class TipBox {
   readonly root = el('div', { class: 'tip-box hidden', role: 'status', 'aria-live': 'polite' });
@@ -45,7 +46,17 @@ export class TipBox {
     this.root.replaceChildren(
       el('div', { class: 'tip-head' }, el('span', { class: 'tip-icon' }, '💡'), el('strong', {}, t.title)),
       body,
-      el('button', { class: 'tip-close', type: 'button', 'aria-label': 'Fechar dica', 'data-action': 'fechar-dica', onclick: () => this.close() }, '✕'),
+      el(
+        'button',
+        {
+          class: 'tip-close',
+          type: 'button',
+          'aria-label': tr('interface.tipBox.render.fechar_dica'),
+          'data-action': 'fechar-dica',
+          onclick: () => this.close(),
+        },
+        '✕',
+      ),
     );
   }
 

@@ -9,6 +9,7 @@ import { countOf, removeItem } from './inventory';
 import type { Session } from './session';
 import { dayOf } from './training';
 
+import { t, L, ativarTextos } from '../i18n';
 /**
  * Companheiro (fase 36): um selvagem que o jogador ajudou passa a seguir e lutar junto. Só um de cada vez.
  * Tudo puro: o jogo passa a posição do jogador e dos selvagens, e aplica a mordida que sai daqui.
@@ -39,7 +40,11 @@ export const COMPANHEIRO = {
   chanceNecessidade: 12,
 } as const;
 
-export const NECESSIDADE_LABEL: Record<Necessidade, string> = { ferido: 'Ferido', faminto: 'Com fome', sedento: 'Com sede' };
+export const NECESSIDADE_LABEL: Record<Necessidade, string> = {
+  ferido: L('sistemas.companheiro.necessidadeLabel.ferido'),
+  faminto: L('sistemas.companheiro.necessidadeLabel.faminto'),
+  sedento: L('sistemas.companheiro.necessidadeLabel.sedento'),
+};
 const NECESSIDADES: readonly Necessidade[] = ['ferido', 'faminto', 'sedento'];
 /** A comida que cada espécie aceita quando está com fome (espécies novas caem na fruta). */
 export const COMIDA_PREFERIDA: Partial<Record<WildSpeciesId, ItemId>> = { rasteiro: 'frutaDoce', geadinho: 'peixe', escaldante: 'carneTostada' };
@@ -68,7 +73,7 @@ export interface AjudaResult {
 /** Dá ao selvagem o que ele precisa. Ele vira "grato" e pode ser chamado para o grupo. */
 export function ajudarSelvagem(s: Session, w: { id: number; species: WildSpeciesId; level: number }, n: Necessidade): AjudaResult {
   const item = itemParaNecessidade(w.species, n);
-  if (countOf(s.inventory, item) < 1) return { ok: false, message: `Precisa de ${ITEMS[item].name}.` };
+  if (countOf(s.inventory, item) < 1) return { ok: false, message: t('sistemas.companheiro.ajudarSelvagem.precisa', { nome: ITEMS[item].name }) };
   removeItem(s.inventory, item, 1);
   const e = s.extras;
   const dia = dayOf(s.clock);
@@ -85,7 +90,7 @@ export function ajudarSelvagem(s: Session, w: { id: number; species: WildSpecies
   e.ajudados.push(a);
   if (e.ajudados.length > AJUDADOS_MAX) e.ajudados.shift();
   e.ajudadosTotal++;
-  return { ok: true, message: `${a.nome} ficou grato. Fale com ele para andar junto.`, ajudado: a };
+  return { ok: true, message: t('sistemas.companheiro.ajudarSelvagem.ficou_grato_fale_ele', { nome: a.nome }), ajudado: a };
 }
 
 // ---------- Entrar e sair do grupo ----------
@@ -116,7 +121,15 @@ export function criarCompanheiro(a: Ajudado, nivelJogador: number, x: number, z:
   };
 }
 
-const paraAjudado = (c: Companheiro): Ajudado => ({ uid: c.uid, especie: c.especie, nivel: c.nivel, semente: c.semente, paleta: c.paleta, nome: c.nome, dia: c.dia });
+const paraAjudado = (c: Companheiro): Ajudado => ({
+  uid: c.uid,
+  especie: c.especie,
+  nivel: c.nivel,
+  semente: c.semente,
+  paleta: c.paleta,
+  nome: c.nome,
+  dia: c.dia,
+});
 
 /**
  * Chama um ajudado para o grupo. Com outro já no grupo, só troca com `trocar` (o antigo volta para a lista).
@@ -125,13 +138,14 @@ const paraAjudado = (c: Companheiro): Ajudado => ({ uid: c.uid, especie: c.espec
 export function convidarCompanheiro(s: Session, uid: number, px: number, pz: number, trocar = false): { ok: boolean; message: string } {
   const e = s.extras;
   const i = e.ajudados.findIndex((a) => a.uid === uid);
-  if (i < 0) return { ok: false, message: 'Esse selvagem não está por perto.' };
-  if (e.companheiro && !trocar) return { ok: false, message: `${e.companheiro.nome} já anda com você. Confirme para trocar.` };
+  if (i < 0) return { ok: false, message: t('sistemas.companheiro.convidarCompanheiro.esse_selvagem_nao_esta') };
+  if (e.companheiro && !trocar)
+    return { ok: false, message: t('sistemas.companheiro.convidarCompanheiro.ja_anda_voce_confirme', { nome: e.companheiro.nome }) };
   const [a] = e.ajudados.splice(i, 1);
   if (e.companheiro) e.ajudados.push(paraAjudado(e.companheiro));
   while (e.ajudados.length > AJUDADOS_MAX) e.ajudados.shift();
   e.companheiro = criarCompanheiro(a, s.monster.level, px + 1.5, pz + 1.5);
-  return { ok: true, message: `${a.nome} agora anda com você.` };
+  return { ok: true, message: t('sistemas.companheiro.convidarCompanheiro.agora_anda_voce', { nome: a.nome }) };
 }
 
 /** Manda o companheiro para casa (ele continua na lista de ajudados). */
@@ -292,3 +306,6 @@ export function vitoriaDoCompanheiro(c: Companheiro): void {
 
 /** Selvagens não mordem um companheiro desmaiado. */
 export const companheiroAlvejavel = (c: Companheiro | null): c is Companheiro => !!c && c.estado !== 'desmaiado';
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(COMPANHEIRO, NECESSIDADE_LABEL, NECESSIDADES, COMIDA_PREFERIDA);

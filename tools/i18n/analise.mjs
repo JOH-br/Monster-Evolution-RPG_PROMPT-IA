@@ -49,7 +49,7 @@ export function pareceTexto(s, contextoVisivel = false) {
   if (/^[a-z][a-zA-Z0-9_]*$/.test(s)) return contextoVisivel && s.length > 2; // id, enum, classe
   if (/^[A-Z][a-z]+[A-Z]\w*$/.test(s)) return false; // CamelCase técnico
   if (/^[A-Z0-9_]+$/.test(s)) return contextoVisivel && s.length > 1; // SIGLA
-  return /\s/.test(s) || /[À-ÿ]/.test(s) || /^[A-ZÀ-Ý][a-zà-ÿ]/.test(s) || /[.!?…:]$/.test(s) || contextoVisivel;
+  return /\s/.test(s) || /[À-ÖØ-öø-ÿ]/.test(s) || /^[A-ZÀ-Ý][a-zà-ÿ]/.test(s) || /[.!?…:]$/.test(s) || contextoVisivel;
 }
 
 export function analisar(codigo) {
@@ -187,9 +187,9 @@ export function candidato(no, pais) {
     if (no.expressions.length === 0) return pareceTexto(s, c.visivel);
     // Com expressões: só conta se as partes fixas tiverem palavras (não só unidades e pontuação).
     // Pedaços de chave ou nome interno (`npc-${id}`, `leito:${x}`): sem espaço, sem Maiúscula, sem acento.
-    if (!/\s/.test(s.trim()) && !/^[A-ZÀ-Ý]/.test(s) && !/[À-ÿ]/.test(s) && !/[!?…]/.test(s)) return false;
+    if (!/\s/.test(s.trim()) && !/^[A-ZÀ-Ý]/.test(s) && !/[À-ÖØ-öø-ÿ]/.test(s) && !/[!?…]/.test(s)) return false;
     const letras = s.replace(/\b(s|m|h|ms|km|px|x|min|hp|xp|lv)\b/gi, '');
-    return /\p{L}{2,}/u.test(letras) || /[À-ÿ]/.test(letras);
+    return /\p{L}{2,}/u.test(letras) || /[À-ÖØ-öø-ÿ]/.test(letras);
   }
   return false;
 }

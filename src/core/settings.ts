@@ -2,11 +2,16 @@ import { DEFAULT_BINDINGS, sanitizeBindings, type Bindings } from '../input/bind
 import { clamp } from './math';
 import type { KeyValueStore } from './storage';
 
+import { L, ativarTextos } from '../i18n';
 export type Quality = 'baixa' | 'media' | 'alta';
 export type TouchMode = 'auto' | 'sempre' | 'nunca';
 export type Difficulty = 'facil' | 'normal' | 'dificil';
 export const DIFFICULTIES: readonly Difficulty[] = ['facil', 'normal', 'dificil'];
-export const DIFFICULTY_LABEL: Record<Difficulty, string> = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' };
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+  facil: L('sistemas.settings.difficultyLabel.facil'),
+  normal: L('sistemas.settings.difficultyLabel.normal'),
+  dificil: L('sistemas.settings.difficultyLabel.dificil'),
+};
 /** Damage the player takes and wild HP, per difficulty. */
 export const DIFFICULTY_MODS: Record<Difficulty, { damageTaken: number; wildHp: number }> = {
   facil: { damageTaken: 0.6, wildHp: 0.85 },
@@ -20,13 +25,21 @@ export const QUALITIES: readonly Quality[] = ['baixa', 'media', 'alta'];
 /** HUD layout (phase 20): everything, a slimmer card, or only what matters right now. */
 export type HudMode = 'completo' | 'compacto' | 'minimo';
 export const HUD_MODES: readonly HudMode[] = ['completo', 'compacto', 'minimo'];
-export const HUD_MODE_LABEL: Record<HudMode, string> = { completo: 'Completo', compacto: 'Compacto', minimo: 'Mínimo' };
+export const HUD_MODE_LABEL: Record<HudMode, string> = {
+  completo: L('sistemas.settings.hudModeLabel.completo'),
+  compacto: L('sistemas.settings.hudModeLabel.compacto'),
+  minimo: L('sistemas.settings.hudModeLabel.minimo'),
+};
 export const TOUCH_MODES: readonly TouchMode[] = ['auto', 'sempre', 'nunca'];
 
 /** Perfil de saída do som (fase 29): automático pelo aparelho, PC (fones e caixas) ou alto-falante do celular. */
 export type SaidaDeSom = 'auto' | 'pc' | 'celular';
 export const SAIDAS_DE_SOM: readonly SaidaDeSom[] = ['auto', 'pc', 'celular'];
-export const SAIDA_DE_SOM_LABEL: Record<SaidaDeSom, string> = { auto: 'Automática', pc: 'Fones e caixas', celular: 'Celular' };
+export const SAIDA_DE_SOM_LABEL: Record<SaidaDeSom, string> = {
+  auto: L('sistemas.settings.saidaDeSomLabel.auto'),
+  pc: L('sistemas.settings.saidaDeSomLabel.pc'),
+  celular: L('sistemas.settings.saidaDeSomLabel.celular'),
+};
 
 export interface Settings {
   /**
@@ -178,3 +191,21 @@ export function touchControlsVisible(settings: Settings, device: DeviceInfo): bo
   const mode = settings.controls.touchControls;
   return mode === 'sempre' || (mode === 'auto' && device.touch);
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(
+  DIFFICULTIES,
+  DIFFICULTY_LABEL,
+  DIFFICULTY_MODS,
+  TEXT_SCALE_MIN,
+  TEXT_SCALE_MAX,
+  QUALITIES,
+  HUD_MODES,
+  HUD_MODE_LABEL,
+  TOUCH_MODES,
+  SAIDAS_DE_SOM,
+  SAIDA_DE_SOM_LABEL,
+  SETTINGS_KEY,
+  SENSITIVITY_MIN,
+  SENSITIVITY_MAX,
+);

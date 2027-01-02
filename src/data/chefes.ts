@@ -14,6 +14,7 @@ import type { DefesaGolpe } from '../systems/eventosCombate';
 import type { Arena31Id, MasmorraId } from './lugares31';
 import type { RuneFamily } from './items';
 
+import { L, ativarTextos } from '../i18n';
 export type ChefeId = 'brumagoa' | 'altaneiro' | 'grilhao' | 'lumiara';
 export const CHEFE_IDS: readonly ChefeId[] = ['brumagoa', 'altaneiro', 'grilhao', 'lumiara'];
 
@@ -161,8 +162,8 @@ const criatura = (
 export const CHEFES: Record<ChefeId, ChefeDef> = {
   brumagoa: {
     id: 'brumagoa',
-    nome: 'Brumagoa',
-    titulo: 'A Mãe da Névoa',
+    nome: L('combate.chefes.brumagoa.nome'),
+    titulo: L('combate.chefes.brumagoa.titulo'),
     elemento: 'agua',
     nivel: 12,
     minNivel: 11,
@@ -176,14 +177,14 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     fases: [
       {
         em: 1,
-        nome: 'Brejo',
+        nome: L('combate.chefes.brumagoa.fases.0.nome'),
         golpes: ['lingua', 'onda'],
         intervalo: 3400,
         mecanicas: { nevoa: { cada: 16000, dura: 6000, duraAssistido: 4000, boteCada: 2000 } },
       },
       {
         em: 0.55,
-        nome: 'Névoa fechada',
+        nome: L('combate.chefes.brumagoa.fases.1.nome'),
         golpes: ['lingua', 'onda', 'bolhas'],
         intervalo: 2900,
         mecanicas: { nevoa: { cada: 12000, dura: 8000, duraAssistido: 4500, boteCada: 1800 } },
@@ -192,7 +193,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     golpes: {
       lingua: g({
         id: 'lingua',
-        nome: 'Língua de lodo',
+        nome: L('combate.chefes.brumagoa.golpes.lingua.nome'),
         defesa: 'aparavel',
         aviso: 650,
         poder: 1.2,
@@ -205,7 +206,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
       }),
       bote: g({
         id: 'bote',
-        nome: 'Bote da névoa',
+        nome: L('combate.chefes.brumagoa.golpes.bote.nome'),
         defesa: 'esquivavel',
         aviso: 520,
         poder: 1.7,
@@ -219,7 +220,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
       }),
       onda: g({
         id: 'onda',
-        nome: 'Onda do brejo',
+        nome: L('combate.chefes.brumagoa.golpes.onda.nome'),
         defesa: 'area',
         aviso: 1100,
         poder: 1.3,
@@ -231,7 +232,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
       }),
       bolhas: g({
         id: 'bolhas',
-        nome: 'Bolhas de lodo',
+        nome: L('combate.chefes.brumagoa.golpes.bolhas.nome'),
         defesa: 'area',
         aviso: 1300,
         poder: 1,
@@ -274,17 +275,13 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     }),
     recompensa: { skillPoints: 2, essences: 2, gear: 'botasCristal' },
     musica: 92,
-    intro: 'A névoa do brejo se move sozinha. Dois olhos amarelos sobem da água.',
-    dicas: [
-      'Na névoa, ela só ataca com o bote: esquive bem na hora e ela aparece.',
-      'A Tempestade (água e vento) espanta a névoa por um tempo.',
-      'A língua de lodo pode ser aparada.',
-    ],
+    intro: L('combate.chefes.brumagoa.intro'),
+    dicas: [L('combate.chefes.brumagoa.dicas.0'), L('combate.chefes.brumagoa.dicas.1'), L('combate.chefes.brumagoa.dicas.2')],
   },
   altaneiro: {
     id: 'altaneiro',
-    nome: 'Altaneiro',
-    titulo: 'O Gavião das Pedras',
+    nome: L('combate.chefes.altaneiro.nome'),
+    titulo: L('combate.chefes.altaneiro.titulo'),
     elemento: 'vento',
     nivel: 18,
     minNivel: 17,
@@ -298,14 +295,14 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     fases: [
       {
         em: 1,
-        nome: 'Pedras altas',
+        nome: L('combate.chefes.altaneiro.fases.0.nome'),
         golpes: ['garras', 'rajada'],
         intervalo: 3200,
         mecanicas: { voo: { cada: 15000, dura: 7000, duraAssistido: 4500, danoNoAr: 0.35 } },
       },
       {
         em: 0.5,
-        nome: 'Ciclone',
+        nome: L('combate.chefes.altaneiro.fases.1.nome'),
         golpes: ['garras', 'rajada'],
         intervalo: 2700,
         mecanicas: { voo: { cada: 11000, dura: 8500, duraAssistido: 5000, danoNoAr: 0.35 } },
@@ -314,7 +311,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     golpes: {
       garras: g({
         id: 'garras',
-        nome: 'Garras cruzadas',
+        nome: L('combate.chefes.altaneiro.golpes.garras.nome'),
         defesa: 'aparavel',
         aviso: 600,
         poder: 1.1,
@@ -327,7 +324,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
       }),
       penas: g({
         id: 'penas',
-        nome: 'Penas-lâmina',
+        nome: L('combate.chefes.altaneiro.golpes.penas.nome'),
         defesa: 'aparavel',
         aviso: 800,
         poder: 0.9,
@@ -341,7 +338,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
       }),
       mergulho: g({
         id: 'mergulho',
-        nome: 'Mergulho',
+        nome: L('combate.chefes.altaneiro.golpes.mergulho.nome'),
         defesa: 'esquivavel',
         aviso: 550,
         poder: 1.9,
@@ -355,7 +352,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
       }),
       rajada: g({
         id: 'rajada',
-        nome: 'Rajada',
+        nome: L('combate.chefes.altaneiro.golpes.rajada.nome'),
         defesa: 'area',
         aviso: 1000,
         poder: 1.1,
@@ -394,17 +391,13 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     }),
     recompensa: { skillPoints: 2, essences: 2, gear: 'tiaraCristal' },
     musica: 116,
-    intro: 'O vento para de repente. Uma sombra de asas passa sobre as pedras.',
-    dicas: [
-      'No ar ele quase não sente os golpes: espere o mergulho.',
-      'Esquive do mergulho bem na hora e ele fica preso no chão.',
-      'As penas-lâmina aparadas voltam para ele.',
-    ],
+    intro: L('combate.chefes.altaneiro.intro'),
+    dicas: [L('combate.chefes.altaneiro.dicas.0'), L('combate.chefes.altaneiro.dicas.1'), L('combate.chefes.altaneiro.dicas.2')],
   },
   grilhao: {
     id: 'grilhao',
-    nome: 'Grilhão',
-    titulo: 'O Carcereiro de Musgo',
+    nome: L('combate.chefes.grilhao.nome'),
+    titulo: L('combate.chefes.grilhao.titulo'),
     elemento: 'terra',
     nivel: 10,
     minNivel: 9,
@@ -416,10 +409,16 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     postura: 100,
     marcaCada: 6000,
     fases: [
-      { em: 1, nome: 'Guarda fechada', golpes: ['corrente', 'martelo'], intervalo: 3200, mecanicas: { guarda: { passa: 0.15, passaAssistido: 0.7 } } },
+      {
+        em: 1,
+        nome: L('combate.chefes.grilhao.fases.0.nome'),
+        golpes: ['corrente', 'martelo'],
+        intervalo: 3200,
+        mecanicas: { guarda: { passa: 0.15, passaAssistido: 0.7 } },
+      },
       {
         em: 0.5,
-        nome: 'Correntes soltas',
+        nome: L('combate.chefes.grilhao.fases.1.nome'),
         golpes: ['corrente', 'martelo', 'salto', 'grilhoes'],
         intervalo: 2600,
         mecanicas: { guarda: { passa: 0.15, passaAssistido: 0.7 } },
@@ -428,7 +427,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     golpes: {
       corrente: g({
         id: 'corrente',
-        nome: 'Corrente tripla',
+        nome: L('combate.chefes.grilhao.golpes.corrente.nome'),
         defesa: 'aparavel',
         aviso: 700,
         poder: 0.9,
@@ -441,7 +440,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
       }),
       martelo: g({
         id: 'martelo',
-        nome: 'Martelo de musgo',
+        nome: L('combate.chefes.grilhao.golpes.martelo.nome'),
         defesa: 'aparavel',
         aviso: 900,
         poder: 1.5,
@@ -454,7 +453,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
       }),
       salto: g({
         id: 'salto',
-        nome: 'Salto do carcereiro',
+        nome: L('combate.chefes.grilhao.golpes.salto.nome'),
         defesa: 'esquivavel',
         aviso: 800,
         poder: 1.8,
@@ -467,7 +466,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
       }),
       grilhoes: g({
         id: 'grilhoes',
-        nome: 'Grilhões',
+        nome: L('combate.chefes.grilhao.golpes.grilhoes.nome'),
         defesa: 'aparavel',
         aviso: 600,
         poder: 1,
@@ -511,17 +510,13 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     }),
     recompensa: { skillPoints: 2, essences: 2, gear: 'grevasPedra' },
     musica: 100,
-    intro: 'Correntes se arrastam no escuro. O Carcereiro de Musgo levanta o escudo.',
-    dicas: [
-      'De frente e de guarda, ele quase não sente os golpes.',
-      'Apare as correntes e use o Quebra-guarda (leve, leve, pesado) para abrir a guarda.',
-      'Fuja do salto: esquive bem na hora para ganhar um tempo de ataque.',
-    ],
+    intro: L('combate.chefes.grilhao.intro'),
+    dicas: [L('combate.chefes.grilhao.dicas.0'), L('combate.chefes.grilhao.dicas.1'), L('combate.chefes.grilhao.dicas.2')],
   },
   lumiara: {
     id: 'lumiara',
-    nome: 'Lumiara',
-    titulo: 'A Tecelã de Espelhos',
+    nome: L('combate.chefes.lumiara.nome'),
+    titulo: L('combate.chefes.lumiara.titulo'),
     elemento: 'luz',
     nivel: 20,
     minNivel: 19,
@@ -533,17 +528,23 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     postura: 110,
     marcaCada: 5000,
     fases: [
-      { em: 1, nome: 'Galeria', golpes: ['raio', 'leque'], intervalo: 3100, mecanicas: { espelhos: { copias: 3, copiasAssistido: 2, cada: 16000 } } },
+      {
+        em: 1,
+        nome: L('combate.chefes.lumiara.fases.0.nome'),
+        golpes: ['raio', 'leque'],
+        intervalo: 3100,
+        mecanicas: { espelhos: { copias: 3, copiasAssistido: 2, cada: 16000 } },
+      },
       {
         em: 0.6,
-        nome: 'Vitral partido',
+        nome: L('combate.chefes.lumiara.fases.1.nome'),
         golpes: ['raio', 'leque', 'vitral'],
         intervalo: 2800,
         mecanicas: { escudo: { passa: 0.2, cada: 14000, duraAssistido: 7000 } },
       },
       {
         em: 0.3,
-        nome: 'Sol quebrado',
+        nome: L('combate.chefes.lumiara.fases.2.nome'),
         golpes: ['raio', 'leque', 'vitral'],
         intervalo: 2500,
         mecanicas: { espelhos: { copias: 3, copiasAssistido: 2, cada: 18000 }, escudo: { passa: 0.2, cada: 16000, duraAssistido: 7000 } },
@@ -552,7 +553,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     golpes: {
       raio: g({
         id: 'raio',
-        nome: 'Raio refletido',
+        nome: L('combate.chefes.lumiara.golpes.raio.nome'),
         defesa: 'aparavel',
         aviso: 750,
         poder: 1.3,
@@ -565,7 +566,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
       }),
       leque: g({
         id: 'leque',
-        nome: 'Leque de luz',
+        nome: L('combate.chefes.lumiara.golpes.leque.nome'),
         defesa: 'esquivavel',
         aviso: 650,
         poder: 1.5,
@@ -578,7 +579,7 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
       }),
       vitral: g({
         id: 'vitral',
-        nome: 'Chuva de vitral',
+        nome: L('combate.chefes.lumiara.golpes.vitral.nome'),
         defesa: 'area',
         aviso: 1200,
         poder: 1.1,
@@ -621,12 +622,8 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     }),
     recompensa: { skillPoints: 3, essences: 3, gear: 'cetroAmbar' },
     musica: 88,
-    intro: 'Cem reflexos viram a cabeça ao mesmo tempo. Só uma delas respira.',
-    dicas: [
-      'Só a verdadeira sente os golpes. Apare o raio para quebrar um espelho.',
-      'Qualquer reação entre elementos quebra um espelho e o escudo de luz.',
-      'A marca de luz dela volta sozinha: acerte com outro elemento.',
-    ],
+    intro: L('combate.chefes.lumiara.intro'),
+    dicas: [L('combate.chefes.lumiara.dicas.0'), L('combate.chefes.lumiara.dicas.1'), L('combate.chefes.lumiara.dicas.2')],
   },
 };
 
@@ -658,3 +655,6 @@ export const RUNA_DA_MASMORRA: Record<MasmorraId, RuneFamily> = {
   fendaVentos: 'runaVento',
   observatorio: 'runaMente',
 };
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(CHEFE_IDS, CHEFE_CRESCE, CHEFES, CRIATURAS_CHEFES, RUNA_DA_MASMORRA);

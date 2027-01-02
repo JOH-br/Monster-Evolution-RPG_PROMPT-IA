@@ -54,6 +54,7 @@ import type { Ground } from '../entities/player';
 import type { Interactable } from './comum';
 import type { Game } from '../game';
 
+import { t as tr, L, ativarTextos } from '../i18n';
 /** Distância para pegar o ovo de um ninho e para o guardião aparecer (m). */
 const OVO_ALCANCE = 2.4;
 const GUARDIAO_PERTO = 32;
@@ -122,14 +123,14 @@ export class EstadoMapa31 {
 }
 
 const NOME_DA_CELULA: Record<string, { rotulo: string; toque: string }> = {
-  L: { rotulo: 'Puxar a alavanca', toque: 'Alavanca' },
-  F: { rotulo: 'Pegar a carga da fonte', toque: 'Fonte' },
-  G: { rotulo: 'Derreter o gelo (fogo)', toque: 'Gelo' },
-  V: { rotulo: 'Queimar o cipó (fogo)', toque: 'Cipó' },
-  R: { rotulo: 'Erguer a ponte de pedra (terra)', toque: 'Ponte' },
-  T: { rotulo: 'Ligar a turbina (vento)', toque: 'Turbina' },
-  C: { rotulo: 'Acender o cristal (luz)', toque: 'Cristal' },
-  $: { rotulo: 'Abrir o baú', toque: 'Baú' },
+  L: { rotulo: L('jogo.mapa31.nomeDaCelula.L.rotulo'), toque: L('jogo.mapa31.nomeDaCelula.L.toque') },
+  F: { rotulo: L('jogo.mapa31.nomeDaCelula.F.rotulo'), toque: L('jogo.mapa31.nomeDaCelula.F.toque') },
+  G: { rotulo: L('jogo.mapa31.nomeDaCelula.G.rotulo'), toque: L('jogo.mapa31.nomeDaCelula.G.toque') },
+  V: { rotulo: L('jogo.mapa31.nomeDaCelula.V.rotulo'), toque: L('jogo.mapa31.nomeDaCelula.V.toque') },
+  R: { rotulo: L('jogo.mapa31.nomeDaCelula.R.rotulo'), toque: L('jogo.mapa31.nomeDaCelula.R.toque') },
+  T: { rotulo: L('jogo.mapa31.nomeDaCelula.T.rotulo'), toque: L('jogo.mapa31.nomeDaCelula.T.toque') },
+  C: { rotulo: L('jogo.mapa31.nomeDaCelula.C.rotulo'), toque: L('jogo.mapa31.nomeDaCelula.C.toque') },
+  $: { rotulo: L('jogo.mapa31.nomeDaCelula.$.rotulo'), toque: L('jogo.mapa31.nomeDaCelula.$.toque') },
 };
 
 /** Fase 31: biomas novos, eventos do mundo e espaços internos. */
@@ -164,7 +165,7 @@ export class Mapa31Part {
     const e = this.mapa31?.espaco;
     if (e) {
       const carga = e.masmorra?.estado.carga;
-      return { name: carga ? `${e.nome} · carga de ${ELEMENTS[carga].name}` : e.nome, uiColor: '#c9a46a' };
+      return { name: carga ? tr('jogo.mapa31.lugarDoHud.carga', { nome: e.nome, nome2: ELEMENTS[carga].name }) : e.nome, uiColor: '#c9a46a' };
     }
     const id = this.world.biomaAt(x, z);
     return { name: nomeDoBioma(id), uiColor: BIOMAS[id].uiColor };
@@ -211,14 +212,30 @@ export class Mapa31Part {
       if (h !== this.p1) return null;
       if (e.masmorra) return this.interagivelDaMasmorra(e.masmorra, p.x, p.z, p.facing);
       if (e.saida && Math.hypot(e.saida.x - p.x, e.saida.z - p.z) < 1.5)
-        return { kind: 'mapa31', acao: 'sair', rotulo: e.tipo === 'toca' ? 'Sair da Toca' : 'Sair da casa', toque: 'Sair' };
-      if (e.tipo === 'toca') return { kind: 'mapa31', acao: 'decorar', rotulo: 'Decorar a Toca', toque: 'Decorar' };
+        return {
+          kind: 'mapa31',
+          acao: 'sair',
+          rotulo: e.tipo === 'toca' ? tr('jogo.mapa31.interagivelDoMapa31.sair_toca') : tr('jogo.mapa31.interagivelDoMapa31.sair_casa'),
+          toque: tr('jogo.mapa31.interagivelDoMapa31.sair'),
+        };
+      if (e.tipo === 'toca')
+        return {
+          kind: 'mapa31',
+          acao: 'decorar',
+          rotulo: tr('jogo.mapa31.interagivelDoMapa31.decorar_toca'),
+          toque: tr('jogo.mapa31.interagivelDoMapa31.decorar'),
+        };
       return null;
     }
     if (h !== this.p1) return null;
     for (const n of st.eventos?.ninhos ?? [])
       if (Math.hypot(n.ninho.x - p.x, n.ninho.z - p.z) < OVO_ALCANCE)
-        return { kind: 'mapa31', acao: `ovo:${n.chaveOvo}`, rotulo: 'Pegar o ovo do ninho', toque: 'Ovo' };
+        return {
+          kind: 'mapa31',
+          acao: `ovo:${n.chaveOvo}`,
+          rotulo: tr('jogo.mapa31.interagivelDoMapa31.pegar_ovo_ninho'),
+          toque: tr('jogo.mapa31.interagivelDoMapa31.ovo'),
+        };
     let melhor: Entrada | null = null;
     let d = Infinity;
     for (const en of st.entradas) {
@@ -231,11 +248,27 @@ export class Mapa31Part {
     }
     if (!melhor) return null;
     if (melhor.tipo === 'masmorra') {
-      const feita = s.mundo.masmorras[melhor.id]?.feita ? ' (concluída)' : '';
-      return { kind: 'mapa31', acao: `entrar:masmorra:${melhor.id}`, rotulo: `Entrar: ${ENTRADAS_MASMORRA[melhor.id].nome}${feita}`, toque: 'Entrar' };
+      const feita = s.mundo.masmorras[melhor.id]?.feita ? tr('jogo.mapa31.interagivelDoMapa31.concluida') : '';
+      return {
+        kind: 'mapa31',
+        acao: `entrar:masmorra:${melhor.id}`,
+        rotulo: tr('jogo.mapa31.interagivelDoMapa31.entrar', { nome: ENTRADAS_MASMORRA[melhor.id].nome, feita }),
+        toque: tr('jogo.mapa31.interagivelDoMapa31.entrar2'),
+      };
     }
-    if (melhor.tipo === 'toca') return { kind: 'mapa31', acao: 'entrar:toca:toca', rotulo: 'Entrar na Toca', toque: 'Toca' };
-    return { kind: 'mapa31', acao: `entrar:casa:${melhor.id}`, rotulo: 'Entrar na casa', toque: 'Entrar' };
+    if (melhor.tipo === 'toca')
+      return {
+        kind: 'mapa31',
+        acao: 'entrar:toca:toca',
+        rotulo: tr('jogo.mapa31.interagivelDoMapa31.entrar_toca'),
+        toque: tr('jogo.mapa31.interagivelDoMapa31.toca'),
+      };
+    return {
+      kind: 'mapa31',
+      acao: `entrar:casa:${melhor.id}`,
+      rotulo: tr('jogo.mapa31.interagivelDoMapa31.entrar_casa'),
+      toque: tr('jogo.mapa31.interagivelDoMapa31.entrar2'),
+    };
   }
 
   /** Peça da masmorra ao alcance: a da frente primeiro, depois o próprio ladrilho e os vizinhos. */
@@ -243,7 +276,13 @@ export class Mapa31Part {
     const m = mm.estado;
     const t = ladrilhoDe(mm.grade, x, z);
     if (!dentroDaGrade(mm.grade, t.i, t.j)) return null;
-    if (t.i === m.pecas.inicio.i && t.j === m.pecas.inicio.j) return { kind: 'mapa31', acao: 'sair', rotulo: 'Sair da masmorra', toque: 'Sair' };
+    if (t.i === m.pecas.inicio.i && t.j === m.pecas.inicio.j)
+      return {
+        kind: 'mapa31',
+        acao: 'sair',
+        rotulo: tr('jogo.mapa31.interagivelDaMasmorra.sair_masmorra'),
+        toque: tr('jogo.mapa31.interagivelDaMasmorra.sair'),
+      };
     const fx = Math.sin(facing);
     const fz = Math.cos(facing);
     const frente: Direcao = Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? 'l' : 'o') : fz > 0 ? 's' : 'n';
@@ -327,8 +366,8 @@ export class Mapa31Part {
       const motivo = r.motivo ?? 'nada';
       if (motivo.startsWith('precisa de ')) {
         const el = motivo.slice('precisa de '.length) as ElementId;
-        this.toast(`Precisa de ${ELEMENTS[el]?.name ?? el}: pegue a carga numa fonte ou aprenda uma magia desse elemento.`, 'warn');
-      } else this.toast('Nada acontece.', 'info');
+        this.toast(tr('jogo.mapa31.usarNaMasmorra.precisa_pegue_carga_numa', { valor: ELEMENTS[el]?.name ?? el }), 'warn');
+      } else this.toast(tr('jogo.mapa31.usarNaMasmorra.nada_acontece'), 'info');
       this.audio.denied();
       return;
     }
@@ -337,13 +376,16 @@ export class Mapa31Part {
     if (c === '$') {
       const got = abrirBauDaMasmorra(s.mundo, mm.id, s.inventory, this.recompensaDaMasmorra(mm.id));
       this.toast(
-        got.length ? `Baú: ${got.map(([id, q]) => `${q}× ${ITEMS[id].name}`).join(', ')}.` : 'O baú está vazio (já foi aberto antes).',
+        got.length
+          ? tr('jogo.mapa31.usarNaMasmorra.bau', { lista: got.map(([id, q]) => `${q}× ${ITEMS[id].name}`).join(', ') })
+          : tr('jogo.mapa31.usarNaMasmorra.bau_esta_vazio_ja'),
         got.length ? 'good' : 'info',
       );
       return;
     }
-    if (c === 'F' && m.carga) this.toast(`Carga de ${ELEMENTS[m.carga].name}: use numa peça que pede esse elemento.`, 'info');
-    else if (c === 'L') this.toast(r.oque === 'alavanca ligada' ? 'Alavanca ligada.' : 'Alavanca desligada.', 'info');
+    if (c === 'F' && m.carga) this.toast(tr('jogo.mapa31.usarNaMasmorra.carga_use_numa_peca', { nome: ELEMENTS[m.carga].name }), 'info');
+    else if (c === 'L')
+      this.toast(r.oque === 'alavanca ligada' ? tr('jogo.mapa31.usarNaMasmorra.alavanca_ligada') : tr('jogo.mapa31.usarNaMasmorra.alavanca_desligada'), 'info');
     else this.toast(`${(r.oque ?? '').replace(/^./, (x) => x.toUpperCase())}.`, 'good');
   }
 
@@ -354,7 +396,7 @@ export class Mapa31Part {
     const n = st.eventos?.ninhos.find((x) => x.chaveOvo === chave);
     if (!n || s.harvested[chave] !== undefined) return;
     if (this.combat.threatNear(n.ninho.x, n.ninho.z, 12)) {
-      this.toast('O guardião do ninho não deixa. Afaste-o primeiro.', 'warn');
+      this.toast(tr('jogo.mapa31.pegarOvo.guardiao_ninho_nao_deixa'), 'warn');
       this.audio.denied();
       return;
     }
@@ -363,7 +405,7 @@ export class Mapa31Part {
     st.eventosT = 0;
     this.audio.click();
     this.count('ovos31');
-    this.toast(`Ovo do ${n.ninho.nome} guardado na Toca (${s.mundo.ovos} no total). Ovos liberam peças da Toca.`, 'good');
+    this.toast(tr('jogo.mapa31.pegarOvo.ovo_guardado_toca_total', { nome: n.ninho.nome, ovos: s.mundo.ovos }), 'good');
   }
 
   // ---------- Entrar e sair ----------
@@ -373,7 +415,7 @@ export class Mapa31Part {
     const s = this.p1.session;
     if (!st || !s || st.espaco) return;
     if (this.net || this.fight || this.rift || this.wave || this.duel) {
-      this.toast('Agora não dá para entrar: termine o que está acontecendo lá fora.', 'warn');
+      this.toast(tr('jogo.mapa31.entrarNoEspaco.agora_nao_entrar_termine'), 'warn');
       this.audio.denied();
       return;
     }
@@ -414,7 +456,7 @@ export class Mapa31Part {
       grupo = montarCasa(casa.interior);
       inicio = casa.interior.inicio;
       saida = casa.interior.saida;
-      nome = 'Casa da aldeia';
+      nome = tr('jogo.mapa31.entrarNoEspaco.casa_aldeia');
     } else {
       const toca = abrirToca(s.mundo);
       chao = toca.chao;
@@ -422,7 +464,7 @@ export class Mapa31Part {
       grupo = montarToca(s.mundo.toca, grade);
       inicio = toca.inicio;
       saida = toca.inicio;
-      nome = 'Toca do monstro';
+      nome = tr('jogo.mapa31.entrarNoEspaco.toca_monstro');
     }
     grupo.userData.mapa31 = true;
     this.gfx.scene.add(grupo);
@@ -460,9 +502,12 @@ export class Mapa31Part {
     this.audio.open();
     if (masmorra) {
       const def = masmorra.estado.def;
-      this.toast(masmorra.estado.feita ? `${def.nome}: concluída, as portas estão abertas.` : `${def.nome}. ${def.descricao}`, 'info');
-      if (!masmorra.estado.feita) this.toast(`Pista: ${def.dica}`, 'info');
-    } else if (en.tipo === 'toca') this.toast('A sua Toca. Use o que achar e forjar para decorar; descansar aqui cura mais.', 'info');
+      this.toast(
+        masmorra.estado.feita ? tr('jogo.mapa31.entrarNoEspaco.concluida_portas_estao_abertas', { nome: def.nome }) : `${def.nome}. ${def.descricao}`,
+        'info',
+      );
+      if (!masmorra.estado.feita) this.toast(tr('jogo.mapa31.entrarNoEspaco.pista', { dica: def.dica }), 'info');
+    } else if (en.tipo === 'toca') this.toast(tr('jogo.mapa31.entrarNoEspaco.sua_toca_use_achar'), 'info');
     this.count(`entrou-${en.tipo}`);
   }
 
@@ -575,7 +620,7 @@ export class Mapa31Part {
       const primeira = concluirMasmorra(s.mundo, mm.id);
       if (primeira) {
         this.count('masmorras31');
-        this.toast(`${mm.estado.def.nome} concluída! Abra o baú e volte quando quiser: as portas ficam abertas.`, 'good');
+        this.toast(tr('jogo.mapa31.atualizarMasmorra.concluida_abra_bau_volte', { nome: mm.estado.def.nome }), 'good');
         this.saveNow();
       }
     }
@@ -591,7 +636,10 @@ export class Mapa31Part {
       const d = desbloquearLore(s, sala.lore);
       if (!d) continue;
       // Mesmo aviso e contadores que o CONTEÚDO usa para as outras páginas.
-      this.toast(`📜 Página nova no diário de lore: ${d.titulo}${d.receita ? ' (e uma receita!)' : ''}`, 'info');
+      this.toast(
+        tr('jogo.mapa31.loreDaSala.pagina_nova_diario_lore', { dTitulo: d.titulo, valor: d.receita ? tr('jogo.mapa31.loreDaSala.receita') : '' }),
+        'info',
+      );
       this.count('lore');
       if (s.extras.lore.length >= LORE.length) this.count('loreCompleto');
     }
@@ -650,7 +698,7 @@ export class Mapa31Part {
       st.chuvaAvisada = ev.chuva.dia;
       const dist = Math.round(Math.hypot(ev.chuva.x - p.x, ev.chuva.z - p.z));
       this.toast(
-        `Chuva de meteoros esta noite, a uns ${dist} m daqui (${nomeDoBioma(this.world.biomaAt(ev.chuva.x, ev.chuva.z))}). Onde caem fica Minério Estelar.`,
+        tr('jogo.mapa31.eventosPorPerto.chuva_meteoros_esta_noite', { dist, nomeDoBioma: nomeDoBioma(this.world.biomaAt(ev.chuva.x, ev.chuva.z)) }),
         'info',
       );
     }
@@ -669,7 +717,14 @@ export class Mapa31Part {
         soltos++;
       }
       if (soltos)
-        this.toast(`Um bando de ${WILD_SPECIES[b.especie as WildSpeciesId].name} migra de ${nomeDoBioma(b.origem)} para ${nomeDoBioma(b.destino)}.`, 'info');
+        this.toast(
+          tr('jogo.mapa31.eventosPorPerto.bando_migra', {
+            nome: WILD_SPECIES[b.especie as WildSpeciesId].name,
+            nomeDoBioma: nomeDoBioma(b.origem),
+            nomeDoBioma2: nomeDoBioma(b.destino),
+          }),
+          'info',
+        );
     }
     for (const n of ev.ninhos) {
       if (!n.guardiao || st.guardioes.has(n.chaveOvo) || !isWildSpecies(n.guardiao as WildSpeciesId)) continue;
@@ -679,7 +734,7 @@ export class Mapa31Part {
       const z = n.ninho.z + 1.5;
       const w = this.combat.spawn(n.guardiao as WildSpeciesId, wildLevelAt(Math.hypot(x, z), rng) + 2, x, z, true);
       st.guardioes.set(n.chaveOvo, w.id);
-      this.toast(`Um ${WILD_SPECIES[n.guardiao as WildSpeciesId].name} guarda o ${n.ninho.nome}.`, 'warn');
+      this.toast(tr('jogo.mapa31.eventosPorPerto.guarda', { nome: WILD_SPECIES[n.guardiao as WildSpeciesId].name, nome2: n.ninho.nome }), 'warn');
     }
     void s;
   }
@@ -827,3 +882,6 @@ export class Mapa31Part {
     };
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(OVO_ALCANCE, GUARDIAO_PERTO, BANDO_PERTO, EMPURRAO, NOME_DA_CELULA);

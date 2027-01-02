@@ -4,6 +4,7 @@ import { LINEAGE_IDS, LINEAGES, type LineageId } from '../data/lineages';
 import { SPECIES, type SpeciesDef, type SpeciesId } from '../data/species';
 import { maxHpFor, speciesOf, type MonsterState } from './monster';
 
+import { t, L, ativarTextos } from '../i18n';
 /** Level at which each stage is reached. */
 export const STAGE_LEVEL: Record<2 | 3, number> = { 2: 5, 3: 9 };
 
@@ -54,31 +55,37 @@ export function evolutionPlan(m: MonsterState): EvolutionPlan | null {
     });
     if (care < SOMBRIO_CARE || faints >= SOMBRIO_FAINTS) {
       const reasons: string[] = [];
-      if (care < SOMBRIO_CARE) reasons.push('Passou muito tempo com fome, sede, frio ou calor.');
-      if (faints >= SOMBRIO_FAINTS) reasons.push(`Desmaiou ${faints} vezes.`);
+      if (care < SOMBRIO_CARE) reasons.push(t('sistemas.evolution.evolutionPlan.passou_muito_tempo_fome'));
+      if (faints >= SOMBRIO_FAINTS) reasons.push(t('sistemas.evolution.evolutionPlan.desmaiou_vezes', { faints }));
       return pick(lineage, 'S', reasons);
     }
     const top = strongestElement(m.affinity);
     const led = lineageLedBy(top);
     if (led && led !== lineage && m.affinity[top] >= AFFINITY_CROSS) {
       return pick(led, 'B', [
-        `A afinidade com ${ELEMENTS[top].name} ficou mais forte que a da própria linhagem.`,
-        `Mudou para a linhagem ${LINEAGES[led].name}.`,
+        t('sistemas.evolution.evolutionPlan.afinidade_ficou_mais_forte', { nome: ELEMENTS[top].name }),
+        t('sistemas.evolution.evolutionPlan.mudou_linhagem', { nome: LINEAGES[led].name }),
       ]);
     }
     const own = LINEAGES[lineage].elements[0];
     if (m.affinity[own] >= AFFINITY_ELEMENTAL) {
-      return pick(lineage, 'B', [`Afinidade com ${ELEMENTS[own].name} muito alta.`]);
+      return pick(lineage, 'B', [t('sistemas.evolution.evolutionPlan.afinidade_muito_alta', { nome: ELEMENTS[own].name })]);
     }
     const best = bestStat(m);
-    return pick(lineage, 'A', [`Seguiu o caminho natural da linhagem ${LINEAGES[lineage].name}.`, `${STAT_LABEL[best]} em destaque.`]);
+    return pick(lineage, 'A', [
+      t('sistemas.evolution.evolutionPlan.seguiu_caminho_natural_linhagem', { nome: LINEAGES[lineage].name }),
+      t('sistemas.evolution.evolutionPlan.destaque', { valor: STAT_LABEL[best] }),
+    ]);
   }
 
   if (sp.stage === 2 && m.level >= STAGE_LEVEL[3]) {
     const nobre = care >= NOBRE_CARE && faints <= NOBRE_FAINTS;
     const reasons = nobre
-      ? ['Foi muito bem cuidado.', faints === 0 ? 'Nunca desmaiou.' : 'Quase nunca desmaiou.']
-      : [care < NOBRE_CARE ? 'Viveu uma vida dura, com fome, sede ou clima ruim.' : `Desmaiou ${faints} vezes.`];
+      ? [
+          t('sistemas.evolution.evolutionPlan.foi_muito_bem_cuidado'),
+          faints === 0 ? t('sistemas.evolution.evolutionPlan.nunca_desmaiou') : t('sistemas.evolution.evolutionPlan.quase_nunca_desmaiou'),
+        ]
+      : [care < NOBRE_CARE ? t('sistemas.evolution.evolutionPlan.viveu_vida_dura_fome') : t('sistemas.evolution.evolutionPlan.desmaiou_vezes', { faints })];
     return { to: formOf(lineage, nobre ? 'nobre' : 'bravio').id, lineage, stage: 3, reasons };
   }
   return null;
@@ -117,9 +124,9 @@ export function evolve(m: MonsterState, plan: EvolutionPlan): EvolutionResult {
 export function affinityWord(v: number): string {
   if (v >= 45) return 'intensa';
   if (v >= 30) return 'forte';
-  if (v >= 15) return 'média';
+  if (v >= 15) return t('sistemas.evolution.affinityWord.media');
   if (v >= 5) return 'fraca';
-  return 'quase nada';
+  return t('sistemas.evolution.affinityWord.quase_nada');
 }
 
 /** Hint shown for an undiscovered form in the tree. */
@@ -127,26 +134,26 @@ export function formHint(sp: SpeciesDef): string {
   const el = ELEMENTS[LINEAGES[sp.lineage].elements[0]].name.toLowerCase();
   switch (sp.form) {
     case 'A':
-      return 'Surge em quem segue o caminho natural da linhagem.';
+      return t('sistemas.evolution.formHint.surge_quem_segue_caminho');
     case 'B':
-      return `Dizem que nasce quando a afinidade com ${el} arde forte por dentro.`;
+      return t('sistemas.evolution.formHint.dizem_nasce_quando_afinidade', { el });
     case 'S':
-      return 'Aparece em quem passou fome, frio e tombos demais.';
+      return t('sistemas.evolution.formHint.aparece_quem_passou_fome');
     case 'nobre':
-      return 'Só quem foi muito bem cuidado a vida toda chega aqui.';
+      return t('sistemas.evolution.formHint.so_quem_foi_muito');
     case 'bravio':
-      return 'A vida dura deixa marcas. Às vezes, também deixa força.';
+      return t('sistemas.evolution.formHint.vida_dura_deixa_marcas');
     default:
-      return 'Nasce de um dos núcleos.';
+      return t('sistemas.evolution.formHint.nasce_nucleos');
   }
 }
 
 export const FORM_LABEL: Record<FormKind, string> = {
-  A: 'Natural',
-  B: 'Elemental',
-  S: 'Sombrio',
-  nobre: 'Nobre',
-  bravio: 'Bravio',
+  A: L('sistemas.evolution.formLabel.A'),
+  B: L('sistemas.evolution.formLabel.B'),
+  S: L('sistemas.evolution.formLabel.S'),
+  nobre: L('sistemas.evolution.formLabel.nobre'),
+  bravio: L('sistemas.evolution.formLabel.bravio'),
 };
 
 /** The form the monster would take if it reached its next evolution level right now (null when final). */
@@ -157,3 +164,6 @@ export function tendency(m: MonsterState): EvolutionPlan | null {
   probe.level = Math.max(m.level, STAGE_LEVEL[sp.stage === 1 ? 2 : 3]);
   return evolutionPlan(probe);
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(STAGE_LEVEL, SOMBRIO_CARE, SOMBRIO_FAINTS, AFFINITY_ELEMENTAL, AFFINITY_CROSS, NOBRE_CARE, NOBRE_FAINTS, FORM_LABEL);

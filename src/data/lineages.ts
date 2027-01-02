@@ -1,5 +1,6 @@
 import type { ElementId, StatId, Stats } from './elements';
 
+import { L, ativarTextos } from '../i18n';
 export type LineageId = 'fera' | 'aurora' | 'mare' | 'umbra' | 'ventania' | 'rochedo';
 export const LINEAGE_IDS: readonly LineageId[] = ['fera', 'aurora', 'mare', 'umbra', 'ventania', 'rochedo'];
 
@@ -18,56 +19,59 @@ export interface LineageDef {
 export const LINEAGES: Record<LineageId, LineageDef> = {
   fera: {
     id: 'fera',
-    name: 'Fera',
+    name: L('criaturas.lineages.fera.name'),
     elements: ['fogo', 'terra'],
     primary: 'forca',
     secondary: 'defesa',
     base: { forca: 12, velocidade: 8, defesa: 9, mente: 5 },
-    description: 'Instinto e músculo. Cresce batendo de frente.',
+    description: L('criaturas.lineages.fera.description'),
   },
   aurora: {
     id: 'aurora',
-    name: 'Aurora',
+    name: L('criaturas.lineages.aurora.name'),
     elements: ['luz', 'fogo'],
     primary: 'mente',
     secondary: 'velocidade',
     base: { forca: 6, velocidade: 9, defesa: 7, mente: 12 },
-    description: 'Brilho e intuição. Aprende rápido e cura bem.',
+    description: L('criaturas.lineages.aurora.description'),
   },
   mare: {
     id: 'mare',
-    name: 'Maré',
+    name: L('criaturas.lineages.mare.name'),
     elements: ['agua', 'luz'],
     primary: 'defesa',
     secondary: 'mente',
     base: { forca: 7, velocidade: 7, defesa: 12, mente: 8 },
-    description: 'Paciência das águas. Resiste ao calor e aguenta pancada.',
+    description: L('criaturas.lineages.mare.description'),
   },
   umbra: {
     id: 'umbra',
-    name: 'Umbra',
+    name: L('criaturas.lineages.umbra.name'),
     elements: ['sombra', 'agua'],
     primary: 'velocidade',
     secondary: 'mente',
     base: { forca: 7, velocidade: 12, defesa: 6, mente: 9 },
-    description: 'Silencioso e esquivo. Some antes do golpe chegar.',
+    description: L('criaturas.lineages.umbra.description'),
   },
   ventania: {
     id: 'ventania',
-    name: 'Ventania',
+    name: L('criaturas.lineages.ventania.name'),
     elements: ['vento', 'luz'],
     primary: 'velocidade',
     secondary: 'forca',
     base: { forca: 8, velocidade: 13, defesa: 6, mente: 7 },
-    description: 'Leveza e fôlego. Corre longe sem cansar.',
+    description: L('criaturas.lineages.ventania.description'),
   },
   rochedo: {
     id: 'rochedo',
-    name: 'Rochedo',
+    name: L('criaturas.lineages.rochedo.name'),
     elements: ['terra', 'vento'],
     primary: 'defesa',
     secondary: 'forca',
     base: { forca: 10, velocidade: 5, defesa: 13, mente: 6 },
-    description: 'Firme como a montanha. Lento, mas quase inquebrável.',
+    description: L('criaturas.lineages.rochedo.description'),
   },
 };
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(LINEAGE_IDS, LINEAGES);

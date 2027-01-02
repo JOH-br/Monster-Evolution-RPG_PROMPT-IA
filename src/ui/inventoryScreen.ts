@@ -5,6 +5,7 @@ import { effectiveStats, precoVenda, type ActionResult, type Session } from '../
 import { el, Screen } from './dom';
 import { statsRadar } from './monsterCharts';
 
+import { t, L } from '../i18n';
 export interface InventoryActions {
   get: () => Session;
   use: (slot: number) => ActionResult;
@@ -15,15 +16,15 @@ export interface InventoryActions {
 function effectText(def: ItemDef): string {
   const parts: string[] = [];
   const e = def.effect;
-  if (e?.fome) parts.push(`Fome +${e.fome}`);
-  if (e?.sede) parts.push(`Sede +${e.sede}`);
-  if (e?.hp) parts.push(`Vida +${e.hp}`);
-  if (e?.energia) parts.push(`Energia +${e.energia}`);
-  if (e?.buff) parts.push(`${BUFF_LABEL[e.buff.id]} por ${Math.round(e.buff.seconds / 60)} min`);
+  if (e?.fome) parts.push(t('interface.inventoryScreen.effectText.fome', { fome: e.fome }));
+  if (e?.sede) parts.push(t('interface.inventoryScreen.effectText.sede', { sede: e.sede }));
+  if (e?.hp) parts.push(t('interface.inventoryScreen.effectText.vida', { hp: e.hp }));
+  if (e?.energia) parts.push(t('interface.inventoryScreen.effectText.energia', { energia: e.energia }));
+  if (e?.buff) parts.push(t('interface.inventoryScreen.effectText.por_min', { valor: BUFF_LABEL[e.buff.id], n: Math.round(e.buff.seconds / 60) }));
   const r = def.rune;
   if (r?.stats) for (const [k, v] of Object.entries(r.stats)) parts.push(`${STAT_LABEL[k as keyof typeof STAT_LABEL]} +${v}`);
-  if (r?.cold) parts.push(`Resiste ao frio +${r.cold} °C`);
-  if (r?.heat) parts.push(`Resiste ao calor +${r.heat} °C`);
+  if (r?.cold) parts.push(t('interface.inventoryScreen.effectText.resiste_ao_frio_c', { cold: r.cold }));
+  if (r?.heat) parts.push(t('interface.inventoryScreen.effectText.resiste_ao_calor_c', { heat: r.heat }));
   return parts.join(' · ');
 }
 
@@ -38,7 +39,7 @@ export class InventoryScreen extends Screen {
   private selected = -1;
 
   constructor(private readonly actions: InventoryActions) {
-    const grid = el('div', { class: 'inv-grid', role: 'listbox', 'aria-label': 'Itens' });
+    const grid = el('div', { class: 'inv-grid', role: 'listbox', 'aria-label': L('interface.inventoryScreen.fixo.itens') });
     const runes = el('div', { class: 'inv-runes' });
     const detail = el('div', { class: 'inv-detail' });
     const wallet = el('span', { class: 'wallet' });
@@ -49,17 +50,28 @@ export class InventoryScreen extends Screen {
       el(
         'div',
         { class: 'panel panel-wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'inv-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'inv-title' }, 'Bolsa'), wallet),
+        el('div', { class: 'panel-head' }, el('h2', { id: 'inv-title' }, L('interface.inventoryScreen.fixo.bolsa')), wallet),
         el(
           'div',
           { class: 'inv-layout' },
-          el('div', {}, el('h3', { class: 'mini-title' }, 'Runas equipadas'), runes, el('h3', { class: 'mini-title' }, 'Itens'), grid),
-          el('div', { class: 'inv-side' }, detail, message, el('h3', { class: 'mini-title' }, 'Status'), stats),
+          el(
+            'div',
+            {},
+            el('h3', { class: 'mini-title' }, L('interface.inventoryScreen.fixo.runas_equipadas')),
+            runes,
+            el('h3', { class: 'mini-title' }, L('interface.inventoryScreen.fixo.itens')),
+            grid,
+          ),
+          el('div', { class: 'inv-side' }, detail, message, el('h3', { class: 'mini-title' }, L('interface.inventoryScreen.fixo.status')), stats),
         ),
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-bolsa', onclick: () => actions.close() }, 'Fechar'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-bolsa', onclick: () => actions.close() },
+            L('interface.inventoryScreen.fixo.fechar'),
+          ),
         ),
       ),
     );
@@ -88,7 +100,7 @@ export class InventoryScreen extends Screen {
   render(): void {
     const s = this.actions.get();
     const inv = s.inventory;
-    this.wallet.textContent = `✦ ${s.wallet} Brilhos`;
+    this.wallet.textContent = t('interface.inventoryScreen.render.brilhos', { wallet: s.wallet });
 
     this.runes.replaceChildren(
       ...inv.equipped.map((id, i) =>
@@ -97,12 +109,12 @@ export class InventoryScreen extends Screen {
           {
             class: `inv-slot rune-slot ${id ? '' : 'empty'}`,
             type: 'button',
-            title: id ? `${ITEMS[id].name} (clique para tirar)` : 'Vazio',
+            title: id ? t('interface.inventoryScreen.render.clique_tirar', { nome: ITEMS[id].name }) : t('interface.inventoryScreen.render.vazio'),
             'data-rune-slot': i,
             onclick: () => {
               if (!id) return;
               const r = unequipRune(inv, i);
-              this.say({ ok: r.ok, message: r.ok ? `${ITEMS[id].name} voltou para a bolsa.` : (r.reason ?? '') });
+              this.say({ ok: r.ok, message: r.ok ? t('interface.inventoryScreen.render.voltou_bolsa', { nome: ITEMS[id].name }) : (r.reason ?? '') });
             },
           },
           id ? ITEMS[id].icon : '◇',
@@ -121,7 +133,7 @@ export class InventoryScreen extends Screen {
             role: 'option',
             'aria-selected': String(i === this.selected),
             'data-slot': i,
-            title: st ? ITEMS[st.id].name : 'Vazio',
+            title: st ? ITEMS[st.id].name : t('interface.inventoryScreen.render.vazio'),
             onclick: () => {
               this.selected = st ? i : -1;
               this.message.textContent = '';
@@ -137,17 +149,23 @@ export class InventoryScreen extends Screen {
 
     const st = this.selected >= 0 ? inv.slots[this.selected] : null;
     if (!st) {
-      this.detail.replaceChildren(el('p', { class: 'hint' }, 'Escolha um item para ver o que ele faz.'));
+      this.detail.replaceChildren(el('p', { class: 'hint' }, t('interface.inventoryScreen.render.escolha_item_ver_ele')));
     } else {
       const def = ITEMS[st.id];
-      const useLabel = def.kind === 'runa' ? 'Equipar' : def.kind === 'consumivel' ? 'Usar' : null;
+      const useLabel =
+        def.kind === 'runa' ? t('interface.inventoryScreen.render.equipar') : def.kind === 'consumivel' ? t('interface.inventoryScreen.render.usar') : null;
       const effect = effectText(def);
       this.detail.replaceChildren(
         el(
           'div',
           { class: 'inv-detail-head' },
           el('span', { class: 'inv-detail-icon' }, def.icon),
-          el('div', {}, el('strong', {}, def.name), el('span', { class: 'hint' }, `${st.qty}× · vende por ${precoVenda(s, st.id)} cada`)),
+          el(
+            'div',
+            {},
+            el('strong', {}, def.name),
+            el('span', { class: 'hint' }, t('interface.inventoryScreen.render.vende_por_cada', { qty: st.qty, precoVenda: precoVenda(s, st.id) })),
+          ),
         ),
         el('p', {}, def.description),
         ...(effect ? [el('p', { class: 'effect' }, effect)] : []),
@@ -170,10 +188,10 @@ export class InventoryScreen extends Screen {
               onclick: () => {
                 removeItem(inv, st.id, 1);
                 if (!inv.slots[this.selected]) this.selected = -1;
-                this.say({ ok: true, message: `Descartou 1× ${def.name}.` });
+                this.say({ ok: true, message: t('interface.inventoryScreen.render.descartou_1', { nome: def.name }) });
               },
             },
-            'Descartar 1',
+            t('interface.inventoryScreen.render.descartar_1'),
           ),
         ),
       );

@@ -1,5 +1,6 @@
 import { el } from '../ui/dom';
 
+import { t, L } from '../i18n';
 /** Radians of camera turn per pixel of finger drag at sensitivity 1. */
 const TOUCH_RAD_PER_PX = 0.0065;
 const JOYSTICK_RADIUS = 56;
@@ -36,16 +37,24 @@ export class TouchControls {
     const lookZone = el('div', { class: 'tc-zone tc-look' });
     this.knob = el('div', { class: 'tc-knob' });
     this.base = el('div', { class: 'tc-base' }, this.knob);
-    this.seloCorrente = el('span', { class: 'tc-selo hidden', 'aria-hidden': 'true' }, 'Corrente');
+    this.seloCorrente = el('span', { class: 'tc-selo hidden', 'aria-hidden': 'true' }, L('sistemas.touchControls.fixo.corrente'));
     const jumpBtn = el(
       'button',
-      { class: 'tc-btn tc-jump', type: 'button', 'aria-label': 'Pular' },
-      el('span', { class: 'tc-rotulo' }, 'Pular'),
+      { class: 'tc-btn tc-jump', type: 'button', 'aria-label': L('sistemas.touchControls.fixo.pular') },
+      el('span', { class: 'tc-rotulo' }, L('sistemas.touchControls.fixo.pular')),
       this.seloCorrente,
     );
     this.jumpBtn = jumpBtn;
-    this.sprintBtn = el('button', { class: 'tc-btn tc-sprint', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Correr' }, 'Correr');
-    this.interactBtn = el('button', { class: 'tc-btn tc-interact hidden', type: 'button', 'data-action': 'interagir-toque' }, 'Interagir');
+    this.sprintBtn = el(
+      'button',
+      { class: 'tc-btn tc-sprint', type: 'button', 'aria-pressed': 'false', 'aria-label': L('sistemas.touchControls.fixo.correr') },
+      L('sistemas.touchControls.fixo.correr'),
+    );
+    this.interactBtn = el(
+      'button',
+      { class: 'tc-btn tc-interact hidden', type: 'button', 'data-action': 'interagir-toque' },
+      L('sistemas.touchControls.fixo.interagir'),
+    );
     this.interactBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.onAction('interagir');
@@ -154,7 +163,11 @@ export class TouchControls {
    * Rótulo: Pular no chão, Voar (segurar) no ar quando pode, Subir voando. O anel mostra o fôlego.
    */
   setVoo(v: { pode: boolean; voando: boolean; folego: number; corrente: boolean; noChao?: boolean }): void {
-    const rotulo = v.voando ? 'Subir' : v.pode && v.noChao === false ? 'Voar' : 'Pular';
+    const rotulo = v.voando
+      ? t('sistemas.touchControls.setVoo.subir')
+      : v.pode && v.noChao === false
+        ? t('sistemas.touchControls.setVoo.voar')
+        : t('sistemas.touchControls.setVoo.pular');
     const anel = v.voando || (v.pode && v.folego < 0.999);
     const folego = Math.round(Math.max(0, Math.min(1, v.folego)) * 50) / 50;
     const chave = `${rotulo}|${anel}|${folego}|${v.corrente}`;
@@ -162,7 +175,14 @@ export class TouchControls {
     this.vooChave = chave;
     const span = this.jumpBtn.querySelector('.tc-rotulo');
     if (span && span.textContent !== rotulo) span.textContent = rotulo;
-    this.jumpBtn.setAttribute('aria-label', v.voando ? 'Subir (segure; solte para planar)' : rotulo === 'Voar' ? 'Voar (segure)' : 'Pular');
+    this.jumpBtn.setAttribute(
+      'aria-label',
+      v.voando
+        ? t('sistemas.touchControls.setVoo.subir_segure_solte_planar')
+        : rotulo === 'Voar'
+          ? t('sistemas.touchControls.setVoo.voar_segure')
+          : t('sistemas.touchControls.setVoo.pular'),
+    );
     this.jumpBtn.classList.toggle('tc-voo', anel);
     this.jumpBtn.classList.toggle('tc-corrente', v.corrente);
     this.jumpBtn.style.setProperty('--folego', String(folego));

@@ -52,6 +52,7 @@ import type { Combo } from '../systems/status';
 import { Hero } from '../hero';
 import type { Game } from '../game';
 
+import { t as tr } from '../i18n';
 /** A luta de um chefe novo na cena: as regras (LutaChefe), o selvagem que o representa e o que vai por cima. */
 export interface LutaNova {
   luta: LutaChefe;
@@ -259,7 +260,7 @@ export class Combate2Part {
     const mods = h.mods;
     const l = this.lutadorDe(h);
     const contra = targets.length ? gastarContra(l) : 1;
-    if (contra > 1) this.overlay.float('Contra-golpe!', 'float-crit', p.x, p.y + 2.2, p.z, 0.8);
+    if (contra > 1) this.overlay.float(tr('jogo.combate2.golpeAtivoC2.contra_golpe'), 'float-crit', p.x, p.y + 2.2, p.z, 0.8);
     const base = meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h) * this.multDanoConteudo(h, 'corpo') * passoC.dano * contra;
     let critico = false;
     for (const w of targets) {
@@ -308,16 +309,16 @@ export class Combate2Part {
     const p = h.body;
     if (r.resultado === 'aparado') {
       this.c2.contagem.aparos++;
-      this.overlay.float('Aparou!', 'float-crit', p.x, p.y + 1.9, p.z, 0.9);
+      this.overlay.float(tr('jogo.combate2.defenderC2.aparou'), 'float-crit', p.x, p.y + 1.9, p.z, 0.9);
       // O estouro do aparo é da fase 28 (EFEITOS escuta 'aparoPerfeito').
       this.c2.hitstopAte = Math.max(this.c2.hitstopAte, this.c2.real + 110);
       if (h === this.p1) this.count('aparos');
     } else if (r.resultado === 'guarda') {
       this.c2.contagem.guardas++;
-      this.overlay.float('Guarda', 'float-miss', p.x, p.y + 1.9, p.z, 0.7);
+      this.overlay.float(tr('jogo.combate2.defenderC2.guarda'), 'float-miss', p.x, p.y + 1.9, p.z, 0.7);
     } else if (r.resultado === 'esquivaPerfeita') {
       this.c2.contagem.esquivasPerfeitas++;
-      this.overlay.float('Esquiva perfeita!', 'float-good', p.x, p.y + 1.9, p.z, 1);
+      this.overlay.float(tr('jogo.combate2.defenderC2.esquiva_perfeita'), 'float-good', p.x, p.y + 1.9, p.z, 1);
       if (h === this.p1) this.count('esquivasPerfeitas');
     }
     for (const e of r.eventos)
@@ -374,7 +375,8 @@ export class Combate2Part {
     c.contagem.reacoes++;
     c.ultimaReacao = res.reacao.id;
     const s = h.session;
-    if (s && registrarReacao(s.world, res.reacao.id)) this.toast(`Reação descoberta: ${res.reacao.nome}! ${res.reacao.texto}`, 'good', h);
+    if (s && registrarReacao(s.world, res.reacao.id))
+      this.toast(tr('jogo.combate2.reacaoNoGolpeC2.reacao_descoberta', { nome: res.reacao.nome, texto: res.reacao.texto }), 'good', h);
     emitirCombate2([...res.eventos, { tipo: 'hitstop', ms: 70 }]);
     return { mult: res.mult, combo: null };
   }
@@ -393,7 +395,14 @@ export class Combate2Part {
       n.ultimo = by;
       if (g?.final || n.luta.vencido) return { ...hit, amount: Math.max(1, w.hp) };
       if (!alvejavel(n.luta)) {
-        this.overlay.float(n.luta.nevoa.ativa ? 'Sumiu na névoa' : 'Imune', 'float-miss', w.x, y, w.z, 0.7);
+        this.overlay.float(
+          n.luta.nevoa.ativa ? tr('jogo.combate2.antesDoGolpeC2.sumiu_nevoa') : tr('jogo.combate2.antesDoGolpeC2.imune'),
+          'float-miss',
+          w.x,
+          y,
+          w.z,
+          0.7,
+        );
         return null;
       }
       const r = golpeNoChefe(
@@ -408,10 +417,11 @@ export class Combate2Part {
         c.ultimaReacao = r.reacao.id;
         this.overlay.float(`${r.reacao.nome}!`, 'float-combo', w.x, y + 0.6, w.z, 1.2);
         const s = this.heroAt(by).session;
-        if (s && registrarReacao(s.world, r.reacao.id)) this.toast(`Reação descoberta: ${r.reacao.nome}! ${r.reacao.texto}`, 'good');
+        if (s && registrarReacao(s.world, r.reacao.id))
+          this.toast(tr('jogo.combate2.antesDoGolpeC2.reacao_descoberta', { nome: r.reacao.nome, texto: r.reacao.texto }), 'good');
       }
       if (r.reflexo) {
-        this.overlay.float('Reflexo!', 'float-miss', w.x, y, w.z, 0.8);
+        this.overlay.float(tr('jogo.combate2.antesDoGolpeC2.reflexo'), 'float-miss', w.x, y, w.z, 0.8);
         return null;
       }
       if (r.dano <= 0) {
@@ -425,10 +435,10 @@ export class Combate2Part {
       const from = this.heroAt(by).body;
       const r = golpeNoEscudeiro(m, w, { x: from.x, z: from.z }, { postura: g?.postura ?? 4, quebraGuarda: g?.quebraGuarda }, c.relogio);
       if (r.quebrou) {
-        this.overlay.float('Guarda quebrada!', 'float-crit', w.x, y + 0.5, w.z, 1);
+        this.overlay.float(tr('jogo.combate2.antesDoGolpeC2.guarda_quebrada'), 'float-crit', w.x, y + 0.5, w.z, 1);
         emitirCombate2([{ tipo: 'posturaQuebrada', alvo: selvagem(w.id), ms: 2200 }]);
         applyEffect(w, 'atordoar', 1);
-      } else if (r.mult < 1) this.overlay.float('Bloqueou', 'float-miss', w.x, y + 0.5, w.z, 0.6);
+      } else if (r.mult < 1) this.overlay.float(tr('jogo.combate2.antesDoGolpeC2.bloqueou'), 'float-miss', w.x, y + 0.5, w.z, 0.6);
       if (r.mult !== 1) return { ...hit, amount: Math.max(1, Math.round(hit.amount * r.mult)), mult: hit.mult * r.mult };
     }
     return hit;
@@ -520,10 +530,10 @@ export class Combate2Part {
         const w = por.get(e.ator.id);
         if (!w) continue;
         const y = this.combat.alturaDoChao(w.x, w.z) + 2 * sizeOf(w);
-        if (e.acao === 'cura') this.overlay.float('✚ cura', 'float-heal', w.x, y, w.z, 0.8);
-        else if (e.acao === 'curaInterrompida') this.overlay.float('cura interrompida', 'float-miss', w.x, y, w.z, 0.8);
-        else if (e.acao === 'ordem') this.overlay.float('♛ Ao ataque!', 'float-bad', w.x, y, w.z, 0.9);
-        else if (e.acao === 'moralQuebrada') this.overlay.float('fogem!', 'float-good', w.x, y, w.z, 0.9);
+        if (e.acao === 'cura') this.overlay.float(tr('jogo.combate2.passoBandosC2.cura'), 'float-heal', w.x, y, w.z, 0.8);
+        else if (e.acao === 'curaInterrompida') this.overlay.float(tr('jogo.combate2.passoBandosC2.cura_interrompida'), 'float-miss', w.x, y, w.z, 0.8);
+        else if (e.acao === 'ordem') this.overlay.float(tr('jogo.combate2.passoBandosC2.ao_ataque'), 'float-bad', w.x, y, w.z, 0.9);
+        else if (e.acao === 'moralQuebrada') this.overlay.float(tr('jogo.combate2.passoBandosC2.fogem'), 'float-good', w.x, y, w.z, 0.9);
       }
       for (const imp of r.impactos) {
         const de = por.get(imp.de);
@@ -536,7 +546,7 @@ export class Combate2Part {
             c.contagem.disparosAparados++;
             if (de.mode === 'morto') return;
             this.combat.hit(de, rollHit(danoDevolvido(imp), de.defense * 0.5, 1, 0, this.hitRng), { fromX: h.body.x, fromZ: h.body.z, knock: 3 }, h.index);
-            this.overlay.float('Devolvido!', 'float-crit', de.x, this.combat.alturaDoChao(de.x, de.z) + 2, de.z, 0.9);
+            this.overlay.float(tr('jogo.combate2.passoBandosC2.devolvido'), 'float-crit', de.x, this.combat.alturaDoChao(de.x, de.z) + 2, de.z, 0.9);
           },
         });
       }
@@ -562,10 +572,10 @@ export class Combate2Part {
   /** Pode acordar este chefe agora? (nível mínimo; a caixa de areia libera tudo). Devolve o porquê, ou null. */
   bloqueioDoChefeNovo(this: Game, id: ChefeId): string | null {
     const s = this.p1.session;
-    if (!s) return 'sem jogo';
+    if (!s) return tr('jogo.combate2.bloqueioDoChefeNovo.sem_jogo');
     if (this.sandbox) return null;
     const def = CHEFES[id];
-    return s.monster.level < def.minNivel ? `${def.nome} dorme aqui. Volte no nível ${def.minNivel}.` : null;
+    return s.monster.level < def.minNivel ? tr('jogo.combate2.bloqueioDoChefeNovo.dorme_aqui_volte_nivel', { nome: def.nome, minNivel: def.minNivel }) : null;
   }
 
   /**
@@ -599,8 +609,8 @@ export class Combate2Part {
     this.bloqueiosDeVoo.add('chefe');
     this.audio.setBattle(def.musica, 0);
     this.toast(`☠ ${def.intro}`, 'bad');
-    this.toast(`${def.nome}, ${def.titulo.toLowerCase()} (Nv ${nivel}).`, 'warn');
-    if (this.settings.access.assist) this.toast(`Dica: ${def.dicas[0]}`, 'info');
+    this.toast(tr('jogo.combate2.acordarChefeNovo.nv', { nome: def.nome, toLowerCase: def.titulo.toLowerCase(), nivel }), 'warn');
+    if (this.settings.access.assist) this.toast(tr('jogo.combate2.acordarChefeNovo.dica', { valor: def.dicas[0] }), 'info');
     return true;
   }
 
@@ -660,21 +670,22 @@ export class Combate2Part {
     const def = n.luta.def;
     const w = this.combat.find(n.wildId);
     for (const e of evs) {
-      if (e.tipo === 'posturaQuebrada') this.toast(`${def.nome} perdeu a postura: bata agora!`, 'good');
+      if (e.tipo === 'posturaQuebrada') this.toast(tr('jogo.combate2.eventosDoChefeNovo.perdeu_postura_bata_agora', { nome: def.nome }), 'good');
       if (e.tipo !== 'chefe') continue;
       if (e.acao === 'fase' && e.fase !== undefined) {
-        this.toast(`${def.nome} — fase ${e.fase + 1}: ${def.fases[e.fase].nome}!`, 'warn');
+        this.toast(tr('jogo.combate2.eventosDoChefeNovo.fase', { nome: def.nome, valor: e.fase + 1, nome2: def.fases[e.fase].nome }), 'warn');
         this.audio.setBattle(def.musica, e.fase);
         this.audio.growl();
-        if (w) this.overlay.float('RUGIDO!', 'float-crit', w.x, this.combat.alturaDoChao(w.x, w.z) + 4, w.z, 1.4);
-      } else if (e.acao === 'escondeu') this.toast(`${def.nome} sumiu na névoa. O bote só se evita com esquiva!`, 'warn');
-      else if (e.acao === 'revelou' && w) this.overlay.float('Revelada!', 'float-good', w.x, this.combat.alturaDoChao(w.x, w.z) + 3, w.z, 1);
-      else if (e.acao === 'voou') this.toast(`${def.nome} levantou voo. Esquive o mergulho na hora certa para cravá-lo no chão.`, 'warn');
-      else if (e.acao === 'cravou') this.toast(`${def.nome} cravou no chão!`, 'good');
-      else if (e.acao === 'escudo') this.toast('Escudo de luz: só uma reação elemental o quebra.', 'warn');
-      else if (e.acao === 'escudoQuebrado') this.toast('O escudo quebrou!', 'good');
-      else if (e.acao === 'espelhos') this.toast('Reflexos! Aparar e reações quebram as cópias.', 'warn');
-      else if (e.acao === 'guardaQuebrada') this.toast('Guarda quebrada!', 'good');
+        if (w) this.overlay.float(tr('jogo.combate2.eventosDoChefeNovo.rugido'), 'float-crit', w.x, this.combat.alturaDoChao(w.x, w.z) + 4, w.z, 1.4);
+      } else if (e.acao === 'escondeu') this.toast(tr('jogo.combate2.eventosDoChefeNovo.sumiu_nevoa_bote_so', { nome: def.nome }), 'warn');
+      else if (e.acao === 'revelou' && w)
+        this.overlay.float(tr('jogo.combate2.eventosDoChefeNovo.revelada'), 'float-good', w.x, this.combat.alturaDoChao(w.x, w.z) + 3, w.z, 1);
+      else if (e.acao === 'voou') this.toast(tr('jogo.combate2.eventosDoChefeNovo.levantou_voo_esquive_mergulho', { nome: def.nome }), 'warn');
+      else if (e.acao === 'cravou') this.toast(tr('jogo.combate2.eventosDoChefeNovo.cravou_chao', { nome: def.nome }), 'good');
+      else if (e.acao === 'escudo') this.toast(tr('jogo.combate2.eventosDoChefeNovo.escudo_luz_so_reacao'), 'warn');
+      else if (e.acao === 'escudoQuebrado') this.toast(tr('jogo.combate2.eventosDoChefeNovo.escudo_quebrou'), 'good');
+      else if (e.acao === 'espelhos') this.toast(tr('jogo.combate2.eventosDoChefeNovo.reflexos_aparar_reacoes_quebram'), 'warn');
+      else if (e.acao === 'guardaQuebrada') this.toast(tr('jogo.combate2.eventosDoChefeNovo.guarda_quebrada'), 'good');
     }
     emitirCombate2(evs);
   }
@@ -691,7 +702,7 @@ export class Combate2Part {
     }
     if (this.players.every((o) => Math.hypot(o.body.x - n.cx, o.body.z - n.cz) > def.arena + 16)) {
       this.encerrarChefeNovo(false);
-      this.toast(`Você saiu da arena. ${def.nome} volta a descansar e se recupera.`, 'warn');
+      this.toast(tr('jogo.combate2.passoChefeNovo.voce_saiu_arena_volta', { nome: def.nome }), 'warn');
       return;
     }
     const l = n.luta;
@@ -738,7 +749,14 @@ export class Combate2Part {
       const resp = responderImpacto(n.luta, imp, d.resultado);
       this.eventosDoChefeNovo(resp.eventos);
       if (resp.refletido > 0) {
-        this.overlay.float(`-${Math.round(resp.refletido)} devolvido`, 'float-crit', w.x, this.combat.alturaDoChao(w.x, w.z) + 3, w.z, 1);
+        this.overlay.float(
+          tr('jogo.combate2.impactoDoChefeNovo.devolvido', { n: Math.round(resp.refletido) }),
+          'float-crit',
+          w.x,
+          this.combat.alturaDoChao(w.x, w.z) + 3,
+          w.z,
+          1,
+        );
         w.hp = Math.max(1, Math.min(w.hp, n.luta.vida));
       }
       if (d.danoMult > 0) this.onBite(h, w, imp.dano * d.danoMult, { resolvido: true });
@@ -858,23 +876,33 @@ export class Combate2Part {
     const m = s.monster;
     if (primeira && def.recompensa.skillPoints) {
       m.skills.bonus += def.recompensa.skillPoints;
-      got.push(`+${def.recompensa.skillPoints} pontos de habilidade`);
+      got.push(tr('jogo.combate2.chefeNovoDerrotado.pontos_habilidade', { skillPoints: def.recompensa.skillPoints }));
     }
     const have = m.essences[def.elemento] ?? 0;
     const ess = Math.min(9, have + (primeira ? def.recompensa.essences : 1)) - have;
     if (ess > 0) {
       m.essences[def.elemento] = have + ess;
-      got.push(`${ess} essência${ess > 1 ? 's' : ''} de ${ELEMENTS[def.elemento].name}`);
+      got.push(tr('jogo.combate2.chefeNovoDerrotado.essencia', { n: ess, nome: ELEMENTS[def.elemento].name }));
     }
     const it = rollGear(def.recompensa.gear, w.level, primeira || this.hitRng() < 0.35 ? 'lendario' : 'epico', s.gear.nextUid++, this.hitRng, def.elemento);
     s.gear.bag.push(it);
-    got.push(`${gearName(it)} (${RARITIES[it.rarity].name})${s.gear.bag.length > GEAR_BAG ? ' — mochila acima do limite' : ''}`);
+    got.push(`${gearName(it)} (${RARITIES[it.rarity].name})${s.gear.bag.length > GEAR_BAG ? tr('jogo.combate2.chefeNovoDerrotado.mochila_acima_limite') : ''}`);
     this.questEvents({ type: 'boss', boss: id }, h);
     this.encerrarChefeNovo(true);
     this.audio.defeat();
     h.model.celebrate();
     this.grantXp(h, xp);
-    this.toast(`${this.who(h)}☠ Vitória sobre ${def.nome}${primeira ? '' : ' (de novo)'}: ${got.join(', ')}`, 'good', null, true);
+    this.toast(
+      tr('jogo.combate2.chefeNovoDerrotado.vitoria_sobre', {
+        who: this.who(h),
+        nome: def.nome,
+        valor: primeira ? '' : tr('jogo.combate2.chefeNovoDerrotado.novo'),
+        lista: got.join(', '),
+      }),
+      'good',
+      null,
+      true,
+    );
     this.overlay.float(`+${xp} XP`, 'float-good', w.x, this.combat.alturaDoChao(w.x, w.z) + 3, w.z, 1.6);
     this.saveNow();
     return true;
@@ -889,7 +917,8 @@ export class Combate2Part {
     if (!venceu) {
       this.combat.despawn(n.wildId);
       const dicas = n.luta.def.dicas;
-      if (dica && dicas.length && this.mode !== 'title') this.toast(`Dica: ${dicas[Math.floor(this.hitRng() * dicas.length)]}`, 'info');
+      if (dica && dicas.length && this.mode !== 'title')
+        this.toast(tr('jogo.combate2.encerrarChefeNovo.dica', { valor: dicas[Math.floor(this.hitRng() * dicas.length)] }), 'info');
     }
     for (const r of n.reflexos) {
       r.root.removeFromParent();

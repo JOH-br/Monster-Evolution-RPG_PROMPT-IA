@@ -30,12 +30,17 @@ import type { Aparencia } from '../systems/extrasState';
 import type { Profile } from '../systems/profile';
 import { el, Screen } from './dom';
 
+import { t as tr, L, ativarTextos } from '../i18n';
 /**
  * Editor de aparência (fase 36): cores por zona, padrão e acessórios ganhos em conquistas, com uma prévia 2D.
  * A tela só edita um rascunho; "Salvar" entrega a aparência ao jogo (null = a original).
  */
 export type AparenciaTab = 'cores' | 'padrao' | 'acessorios';
-const TAB_LABEL: Record<AparenciaTab, string> = { cores: 'Cores', padrao: 'Padrão', acessorios: 'Acessórios' };
+const TAB_LABEL: Record<AparenciaTab, string> = {
+  cores: L('interface.aparenciaScreen.tabLabel.cores'),
+  padrao: L('interface.aparenciaScreen.tabLabel.padrao'),
+  acessorios: L('interface.aparenciaScreen.tabLabel.acessorios'),
+};
 
 export interface AparenciaActions {
   /** A aparência salva, o perfil (conquistas) e o genoma do monstro (para a prévia). */
@@ -200,21 +205,33 @@ export class AparenciaScreen extends Screen {
   constructor(private readonly actions: AparenciaActions) {
     const tabsEl = el('div', { class: 'forge-tabs', role: 'tablist' });
     const bodyEl = el('div', { class: 'v4-body' });
-    const canvas = el('canvas', { class: 'ap-preview', width: '420', height: '300', 'aria-label': 'Prévia da aparência' });
+    const canvas = el('canvas', { class: 'ap-preview', width: '420', height: '300', 'aria-label': L('interface.aparenciaScreen.fixo.previa_aparencia') });
     const msgEl = el('p', { class: 'v4-msg', role: 'status' });
     super(
-      'v4-screen aparencia-screen',
+      L('interface.aparenciaScreen.fixo.v4_screen_aparencia_screen'),
       el(
         'div',
         { class: 'panel panel-wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ap-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'ap-title' }, 'Aparência')),
+        el('div', { class: 'panel-head' }, el('h2', { id: 'ap-title' }, L('interface.aparenciaScreen.fixo.aparencia'))),
         el('div', { class: 'v4-cols' }, el('div', { class: 'ap-side' }, canvas, msgEl), el('div', {}, tabsEl, bodyEl)),
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'restaurar-aparencia', onclick: () => this.restaurar() }, 'Restaurar original'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'fechar-aparencia', onclick: () => actions.fechar() }, 'Fechar'),
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'salvar-aparencia', onclick: () => this.salvar() }, 'Salvar'),
+          el(
+            'button',
+            { class: 'btn btn-ghost', type: 'button', 'data-action': 'restaurar-aparencia', onclick: () => this.restaurar() },
+            L('interface.aparenciaScreen.fixo.restaurar_original'),
+          ),
+          el(
+            'button',
+            { class: 'btn', type: 'button', 'data-action': 'fechar-aparencia', onclick: () => actions.fechar() },
+            L('interface.aparenciaScreen.fixo.fechar'),
+          ),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'salvar-aparencia', onclick: () => this.salvar() },
+            L('interface.aparenciaScreen.fixo.salvar'),
+          ),
         ),
       ),
     );
@@ -250,12 +267,12 @@ export class AparenciaScreen extends Screen {
   private salvar(): void {
     const ap = aparenciaIgual(this.rascunho, aparenciaPadrao()) ? null : this.rascunho;
     this.actions.salvar(ap);
-    this.msg('Aparência salva.', true);
+    this.msg(tr('interface.aparenciaScreen.salvar.aparencia_salva'), true);
   }
 
   private restaurar(): void {
     this.rascunho = aparenciaPadrao();
-    this.msg('De volta às cores de nascença. Salve para confirmar.');
+    this.msg(tr('interface.aparenciaScreen.restaurar.volta_cores_nascenca_salve'));
     this.render();
   }
 
@@ -291,7 +308,7 @@ export class AparenciaScreen extends Screen {
       {},
       el(
         'div',
-        { class: 'v4-row', role: 'radiogroup', 'aria-label': 'Zona do corpo' },
+        { class: 'v4-row', role: 'radiogroup', 'aria-label': tr('interface.aparenciaScreen.cores.zona_corpo') },
         ...ZONAS_COR.map((z) =>
           el(
             'button',
@@ -301,7 +318,7 @@ export class AparenciaScreen extends Screen {
           ),
         ),
       ),
-      el('h3', { class: 'mini-title' }, `Cor de ${ZONA_LABEL[this.zona].toLowerCase()}`),
+      el('h3', { class: 'mini-title' }, tr('interface.aparenciaScreen.cores.cor', { toLowerCase: ZONA_LABEL[this.zona].toLowerCase() })),
       el(
         'div',
         { class: 'ap-swatches' },
@@ -311,7 +328,7 @@ export class AparenciaScreen extends Screen {
             type: 'button',
             style: `background:${hex(c)}`,
             'data-cor': hex(c),
-            'aria-label': `Cor ${hex(c)}`,
+            'aria-label': tr('interface.aparenciaScreen.cores.cor2', { hex: hex(c) }),
             onclick: () => {
               this.rascunho = pintar(this.rascunho, this.zona, c);
               this.render();
@@ -333,10 +350,10 @@ export class AparenciaScreen extends Screen {
               this.render();
             },
           },
-          'Cor original desta zona',
+          tr('interface.aparenciaScreen.cores.cor_original_desta_zona'),
         ),
       ),
-      el('p', { class: 'muted' }, `A forma e o rosto continuam os de nascença (${genoma.base}). As cores nunca mudam a força.`),
+      el('p', { class: 'muted' }, tr('interface.aparenciaScreen.cores.forma_rosto_continuam_nascenca', { base: genoma.base })),
     );
   }
 
@@ -358,7 +375,7 @@ export class AparenciaScreen extends Screen {
               type: 'button',
               'data-padrao': id,
               disabled: livre ? undefined : 'true',
-              title: livre ? PADROES[id].descricao : `Ganhe "${fonte && !fonte.secret ? fonte.name : '???'}"`,
+              title: livre ? PADROES[id].descricao : tr('interface.aparenciaScreen.padrao.ganhe', { valor: fonte && !fonte.secret ? fonte.name : '???' }),
               onclick: () => {
                 const r = escolherPadrao(this.rascunho, perfil, id);
                 this.rascunho = r.ap;
@@ -370,7 +387,7 @@ export class AparenciaScreen extends Screen {
           );
         }),
       ),
-      el('h3', { class: 'mini-title' }, 'Cor do padrão'),
+      el('h3', { class: 'mini-title' }, tr('interface.aparenciaScreen.padrao.cor_padrao')),
       el(
         'div',
         { class: 'ap-swatches' },
@@ -380,7 +397,7 @@ export class AparenciaScreen extends Screen {
             type: 'button',
             style: `background:${hex(c)}`,
             'data-cor-padrao': hex(c),
-            'aria-label': `Cor do padrão ${hex(c)}`,
+            'aria-label': tr('interface.aparenciaScreen.padrao.cor_padrao2', { hex: hex(c) }),
             onclick: () => {
               this.rascunho = { ...this.rascunho, corPadrao: c };
               this.render();
@@ -388,7 +405,7 @@ export class AparenciaScreen extends Screen {
           }),
         ),
       ),
-      el('h3', { class: 'mini-title' }, `Intensidade: ${Math.round(ap.intensidade * 100)}%`),
+      el('h3', { class: 'mini-title' }, tr('interface.aparenciaScreen.padrao.intensidade', { n: Math.round(ap.intensidade * 100) })),
       el('input', {
         class: 'ap-range',
         type: 'range',
@@ -397,7 +414,7 @@ export class AparenciaScreen extends Screen {
         step: '0.1',
         value: String(ap.intensidade),
         'data-action': 'intensidade',
-        'aria-label': 'Intensidade do padrão',
+        'aria-label': tr('interface.aparenciaScreen.padrao.intensidade_padrao'),
         onchange: (e: Event) => {
           this.rascunho = { ...this.rascunho, intensidade: Math.round(Number((e.target as HTMLInputElement).value) * 10) / 10 };
           this.render();
@@ -427,7 +444,7 @@ export class AparenciaScreen extends Screen {
                 'data-acessorio': `${enc}:nenhum`,
                 onclick: () => this.vestir(perfil, null, enc),
               },
-              'Nada',
+              tr('interface.aparenciaScreen.acessorios.nada'),
             ),
             ...ACESSORIO_IDS.filter((id) => ACESSORIOS[id].encaixe === enc).map((id) => {
               const livre = acessorioLiberado(perfil, id);
@@ -439,7 +456,9 @@ export class AparenciaScreen extends Screen {
                   type: 'button',
                   'data-acessorio': id,
                   disabled: livre ? undefined : 'true',
-                  title: livre ? ACESSORIOS[id].nome : `Ganhe a conquista "${fonte && !fonte.secret ? fonte.name : '???'}"`,
+                  title: livre
+                    ? ACESSORIOS[id].nome
+                    : tr('interface.aparenciaScreen.acessorios.ganhe_conquista', { valor: fonte && !fonte.secret ? fonte.name : '???' }),
                   onclick: () => this.vestir(perfil, id, enc),
                 },
                 el('span', { 'aria-hidden': 'true' }, ACESSORIOS[id].icone),
@@ -449,7 +468,7 @@ export class AparenciaScreen extends Screen {
           ),
         ),
       ),
-      el('p', { class: 'muted' }, 'Acessórios saem das conquistas (valem para todos os saves deste aparelho).'),
+      el('p', { class: 'muted' }, tr('interface.aparenciaScreen.acessorios.acessorios_saem_conquistas_valem')),
     );
   }
 
@@ -460,3 +479,6 @@ export class AparenciaScreen extends Screen {
     this.render();
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(TAB_LABEL);

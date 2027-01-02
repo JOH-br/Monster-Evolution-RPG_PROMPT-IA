@@ -3,6 +3,7 @@ import { ESTACOES, RECEITA_IDS, RECEITAS, type EstacaoId, type ReceitaId } from 
 import { addItem, countOf, removeItem, spaceFor } from './inventory';
 import type { Session } from './session';
 
+import { t } from '../i18n';
 /**
  * Culinária e poções (fase 36). Cozinhar troca ingredientes por um item de consumo; comer ou beber usa o
  * caminho normal (session.consume), que liga o efeito como um buff com duração. Frio e calor já entram em
@@ -18,9 +19,7 @@ export interface Falta {
 export const conhece = (s: Session, id: ReceitaId): boolean => s.extras.receitas.includes(id);
 
 export function faltasDe(s: Session, id: ReceitaId): Falta[] {
-  return RECEITAS[id].ingredientes
-    .map(([item, precisa]) => ({ item, tem: countOf(s.inventory, item), precisa }))
-    .filter((f) => f.tem < f.precisa);
+  return RECEITAS[id].ingredientes.map(([item, precisa]) => ({ item, tem: countOf(s.inventory, item), precisa })).filter((f) => f.tem < f.precisa);
 }
 
 /** A estação em que o monstro está (o forno da Geada só depois de construído). */
@@ -40,17 +39,21 @@ export interface CozinharResult {
 
 export function cozinhar(s: Session, id: ReceitaId, estacao: EstacaoId | null): CozinharResult {
   const r = RECEITAS[id];
-  if (!conhece(s, id)) return { ok: false, message: 'Você ainda não sabe essa receita.' };
-  if (estacao !== r.estacao) return { ok: false, message: r.estacao === 'fogueira' ? 'Isso se faz numa fogueira.' : 'Isso se faz no caldeirão.' };
+  if (!conhece(s, id)) return { ok: false, message: t('sistemas.culinaria.cozinhar.voce_ainda_nao_sabe') };
+  if (estacao !== r.estacao)
+    return {
+      ok: false,
+      message: r.estacao === 'fogueira' ? t('sistemas.culinaria.cozinhar.isso_faz_numa_fogueira') : t('sistemas.culinaria.cozinhar.isso_faz_caldeirao'),
+    };
   const falta = faltasDe(s, id)[0];
-  if (falta) return { ok: false, message: `Faltam ${falta.precisa - falta.tem}× ${ITEMS[falta.item].name}.` };
+  if (falta) return { ok: false, message: t('sistemas.culinaria.cozinhar.faltam', { valor: falta.precisa - falta.tem, nome: ITEMS[falta.item].name }) };
   // O resultado precisa caber: se um ingrediente libera um espaço, ele conta.
   const liberados = r.ingredientes.some(([item, n]) => countOf(s.inventory, item) === n);
-  if (spaceFor(s.inventory, r.resultado, 1) < 1 && !liberados) return { ok: false, message: 'A bolsa está cheia.' };
+  if (spaceFor(s.inventory, r.resultado, 1) < 1 && !liberados) return { ok: false, message: t('sistemas.culinaria.cozinhar.bolsa_esta_cheia') };
   for (const [item, n] of r.ingredientes) removeItem(s.inventory, item, n);
   addItem(s.inventory, r.resultado, 1);
   s.extras.cozinhados++;
-  return { ok: true, message: `${r.nome} pronto!`, item: r.resultado };
+  return { ok: true, message: t('sistemas.culinaria.cozinhar.pronto', { nome: r.nome }), item: r.resultado };
 }
 
 /** As receitas do livro: as conhecidas primeiro, com o que falta. */

@@ -18,6 +18,7 @@ import { isNight } from '../systems/worldtime';
 import { DODGE } from './comum';
 import type { Game } from '../game';
 
+import { t as tr } from '../i18n';
 /** Menus e telas: pausa, configurações, controles, habilidades, árvore, equipamento, forja, avisos. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class MenusPart {
   openSkills(this: Game, from: 'pause' | 'play' = 'play'): void {
@@ -47,10 +48,20 @@ export class MenusPart {
     if (!s) return;
     const r = rewardRun(s.monster, id, score, s.clock, element);
     const ups = Object.entries(r.ups).map(([st, n]) => `+${n} ${STAT_LABEL[st as StatId]}`);
-    const aff = r.affinity ? ` · afinidade com ${ELEMENTS[r.affinity.element].name} +${r.affinity.amount.toFixed(1)}` : '';
+    const aff = r.affinity ? tr('jogo.menus.finishTraining.afinidade', { nome: ELEMENTS[r.affinity.element].name, n: r.affinity.amount.toFixed(1) }) : '';
     const g = GROUNDS[id];
     this.toast(
-      `${MEDAL_ICON[r.medal]} ${MEDAL_LABEL[r.medal]} em ${g.name}: ${Math.floor(score)} ${g.unit}. ${ups.join(', ') || 'Treino guardado'}${aff} · +${r.xp} XP${r.mult < 1 ? ` (${Math.round(r.mult * 100)}% hoje)` : ''}.`,
+      tr('jogo.menus.finishTraining.xp', {
+        valor: MEDAL_ICON[r.medal],
+        valor2: MEDAL_LABEL[r.medal],
+        nome: g.name,
+        n: Math.floor(score),
+        unit: g.unit,
+        valor3: ups.join(', ') || tr('jogo.menus.finishTraining.treino_guardado'),
+        aff,
+        xp: r.xp,
+        valor4: r.mult < 1 ? tr('jogo.menus.finishTraining.hoje', { n: Math.round(r.mult * 100) }) : '',
+      }),
       r.medal ? 'good' : 'info',
     );
     if (r.xp) this.grantXp(h, r.xp);
@@ -84,7 +95,7 @@ export class MenusPart {
     if (this.mode !== 'playing') return;
     if (this.training?.active) {
       this.training.cancel();
-      this.toast('Treino cancelado.', 'info');
+      this.toast(tr('jogo.menus.pauseGame.treino_cancelado'), 'info');
     }
     this.saveNow();
     this.mode = 'paused';
@@ -274,19 +285,19 @@ export class MenusPart {
     const next = this.p1.spells;
     const slotAction: ActionId[] = ['magia1', 'magia2', 'habilidade1', 'habilidade2'];
     const slots: ActionSlot[] = [
-      { action: 'atacar', key: k('atacar'), icon: INVESTIDA.icon, label: 'Golpe leve' },
-      { action: 'golpePesado', key: k('golpePesado'), icon: '🔨', label: 'Golpe pesado' },
+      { action: 'atacar', key: k('atacar'), icon: INVESTIDA.icon, label: tr('jogo.menus.renderActionBar.golpe_leve') },
+      { action: 'golpePesado', key: k('golpePesado'), icon: '🔨', label: tr('jogo.menus.renderActionBar.golpe_pesado') },
       ...next.map((sp, i) =>
         sp
           ? { action: slotAction[i], key: k(slotAction[i]), icon: sp.icon, label: sp.name, cost: sp.cost }
-          : { action: slotAction[i], key: k(slotAction[i]), icon: '·', label: 'Vazio' },
+          : { action: slotAction[i], key: k(slotAction[i]), icon: '·', label: tr('jogo.menus.renderActionBar.vazio') },
       ),
-      { action: 'esquivar', key: k('esquivar'), icon: '💨', label: 'Esquivar' },
-      { action: 'aparar', key: k('aparar'), icon: '🛡', label: 'Aparar' },
-      { action: 'descansar', key: k('descansar'), icon: '💤', label: 'Descansar' },
-      { action: 'comer', key: k('comer'), icon: '🍑', label: 'Comer' },
-      { action: 'beber', key: k('beber'), icon: '💧', label: 'Beber' },
-      { action: 'interagir', key: k('interagir'), icon: '💬', label: 'Interagir' },
+      { action: 'esquivar', key: k('esquivar'), icon: '💨', label: tr('jogo.menus.renderActionBar.esquivar') },
+      { action: 'aparar', key: k('aparar'), icon: '🛡', label: tr('jogo.menus.renderActionBar.aparar') },
+      { action: 'descansar', key: k('descansar'), icon: '💤', label: tr('jogo.menus.renderActionBar.descansar') },
+      { action: 'comer', key: k('comer'), icon: '🍑', label: tr('jogo.menus.renderActionBar.comer') },
+      { action: 'beber', key: k('beber'), icon: '💧', label: tr('jogo.menus.renderActionBar.beber') },
+      { action: 'interagir', key: k('interagir'), icon: '💬', label: tr('jogo.menus.renderActionBar.interagir') },
     ];
     this.actionBar.setSlots(slots);
   }

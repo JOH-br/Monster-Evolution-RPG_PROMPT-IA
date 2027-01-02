@@ -11,6 +11,7 @@ import { MASMORRA_IDS, type MasmorraId } from '../data/lugares31';
 import { addItem, countOf, removeItem, type Inventory } from './inventory';
 import { colocarPeca, criarToca, tocaDoSave, tirarPeca, type ContextoToca, type Motivo, type PecaColocada, type TocaState } from './toca';
 
+import { t } from '../i18n';
 export interface MasmorraProgresso {
   feita: boolean;
   /** O baú da masmorra já foi aberto (a recompensa sai uma vez só). */
@@ -104,10 +105,10 @@ export function catalogoParaTela(m: MundoState, inv: Inventory, chefes: readonly
     let falta: string | null = null;
     if (guardadas === 0) {
       const r = def.requisito;
-      if (r && r.tipo === 'chefe' && !ctx.chefes.includes(r.id)) falta = 'Vença o chefe.';
-      else if (r && r.tipo === 'masmorra' && !ctx.masmorras.includes(r.id)) falta = 'Conclua a masmorra.';
-      else if (r && r.tipo === 'ovos' && ctx.ovos < r.qtd) falta = 'Pegue um ovo de ninho.';
-      else if (def.custo.some((k) => ctx.quantos(k.item) < k.qtd)) falta = 'Faltam materiais.';
+      if (r && r.tipo === 'chefe' && !ctx.chefes.includes(r.id)) falta = t('sistemas.mundo.catalogoParaTela.venca_chefe');
+      else if (r && r.tipo === 'masmorra' && !ctx.masmorras.includes(r.id)) falta = t('sistemas.mundo.catalogoParaTela.conclua_masmorra');
+      else if (r && r.tipo === 'ovos' && ctx.ovos < r.qtd) falta = t('sistemas.mundo.catalogoParaTela.pegue_ovo_ninho');
+      else if (def.custo.some((k) => ctx.quantos(k.item) < k.qtd)) falta = t('sistemas.mundo.catalogoParaTela.faltam_materiais');
     }
     return { id, guardadas, falta };
   });

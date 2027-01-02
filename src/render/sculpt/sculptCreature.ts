@@ -42,16 +42,17 @@ import { ClipRig } from './clipRig';
 import type { DetalhesVisuais } from '../../systems/aparencia';
 import { padraoParaPele, pecaDoAcessorio, posicaoDoEncaixe } from './acessorios';
 
+import { L, ativarTextos } from '../../i18n';
 export { EXPRESSIONS, type Expression } from './faceRig';
 
 export type EmoteId = 'acenar' | 'dancar' | 'pular' | 'dormir' | 'rugir' | 'girar';
 export const EMOTES: Record<EmoteId, { name: string; icon: string; secs: number; face: Expression }> = {
-  acenar: { name: 'Acenar', icon: '👋', secs: 2.2, face: 'feliz' },
-  dancar: { name: 'Dançar', icon: '💃', secs: 3.2, face: 'feliz' },
-  pular: { name: 'Pular de alegria', icon: '🎉', secs: 1.8, face: 'surpreso' },
-  dormir: { name: 'Cochilar', icon: '💤', secs: 5, face: 'sono' },
-  rugir: { name: 'Rugir', icon: '🦁', secs: 1.6, face: 'bravo' },
-  girar: { name: 'Girar', icon: '🌀', secs: 1.2, face: 'feliz' },
+  acenar: { name: L('sistemas.sculptCreature.emotes.acenar.name'), icon: '👋', secs: 2.2, face: 'feliz' },
+  dancar: { name: L('sistemas.sculptCreature.emotes.dancar.name'), icon: '💃', secs: 3.2, face: 'feliz' },
+  pular: { name: L('sistemas.sculptCreature.emotes.pular.name'), icon: '🎉', secs: 1.8, face: 'surpreso' },
+  dormir: { name: L('sistemas.sculptCreature.emotes.dormir.name'), icon: '💤', secs: 5, face: 'sono' },
+  rugir: { name: L('sistemas.sculptCreature.emotes.rugir.name'), icon: '🦁', secs: 1.6, face: 'bravo' },
+  girar: { name: L('sistemas.sculptCreature.emotes.girar.name'), icon: '🌀', secs: 1.2, face: 'feliz' },
 };
 
 const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
@@ -1242,3 +1243,6 @@ export class SculptCreature {
     void dt;
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(EMOTES, OUTLINE_GEAR);

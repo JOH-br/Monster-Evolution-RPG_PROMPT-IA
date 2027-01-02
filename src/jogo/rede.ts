@@ -27,6 +27,7 @@ import { Hero } from '../hero';
 import { STAGE_SCALE, SPAWN, GUEST_ACTIONS, type RemoteLink, type NetClient } from './comum';
 import type { Game } from '../game';
 
+import { t as tr } from '../i18n';
 /** Rede local (LAN): hospedar, entrar, mensagens, retratos do estado e saída da sala. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class RedePart {
   /** Pause › Co-op local › Convidar pela rede: one invitation at a time. */
@@ -44,13 +45,13 @@ export class RedePart {
         },
         connect: async (answer) => {
           const peer = this.lanInvite;
-          if (!peer) return 'Gere o convite primeiro.';
-          if (this.players.length >= MAX_PLAYERS) return 'O jogo está cheio.';
-          if (!unpackSignal(answer)) return 'Essa resposta não está completa. Copie de novo, inteira.';
+          if (!peer) return tr('jogo.rede.openLanHost.gere_convite_primeiro');
+          if (this.players.length >= MAX_PLAYERS) return tr('jogo.rede.openLanHost.jogo_esta_cheio');
+          if (!unpackSignal(answer)) return tr('jogo.rede.openLanHost.essa_resposta_nao_esta');
           try {
             await peer.accept(answer);
           } catch (e) {
-            return e instanceof Error ? e.message : 'Não deu para usar essa resposta.';
+            return e instanceof Error ? e.message : tr('jogo.rede.openLanHost.nao_deu_usar_essa');
           }
           return null;
         },
@@ -92,11 +93,11 @@ export class RedePart {
       window.setTimeout(() => peer.close(), 300);
       if (this.lanScreen.visible) this.lanScreen.setStatus(motivo);
     };
-    if (m.v !== NET_VERSION) return refuse('Versões diferentes do jogo: atualizem a página nos dois aparelhos.');
-    if (!this.session || this.sandbox) return refuse('A sala fechou.');
-    if (this.players.length >= MAX_PLAYERS) return refuse('A sala está cheia.');
+    if (m.v !== NET_VERSION) return refuse(tr('jogo.rede.joinRemote.versoes_diferentes_jogo_atualizem'));
+    if (!this.session || this.sandbox) return refuse(tr('jogo.rede.joinRemote.sala_fechou'));
+    if (this.players.length >= MAX_PLAYERS) return refuse(tr('jogo.rede.joinRemote.sala_esta_cheia'));
     const data = parseSave(m.save);
-    if (!data) return refuse('O save desse monstro não pôde ser lido.');
+    if (!data) return refuse(tr('jogo.rede.joinRemote.save_desse_monstro_nao'));
     this.lanInvite = null;
     const h = this.seat(data.session, 1, false, null);
     h.remote = true;
@@ -113,9 +114,9 @@ export class RedePart {
     this.lanRosterKey = '';
     this.lanSnapT = 0;
     this.sendYou(h);
-    const msg = `${h.tag} ${h.monster!.name} (Nv ${h.monster!.level}) entrou pela rede.`;
+    const msg = tr('jogo.rede.joinRemote.nv_entrou_pela_rede', { tag: h.tag, nome: h.monster!.name, level: h.monster!.level });
     this.toast(msg, 'good', 'todos');
-    if (this.lanScreen.visible) this.lanScreen.setStatus(`${msg} Pode fechar esta tela.`);
+    if (this.lanScreen.visible) this.lanScreen.setStatus(tr('jogo.rede.joinRemote.pode_fechar_esta_tela', { msg }));
   }
 
   /** Where a remote monster says it is: believable moves are taken, the rest snaps it back. */
@@ -306,7 +307,7 @@ export class RedePart {
     this.leaveGuest(h.index, true);
     h.remote = false;
     this.lanRosterKey = '';
-    this.toast(`${h.tag} saiu da sala.`, 'info', 'todos');
+    this.toast(tr('jogo.rede.dropRemote.saiu_sala', { tag: h.tag }), 'info', 'todos');
   }
 
   /** Host leaves: every remote player gets their save and a goodbye. */
@@ -335,10 +336,10 @@ export class RedePart {
         slots: () =>
           listSlots(this.store)
             .filter((x) => x.slot !== 'sandbox' && x.summary)
-            .map((x) => ({ slot: x.slot as 1 | 2 | 3, label: `${x.summary!.name} · Nv ${x.summary!.level}` })),
+            .map((x) => ({ slot: x.slot as 1 | 2 | 3, label: tr('jogo.rede.openLanJoin.nv', { nome: x.summary!.name, level: x.summary!.level }) })),
         answer: async (slot, code) => {
-          if (typeof RTCPeerConnection === 'undefined') return 'Este navegador não faz conexões diretas (WebRTC).';
-          if (!unpackSignal(code)) return 'Esse código de sala não está completo. Copie de novo, inteiro.';
+          if (typeof RTCPeerConnection === 'undefined') return tr('jogo.rede.openLanJoin.este_navegador_nao_faz');
+          if (!unpackSignal(code)) return tr('jogo.rede.openLanJoin.esse_codigo_sala_nao');
           this.leaveRoom(false);
           const peer = new LanPeer();
           const net: NetClient = {
@@ -360,14 +361,14 @@ export class RedePart {
           peer.onOpen = () => {
             const text = this.store.get(slotKey(slot));
             if (text) peer.send({ t: 'ola', v: NET_VERSION, save: text });
-            this.lanScreen.setStatus('Conectado! Entrando no mundo…');
+            this.lanScreen.setStatus(tr('jogo.rede.openLanJoin.conectado_entrando_mundo'));
           };
-          peer.onClose = () => this.onHostGone(net, 'A conexão com a sala caiu.');
+          peer.onClose = () => this.onHostGone(net, tr('jogo.rede.openLanJoin.conexao_sala_caiu'));
           try {
             return { code: await peer.answer(code) };
           } catch (e) {
             this.leaveRoom(false);
-            return e instanceof Error ? e.message : 'Não deu para ler o convite.';
+            return e instanceof Error ? e.message : tr('jogo.rede.openLanJoin.nao_deu_ler_convite');
           }
         },
         cancel: () => {
@@ -390,7 +391,7 @@ export class RedePart {
         if (!net.joined) this.enterRoom(net, m.i);
         break;
       case 'fim':
-        this.onHostGone(net, m.motivo || 'A sala fechou.');
+        this.onHostGone(net, m.motivo || tr('jogo.rede.onHostMessage.sala_fechou'));
         break;
       case 'quadro':
         if (net.joined) this.applySnapshot(net, m);
@@ -420,7 +421,7 @@ export class RedePart {
     const raw = this.store.get(slotKey(net.slot));
     const data = parseSave(raw);
     if (!raw || !data) {
-      this.onHostGone(net, 'O save desse monstro sumiu.');
+      this.onHostGone(net, tr('jogo.rede.enterRoom.save_desse_monstro_sumiu'));
       return;
     }
     // A copy of the save as it was before the room, just in case.
@@ -444,7 +445,7 @@ export class RedePart {
     // The host's world: its wilds and its boss are drawn here, nothing spawns.
     this.combat.clear();
     this.pause.setRemote(true);
-    this.toast(`Na sala como J${index + 1}. O mundo, as missões e a hora são de quem hospeda.`, 'good');
+    this.toast(tr('jogo.rede.enterRoom.sala_como_j_mundo', { valor: index + 1 }), 'good');
   }
 
   applySnapshot(this: Game, net: NetClient, m: Extract<HostMsg, { t: 'quadro' }>): void {
@@ -454,7 +455,7 @@ export class RedePart {
     s.clock = m.c;
     if (m.p !== net.paused) {
       net.paused = m.p;
-      this.toast(m.p ? 'Quem hospeda pausou o jogo.' : 'O jogo voltou.', 'info');
+      this.toast(m.p ? tr('jogo.rede.applySnapshot.quem_hospeda_pausou_jogo') : tr('jogo.rede.applySnapshot.jogo_voltou'), 'info');
     }
     const seen = new Set<number>();
     for (const hd of m.h) {
@@ -546,7 +547,7 @@ export class RedePart {
       return;
     }
     if (action === 'pausar') return;
-    this.toast('Na sala de outra pessoa, os menus do monstro ficam para quando você jogar o seu save.', 'info');
+    this.toast(tr('jogo.rede.netAction.sala_outra_pessoa_menus'), 'info');
   }
 
   /** Every frame on a remote device: send where we are, glide the others, follow the host's sky. */

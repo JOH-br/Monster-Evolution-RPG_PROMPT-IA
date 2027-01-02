@@ -2,6 +2,7 @@ import { clamp } from '../core/math';
 import type { Affinity } from '../data/elements';
 import type { CareKey, MonsterState, SurvivalState } from './monster';
 
+import { L, ativarTextos } from '../i18n';
 export const BODY_TEMP_NORMAL = 37;
 
 /** Full to empty in 20 minutes (fome) and 12 minutes (sede) at walking pace. */
@@ -75,15 +76,15 @@ export function thermalState(t: number): ThermalState {
 export type Condition = 'faminto' | 'inanicao' | 'sedento' | 'desidratado' | 'bebendo' | Exclude<ThermalState, 'normal'>;
 
 export const CONDITION_LABEL: Record<Condition, string> = {
-  faminto: 'Com fome',
-  inanicao: 'Inanição',
-  sedento: 'Com sede',
-  desidratado: 'Desidratado',
-  bebendo: 'Bebendo água',
-  frio: 'Com frio',
-  hipotermia: 'Hipotermia',
-  calor: 'Com calor',
-  hipertermia: 'Superaquecido',
+  faminto: L('sistemas.survival.conditionLabel.faminto'),
+  inanicao: L('sistemas.survival.conditionLabel.inanicao'),
+  sedento: L('sistemas.survival.conditionLabel.sedento'),
+  desidratado: L('sistemas.survival.conditionLabel.desidratado'),
+  bebendo: L('sistemas.survival.conditionLabel.bebendo'),
+  frio: L('sistemas.survival.conditionLabel.frio'),
+  hipotermia: L('sistemas.survival.conditionLabel.hipotermia'),
+  calor: L('sistemas.survival.conditionLabel.calor'),
+  hipertermia: L('sistemas.survival.conditionLabel.hipertermia'),
 };
 
 /** Conditions that hurt (shown in red). */
@@ -183,3 +184,6 @@ export function reviveAfterFaint(m: MonsterState): void {
   m.survival.sede = Math.max(m.survival.sede, 40);
   m.survival.temperatura = BODY_TEMP_NORMAL;
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(BODY_TEMP_NORMAL, FOME_DRAIN, SEDE_DRAIN, DRINK_RATE, BODY_TEMP_TAU, THERMAL_DAMAGE, NO_MODS, CONDITION_LABEL, BAD_CONDITIONS);

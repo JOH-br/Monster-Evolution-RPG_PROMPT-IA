@@ -2,18 +2,19 @@ import type { BiomeId } from '../world/biomes';
 import type { ElementId, StatId, Stats } from './elements';
 import type { ItemId, RuneFamily } from './items';
 
+import { t, L, ativarTextos } from '../i18n';
 /** The six equipment slots. Weapons go in either hand. */
 export type GearSlot = 'cabeca' | 'arma1' | 'arma2' | 'tronco' | 'pernas' | 'pes';
 export const GEAR_SLOTS: readonly GearSlot[] = ['cabeca', 'arma1', 'arma2', 'tronco', 'pernas', 'pes'];
 export type GearType = 'cabeca' | 'arma' | 'tronco' | 'pernas' | 'pes';
 
 export const SLOT_LABEL: Record<GearSlot, string> = {
-  cabeca: 'Cabeça',
-  arma1: 'Arma 1',
-  arma2: 'Arma 2',
-  tronco: 'Tronco',
-  pernas: 'Pernas',
-  pes: 'Pés',
+  cabeca: L('itens.gear.slotLabel.cabeca'),
+  arma1: L('itens.gear.slotLabel.arma1'),
+  arma2: L('itens.gear.slotLabel.arma2'),
+  tronco: L('itens.gear.slotLabel.tronco'),
+  pernas: L('itens.gear.slotLabel.pernas'),
+  pes: L('itens.gear.slotLabel.pes'),
 };
 export const SLOT_ICON: Record<GearSlot, string> = { cabeca: '🪖', arma1: '🗡️', arma2: '🛡️', tronco: '🦺', pernas: '🩳', pes: '🥾' };
 export const slotsFor = (type: GearType): GearSlot[] => (type === 'arma' ? ['arma1', 'arma2'] : [type]);
@@ -34,11 +35,11 @@ export interface RarityDef {
 }
 
 export const RARITIES: Record<Rarity, RarityDef> = {
-  comum: { name: 'Comum', color: '#c9ced6', affixes: 0, mult: 1, sockets: [0, 1], weight: 55 },
-  incomum: { name: 'Incomum', color: '#6fd17a', affixes: 1, mult: 1.15, sockets: [1, 1], weight: 28 },
-  raro: { name: 'Raro', color: '#5aa9ff', affixes: 2, mult: 1.3, sockets: [1, 2], weight: 12 },
-  epico: { name: 'Épico', color: '#b57bff', affixes: 3, mult: 1.5, sockets: [2, 3], weight: 4 },
-  lendario: { name: 'Lendário', color: '#ffb347', affixes: 3, mult: 1.8, sockets: [3, 3], weight: 1 },
+  comum: { name: L('itens.gear.rarities.comum.name'), color: '#c9ced6', affixes: 0, mult: 1, sockets: [0, 1], weight: 55 },
+  incomum: { name: L('itens.gear.rarities.incomum.name'), color: '#6fd17a', affixes: 1, mult: 1.15, sockets: [1, 1], weight: 28 },
+  raro: { name: L('itens.gear.rarities.raro.name'), color: '#5aa9ff', affixes: 2, mult: 1.3, sockets: [1, 2], weight: 12 },
+  epico: { name: L('itens.gear.rarities.epico.name'), color: '#b57bff', affixes: 3, mult: 1.5, sockets: [2, 3], weight: 4 },
+  lendario: { name: L('itens.gear.rarities.lendario.name'), color: '#ffb347', affixes: 3, mult: 1.8, sockets: [3, 3], weight: 1 },
 };
 
 /** Shape drawn on the monster (render/gearVisuals.ts). */
@@ -92,7 +93,7 @@ const base = (b: GearBase): GearBase => b;
 export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   elmoCouro: base({
     id: 'elmoCouro',
-    name: 'Elmo de couro',
+    name: L('itens.gear.gearBases.elmoCouro.name'),
     type: 'cabeca',
     icon: '🪖',
     look: 'elmo',
@@ -108,7 +109,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   tiaraCristal: base({
     id: 'tiaraCristal',
-    name: 'Tiara de cristal',
+    name: L('itens.gear.gearBases.tiaraCristal.name'),
     type: 'cabeca',
     icon: '👑',
     look: 'tiara',
@@ -125,7 +126,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   chifreiraEscama: base({
     id: 'chifreiraEscama',
-    name: 'Chifreira de escama',
+    name: L('itens.gear.gearBases.chifreiraEscama.name'),
     type: 'cabeca',
     icon: '🦏',
     look: 'chifreira',
@@ -142,7 +143,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   garraPedra: base({
     id: 'garraPedra',
-    name: 'Garra de pedra',
+    name: L('itens.gear.gearBases.garraPedra.name'),
     type: 'arma',
     icon: '🪨',
     look: 'garra',
@@ -158,7 +159,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   cajadoRaiz: base({
     id: 'cajadoRaiz',
-    name: 'Cajado de raiz',
+    name: L('itens.gear.gearBases.cajadoRaiz.name'),
     type: 'arma',
     icon: '🪄',
     look: 'cajado',
@@ -174,7 +175,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   escudoCouro: base({
     id: 'escudoCouro',
-    name: 'Escudo de couro',
+    name: L('itens.gear.gearBases.escudoCouro.name'),
     type: 'arma',
     icon: '🛡️',
     look: 'escudo',
@@ -190,7 +191,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   laminaGelo: base({
     id: 'laminaGelo',
-    name: 'Lâmina de gelo',
+    name: L('itens.gear.gearBases.laminaGelo.name'),
     type: 'arma',
     icon: '🗡️',
     look: 'lamina',
@@ -207,7 +208,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   cetroAmbar: base({
     id: 'cetroAmbar',
-    name: 'Cetro de âmbar',
+    name: L('itens.gear.gearBases.cetroAmbar.name'),
     type: 'arma',
     icon: '🔱',
     look: 'cajado',
@@ -224,7 +225,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   coleteFibra: base({
     id: 'coleteFibra',
-    name: 'Colete de fibra',
+    name: L('itens.gear.gearBases.coleteFibra.name'),
     type: 'tronco',
     icon: '🦺',
     look: 'colete',
@@ -237,7 +238,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   couracaCouro: base({
     id: 'couracaCouro',
-    name: 'Couraça de couro',
+    name: L('itens.gear.gearBases.couracaCouro.name'),
     type: 'tronco',
     icon: '🧥',
     look: 'couraca',
@@ -253,7 +254,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   mantoNeve: base({
     id: 'mantoNeve',
-    name: 'Manto de neve',
+    name: L('itens.gear.gearBases.mantoNeve.name'),
     type: 'tronco',
     icon: '🧣',
     look: 'manto',
@@ -270,7 +271,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   peitoralEscama: base({
     id: 'peitoralEscama',
-    name: 'Peitoral de escama',
+    name: L('itens.gear.gearBases.peitoralEscama.name'),
     type: 'tronco',
     icon: '🐉',
     look: 'couraca',
@@ -287,7 +288,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   grevasCouro: base({
     id: 'grevasCouro',
-    name: 'Grevas de couro',
+    name: L('itens.gear.gearBases.grevasCouro.name'),
     type: 'pernas',
     icon: '🩳',
     look: 'grevas',
@@ -300,7 +301,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   faixasVento: base({
     id: 'faixasVento',
-    name: 'Faixas do vento',
+    name: L('itens.gear.gearBases.faixasVento.name'),
     type: 'pernas',
     icon: '🎐',
     look: 'faixa',
@@ -317,7 +318,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   grevasPedra: base({
     id: 'grevasPedra',
-    name: 'Grevas de pedra-ferro',
+    name: L('itens.gear.gearBases.grevasPedra.name'),
     type: 'pernas',
     icon: '🧱',
     look: 'grevas',
@@ -333,7 +334,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   botasCouro: base({
     id: 'botasCouro',
-    name: 'Botas de couro',
+    name: L('itens.gear.gearBases.botasCouro.name'),
     type: 'pes',
     icon: '🥾',
     look: 'botas',
@@ -349,7 +350,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   sandaliasAreia: base({
     id: 'sandaliasAreia',
-    name: 'Sandálias de areia',
+    name: L('itens.gear.gearBases.sandaliasAreia.name'),
     type: 'pes',
     icon: '🩴',
     look: 'sandalia',
@@ -366,7 +367,7 @@ export const GEAR_BASES: Record<GearBaseId, GearBase> = {
   }),
   botasCristal: base({
     id: 'botasCristal',
-    name: 'Botas de cristal',
+    name: L('itens.gear.gearBases.botasCristal.name'),
     type: 'pes',
     icon: '❄️',
     look: 'botas',
@@ -403,27 +404,76 @@ export interface AffixDef {
 }
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
-const EL_NAME: Record<ElementId, string> = { fogo: 'Fogo', agua: 'Água', vento: 'Vento', terra: 'Terra', luz: 'Luz', sombra: 'Sombra' };
+const EL_NAME: Record<ElementId, string> = {
+  fogo: L('itens.gear.elName.fogo'),
+  agua: L('itens.gear.elName.agua'),
+  vento: L('itens.gear.elName.vento'),
+  terra: L('itens.gear.elName.terra'),
+  luz: L('itens.gear.elName.luz'),
+  sombra: L('itens.gear.elName.sombra'),
+};
 
 export const AFFIXES: Record<AffixId, AffixDef> = {
-  forca: { id: 'forca', word: 'Brutal', min: [1, 4], max: [2, 8], text: (v) => `+${v} de Força` },
-  velocidade: { id: 'velocidade', word: 'Ligeiro', min: [1, 4], max: [2, 8], text: (v) => `+${v} de Velocidade` },
-  defesa: { id: 'defesa', word: 'Firme', min: [1, 4], max: [2, 8], text: (v) => `+${v} de Defesa` },
-  mente: { id: 'mente', word: 'Sábio', min: [1, 4], max: [2, 8], text: (v) => `+${v} de Mente` },
-  vida: { id: 'vida', word: 'Vital', min: [0.03, 0.06], max: [0.06, 0.12], text: (v) => `+${pct(v)} de vida máxima` },
-  critico: { id: 'critico', word: 'Certeiro', min: [0.02, 0.04], max: [0.04, 0.08], text: (v) => `+${pct(v)} de chance de crítico` },
-  vampiro: { id: 'vampiro', word: 'Sedento', min: [0.02, 0.03], max: [0.03, 0.06], text: (v) => `${pct(v)} do dano vira vida` },
+  forca: { id: 'forca', word: L('itens.gear.affixes.forca.word'), min: [1, 4], max: [2, 8], text: (v) => t('itens.gear.geral.forca', { v }) },
+  velocidade: {
+    id: 'velocidade',
+    word: L('itens.gear.affixes.velocidade.word'),
+    min: [1, 4],
+    max: [2, 8],
+    text: (v) => t('itens.gear.geral.velocidade', { v }),
+  },
+  defesa: { id: 'defesa', word: L('itens.gear.affixes.defesa.word'), min: [1, 4], max: [2, 8], text: (v) => t('itens.gear.geral.defesa', { v }) },
+  mente: { id: 'mente', word: L('itens.gear.affixes.mente.word'), min: [1, 4], max: [2, 8], text: (v) => t('itens.gear.geral.mente', { v }) },
+  vida: {
+    id: 'vida',
+    word: L('itens.gear.affixes.vida.word'),
+    min: [0.03, 0.06],
+    max: [0.06, 0.12],
+    text: (v) => t('itens.gear.geral.vida_maxima', { pct: pct(v) }),
+  },
+  critico: {
+    id: 'critico',
+    word: L('itens.gear.affixes.critico.word'),
+    min: [0.02, 0.04],
+    max: [0.04, 0.08],
+    text: (v) => t('itens.gear.geral.chance_critico', { pct: pct(v) }),
+  },
+  vampiro: {
+    id: 'vampiro',
+    word: L('itens.gear.affixes.vampiro.word'),
+    min: [0.02, 0.03],
+    max: [0.03, 0.06],
+    text: (v) => t('itens.gear.geral.dano_vira_vida', { pct: pct(v) }),
+  },
   elemental: {
     id: 'elemental',
-    word: 'Elemental',
+    word: L('itens.gear.affixes.elemental.word'),
     min: [0.05, 0.1],
     max: [0.1, 0.2],
-    text: (v, el) => `+${pct(v)} de dano de ${el ? EL_NAME[el] : 'elemento'}`,
+    text: (v, el) => t('itens.gear.geral.dano', { pct: pct(v), valor: el ? EL_NAME[el] : 'elemento' }),
   },
-  abrigo: { id: 'abrigo', word: 'Agasalhado', min: [3, 6], max: [5, 10], text: (v) => `aguenta ${v}° a mais de frio` },
-  frescor: { id: 'frescor', word: 'Fresco', min: [3, 6], max: [5, 10], text: (v) => `aguenta ${v}° a mais de calor` },
-  energia: { id: 'energia', word: 'Incansável', min: [0.06, 0.12], max: [0.12, 0.24], text: (v) => `+${pct(v)} de regeneração de energia` },
-  reflexo: { id: 'reflexo', word: 'Esquivo', min: [0.05, 0.08], max: [0.08, 0.15], text: (v) => `−${pct(v)} na recarga da esquiva` },
+  abrigo: { id: 'abrigo', word: L('itens.gear.affixes.abrigo.word'), min: [3, 6], max: [5, 10], text: (v) => t('itens.gear.geral.aguenta_mais_frio', { v }) },
+  frescor: {
+    id: 'frescor',
+    word: L('itens.gear.affixes.frescor.word'),
+    min: [3, 6],
+    max: [5, 10],
+    text: (v) => t('itens.gear.geral.aguenta_mais_calor', { v }),
+  },
+  energia: {
+    id: 'energia',
+    word: L('itens.gear.affixes.energia.word'),
+    min: [0.06, 0.12],
+    max: [0.12, 0.24],
+    text: (v) => t('itens.gear.geral.regeneracao_energia', { pct: pct(v) }),
+  },
+  reflexo: {
+    id: 'reflexo',
+    word: L('itens.gear.affixes.reflexo.word'),
+    min: [0.05, 0.08],
+    max: [0.08, 0.15],
+    text: (v) => t('itens.gear.geral.recarga_esquiva', { pct: pct(v) }),
+  },
 };
 export const AFFIX_IDS = Object.keys(AFFIXES) as AffixId[];
 export const isAffixId = (v: unknown): v is AffixId => typeof v === 'string' && v in AFFIXES;
@@ -453,44 +503,44 @@ export interface RunewordDef {
 export const RUNEWORDS: readonly RunewordDef[] = [
   {
     id: 'fornalha',
-    name: 'Fornalha',
+    name: L('itens.gear.runewords.fornalha.name'),
     runes: ['runaBrasa', 'runaForca'],
-    description: '+20% de dano de Fogo e +8% de dano corpo a corpo.',
+    description: L('itens.gear.runewords.fornalha.description'),
     bonus: { element: { fogo: 0.2 }, melee: 0.08 },
   },
   {
     id: 'mareMansa',
-    name: 'Maré Mansa',
+    name: L('itens.gear.runewords.mareMansa.name'),
     runes: ['runaMare', 'runaMente', 'runaMare'],
-    description: '+25% de dano de Água e +20% de regeneração de energia.',
+    description: L('itens.gear.runewords.mareMansa.description'),
     bonus: { element: { agua: 0.25 }, energyRegen: 0.2 },
   },
   {
     id: 'rajada',
-    name: 'Rajada',
+    name: L('itens.gear.runewords.rajada.name'),
     runes: ['runaVento', 'runaVento', 'runaMente'],
-    description: '+10% de velocidade e +6% de crítico.',
+    description: L('itens.gear.runewords.rajada.description'),
     bonus: { speed: 0.1, crit: 0.06 },
   },
   {
     id: 'muralha',
-    name: 'Muralha',
+    name: L('itens.gear.runewords.muralha.name'),
     runes: ['runaCasca', 'runaCasca', 'runaForca'],
-    description: '+20% de defesa e +10% de vida máxima.',
+    description: L('itens.gear.runewords.muralha.description'),
     bonus: { defense: 0.2, maxHp: 0.1 },
   },
   {
     id: 'brasaViva',
-    name: 'Brasa Viva',
+    name: L('itens.gear.runewords.brasaViva.name'),
     runes: ['runaBrasa', 'runaVento'],
-    description: '+8% de crítico e 3% do dano vira vida.',
+    description: L('itens.gear.runewords.brasaViva.description'),
     bonus: { crit: 0.08, lifesteal: 0.03 },
   },
   {
     id: 'clarividencia',
-    name: 'Clarividência',
+    name: L('itens.gear.runewords.clarividencia.name'),
     runes: ['runaMente', 'runaMente', 'runaMente'],
-    description: '+15% de dano de magia e +3 de Mente.',
+    description: L('itens.gear.runewords.clarividencia.description'),
     bonus: { spell: 0.15, stats: { mente: 3 } },
   },
 ];
@@ -538,3 +588,26 @@ export const FORGE_REFINO: Partial<Record<GearBaseId, { item: ItemId; qty: numbe
 /** Levels the piece gains per grade above 1, and the rarity luck it adds. */
 export const REFINO_LEVELS = 2;
 export const REFINO_LUCK = 0.1;
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(
+  GEAR_SLOTS,
+  SLOT_LABEL,
+  SLOT_ICON,
+  RARITY_IDS,
+  RARITIES,
+  GEAR_BASES,
+  GEAR_BASE_IDS,
+  STARTER_RECIPES,
+  EL_NAME,
+  AFFIXES,
+  AFFIX_IDS,
+  RUNEWORDS,
+  PATTERN_DROP,
+  GEAR_DROP,
+  GEAR_BAG,
+  MATERIAL_GRADE,
+  FORGE_REFINO,
+  REFINO_LEVELS,
+  REFINO_LUCK,
+);

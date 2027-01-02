@@ -11,6 +11,7 @@ import { MASMORRAS, type MasmorraDef } from '../data/masmorras';
 import type { MasmorraId } from '../data/lugares31';
 import { lerGrade, type GradeEspaco } from '../world/espacos';
 
+import { t as tr } from '../i18n';
 /** Lado de um ladrilho de masmorra (m). */
 export const LADRILHO_MASMORRA = 2;
 /** Altura do chão e do fundo do fosso (m). */
@@ -258,50 +259,50 @@ export function usar(m: MasmorraEstado, de: number, alvo: number, elementos: rea
     case 'L': {
       const k = achar(m.pecas.alavancas);
       puxarAlavanca(m, k);
-      return { ok: true, oque: m.alavancas[k] ? 'alavanca ligada' : 'alavanca desligada' };
+      return { ok: true, oque: m.alavancas[k] ? tr('sistemas.masmorra.usar.alavanca_ligada') : tr('sistemas.masmorra.usar.alavanca_desligada') };
     }
     case 'F': {
       const k = achar(m.pecas.fontes);
       m.carga = m.def.fontes[k];
-      return { ok: true, oque: `carga de ${m.carga}` };
+      return { ok: true, oque: tr('sistemas.masmorra.usar.carga', { carga: m.carga }) };
     }
     case 'G':
     case 'V': {
       if (m.destruidos.has(alvo)) return { ok: false, motivo: 'nada' };
-      if (!tem('fogo')) return { ok: false, motivo: 'precisa de fogo' };
+      if (!tem('fogo')) return { ok: false, motivo: tr('sistemas.masmorra.usar.precisa_fogo') };
       gasta('fogo');
       m.destruidos.add(alvo);
-      return { ok: true, oque: c === 'G' ? 'gelo derretido' : 'cipó queimado' };
+      return { ok: true, oque: c === 'G' ? tr('sistemas.masmorra.usar.gelo_derretido') : tr('sistemas.masmorra.usar.cipo_queimado') };
     }
     case 'R': {
       const k = achar(m.pecas.lajes);
       if (m.pontes[k]) return { ok: false, motivo: 'nada' };
-      if (!tem('terra')) return { ok: false, motivo: 'precisa de terra' };
+      if (!tem('terra')) return { ok: false, motivo: tr('sistemas.masmorra.usar.precisa_terra') };
       gasta('terra');
       m.pontes[k] = true;
-      return { ok: true, oque: 'ponte de pedra' };
+      return { ok: true, oque: tr('sistemas.masmorra.usar.ponte_pedra') };
     }
     case 'T': {
       const k = achar(m.pecas.turbinas);
       if (m.turbinas[k]) return { ok: false, motivo: 'nada' };
-      if (!tem('vento')) return { ok: false, motivo: 'precisa de vento' };
+      if (!tem('vento')) return { ok: false, motivo: tr('sistemas.masmorra.usar.precisa_vento') };
       gasta('vento');
       m.turbinas[k] = true;
-      return { ok: true, oque: 'turbina girando' };
+      return { ok: true, oque: tr('sistemas.masmorra.usar.turbina_girando') };
     }
     case 'C': {
       const k = achar(m.pecas.cristais);
       if (m.cristais[k]) return { ok: false, motivo: 'nada' };
-      if (!tem('luz')) return { ok: false, motivo: 'precisa de luz' };
+      if (!tem('luz')) return { ok: false, motivo: tr('sistemas.masmorra.usar.precisa_luz') };
       gasta('luz');
       m.cristais[k] = true;
-      return { ok: true, oque: 'cristal aceso' };
+      return { ok: true, oque: tr('sistemas.masmorra.usar.cristal_aceso') };
     }
     case '$': {
       const k = achar(m.pecas.baus);
       if (m.baus[k]) return { ok: false, motivo: 'vazio' };
       m.baus[k] = true;
-      return { ok: true, oque: 'baú aberto' };
+      return { ok: true, oque: tr('sistemas.masmorra.usar.bau_aberto') };
     }
     default:
       return { ok: false, motivo: 'nada' };

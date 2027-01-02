@@ -1,3 +1,4 @@
+import { L, ativarTextos } from '../i18n';
 export type BiomeId = 'gelido' | 'verdejante' | 'brasa';
 
 export const BIOME_IDS: readonly BiomeId[] = ['gelido', 'verdejante', 'brasa'];
@@ -20,7 +21,7 @@ export interface BiomeDef {
 export const BIOMES: Record<BiomeId, BiomeDef> = {
   gelido: {
     id: 'gelido',
-    name: 'Ermos Gélidos',
+    name: L('sistemas.biomes.gelido.name'),
     baseTempC: -8,
     ground: 0xe6eef5,
     groundAlt: 0xb9cbd9,
@@ -30,7 +31,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
   },
   verdejante: {
     id: 'verdejante',
-    name: 'Campos de Verdelume',
+    name: L('sistemas.biomes.verdejante.name'),
     baseTempC: 22,
     ground: 0x6fa64a,
     groundAlt: 0x8bbf55,
@@ -40,7 +41,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
   },
   brasa: {
     id: 'brasa',
-    name: 'Dunas de Brasa',
+    name: L('sistemas.biomes.brasa.name'),
     baseTempC: 41,
     ground: 0xe0b46e,
     groundAlt: 0xcf955a,
@@ -55,3 +56,6 @@ export interface BiomeWeights {
   verdejante: number;
   brasa: number;
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(BIOME_IDS, BIOMES);

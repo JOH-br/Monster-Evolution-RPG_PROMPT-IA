@@ -9,6 +9,7 @@ import { wrapAngle } from '../../core/math';
 import type { Prop } from '../../world/props';
 import { pesoDoPasso, superficieDoPasso } from './audio';
 
+import { t } from '../../i18n';
 /** Pouso abaixo desta velocidade vertical (m/s, para baixo) é suave: passo leve em vez do baque. */
 const POUSO_SUAVE = -2.5;
 /** Intervalo mínimo entre dois sons de asa (s): a batida vem a cada 0,42 s e soaria como metralhadora. */
@@ -58,7 +59,16 @@ export function sistemaDeVoo(): SistemaDoJogo<Game> {
   const estadoDe = (jogo: Game, h: Hero): VooDoHeroi => {
     let v = porHeroi.get(h);
     if (!v) {
-      v = { camera: new CameraVoo(), rastros: new RastrosDeVoo(0xeaf6ff), facingAntes: h.body.facing, giro: 0, inclinacao: 0, ultimaAsa: -9, ultimoAviso: -9, textoDoAviso: '' };
+      v = {
+        camera: new CameraVoo(),
+        rastros: new RastrosDeVoo(0xeaf6ff),
+        facingAntes: h.body.facing,
+        giro: 0,
+        inclinacao: 0,
+        ultimaAsa: -9,
+        ultimoAviso: -9,
+        textoDoAviso: '',
+      };
       jogo.gfx.scene.add(v.rastros.group);
       porHeroi.set(h, v);
     }
@@ -103,7 +113,7 @@ export function sistemaDeVoo(): SistemaDoJogo<Game> {
         asa();
       } else if (e === 'semFolego') {
         jogo.audio.denied();
-        jogo.overlay.float('Sem fôlego', 'float-bad', p.x, p.y + 2 * h.stageScale, p.z, 0.9);
+        jogo.overlay.float(t('jogo.voo.eventos.sem_folego'), 'float-bad', p.x, p.y + 2 * h.stageScale, p.z, 0.9);
       } else if (e === 'pousou') {
         // O baque forte (`landed`) já soa em playMovementSounds; aqui só o pouso suave ganha o passo leve.
         if (p.impactoVz > POUSO_SUAVE) jogo.audio.passo(superficieDoPasso(jogo, h), { peso: pesoDoPasso(h) * 0.6 });

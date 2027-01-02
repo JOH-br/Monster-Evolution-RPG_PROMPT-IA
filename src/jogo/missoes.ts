@@ -27,12 +27,13 @@ import { type CompassMarker } from '../ui/questHud';
 import { BOARD_SPEAKER } from './comum';
 import type { Game } from '../game';
 
+import { t } from '../i18n';
 /** Missões: ofertas, entrega, recompensas, eventos, rastreio no HUD e a escolta. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class MissoesPart {
   /** "Missões (n)" for a dialog, when the giver has something to offer now. */
   questOption(this: Game, giver: QuestGiver): DialogOption[] {
     const n = offersFrom(this.p1.requireSession(), giver).filter((o) => !o.block).length;
-    return n ? [{ label: `Missões (${n})`, action: 'missoes', primary: true }] : [];
+    return n ? [{ label: t('jogo.missoes.questOption.missoes', { n }), action: 'missoes', primary: true }] : [];
   }
 
   /** The giver's list; a single offer goes straight to its pitch. */
@@ -47,18 +48,18 @@ export class MissoesPart {
     }
     const wait = later.map((o) => `${o.def.title} (${o.block!.replace(/\.$/, '').toLowerCase()})`).join('; ');
     const text = open.length
-      ? `O que há para fazer:${wait ? ` Depois: ${wait}.` : ''}`
+      ? t('jogo.missoes.offerQuests.ha_fazer', { valor: wait ? t('jogo.missoes.offerQuests.depois', { wait }) : '' })
       : giver === 'quadro' || isVillageBoard(giver)
-        ? 'Nenhum pedido novo hoje. Volte amanhã: o quadro muda a cada dia.'
+        ? t('jogo.missoes.offerQuests.nenhum_pedido_novo_hoje')
         : wait
-          ? `Ainda não tenho nada para você. Depois: ${wait}.`
-          : 'Por enquanto, nada. Obrigado por perguntar.';
+          ? t('jogo.missoes.offerQuests.ainda_nao_tenho_nada', { wait })
+          : t('jogo.missoes.offerQuests.por_enquanto_nada_obrigado');
     this.speak(
       giver,
       text,
       [
         ...open.slice(0, 4).map((o, i) => ({ label: o.def.title, action: `q:${o.def.id}`, primary: i === 0 })),
-        { label: 'Voltar', action: 'sair', primary: !open.length },
+        { label: t('jogo.missoes.offerQuests.voltar'), action: 'sair', primary: !open.length },
       ],
       (a) => {
         const d = a.startsWith('q:') ? questDef(a.slice(2)) : null;
@@ -72,10 +73,10 @@ export class MissoesPart {
     const s = this.p1.requireSession();
     this.speak(
       giver,
-      `${d.intro} — Objetivo: ${d.summary} Recompensa: ${this.rewardText(d)}.`,
+      t('jogo.missoes.offerQuest.objetivo_recompensa', { intro: d.intro, summary: d.summary, rewardText: this.rewardText(d) }),
       [
-        { label: 'Aceitar', action: 'aceitar', primary: true },
-        { label: 'Agora não', action: 'sair' },
+        { label: t('jogo.missoes.offerQuest.aceitar'), action: 'aceitar', primary: true },
+        { label: t('jogo.missoes.offerQuest.agora_nao'), action: 'sair' },
       ],
       (a) => {
         this.closeMenu();
@@ -97,9 +98,9 @@ export class MissoesPart {
     const scale = d.kind === 'diaria' ? 1 + this.p1.requireSession().monster.level * 0.12 : 1;
     const parts = [`${Math.round(r.xp * scale)} XP`, `${Math.round(r.brilhos * scale)} ✦`];
     for (const [id, q] of r.items ?? []) parts.push(`${q}× ${ITEMS[id].name}`);
-    if (r.skillPoints) parts.push(`${r.skillPoints} ponto${r.skillPoints > 1 ? 's' : ''} de habilidade`);
+    if (r.skillPoints) parts.push(t('jogo.missoes.rewardText.ponto_habilidade', { n: r.skillPoints }));
     if (r.recipe) parts.push(`molde: ${GEAR_BASES[r.recipe].name}`);
-    for (const [v, n] of Object.entries(r.rep ?? {})) parts.push(`+${n} reputação (${VILLAGES[v as VillageId].name})`);
+    for (const [v, n] of Object.entries(r.rep ?? {})) parts.push(t('jogo.missoes.rewardText.reputacao', { n, nome: VILLAGES[v as VillageId].name }));
     parts.push(...this.recompensasConteudo(r));
     return parts.join(', ');
   }
@@ -141,18 +142,37 @@ export class MissoesPart {
     if (d.objective.type === 'construir') this.audio.build();
     else this.audio.fanfare();
     this.refreshSpells(h, true);
-    this.toast(`Missão entregue: ${d.title}. +${r.xp} XP, +${r.rewards?.brilhos ?? 0} ✦${r.notes?.length ? `, ${r.notes.join(', ')}` : ''}.`, 'good');
+    this.toast(
+      t('jogo.missoes.deliver.missao_entregue_xp', {
+        dTitle: d.title,
+        xp: r.xp,
+        valor: r.rewards?.brilhos ?? 0,
+        valor2: r.notes?.length ? `, ${r.notes.join(', ')}` : '',
+      }),
+      'good',
+    );
     this.saveNow();
     const more = deliverableTo(s, giver).length > 0;
     const offers = offersFrom(s, giver).some((o) => !o.block);
-    this.speak(giver, r.message, [{ label: more ? 'Tenho mais uma' : offers ? 'Tem mais alguma coisa?' : 'De nada!', action: 'ok', primary: true }], () => {
-      const next = deliverableTo(s, giver);
-      // Fase 37: a cena da missão (e, no fim da campanha, a do final) vem antes da próxima conversa.
-      if (this.aoEntregarMissao(d)) return;
-      if (next.length) this.deliver(giver, next[0]);
-      else if (offers) this.offerQuests(giver);
-      else this.closeMenu();
-    });
+    this.speak(
+      giver,
+      r.message,
+      [
+        {
+          label: more ? t('jogo.missoes.deliver.tenho_mais') : offers ? t('jogo.missoes.deliver.tem_mais_alguma_coisa') : t('jogo.missoes.deliver.nada'),
+          action: 'ok',
+          primary: true,
+        },
+      ],
+      () => {
+        const next = deliverableTo(s, giver);
+        // Fase 37: a cena da missão (e, no fim da campanha, a do final) vem antes da próxima conversa.
+        if (this.aoEntregarMissao(d)) return;
+        if (next.length) this.deliver(giver, next[0]);
+        else if (offers) this.offerQuests(giver);
+        else this.closeMenu();
+      },
+    );
   }
 
   /** Dialog for an NPC or the board. */
@@ -161,8 +181,8 @@ export class MissoesPart {
       this.say(giver, text, options, onPick);
       return;
     }
-    const name = giver === 'quadro' ? BOARD_SPEAKER.name : `Quadro de ${VILLAGES[VILLAGE_OF_BOARD[giver]].name}`;
-    const role = giver === 'quadro' ? BOARD_SPEAKER.role : 'pedidos da aldeia';
+    const name = giver === 'quadro' ? BOARD_SPEAKER.name : t('jogo.missoes.speak.quadro', { nome: VILLAGES[VILLAGE_OF_BOARD[giver]].name });
+    const role = giver === 'quadro' ? BOARD_SPEAKER.role : t('jogo.missoes.speak.pedidos_aldeia');
     this.openMenuScreen(this.dialog, () => this.dialog.open(name, role, text, options, onPick));
   }
 
@@ -173,7 +193,7 @@ export class MissoesPart {
   }
 
   questReady(this: Game, d: QuestDef): void {
-    this.toast(`✔ ${d.title}: pronto! Volte para ${giverName(turnInOf(d))}.`, 'good');
+    this.toast(t('jogo.missoes.questReady.pronto_volte', { dTitle: d.title, giverName: giverName(turnInOf(d)) }), 'good');
     this.audio.click();
     this.refreshQuestHud(this.p1);
   }
@@ -199,7 +219,7 @@ export class MissoesPart {
       look: { x: px, y: y + 0.9, z: pz },
       mood: 'neutro',
     });
-    if (!this.overlay.has('pipo')) this.overlay.set('pipo', el('div', { class: 'place-tag escort-tag' }, '🎒 Pipo'), 40);
+    if (!this.overlay.has('pipo')) this.overlay.set('pipo', el('div', { class: 'place-tag escort-tag' }, t('jogo.missoes.updateEscortModel.pipo')), 40);
     this.overlay.move('pipo', e.x, y + 1.6, e.z);
   }
 
@@ -214,7 +234,7 @@ export class MissoesPart {
     if (target) markers.push({ x: target.x, z: target.z, icon: '◆', label: target.label, main: true });
     for (const id of w.totems) markers.push({ x: TOTEMS[id].x, z: TOTEMS[id].z, icon: '🔥', label: TOTEMS[id].name });
     for (const id of w.villages) markers.push({ x: VILLAGES[id].x, z: VILLAGES[id].z, icon: '🏘️', label: VILLAGES[id].name });
-    if (w.escort) markers.push({ x: w.escort.x, z: w.escort.z, icon: '🎒', label: 'Pipo' });
+    if (w.escort) markers.push({ x: w.escort.x, z: w.escort.z, icon: '🎒', label: t('jogo.missoes.refreshQuestHud.pipo') });
     this.questHud.updateCompass(h.rig.yaw, p.x, p.z, markers);
     if (compassOnly) return;
     const d = w.tracked ? questDef(w.tracked) : null;
@@ -222,6 +242,8 @@ export class MissoesPart {
       d && w.quests[d.id] ? { title: d.title, line: progressText(s, d), distance: target ? Math.hypot(target.x - p.x, target.z - p.z) : null } : null,
     );
     const wd = WEATHER[this.weather];
-    this.questHud.setClock(`${isNight(s.clock) ? '🌙' : wd.icon} ${clockText(s.clock)} · Dia ${dayOf(s.clock) + 1}`);
+    this.questHud.setClock(
+      t('jogo.missoes.refreshQuestHud.dia', { valor: isNight(s.clock) ? '🌙' : wd.icon, clockText: clockText(s.clock), valor2: dayOf(s.clock) + 1 }),
+    );
   }
 }

@@ -24,6 +24,7 @@ import { Totem } from '../render/worldModels';
 import { STEP_DISTANCE, SPAWN, airTemperature } from './comum';
 import type { Game } from '../game';
 
+import { t as tr } from '../i18n';
 /** Mundo e ambiente: construção dos lugares, clima, hora, temperatura, mapa, viagem, música e qualidade. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class MundoPart {
   /** NPCs, the campfire and the bushes block movement like trees do. */
@@ -66,7 +67,11 @@ export class MundoPart {
     this.setBushReady(() => true);
     this.forgeModel.position.set(FORGE.x, this.world.heightAt(FORGE.x, FORGE.z), FORGE.z);
     this.forgeModel.rotation.y = 0.5;
-    this.overlay.set('forja', el('div', { class: 'npc-tag forge-tag' }, '⚒️ Bancada', el('small', {}, 'Forja')), 24);
+    this.overlay.set(
+      'forja',
+      el('div', { class: 'npc-tag forge-tag' }, tr('jogo.mundo.buildVillage.bancada'), el('small', {}, tr('jogo.mundo.buildVillage.forja'))),
+      24,
+    );
     this.overlay.move('forja', FORGE.x, this.forgeModel.position.y + 1.9, FORGE.z);
     this.setVeinReady(() => true);
   }
@@ -101,7 +106,7 @@ export class MundoPart {
     }
     this.boardModel.position.set(BOARD.x, this.world.heightAt(BOARD.x, BOARD.z), BOARD.z);
     this.boardModel.rotation.y = Math.atan2(SPAWN.x - BOARD.x, SPAWN.z - BOARD.z);
-    this.overlay.set('quadro', el('div', { class: 'place-tag' }, '📜 Quadro de avisos'), 24);
+    this.overlay.set('quadro', el('div', { class: 'place-tag' }, tr('jogo.mundo.buildWorldPlaces.quadro_avisos')), 24);
     this.overlay.move('quadro', BOARD.x, this.boardModel.position.y + 2.8, BOARD.z);
     for (const v of VILLAGE_IDS) {
       const b = buildVillageBoard(VILLAGES[v].roof);
@@ -112,7 +117,7 @@ export class MundoPart {
       this.gfx.scene.add(b);
       const mark = el('span', { class: 'npc-mark', 'aria-hidden': 'true' });
       this.boardMarks.set(v, mark);
-      this.overlay.set(`vboard-${v}`, el('div', { class: 'place-tag' }, mark, '📋 Pedidos'), 22);
+      this.overlay.set(`vboard-${v}`, el('div', { class: 'place-tag' }, mark, tr('jogo.mundo.buildWorldPlaces.pedidos')), 22);
       this.overlay.move(`vboard-${v}`, at.x, b.position.y + 2.4, at.z);
     }
     this.pipo.visible = false;
@@ -132,7 +137,7 @@ export class MundoPart {
     this.gfx.scene.add(this.bossFx.group);
     this.duelRing.position.set(DUEL_RING.x, this.world.heightAt(DUEL_RING.x, DUEL_RING.z), DUEL_RING.z);
     this.gfx.scene.add(this.duelRing);
-    this.overlay.set('ringue', el('div', { class: 'place-tag' }, '⚔ Ringue de duelo'), 30);
+    this.overlay.set('ringue', el('div', { class: 'place-tag' }, tr('jogo.mundo.buildWorldPlaces.ringue_duelo')), 30);
     this.overlay.move('ringue', DUEL_RING.x, this.duelRing.position.y + 2.6, DUEL_RING.z);
   }
 
@@ -150,7 +155,7 @@ export class MundoPart {
     const es = stepEscort(s, p.x, p.z, dt);
     if (es === 'espera' && !this.escortWarned) {
       this.escortWarned = true;
-      this.toast('Pipo ficou para trás e espera. Volte até ele.', 'warn');
+      this.toast(tr('jogo.mundo.updateWorld.pipo_ficou_tras_espera'), 'warn');
     } else if (es === 'segue') this.escortWarned = false;
 
     this.worldTimer -= dt;
@@ -164,16 +169,16 @@ export class MundoPart {
     const found = discover(w, p.x, p.z);
     for (const t of found.totems) {
       this.totems.get(t)?.setLit(true);
-      this.toast(`🔥 Totem aceso: ${TOTEMS[t].name}. Viagem rápida pelo mapa (${this.keyText('mapa')}).`, 'good');
+      this.toast(tr('jogo.mundo.updateWorld.totem_aceso_viagem_rapida', { nome: TOTEMS[t].name, keyText: this.keyText('mapa') }), 'good');
       this.audio.jump();
       this.questEvents({ type: 'totem', totem: t }, h);
     }
-    for (const v of found.villages) this.toast(`Descobriu: ${VILLAGES[v].name}.`, 'good');
+    for (const v of found.villages) this.toast(tr('jogo.mundo.updateWorld.descobriu', { nome: VILLAGES[v].name }), 'good');
     for (const wild of this.combat.wilds) {
       const sp = wild.species;
       if (!isWildSpecies(sp) || w.seen.includes(sp) || Math.hypot(wild.x - p.x, wild.z - p.z) > 20) continue;
       w.seen.push(sp);
-      this.toast(`Bestiário: ${CREATURES[wild.species].name} registrado (${this.keyText('diario')}).`, 'info');
+      this.toast(tr('jogo.mundo.updateWorld.bestiario_registrado', { nome: CREATURES[wild.species].name, keyText: this.keyText('diario') }), 'info');
     }
     for (const d of questTick(s, p.x, p.z)) this.questReady(d);
     this.updateBoss(h);
@@ -182,17 +187,17 @@ export class MundoPart {
     if (day !== this.lastDay) {
       this.lastDay = day;
       expireDailies(s);
-      this.toast('Novo dia: o quadro de avisos da clareira tem pedidos novos.', 'info');
+      this.toast(tr('jogo.mundo.updateWorld.novo_dia_quadro_avisos'), 'info');
     }
     const night = isNight(s.clock);
     this.combat.aggroMult = night ? 1.3 : 1;
     if (this.nightShown !== null && night !== this.nightShown)
-      this.toast(night ? '🌙 Anoiteceu: os selvagens ficam mais atentos e faz mais frio.' : '🌅 Amanheceu.', 'info');
+      this.toast(night ? tr('jogo.mundo.updateWorld.anoiteceu_selvagens_ficam_mais') : tr('jogo.mundo.updateWorld.amanheceu'), 'info');
     this.nightShown = night;
     this.weather = this.weatherOverride ?? this.weatherHere(p.x, p.z, s.clock);
     if (this.weatherShown !== null && this.weather !== this.weatherShown) {
       const wd = WEATHER[this.weather];
-      this.toast(`${wd.icon} ${wd.name}${this.weather === 'chuva' ? ': mata a sede, fortalece Água e enfraquece Fogo' : ''}.`, 'info');
+      this.toast(`${wd.icon} ${wd.name}${this.weather === 'chuva' ? tr('jogo.mundo.updateWorld.mata_sede_fortalece_agua') : ''}.`, 'info');
     }
     this.weatherShown = this.weather;
     this.weatherFx.set(this.weather);
@@ -241,12 +246,12 @@ export class MundoPart {
     if (!s.world.totems.includes(id)) return;
     if (s.world.escort) {
       this.audio.denied();
-      this.mapScreen.note('O Pipo tem medo dos totens. Leve-o a pé.');
+      this.mapScreen.note(tr('jogo.mundo.fastTravel.pipo_tem_medo_totens'));
       return;
     }
     if (this.combat.threatNear(p.x, p.z, TRAVEL_SAFE)) {
       this.audio.denied();
-      this.mapScreen.note('Há um selvagem bravo por perto: não dá para viajar agora.');
+      this.mapScreen.note(tr('jogo.mundo.fastTravel.ha_selvagem_bravo_por'));
       return;
     }
     const t = TOTEMS[id];
@@ -257,7 +262,7 @@ export class MundoPart {
     this.lastFog = -1;
     this.worldTimer = 0;
     this.audio.jump();
-    this.toast(`Viajou para ${t.name}.`, 'good');
+    this.toast(tr('jogo.mundo.fastTravel.viajou', { nome: t.name }), 'good');
     this.saveNow();
   }
 

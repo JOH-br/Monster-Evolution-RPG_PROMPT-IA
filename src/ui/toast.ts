@@ -1,5 +1,6 @@
 import { el } from './dom';
 
+import { t } from '../i18n';
 export type ToastKind = 'info' | 'good' | 'warn' | 'bad';
 
 /** Short messages that stack at the top centre and fade out. Repeats of the same text are dropped. */
@@ -16,7 +17,7 @@ export class Toasts {
     const last = this.recent.get(text);
     if (last !== undefined && now - last < 8000) return;
     this.recent.set(text, now);
-    const node = el('div', { class: `toast toast-${kind}${destaque ? ' toast-destaque' : ''}` }, text);
+    const node = el('div', { class: `toast toast-${kind}${destaque ? t('interface.toast.show.toast_destaque') : ''}` }, text);
     if (destaque) ms = Math.max(ms, 6500);
     this.root.append(node);
     while (this.root.children.length > 3) {

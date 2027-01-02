@@ -1,6 +1,7 @@
 import '../styles/conteudo.css';
 import { el, Screen } from './dom';
 
+import { L } from '../i18n';
 /**
  * Cena de câmera (fase 37): faixas de cinema em cima e embaixo, a fala da tomada e o botão de pular.
  * A câmera quem move é o sistema de cenas; esta tela só mostra o texto.
@@ -24,7 +25,11 @@ export class CenaScreen extends Screen {
         'div',
         { class: 'cena-faixa cena-baixo' },
         el('p', { class: 'cena-fala', role: 'status', 'aria-live': 'polite' }, quemEl, falaEl),
-        el('button', { class: 'btn btn-ghost cena-pular', type: 'button', 'data-action': 'pular-cena', onclick: () => pular() }, 'Pular ⏭'),
+        el(
+          'button',
+          { class: 'btn btn-ghost cena-pular', type: 'button', 'data-action': 'pular-cena', onclick: () => pular() },
+          L('interface.cenaScreen.fixo.pular'),
+        ),
       ),
     );
     this.nomeEl = nomeEl;

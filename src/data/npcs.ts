@@ -1,5 +1,6 @@
 import type { ItemId } from './items';
 
+import { L, ativarTextos } from '../i18n';
 export type NpcId = 'guia' | 'mercador' | 'ferreiro' | 'trigal' | 'nevasco' | 'zaira' | VillagerId;
 /** Phase 22: two villagers per village, with names, faces and a daily routine. */
 export type VillagerId = 'moleiro' | 'colmeia' | 'bruma' | 'tecela' | 'duna' | 'ferrolho';
@@ -17,19 +18,19 @@ export interface NpcDef {
 }
 
 export const NPCS: Record<NpcId, NpcDef> = {
-  guia: { id: 'guia', name: 'Velho Tomo', role: 'Guia', x: 7, z: -7, facing: -2.3 },
-  mercador: { id: 'mercador', name: 'Dona Fivela', role: 'Mercadora', x: -7, z: -6, facing: 2.3 },
-  ferreiro: { id: 'ferreiro', name: 'Seu Malho', role: 'Ferreiro', x: -8, z: -14, facing: 0.42 },
-  trigal: { id: 'trigal', name: 'Mestra Trigal', role: 'Chefe do Vale', x: -81, z: 19, facing: 0.8 },
-  nevasco: { id: 'nevasco', name: 'Nevasco', role: 'Chefe da Geada', x: 3, z: -159, facing: 0.8 },
-  zaira: { id: 'zaira', name: 'Zaira', role: 'Chefe do Oásis', x: -13, z: 117, facing: 0.8 },
+  guia: { id: 'guia', name: L('moradores.npcs.guia.name'), role: L('moradores.npcs.guia.role'), x: 7, z: -7, facing: -2.3 },
+  mercador: { id: 'mercador', name: L('moradores.npcs.mercador.name'), role: L('moradores.npcs.mercador.role'), x: -7, z: -6, facing: 2.3 },
+  ferreiro: { id: 'ferreiro', name: L('moradores.npcs.ferreiro.name'), role: L('moradores.npcs.ferreiro.role'), x: -8, z: -14, facing: 0.42 },
+  trigal: { id: 'trigal', name: L('moradores.npcs.trigal.name'), role: L('moradores.npcs.trigal.role'), x: -81, z: 19, facing: 0.8 },
+  nevasco: { id: 'nevasco', name: L('moradores.npcs.nevasco.name'), role: L('moradores.npcs.nevasco.role'), x: 3, z: -159, facing: 0.8 },
+  zaira: { id: 'zaira', name: L('moradores.npcs.zaira.name'), role: L('moradores.npcs.zaira.role'), x: -13, z: 117, facing: 0.8 },
   // Phase 22 villagers: x/z is where they stand by day (see villageLife.ts for the routine).
-  moleiro: { id: 'moleiro', name: 'Grão', role: 'Moleiro do Vale', x: -73.5, z: 26.5, facing: 2.4 },
-  colmeia: { id: 'colmeia', name: 'Tita Colmeia', role: 'Apicultora do Vale', x: -84, z: 26, facing: -2.2 },
-  bruma: { id: 'bruma', name: 'Bruma', role: 'Pescador da Geada', x: 11, z: -151, facing: 2.4 },
-  tecela: { id: 'tecela', name: 'Vovó Lã', role: 'Tecelã da Geada', x: 0, z: -152, facing: -2.2 },
-  duna: { id: 'duna', name: 'Duna', role: 'Caravaneira do Oásis', x: -5, z: 125, facing: 2.4 },
-  ferrolho: { id: 'ferrolho', name: 'Ferrolho', role: 'Pedreiro do Oásis', x: -16, z: 124, facing: -2.2 },
+  moleiro: { id: 'moleiro', name: L('moradores.npcs.moleiro.name'), role: L('moradores.npcs.moleiro.role'), x: -73.5, z: 26.5, facing: 2.4 },
+  colmeia: { id: 'colmeia', name: L('moradores.npcs.colmeia.name'), role: L('moradores.npcs.colmeia.role'), x: -84, z: 26, facing: -2.2 },
+  bruma: { id: 'bruma', name: L('moradores.npcs.bruma.name'), role: L('moradores.npcs.bruma.role'), x: 11, z: -151, facing: 2.4 },
+  tecela: { id: 'tecela', name: L('moradores.npcs.tecela.name'), role: L('moradores.npcs.tecela.role'), x: 0, z: -152, facing: -2.2 },
+  duna: { id: 'duna', name: L('moradores.npcs.duna.name'), role: L('moradores.npcs.duna.role'), x: -5, z: 125, facing: 2.4 },
+  ferrolho: { id: 'ferrolho', name: L('moradores.npcs.ferrolho.name'), role: L('moradores.npcs.ferrolho.role'), x: -16, z: 124, facing: -2.2 },
 };
 
 /** The smith's anvil and workbench: the forge opens here. */
@@ -47,39 +48,30 @@ export const GUIDE_GIFT: { items: Array<[ItemId, number]>; brilhos: number } = {
   brilhos: 40,
 };
 
-export const GUIDE_INTRO: string[] = [
-  'Ora, ora… um recém-nascido! Eu sou o Tomo. Cuido desta clareira há mais tempo do que lembro.',
-  'Aqui você é livre, mas o mundo cobra: fome, sede, frio e calor. Cuide de você, e você vai crescer forte.',
-  'Tome, um presentinho para começar. Frutas, água e uma erva para machucados. E alguns Brilhos, a moeda daqui.',
-];
+export const GUIDE_INTRO: string[] = [L('moradores.npcs.guideIntro.0'), L('moradores.npcs.guideIntro.1'), L('moradores.npcs.guideIntro.2')];
 
 export const GUIDE_TIPS: string[] = [
-  'Os arbustos com frutinhas vermelhas dão Fruta-doce. Depois de colhidos, voltam a dar fruto em pouco tempo.',
-  'Com sede? Entre num lago. Ou leve um cantil, que a Fivela vende.',
-  'No norte faz um frio de rachar. Chá quente, uma Runa de Brasa ou a minha fogueira ajudam a aguentar.',
-  'No sul o sol castiga. Suco gelado e a Runa de Maré são seus amigos por lá.',
-  'Runas mudam quem você é. Equipe duas de cada vez pela bolsa, ou encaixe nos equipamentos do Malho.',
-  'O Malho forja peças com o que você trouxer: couro, fibra e pedra-ferro dos veios cinzentos. Monstros às vezes deixam moldes novos.',
-  'Dizem que o jeito como um monstro vive muda no que ele se torna. Força, magia, cuidado… tudo conta.',
+  L('moradores.npcs.guideTips.0'),
+  L('moradores.npcs.guideTips.1'),
+  L('moradores.npcs.guideTips.2'),
+  L('moradores.npcs.guideTips.3'),
+  L('moradores.npcs.guideTips.4'),
+  L('moradores.npcs.guideTips.5'),
+  L('moradores.npcs.guideTips.6'),
 ];
 
-export const MERCHANT_GREETING = ['Bem-vindo à banca da Fivela! Compro de tudo, vendo o que presta.', 'Voltou! Tenho comida fresca e runas novas.'];
+export const MERCHANT_GREETING = [L('moradores.npcs.merchantGreeting.0'), L('moradores.npcs.merchantGreeting.1')];
 
-export const SMITH_GREETING = [
-  'Opa! Malho, ferreiro da clareira. Traga couro, fibra e pedra-ferro que eu transformo em equipamento.',
-  'De volta? A bigorna está quente.',
-];
+export const SMITH_GREETING = [L('moradores.npcs.smithGreeting.0'), L('moradores.npcs.smithGreeting.1')];
 
-export const SMITH_TIPS = [
-  'Os veios de pedra brilham quando estão prontos. Nos campos sai pedra-ferro, no norte cristal, no sul âmbar.',
-  'Três runas iguais viram uma mais forte. Eu fundo pra você na bancada.',
-  'Runas na ordem certa formam palavras rúnicas. Brasa e Força juntas fazem a Fornalha, por exemplo.',
-  'Monstros dos ermos e das dunas às vezes deixam moldes. Me traga e eu aprendo a peça.',
-];
+export const SMITH_TIPS = [L('moradores.npcs.smithTips.0'), L('moradores.npcs.smithTips.1'), L('moradores.npcs.smithTips.2'), L('moradores.npcs.smithTips.3')];
 
 /** What each village chief says first (reputation and quests come after). */
 export const CHIEF_GREETING: Partial<Record<NpcId, string>> = {
-  trigal: 'Bem-vindo ao Vale. Aqui a gente planta, colhe e cuida de quem cuida da terra.',
-  nevasco: 'Hm. Pouca gente sobe até a Geada. Se veio ajudar, o frio não espera.',
-  zaira: 'O Oásis recebe quem chega com sede. Beba, descanse, e depois me ajude.',
+  trigal: L('moradores.npcs.chiefGreeting.trigal'),
+  nevasco: L('moradores.npcs.chiefGreeting.nevasco'),
+  zaira: L('moradores.npcs.chiefGreeting.zaira'),
 };
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(VILLAGER_IDS, NPCS, FORGE, CAMPFIRE, GUIDE_GIFT, GUIDE_INTRO, GUIDE_TIPS, MERCHANT_GREETING, SMITH_GREETING, SMITH_TIPS, CHIEF_GREETING);

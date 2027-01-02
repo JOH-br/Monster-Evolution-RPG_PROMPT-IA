@@ -31,6 +31,7 @@ import { subidaEmPonto } from '../world/vento';
 import { NOMINAL_WALK, SPAWN, CONDITION_TOAST } from './comum';
 import type { Game } from '../game';
 
+import { t as tr } from '../i18n';
 /** Lista reaproveitada da busca de pilares em volta do herói (sem lixo por quadro). */
 const PILARES_PERTO: Prop[] = [];
 
@@ -58,7 +59,7 @@ export class HeroiPart {
     const m = s.monster;
     const p = h.body;
     s.clock += dt;
-    for (const id of tickBuffs(s, dt)) this.toast(`${BUFF_LABEL[id]}: o efeito acabou.`, 'info');
+    for (const id of tickBuffs(s, dt)) this.toast(tr('jogo.heroi.updateMonster.efeito_acabou', { valor: BUFF_LABEL[id] }), 'info');
 
     const wading = this.world.heightAt(p.x, p.z) < this.world.waterLevel;
     const env: Environment = {
@@ -118,7 +119,7 @@ export class HeroiPart {
 
     const biome = this.world.biomeAt(p.x, p.z);
     const explore = trackExploration(m, biome, metres);
-    if (explore.newBiome) this.toast(`Descobriu: ${BIOMES[explore.newBiome].name} (+${explore.xp} XP)`, 'good');
+    if (explore.newBiome) this.toast(tr('jogo.heroi.updateMonster.descobriu_xp', { nome: BIOMES[explore.newBiome].name, xp: explore.xp }), 'good');
     this.grantXp(h, explore.xp);
   }
 
@@ -129,7 +130,7 @@ export class HeroiPart {
       h.model.celebrate();
       this.levelFx(h);
       this.audio.levelUp();
-      this.toast(`${m.name} chegou ao nível ${up.level}!`, 'good');
+      this.toast(tr('jogo.heroi.grantXp.chegou_ao_nivel', { nome: m.name, level: up.level }), 'good');
     }
   }
 
@@ -167,7 +168,7 @@ export class HeroiPart {
     const othersUp = this.players.some((o) => o !== h && this.standing(o));
     if (h === this.p1) {
       this.count('desmaios');
-      this.cancelWave('Você desmaiou: a defesa da aldeia ficou para depois.');
+      this.cancelWave(tr('jogo.heroi.faint.voce_desmaiou_defesa_aldeia'));
     }
     reviveAfterFaint(m);
     const lost = Math.floor(s.wallet * 0.1);
@@ -200,13 +201,23 @@ export class HeroiPart {
       }
       this.asFor(h, () =>
         this.toast(
-          `${this.who(h)}${m.name} desmaiou e acordou na beira da arena${lost ? ` (perdeu ${lost} Brilhos)` : ''}. ${BOSSES[f.boss].name} voltou ao início da fase ${f.phase + 1}.`,
+          tr('jogo.heroi.faint.desmaiou_acordou_beira_arena', {
+            who: this.who(h),
+            nome: m.name,
+            valor: lost ? tr('jogo.heroi.faint.perdeu_brilhos', { lost }) : '',
+            nome2: BOSSES[f.boss].name,
+            valor2: f.phase + 1,
+          }),
           'bad',
         ),
       );
       return;
     }
-    this.toast(`${this.who(h)}${m.name} desmaiou e acordou na clareira${lost ? ` (perdeu ${lost} Brilhos)` : ''}.`, 'bad', h);
+    this.toast(
+      tr('jogo.heroi.faint.desmaiou_acordou_clareira', { who: this.who(h), nome: m.name, valor: lost ? tr('jogo.heroi.faint.perdeu_brilhos', { lost }) : '' }),
+      'bad',
+      h,
+    );
   }
 
   /**
@@ -277,7 +288,7 @@ export class HeroiPart {
     // Fase 31: dentro de um espaço (masmorra, casa, Toca) não se voa; o aviso diz por quê.
     if (p.flightAllowed && this.dentroDeEspaco()) {
       p.flightAllowed = false;
-      h.vooMotivo = 'Sem voo em lugar fechado.';
+      h.vooMotivo = tr('jogo.heroi.moveHero.sem_voo_lugar_fechado');
     }
     p.flightCapacity = capacidadeFolego(effectiveStats(s).velocidade);
     const x0 = p.x;
@@ -293,7 +304,7 @@ export class HeroiPart {
     const metres = Math.hypot(p.x - x0, p.z - z0);
     if (h.resting && (metres > 0.02 || move.jump)) {
       h.resting = false;
-      this.toast(`${this.who(h)}Parou de descansar.`, 'info');
+      this.toast(tr('jogo.heroi.moveHero.parou_descansar', { who: this.who(h) }), 'info');
     }
     if (move.sprint && metres > 0) this.trainStat(h, 'velocidade', metres * TRAINING.sprintPerMetre);
     return metres;

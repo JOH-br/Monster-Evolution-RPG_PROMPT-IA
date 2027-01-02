@@ -1,3 +1,4 @@
+import { L, ativarTextos } from '../i18n';
 /**
  * Gamepad navigation of menus (phase 20): the d-pad or the left stick moves the focus to the
  * nearest control in that direction, A presses, B goes back, LB/RB switch tabs, the right stick
@@ -48,8 +49,7 @@ export function pickSpatial(from: Box, cands: readonly Box[], dir: NavDir): numb
   return best;
 }
 
-const FOCUSABLE =
-  'button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea, a[href], [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = L('interface.padNav.focusable');
 
 const visible = (n: HTMLElement) => n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden';
 
@@ -188,3 +188,6 @@ export class PadNavigator {
     return all.find((x) => x.scrollHeight > x.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(x).overflowY)) ?? null;
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(FOCUSABLE);

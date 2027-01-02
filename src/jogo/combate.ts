@@ -44,6 +44,7 @@ import { WEATHER } from '../systems/worldtime';
 import { DODGE, LOCK_RANGE } from './comum';
 import type { Game } from '../game';
 
+import { t, fmtLista } from '../i18n';
 /** Combate: ataques, magias, esquiva, alvo travado, dano, derrota de selvagens e saque. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class CombatePart {
   /** Elite thorns: a share of a melee hit comes back. */
@@ -52,7 +53,7 @@ export class CombatePart {
     if (!m || dealt <= 0 || m.hp <= 0 || (this.sandbox && this.cheats.god)) return;
     const back = Math.max(1, Math.round(dealt * THORNS));
     m.hp = Math.max(0, m.hp - back);
-    this.overlay.float(`-${back} espinhos`, 'float-bad', h.body.x, h.body.y + 2, h.body.z, 0.9);
+    this.overlay.float(t('jogo.combate.thorns.espinhos', { back }), 'float-bad', h.body.x, h.body.y + 2, h.body.z, 0.9);
     if (m.hp <= 0) this.knockOut(h);
   }
 
@@ -80,7 +81,7 @@ export class CombatePart {
       .join();
     if (before && after !== before) {
       const added = next.filter((x) => x && !before.split(',').includes(x.id)).map((x) => x!.name);
-      if (added.length) this.toast(`Na barra agora: ${added.join(' e ')}.`, 'good');
+      if (added.length) this.toast(t('jogo.combate.refreshSpells.barra_agora', { lista: fmtLista(added) }), 'good');
     }
     h.spells = next;
     this.applyHpMod(h);
@@ -111,24 +112,24 @@ export class CombatePart {
   toggleRest(this: Game, h: Hero): void {
     if (h.resting) {
       h.resting = false;
-      this.toast('Parou de descansar.', 'info');
+      this.toast(t('jogo.combate.toggleRest.parou_descansar'), 'info');
       return;
     }
     if (this.combat.threatNear(h.body.x, h.body.z, 18)) {
-      this.toast('Não dá para descansar com um monstro por perto.', 'warn');
+      this.toast(t('jogo.combate.toggleRest.nao_descansar_monstro_por'), 'warn');
       this.audio.denied();
       return;
     }
     h.resting = true;
     if (h === this.p1) this.count('descansos');
-    this.toast('Descansando: cura 3x mais rápido. Mexa-se para parar.', 'info');
+    this.toast(t('jogo.combate.toggleRest.descansando_cura_3x_mais'), 'info');
   }
 
   trainStat(this: Game, h: Hero, stat: StatId, amount: number): void {
     const m = h.monster;
     if (!m) return;
     const ups = train(m, stat, amount);
-    if (ups) this.toast(`Treino: ${STAT_LABEL[stat]} +${ups}`, 'good');
+    if (ups) this.toast(t('jogo.combate.trainStat.treino', { valor: STAT_LABEL[stat], ups }), 'good');
   }
 
   /** Turns the monster toward a point (attacks aim where they hit). */
@@ -212,7 +213,7 @@ export class CombatePart {
       const pair = pairComboMult(this.combat.statusOwner(w.id), h.index);
       mult *= combo.mult * pair;
       const y = this.world.heightAt(w.x, w.z) + 2.4 * CREATURES[w.species].size;
-      this.overlay.float(pair > 1 ? `${combo.name} em dupla!` : `${combo.name}!`, 'float-combo', w.x, y, w.z, 1.1);
+      this.overlay.float(pair > 1 ? t('jogo.combate.spellHit.dupla', { nome: combo.name }) : `${combo.name}!`, 'float-combo', w.x, y, w.z, 1.1);
       if (combo.effect) applyEffect(w, combo.effect, base * spell.power);
       if (combo.spread) {
         for (const o of this.combat.inRadius(w.x, w.z, SPREAD_RADIUS))
@@ -228,7 +229,7 @@ export class CombatePart {
   bossAdapt(this: Game, w: WildState, key: string): number {
     const f = this.fight;
     if (!f || f.wildId !== w.id) return 1;
-    if (noteBossSkill(f, key)) this.toast(`${BOSSES[f.boss].name} se acostumou com o mesmo golpe: troque de habilidade!`, 'warn');
+    if (noteBossSkill(f, key)) this.toast(t('jogo.combate.bossAdapt.acostumou_mesmo_golpe_troque', { nome: BOSSES[f.boss].name }), 'warn');
     return bossSkillMult(f, key);
   }
 
@@ -298,14 +299,14 @@ export class CombatePart {
     const spell = h.spells[index];
     if (!s) return;
     if (!spell) {
-      this.toast(`Slot vazio. Aprenda habilidades em ${this.keyText('habilidades')}.`, 'info');
+      this.toast(t('jogo.combate.cast.slot_vazio_aprenda_habilidades', { keyText: this.keyText('habilidades') }), 'info');
       this.audio.denied();
       return;
     }
     const custo = this.custoNoAr(h, spell);
     const block = castBlock(s.energy, s.cooldowns[spell.id] ?? 0, spell, custo);
     if (block) {
-      if (block === 'energia') this.toast(`Sem energia para ${spell.name}. Descanse (${this.keyText('descansar')}) ou espere.`, 'warn');
+      if (block === 'energia') this.toast(t('jogo.combate.cast.sem_energia_descanse_ou', { nome: spell.name, keyText: this.keyText('descansar') }), 'warn');
       this.audio.denied();
       return;
     }
@@ -317,7 +318,7 @@ export class CombatePart {
       case 'dreno': {
         const target = lock ?? this.combat.inCone(p.x, p.z, p.facing, spell.range, Math.PI)[0];
         if (!target) {
-          this.toast('Nenhum alvo perto para morder.', 'info');
+          this.toast(t('jogo.combate.cast.nenhum_alvo_perto_morder'), 'info');
           this.audio.denied();
           return;
         }
@@ -372,7 +373,7 @@ export class CombatePart {
           h.auraTick = 0;
         }
         this.combat.ring(spell, p.x, p.y, p.z, spell.radius || 2);
-        this.toast(`${spell.name} por ${Math.round(spell.buffTime ?? 5)} s.`, 'good');
+        this.toast(t('jogo.combate.cast.por_s', { nome: spell.name, n: Math.round(spell.buffTime ?? 5) }), 'good');
         break;
       }
       default: {
@@ -440,7 +441,7 @@ export class CombatePart {
     const camYaw = h.rig.yaw + Math.PI;
     const w = this.combat.inCone(p.x, p.z, camYaw, LOCK_RANGE, 0.9)[0] ?? this.combat.inRadius(p.x, p.z, 12)[0];
     if (!w) {
-      this.toast('Nenhum selvagem por perto para travar.', 'info');
+      this.toast(t('jogo.combate.toggleLock.nenhum_selvagem_por_perto'), 'info');
       return;
     }
     h.lock = w;
@@ -532,18 +533,18 @@ export class CombatePart {
       }
       if (d.resultado === 'esquivaPerfeita') return;
       if (d.resultado === 'esquivou') {
-        this.overlay.float('Esquivou!', 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
+        this.overlay.float(t('jogo.combate.onBite.esquivou'), 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
         return;
       }
       raw *= d.danoMult;
     }
     if (h.invuln > 0) {
-      this.overlay.float('Esquivou!', 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
+      this.overlay.float(t('jogo.combate.onBite.esquivou'), 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
       return;
     }
     // Voar não dá imunidade, mas quem voa alto demais fica fora do alcance de um selvagem de perto.
     if (!alcancaCorpoACorpo(h.body.flight.estado, h.body.altitude)) {
-      this.overlay.float('Voou alto!', 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
+      this.overlay.float(t('jogo.combate.onBite.voou_alto'), 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
       return;
     }
     const m = s.monster;
@@ -609,7 +610,17 @@ export class CombatePart {
     this.audio.defeat();
     // XP first: level-up toasts then sit above the loot line instead of pushing it out.
     this.grantXp(h, xp);
-    this.toast(`${this.who(h)}${w.elite ? '★ ' : ''}${def.name} Nv ${w.level} derrotado: ${got.join(', ')}${full ? ' (bolsa cheia)' : ''}`, 'good');
+    this.toast(
+      t('jogo.combate.onDefeated.nv_derrotado', {
+        who: this.who(h),
+        valor: w.elite ? '★ ' : '',
+        nome: def.name,
+        level: w.level,
+        lista: got.join(', '),
+        valor2: full ? t('jogo.combate.onDefeated.bolsa_cheia') : '',
+      }),
+      'good',
+    );
     this.overlay.float(`+${xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 1.6, w.z, 1.4);
   }
 
@@ -632,7 +643,7 @@ export class CombatePart {
     const have = m.essences[def.element] ?? 0;
     if (have < 9) {
       m.essences[def.element] = have + 1;
-      got.push(`essência de ${ELEMENTS[def.element].name}`);
+      got.push(t('jogo.combate.eliteLoot.essencia', { nome: ELEMENTS[def.element].name }));
     }
     return got;
   }

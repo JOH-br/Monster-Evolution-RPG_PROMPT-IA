@@ -1,3 +1,4 @@
+import { L, ativarTextos } from '../i18n';
 /**
  * Superfícies de passo (fase 29). Dados puros: o desenho de cada superfície (impacto, grãos e
  * ressonância) e a superfície de cada bioma. Modelo inspirado na pesquisa de síntese de passos:
@@ -32,7 +33,7 @@ export interface SurfaceDef {
 
 export const SURFACE_DEFS: Record<Surface, SurfaceDef> = {
   grama: {
-    nome: 'grama',
+    nome: L('mundo.footsteps.surfaceDefs.grama.nome'),
     impacto: { freqLeve: 140, freqPesado: 75, ganho: 0.14, dur: 0.07 },
     graos: { min: 6, max: 9, janela: 0.09, filtro: 'highpass', freq: [2500, 5000], q: 0.8, ganho: 0.07, dur: [0.01, 0.03] },
     ressonancia: null,
@@ -40,7 +41,7 @@ export const SURFACE_DEFS: Record<Surface, SurfaceDef> = {
     respingo: null,
   },
   neve: {
-    nome: 'neve',
+    nome: L('mundo.footsteps.surfaceDefs.neve.nome'),
     impacto: { freqLeve: 120, freqPesado: 65, ganho: 0.1, dur: 0.06 },
     // O "crec" da neve: muitos grãos médios, numa janela mais longa.
     graos: { min: 14, max: 20, janela: 0.14, filtro: 'bandpass', freq: [1200, 3000], q: 1.4, ganho: 0.11, dur: [0.006, 0.018] },
@@ -49,7 +50,7 @@ export const SURFACE_DEFS: Record<Surface, SurfaceDef> = {
     respingo: null,
   },
   areia: {
-    nome: 'areia',
+    nome: L('mundo.footsteps.surfaceDefs.areia.nome'),
     impacto: { freqLeve: 110, freqPesado: 60, ganho: 0.1, dur: 0.06 },
     graos: { min: 10, max: 14, janela: 0.11, filtro: 'lowpass', freq: [1200, 1800], q: 0.7, ganho: 0.08, dur: [0.02, 0.05] },
     ressonancia: null,
@@ -57,7 +58,7 @@ export const SURFACE_DEFS: Record<Surface, SurfaceDef> = {
     respingo: null,
   },
   pedra: {
-    nome: 'pedra',
+    nome: L('mundo.footsteps.surfaceDefs.pedra.nome'),
     impacto: { freqLeve: 160, freqPesado: 85, ganho: 0.16, dur: 0.05 },
     graos: { min: 1, max: 3, janela: 0.04, filtro: 'bandpass', freq: [3000, 6000], q: 2, ganho: 0.08, dur: [0.005, 0.012] },
     ressonancia: { freq: [2200, 3200], q: 6, dur: 0.03, ganho: 0.08 },
@@ -65,7 +66,7 @@ export const SURFACE_DEFS: Record<Surface, SurfaceDef> = {
     respingo: null,
   },
   madeira: {
-    nome: 'madeira',
+    nome: L('mundo.footsteps.surfaceDefs.madeira.nome'),
     impacto: { freqLeve: 150, freqPesado: 80, ganho: 0.12, dur: 0.06 },
     graos: { min: 1, max: 2, janela: 0.02, filtro: 'bandpass', freq: [1500, 2500], q: 1.5, ganho: 0.05, dur: [0.005, 0.01] },
     // Oco: passa-banda estreito no grave médio.
@@ -74,7 +75,7 @@ export const SURFACE_DEFS: Record<Surface, SurfaceDef> = {
     respingo: null,
   },
   aguaRasa: {
-    nome: 'água rasa',
+    nome: L('mundo.footsteps.surfaceDefs.aguaRasa.nome'),
     impacto: null,
     graos: null,
     ressonancia: null,
@@ -82,7 +83,7 @@ export const SURFACE_DEFS: Record<Surface, SurfaceDef> = {
     respingo: { freq: 900, endFreq: 2000, q: 0.9, dur: 0.18, ganho: 0.16 },
   },
   lama: {
-    nome: 'lama',
+    nome: L('mundo.footsteps.surfaceDefs.lama.nome'),
     impacto: { freqLeve: 100, freqPesado: 55, ganho: 0.1, dur: 0.08 },
     graos: null,
     ressonancia: null,
@@ -142,3 +143,6 @@ export function superficieDe(q: SurfaceQuery): Surface | null {
   if (key === 'planalto' && (q.altura ?? 0) >= PLANALTO_ROCK_HEIGHT) return 'pedra';
   return BIOME_SURFACE[key] ?? 'grama';
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(SURFACES, SURFACE_DEFS, BIOME_SURFACE, PLANALTO_ROCK_HEIGHT, SHALLOW_WATER);

@@ -34,6 +34,7 @@ import { addItem, countOf, removeItem, spaceFor } from './inventory';
 import type { Session } from './session';
 import { emptyMods, type SkillMods } from './skills';
 
+import { t as tr } from '../i18n';
 export interface Affix {
   id: AffixId;
   value: number;
@@ -271,10 +272,10 @@ export function defaultSlot(g: GearState, item: GearItem): GearSlot {
 
 export function equipGear(g: GearState, uid: number, slot?: GearSlot): ActionResult {
   const i = findBag(g, uid);
-  if (i < 0) return { ok: false, message: 'Peça não encontrada.' };
+  if (i < 0) return { ok: false, message: tr('sistemas.gear.equipGear.peca_nao_encontrada') };
   const item = g.bag[i];
   const target = slot ?? defaultSlot(g, item);
-  if (!slotsFor(GEAR_BASES[item.base].type).includes(target)) return { ok: false, message: 'Essa peça não vai nesse lugar.' };
+  if (!slotsFor(GEAR_BASES[item.base].type).includes(target)) return { ok: false, message: tr('sistemas.gear.equipGear.essa_peca_nao_vai') };
   const previous = g.equipped[target];
   g.bag.splice(i, 1);
   if (previous) g.bag.splice(i, 0, previous);
@@ -284,8 +285,8 @@ export function equipGear(g: GearState, uid: number, slot?: GearSlot): ActionRes
 
 export function unequipGear(g: GearState, slot: GearSlot): ActionResult {
   const item = g.equipped[slot];
-  if (!item) return { ok: false, message: 'Espaço vazio.' };
-  if (g.bag.length >= GEAR_BAG) return { ok: false, message: 'A mochila de equipamentos está cheia.' };
+  if (!item) return { ok: false, message: tr('sistemas.gear.unequipGear.espaco_vazio') };
+  if (g.bag.length >= GEAR_BAG) return { ok: false, message: tr('sistemas.gear.unequipGear.mochila_equipamentos_esta_cheia') };
   delete g.equipped[slot];
   g.bag.push(item);
   return { ok: true, message: `${gearName(item)} guardado.` };
@@ -312,13 +313,13 @@ export function missingFor(s: Session, id: GearBaseId): Array<[ItemId, number]> 
 
 export function craftBlock(s: Session, id: GearBaseId, free = false): string | null {
   const b = GEAR_BASES[id];
-  if (!s.gear.recipes.includes(id)) return 'Molde desconhecido.';
-  if (s.monster.level < b.level) return `Precisa do nível ${b.level}.`;
-  if (s.gear.bag.length >= GEAR_BAG) return 'A mochila de equipamentos está cheia.';
+  if (!s.gear.recipes.includes(id)) return tr('sistemas.gear.craftBlock.molde_desconhecido');
+  if (s.monster.level < b.level) return tr('sistemas.gear.craftBlock.precisa_nivel', { level: b.level });
+  if (s.gear.bag.length >= GEAR_BAG) return tr('sistemas.gear.craftBlock.mochila_equipamentos_esta_cheia');
   if (free) return null;
   const miss = missingFor(s, id);
-  if (miss.length) return `Falta ${miss.map(([m, q]) => `${q}× ${ITEMS[m].name}`).join(', ')}.`;
-  if (s.wallet < b.brilhos) return `Faltam ${b.brilhos - s.wallet} Brilhos.`;
+  if (miss.length) return tr('sistemas.gear.craftBlock.falta', { lista: miss.map(([m, q]) => `${q}× ${ITEMS[m].name}`).join(', ') });
+  if (s.wallet < b.brilhos) return tr('sistemas.gear.craftBlock.faltam_brilhos', { valor: b.brilhos - s.wallet });
   return null;
 }
 
@@ -339,8 +340,8 @@ export function craft(s: Session, id: GearBaseId, rng: Rng, free = false): Actio
   const item = rollGear(id, s.monster.level + (grau - 1) * REFINO_LEVELS, rollRarity(rng, luck), s.gear.nextUid++, rng);
   item.grau = grau;
   s.gear.bag.push(item);
-  const refined = ref ? `, refinada com ${ITEMS[ref.item].name}` : '';
-  return { ok: true, message: `Forjou: ${gearName(item)} (${RARITIES[item.rarity].name}${refined}).`, item };
+  const refined = ref ? tr('sistemas.gear.craft.refinada', { nome: ITEMS[ref.item].name }) : '';
+  return { ok: true, message: tr('sistemas.gear.craft.forjou', { gearName: gearName(item), nome: RARITIES[item.rarity].name, refined }), item };
 }
 
 /** Phase 32: the refining material of a recipe, when the bag holds enough of it. */
@@ -358,57 +359,66 @@ export function learnRecipe(g: GearState, id: GearBaseId): boolean {
 /** Breaks a piece into about half of its materials; runes in it come back. */
 export function salvage(s: Session, uid: number): ActionResult {
   const i = findBag(s.gear, uid);
-  if (i < 0) return { ok: false, message: 'Só dá para desmontar peças guardadas.' };
+  if (i < 0) return { ok: false, message: tr('sistemas.gear.salvage.so_desmontar_pecas_guardadas') };
   const item = s.gear.bag[i];
   const runes = item.sockets.filter((r): r is RuneId => !!r);
   const back = GEAR_BASES[item.base].materials.map(([m, q]) => [m, Math.max(1, Math.floor(q / 2))] as [ItemId, number]);
   const needs = [...back, ...runes.map((r) => [r, 1] as [ItemId, number])];
-  if (needs.some(([m, q]) => spaceFor(s.inventory, m, q) < q)) return { ok: false, message: 'A bolsa está cheia.' };
+  if (needs.some(([m, q]) => spaceFor(s.inventory, m, q) < q)) return { ok: false, message: tr('sistemas.gear.salvage.bolsa_esta_cheia') };
   s.gear.bag.splice(i, 1);
   for (const [m, q] of needs) addItem(s.inventory, m, q);
-  return { ok: true, message: `Desmontou ${gearName(item)}: ${back.map(([m, q]) => `${q}× ${ITEMS[m].name}`).join(', ')}.` };
+  return {
+    ok: true,
+    message: tr('sistemas.gear.salvage.desmontou', { gearName: gearName(item), lista: back.map(([m, q]) => `${q}× ${ITEMS[m].name}`).join(', ') }),
+  };
 }
 
 // ---------- Runes ----------
 
 export function socketRune(s: Session, uid: number, socket: number, rune: RuneId): ActionResult {
   const item = findGear(s.gear, uid);
-  if (!item) return { ok: false, message: 'Peça não encontrada.' };
-  if (socket < 0 || socket >= item.sockets.length) return { ok: false, message: 'Essa peça não tem esse encaixe.' };
-  if (item.sockets[socket]) return { ok: false, message: 'O encaixe já tem uma runa. Tire-a antes.' };
-  if (ITEMS[rune].kind !== 'runa' || countOf(s.inventory, rune) < 1) return { ok: false, message: 'Você não tem essa runa.' };
+  if (!item) return { ok: false, message: tr('sistemas.gear.socketRune.peca_nao_encontrada') };
+  if (socket < 0 || socket >= item.sockets.length) return { ok: false, message: tr('sistemas.gear.socketRune.essa_peca_nao_tem') };
+  if (item.sockets[socket]) return { ok: false, message: tr('sistemas.gear.socketRune.encaixe_ja_tem_runa') };
+  if (ITEMS[rune].kind !== 'runa' || countOf(s.inventory, rune) < 1) return { ok: false, message: tr('sistemas.gear.socketRune.voce_nao_tem_essa') };
   removeItem(s.inventory, rune, 1);
   item.sockets[socket] = rune;
   const word = runewordOf(item);
-  return { ok: true, message: word ? `${ITEMS[rune].name} encaixada. Palavra rúnica: ${word.name}!` : `${ITEMS[rune].name} encaixada.` };
+  return {
+    ok: true,
+    message: word ? tr('sistemas.gear.socketRune.encaixada_palavra_runica', { nome: ITEMS[rune].name, nome2: word.name }) : `${ITEMS[rune].name} encaixada.`,
+  };
 }
 
 export function unsocketRune(s: Session, uid: number, socket: number, free = false): ActionResult {
   const item = findGear(s.gear, uid);
   const rune = item?.sockets[socket];
-  if (!item || !rune) return { ok: false, message: 'Encaixe vazio.' };
+  if (!item || !rune) return { ok: false, message: tr('sistemas.gear.unsocketRune.encaixe_vazio') };
   const cost = free ? 0 : unsocketCost(ITEMS[rune].tier ?? 1);
-  if (s.wallet < cost) return { ok: false, message: `Tirar a runa custa ${cost} Brilhos.` };
-  if (spaceFor(s.inventory, rune, 1) < 1) return { ok: false, message: 'A bolsa está cheia.' };
+  if (s.wallet < cost) return { ok: false, message: tr('sistemas.gear.unsocketRune.tirar_runa_custa_brilhos', { cost }) };
+  if (spaceFor(s.inventory, rune, 1) < 1) return { ok: false, message: tr('sistemas.gear.unsocketRune.bolsa_esta_cheia') };
   s.wallet -= cost;
   item.sockets[socket] = null;
   addItem(s.inventory, rune, 1);
-  return { ok: true, message: `${ITEMS[rune].name} voltou para a bolsa${cost ? ` (−${cost} Brilhos)` : ''}.` };
+  return {
+    ok: true,
+    message: tr('sistemas.gear.unsocketRune.voltou_bolsa', { nome: ITEMS[rune].name, valor: cost ? tr('sistemas.gear.unsocketRune.brilhos', { cost }) : '' }),
+  };
 }
 
 /** Three equal runes become one of the next tier. */
 export function fuseRunes(s: Session, rune: RuneId, free = false): ActionResult {
   const d = ITEMS[rune];
-  if (!d.family || !d.tier) return { ok: false, message: 'Isso não é uma runa.' };
-  if (d.tier >= 3) return { ok: false, message: 'Essa runa já está no nível máximo.' };
-  if (countOf(s.inventory, rune) < 3) return { ok: false, message: `Precisa de 3× ${d.name}.` };
+  if (!d.family || !d.tier) return { ok: false, message: tr('sistemas.gear.fuseRunes.isso_nao_runa') };
+  if (d.tier >= 3) return { ok: false, message: tr('sistemas.gear.fuseRunes.essa_runa_ja_esta') };
+  if (countOf(s.inventory, rune) < 3) return { ok: false, message: tr('sistemas.gear.fuseRunes.precisa_3', { nome: d.name }) };
   const cost = free ? 0 : fuseCost(d.tier);
-  if (s.wallet < cost) return { ok: false, message: `Fundir custa ${cost} Brilhos.` };
+  if (s.wallet < cost) return { ok: false, message: tr('sistemas.gear.fuseRunes.fundir_custa_brilhos', { cost }) };
   const next = runeId(d.family, (d.tier + 1) as 2 | 3);
   removeItem(s.inventory, rune, 3);
   addItem(s.inventory, next, 1);
   s.wallet -= cost;
-  return { ok: true, message: `3× ${d.name} viraram ${ITEMS[next].name}.` };
+  return { ok: true, message: tr('sistemas.gear.fuseRunes.3_viraram', { nome: d.name, nome2: ITEMS[next].name }) };
 }
 
 // ---------- Drops ----------

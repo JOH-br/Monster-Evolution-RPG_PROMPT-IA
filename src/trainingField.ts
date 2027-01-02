@@ -37,6 +37,7 @@ import {
 import { el } from './ui/dom';
 import type { WorldOverlay } from './ui/worldOverlay';
 
+import { t as tr, L } from './i18n';
 export interface TrainingHooks {
   heightAt(x: number, z: number): number;
   overlay: WorldOverlay;
@@ -106,7 +107,7 @@ export class TrainingField {
     this.hud = el('div', { class: 'training-hud hidden', role: 'status', 'aria-live': 'polite' });
     this.pad = el(
       'div',
-      { class: 'rune-pad hidden', role: 'group', 'aria-label': 'Runas' },
+      { class: 'rune-pad hidden', role: 'group', 'aria-label': L('jogo.trainingField.fixo.runas') },
       ...RUNE_SYMBOLS.map((sym, k) =>
         el(
           'button',
@@ -149,7 +150,12 @@ export class TrainingField {
       if (near && !this.hooks.overlay.has(key)) {
         this.hooks.overlay.set(
           key,
-          el('div', { class: 'npc-tag ground-tag' }, el('strong', {}, `${g.icon} ${g.name}`), el('span', {}, `Treino de ${g.trains}`)),
+          el(
+            'div',
+            { class: 'npc-tag ground-tag' },
+            el('strong', {}, `${g.icon} ${g.name}`),
+            el('span', {}, tr('jogo.trainingField.updateLabels.treino', { trains: g.trains })),
+          ),
           20,
         );
       } else if (!near && this.hooks.overlay.has(key)) {
@@ -282,7 +288,7 @@ export class TrainingField {
       if (res === 'combo') {
         r.score = r.combo.done;
         this.hooks.sound('good');
-        this.hooks.overlay.float('Combo!', 'float-combo', g.x, this.hooks.heightAt(g.x, g.z) + 2.4, g.z, 0.8);
+        this.hooks.overlay.float(tr('jogo.trainingField.onAction.combo'), 'float-combo', g.x, this.hooks.heightAt(g.x, g.z) + 2.4, g.z, 0.8);
       } else if (res === 'reset') this.hooks.sound('bad');
     }
   }
@@ -297,7 +303,14 @@ export class TrainingField {
     if (!shot) return;
     r.score += shot.points;
     this.hooks.sound(shot.points > 0 ? 'good' : 'bad');
-    this.hooks.overlay.float(shot.points ? `+${shot.points}` : 'fraco…', shot.points ? 'float-good' : 'float-bad', h.body.x, h.body.y + 2, h.body.z, 0.6);
+    this.hooks.overlay.float(
+      shot.points ? `+${shot.points}` : tr('jogo.trainingField.onSpell.fraco'),
+      shot.points ? 'float-good' : 'float-bad',
+      h.body.x,
+      h.body.y + 2,
+      h.body.z,
+      0.6,
+    );
     this.syncProps();
   }
 
@@ -342,9 +355,15 @@ export class TrainingField {
     const score = r.id === 'defesa' ? Math.floor(r.score) : r.score;
     const parts: Array<HTMLElement | string> = [
       el('strong', {}, `${g.icon} ${g.name}`),
-      r.prep > 0 ? el('span', { class: 'tr-count' }, `Começa em ${Math.ceil(r.prep)}…`) : el('span', {}, `${Math.max(0, Math.ceil(r.left))} s`),
+      r.prep > 0
+        ? el('span', { class: 'tr-count' }, tr('jogo.trainingField.renderHud.comeca', { n: Math.ceil(r.prep) }))
+        : el('span', {}, `${Math.max(0, Math.ceil(r.left))} s`),
       el('span', { 'data-score': String(score) }, `${score} ${g.unit}`),
-      el('span', {}, `${MEDAL_ICON[medal]} ${MEDAL_LABEL[medal]}${nextAt !== undefined ? ` · ${MEDAL_LABEL[medal + 1]} em ${nextAt}` : ''}`),
+      el(
+        'span',
+        {},
+        `${MEDAL_ICON[medal]} ${MEDAL_LABEL[medal]}${nextAt !== undefined ? tr('jogo.trainingField.renderHud.em', { valor: MEDAL_LABEL[medal + 1], nextAt }) : ''}`,
+      ),
       el('small', { class: 'tr-how' }, g.howTo),
     ];
     if (r.combo && r.prep <= 0) {
@@ -353,7 +372,7 @@ export class TrainingField {
           'span',
           { class: 'tr-combo' },
           ...r.combo.seq.map((st, i) => el('b', { class: i < r.combo!.step ? 'done' : '' }, COMBO_LABEL[st])),
-          el('small', {}, ` (cada passo em ${COMBO_WINDOW} s)`),
+          el('small', {}, tr('jogo.trainingField.renderHud.cada_passo_s', { COMBO_WINDOW })),
         ),
       );
     }
@@ -365,10 +384,10 @@ export class TrainingField {
           'span',
           { class: 'tr-runes', 'data-phase': st.phase },
           st.phase === 'show'
-            ? `Memorize: ${st.seq.map((k, i) => (i <= showing ? RUNE_SYMBOLS[k] : '·')).join(' ')}`
+            ? tr('jogo.trainingField.renderHud.memorize', { lista: st.seq.map((k, i) => (i <= showing ? RUNE_SYMBOLS[k] : '·')).join(' ') })
             : st.phase === 'input'
-              ? `Sua vez: ${st.seq.map((_, i) => (i < st.typed ? '✓' : '?')).join(' ')}`
-              : 'Errou a sequência.',
+              ? tr('jogo.trainingField.renderHud.sua_vez', { lista: st.seq.map((_, i) => (i < st.typed ? '✓' : '?')).join(' ') })
+              : tr('jogo.trainingField.renderHud.errou_sequencia'),
         ),
       );
     }

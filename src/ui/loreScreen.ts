@@ -6,6 +6,7 @@ import type { Session } from '../systems/session';
 import { el, Screen } from './dom';
 import { medidor } from './v4comum';
 
+import { t, L } from '../i18n';
 /**
  * Diário de lore (fase 37): as páginas por capítulo. As abertas mostram o texto; as fechadas, só "???" e a
  * pista de onde achar. O jogo abre páginas com systems/lore (loreCheck a cada evento, desbloquearLore nas masmorras).
@@ -22,21 +23,25 @@ export class LoreScreen extends Screen {
   private capitulo: CapituloLore = 'criaturas';
 
   constructor(private readonly actions: LoreActions) {
-    const capsEl = el('nav', { class: 'lore-caps', 'aria-label': 'Capítulos' });
+    const capsEl = el('nav', { class: 'lore-caps', 'aria-label': L('interface.loreScreen.fixo.capitulos') });
     const bodyEl = el('div', { class: 'v4-body' });
     const sumEl = el('div', { class: 'lore-sum' });
     super(
-      'v4-screen lore-screen',
+      L('interface.loreScreen.fixo.v4_screen_lore_screen'),
       el(
         'div',
         { class: 'panel panel-wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lore-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'lore-title' }, 'Diário de Verdelume')),
+        el('div', { class: 'panel-head' }, el('h2', { id: 'lore-title' }, L('interface.loreScreen.fixo.diario_verdelume'))),
         sumEl,
         el('div', { class: 'v4-cols' }, capsEl, bodyEl),
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-lore', onclick: () => actions.fechar() }, 'Fechar'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-lore', onclick: () => actions.fechar() },
+            L('interface.loreScreen.fixo.fechar'),
+          ),
         ),
       ),
     );
@@ -59,7 +64,10 @@ export class LoreScreen extends Screen {
     const { s } = this.actions.get();
     const caps = diario(s);
     const abertas = caps.reduce((n, c) => n + c.paginas.filter((p) => p.aberta).length, 0);
-    this.sumEl.replaceChildren(el('small', {}, `${abertas} de ${loreTotal()} páginas encontradas`), medidor(abertas / loreTotal()));
+    this.sumEl.replaceChildren(
+      el('small', {}, t('interface.loreScreen.render.paginas_encontradas', { abertas, loreTotal: loreTotal() })),
+      medidor(abertas / loreTotal()),
+    );
     this.capsEl.replaceChildren(
       ...caps.map((c) => {
         const n = c.paginas.filter((p) => p.aberta).length;
@@ -86,7 +94,7 @@ export class LoreScreen extends Screen {
               { class: 'lore-page', 'data-lore': def.id },
               el('h4', {}, def.titulo),
               el('p', {}, def.texto),
-              def.receita ? el('small', { class: 'muted' }, `📖 Ensina a receita: ${RECEITAS[def.receita].nome}`) : null,
+              def.receita ? el('small', { class: 'muted' }, t('interface.loreScreen.render.ensina_receita', { nome: RECEITAS[def.receita].nome })) : null,
             )
           : el('article', { class: 'lore-page locked', 'data-lore': def.id }, el('h4', {}, '???'), el('p', {}, def.pista)),
       ),

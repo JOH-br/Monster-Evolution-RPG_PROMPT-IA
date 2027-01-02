@@ -9,6 +9,7 @@
 import { smoothstep } from '../core/math';
 import { BIOMES, type BiomeId } from './biomes';
 
+import { L, ativarTextos } from '../i18n';
 export type RegiaoId = 'pantano' | 'planalto';
 export type BiomaId = BiomeId | RegiaoId;
 export const REGIAO_IDS: readonly RegiaoId[] = ['pantano', 'planalto'];
@@ -40,7 +41,7 @@ export const BIOMAS: Record<BiomaId, BiomaDef> = {
   brasa: antigo('brasa', 0.05, 1),
   pantano: {
     id: 'pantano',
-    name: 'Brejo das Brumas',
+    name: L('sistemas.regioes.biomas.pantano.name'),
     pai: 'verdejante',
     baseTempC: 24,
     ground: 0x4f6a35,
@@ -53,7 +54,7 @@ export const BIOMAS: Record<BiomaId, BiomaDef> = {
   },
   planalto: {
     id: 'planalto',
-    name: 'Planalto dos Ventos',
+    name: L('sistemas.regioes.biomas.planalto.name'),
     pai: 'verdejante',
     baseTempC: 14,
     ground: 0xc8b46a,
@@ -148,3 +149,20 @@ export function biomaDominante(clima: BiomeId, r: PesosRegiao): BiomaId {
 
 /** Bioma antigo (pai) de um bioma: o pântano e o planalto contam como verdejante nas tabelas da v3. */
 export const biomaPai = (b: BiomaId): BiomeId => BIOMAS[b].pai;
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(
+  REGIAO_IDS,
+  BIOMA_IDS,
+  BIOMAS,
+  PEDRA_PLANALTO,
+  LAMA_PANTANO,
+  MASCARA,
+  MASCARA_BORDA,
+  MASCARA_WARP,
+  SEM_REGIAO,
+  ILHAS_PANTANO,
+  ILHA_BORDA,
+  ILHA_ALTURA,
+  DEGRAU_PLANALTO,
+);

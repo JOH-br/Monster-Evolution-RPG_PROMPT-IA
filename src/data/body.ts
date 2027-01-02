@@ -1,6 +1,7 @@
 import type { ElementId } from './elements';
 import type { LineageId } from './lineages';
 
+import { L, ativarTextos } from '../i18n';
 /** How the monster moves: chosen when it hatches, never changes. */
 export type BaseId = 'bipede' | 'quadrupede' | 'cauda' | 'nuvem' | 'lesma';
 export const BASE_IDS: readonly BaseId[] = ['bipede', 'quadrupede', 'cauda', 'nuvem', 'lesma'];
@@ -50,42 +51,42 @@ const mods = (m: Partial<BaseMods>): BaseMods => ({
 export const BASES: Record<BaseId, BaseDef> = {
   bipede: {
     id: 'bipede',
-    name: 'Bípede',
+    name: L('criaturas.body.bases.bipede.name'),
     icon: '🦶',
-    description: 'Anda em duas pernas e fica de pé ao crescer.',
-    trait: 'Usa duas armas melhor que ninguém.',
+    description: L('criaturas.body.bases.bipede.description'),
+    trait: L('criaturas.body.bases.bipede.trait'),
     mods: mods({ dualWeapon: 0.15, flight: true }),
   },
   quadrupede: {
     id: 'quadrupede',
-    name: 'Quadrúpede',
+    name: L('criaturas.body.bases.quadrupede.name'),
     icon: '🐾',
-    description: 'Quatro patas firmes no chão.',
-    trait: 'A corrida mais rápida.',
+    description: L('criaturas.body.bases.quadrupede.description'),
+    trait: L('criaturas.body.bases.quadrupede.trait'),
     mods: mods({ sprint: 2.05, swim: 0.5 }),
   },
   cauda: {
     id: 'cauda',
-    name: 'Cauda',
+    name: L('criaturas.body.bases.cauda.name'),
     icon: '〰️',
-    description: 'Desliza sobre uma cauda longa, como uma serpente.',
-    trait: 'Nada muito bem e dá bote de longe.',
+    description: L('criaturas.body.bases.cauda.description'),
+    trait: L('criaturas.body.bases.cauda.trait'),
     mods: mods({ speed: 0.95, sprint: 1.6, swim: 1.05, reach: 0.7 }),
   },
   nuvem: {
     id: 'nuvem',
-    name: 'Nuvem',
+    name: L('criaturas.body.bases.nuvem.name'),
     icon: '☁️',
-    description: 'Flutua num corpo de névoa.',
-    trait: 'Passa por cima da água, mas é mais lento.',
+    description: L('criaturas.body.bases.nuvem.description'),
+    trait: L('criaturas.body.bases.nuvem.trait'),
     mods: mods({ speed: 0.86, sprint: 1.5, swim: 1, waterWalk: true, flight: true }),
   },
   lesma: {
     id: 'lesma',
-    name: 'Lesma',
+    name: L('criaturas.body.bases.lesma.name'),
     icon: '🐌',
-    description: 'Um pé macio que gruda em qualquer chão.',
-    trait: 'Mais defesa e sobe ladeiras íngremes.',
+    description: L('criaturas.body.bases.lesma.description'),
+    trait: L('criaturas.body.bases.lesma.trait'),
     mods: mods({ speed: 0.8, sprint: 1.45, swim: 0.6, defense: 0.15, maxSlope: 2.8 }),
   },
 };
@@ -108,12 +109,12 @@ export type PartSlot = 'cabeca' | 'chifres' | 'orelhas' | 'bracos' | 'costas' | 
 export const PART_SLOTS: readonly PartSlot[] = ['cabeca', 'chifres', 'orelhas', 'bracos', 'costas', 'cauda'];
 
 export const PART_SLOT_LABEL: Record<PartSlot, string> = {
-  cabeca: 'Cabeça',
-  chifres: 'Chifres',
-  orelhas: 'Orelhas',
-  bracos: 'Braços',
-  costas: 'Costas',
-  cauda: 'Cauda',
+  cabeca: L('criaturas.body.partSlotLabel.cabeca'),
+  chifres: L('criaturas.body.partSlotLabel.chifres'),
+  orelhas: L('criaturas.body.partSlotLabel.orelhas'),
+  bracos: L('criaturas.body.partSlotLabel.bracos'),
+  costas: L('criaturas.body.partSlotLabel.costas'),
+  cauda: L('criaturas.body.partSlotLabel.cauda'),
 };
 
 export type PartId =
@@ -184,47 +185,159 @@ const part = (
 ): PartDef => ({ id, slot, name, element, bonus, branch, description });
 
 export const PARTS: Record<PartId, PartDef> = {
-  redonda: part('redonda', 'cabeca', 'Cabeça redonda', null, { mente: 1 }, null, 'Simples e simpática.'),
-  focinho: part('focinho', 'cabeca', 'Focinho', 'terra', { forca: 1 }, 'mordida', 'Faro bom e mordida forte.'),
-  bico: part('bico', 'cabeca', 'Bico', 'vento', { velocidade: 1 }, 'bicada', 'Bicadas rápidas e precisas.'),
-  mandibula: part('mandibula', 'cabeca', 'Mandíbula', 'sombra', { forca: 1 }, 'mordida', 'Uma boca grande demais.'),
-  elmo: part('elmo', 'cabeca', 'Cabeça de elmo', 'terra', { defesa: 1 }, 'cabecada', 'Um crânio duro como pedra.'),
+  redonda: part('redonda', 'cabeca', L('criaturas.body.parts.redonda.name'), null, { mente: 1 }, null, L('criaturas.body.parts.redonda.description')),
+  focinho: part('focinho', 'cabeca', L('criaturas.body.parts.focinho.name'), 'terra', { forca: 1 }, 'mordida', L('criaturas.body.parts.focinho.description')),
+  bico: part('bico', 'cabeca', L('criaturas.body.parts.bico.name'), 'vento', { velocidade: 1 }, 'bicada', L('criaturas.body.parts.bico.description')),
+  mandibula: part(
+    'mandibula',
+    'cabeca',
+    L('criaturas.body.parts.mandibula.name'),
+    'sombra',
+    { forca: 1 },
+    'mordida',
+    L('criaturas.body.parts.mandibula.description'),
+  ),
+  elmo: part('elmo', 'cabeca', L('criaturas.body.parts.elmo.name'), 'terra', { defesa: 1 }, 'cabecada', L('criaturas.body.parts.elmo.description')),
 
-  semChifre: part('semChifre', 'chifres', 'Sem chifres', null, {}, null, 'Nada na cabeça.'),
-  chifres: part('chifres', 'chifres', 'Chifres', 'fogo', { forca: 1 }, 'investida', 'Dois chifres para empurrar.'),
-  antenas: part('antenas', 'chifres', 'Antenas', 'luz', { mente: 1 }, 'faisca', 'Captam o que ninguém ouve.'),
-  crista: part('crista', 'chifres', 'Crista', 'agua', { velocidade: 1 }, null, 'Corta a água e o vento.'),
-  coroa: part('coroa', 'chifres', 'Coroa', 'luz', { mente: 1, defesa: 1 }, 'faisca', 'Pontas que brilham sozinhas.'),
-  galhada: part('galhada', 'chifres', 'Galhada', 'terra', { forca: 1, defesa: 1 }, 'investida', 'Galhos duros de osso.'),
+  semChifre: part('semChifre', 'chifres', L('criaturas.body.parts.semChifre.name'), null, {}, null, L('criaturas.body.parts.semChifre.description')),
+  chifres: part('chifres', 'chifres', L('criaturas.body.parts.chifres.name'), 'fogo', { forca: 1 }, 'investida', L('criaturas.body.parts.chifres.description')),
+  antenas: part('antenas', 'chifres', L('criaturas.body.parts.antenas.name'), 'luz', { mente: 1 }, 'faisca', L('criaturas.body.parts.antenas.description')),
+  crista: part('crista', 'chifres', L('criaturas.body.parts.crista.name'), 'agua', { velocidade: 1 }, null, L('criaturas.body.parts.crista.description')),
+  coroa: part('coroa', 'chifres', L('criaturas.body.parts.coroa.name'), 'luz', { mente: 1, defesa: 1 }, 'faisca', L('criaturas.body.parts.coroa.description')),
+  galhada: part(
+    'galhada',
+    'chifres',
+    L('criaturas.body.parts.galhada.name'),
+    'terra',
+    { forca: 1, defesa: 1 },
+    'investida',
+    L('criaturas.body.parts.galhada.description'),
+  ),
 
-  orelha: part('orelha', 'orelhas', 'Orelhas', null, { velocidade: 1 }, null, 'Escutam longe.'),
-  barbatana: part('barbatana', 'orelhas', 'Barbatanas', 'agua', { velocidade: 1 }, null, 'Ajudam a nadar.'),
-  asinha: part('asinha', 'orelhas', 'Asinhas', 'vento', { velocidade: 1 }, null, 'Batem quando está feliz.'),
+  orelha: part('orelha', 'orelhas', L('criaturas.body.parts.orelha.name'), null, { velocidade: 1 }, null, L('criaturas.body.parts.orelha.description')),
+  barbatana: part(
+    'barbatana',
+    'orelhas',
+    L('criaturas.body.parts.barbatana.name'),
+    'agua',
+    { velocidade: 1 },
+    null,
+    L('criaturas.body.parts.barbatana.description'),
+  ),
+  asinha: part('asinha', 'orelhas', L('criaturas.body.parts.asinha.name'), 'vento', { velocidade: 1 }, null, L('criaturas.body.parts.asinha.description')),
 
-  semBraco: part('semBraco', 'bracos', 'Sem braços', null, {}, null, 'Ainda não precisa deles.'),
-  patinhas: part('patinhas', 'bracos', 'Patinhas', null, { velocidade: 1 }, null, 'Pequenas e ágeis.'),
-  garras: part('garras', 'bracos', 'Garras', 'fogo', { forca: 2 }, 'garra', 'Cortam fundo.'),
-  laminas: part('laminas', 'bracos', 'Lâminas', 'vento', { forca: 1, velocidade: 1 }, 'garra', 'Braços que viraram lâmina.'),
-  punhos: part('punhos', 'bracos', 'Punhos', 'terra', { forca: 1, defesa: 1 }, 'soco', 'Grandes, pesados, certeiros.'),
-  tentaculos: part('tentaculos', 'bracos', 'Tentáculos', 'agua', { mente: 1, velocidade: 1 }, 'chicote', 'Alcançam longe e não soltam.'),
+  semBraco: part('semBraco', 'bracos', L('criaturas.body.parts.semBraco.name'), null, {}, null, L('criaturas.body.parts.semBraco.description')),
+  patinhas: part('patinhas', 'bracos', L('criaturas.body.parts.patinhas.name'), null, { velocidade: 1 }, null, L('criaturas.body.parts.patinhas.description')),
+  garras: part('garras', 'bracos', L('criaturas.body.parts.garras.name'), 'fogo', { forca: 2 }, 'garra', L('criaturas.body.parts.garras.description')),
+  laminas: part(
+    'laminas',
+    'bracos',
+    L('criaturas.body.parts.laminas.name'),
+    'vento',
+    { forca: 1, velocidade: 1 },
+    'garra',
+    L('criaturas.body.parts.laminas.description'),
+  ),
+  punhos: part(
+    'punhos',
+    'bracos',
+    L('criaturas.body.parts.punhos.name'),
+    'terra',
+    { forca: 1, defesa: 1 },
+    'soco',
+    L('criaturas.body.parts.punhos.description'),
+  ),
+  tentaculos: part(
+    'tentaculos',
+    'bracos',
+    L('criaturas.body.parts.tentaculos.name'),
+    'agua',
+    { mente: 1, velocidade: 1 },
+    'chicote',
+    L('criaturas.body.parts.tentaculos.description'),
+  ),
 
-  lisa: part('lisa', 'costas', 'Costas lisas', null, {}, null, 'Nada nas costas.'),
-  asas: part('asas', 'costas', 'Asas', 'vento', { velocidade: 2 }, 'voo', 'Planam e dão impulso no pulo.'),
-  espinhos: part('espinhos', 'costas', 'Espinhos', 'terra', { defesa: 2 }, 'espinho', 'Quem morde se arrepende.'),
-  carapaca: part('carapaca', 'costas', 'Carapaça', 'agua', { defesa: 2 }, 'escudo', 'Um casco firme.'),
-  nadadeira: part('nadadeira', 'costas', 'Nadadeira', 'agua', { velocidade: 1, defesa: 1 }, null, 'Uma barbatana alta nas costas.'),
-  chamas: part('chamas', 'costas', 'Chamas', 'fogo', { mente: 1, forca: 1 }, 'aura', 'Fogo que nunca apaga.'),
+  lisa: part('lisa', 'costas', L('criaturas.body.parts.lisa.name'), null, {}, null, L('criaturas.body.parts.lisa.description')),
+  asas: part('asas', 'costas', L('criaturas.body.parts.asas.name'), 'vento', { velocidade: 2 }, 'voo', L('criaturas.body.parts.asas.description')),
+  espinhos: part(
+    'espinhos',
+    'costas',
+    L('criaturas.body.parts.espinhos.name'),
+    'terra',
+    { defesa: 2 },
+    'espinho',
+    L('criaturas.body.parts.espinhos.description'),
+  ),
+  carapaca: part(
+    'carapaca',
+    'costas',
+    L('criaturas.body.parts.carapaca.name'),
+    'agua',
+    { defesa: 2 },
+    'escudo',
+    L('criaturas.body.parts.carapaca.description'),
+  ),
+  nadadeira: part(
+    'nadadeira',
+    'costas',
+    L('criaturas.body.parts.nadadeira.name'),
+    'agua',
+    { velocidade: 1, defesa: 1 },
+    null,
+    L('criaturas.body.parts.nadadeira.description'),
+  ),
+  chamas: part('chamas', 'costas', L('criaturas.body.parts.chamas.name'), 'fogo', { mente: 1, forca: 1 }, 'aura', L('criaturas.body.parts.chamas.description')),
 
-  curta: part('curta', 'cauda', 'Cauda curta', null, { velocidade: 1 }, null, 'Balança quando anda.'),
-  clava: part('clava', 'cauda', 'Cauda de clava', 'terra', { forca: 2 }, 'rabada', 'Uma bola dura na ponta.'),
-  leque: part('leque', 'cauda', 'Cauda de leque', 'luz', { mente: 2 }, 'faisca', 'Abre como um leque colorido.'),
-  ferrao: part('ferrao', 'cauda', 'Ferrão', 'sombra', { forca: 1, velocidade: 1 }, 'veneno', 'A ponta arde.'),
-  tocha: part('tocha', 'cauda', 'Cauda-tocha', 'fogo', { mente: 1, forca: 1 }, 'aura', 'Uma chama viva na ponta.'),
+  curta: part('curta', 'cauda', L('criaturas.body.parts.curta.name'), null, { velocidade: 1 }, null, L('criaturas.body.parts.curta.description')),
+  clava: part('clava', 'cauda', L('criaturas.body.parts.clava.name'), 'terra', { forca: 2 }, 'rabada', L('criaturas.body.parts.clava.description')),
+  leque: part('leque', 'cauda', L('criaturas.body.parts.leque.name'), 'luz', { mente: 2 }, 'faisca', L('criaturas.body.parts.leque.description')),
+  ferrao: part(
+    'ferrao',
+    'cauda',
+    L('criaturas.body.parts.ferrao.name'),
+    'sombra',
+    { forca: 1, velocidade: 1 },
+    'veneno',
+    L('criaturas.body.parts.ferrao.description'),
+  ),
+  tocha: part('tocha', 'cauda', L('criaturas.body.parts.tocha.name'), 'fogo', { mente: 1, forca: 1 }, 'aura', L('criaturas.body.parts.tocha.description')),
 
-  galhadaAncestral: part('galhadaAncestral', 'chifres', 'Galhada Ancestral', 'terra', { forca: 2, defesa: 2 }, 'investida', 'Presente do Guardião do Vale: galhos que ainda dão folhas.'),
-  mantoGelo: part('mantoGelo', 'costas', 'Manto de Gelo', 'agua', { defesa: 3, mente: 1 }, 'escudo', 'Presente do Guardião do Gelo: cristais que nunca derretem.'),
-  caudaVulcao: part('caudaVulcao', 'cauda', 'Cauda Vulcânica', 'fogo', { forca: 2, mente: 2 }, 'rabada', 'Presente do Guardião da Brasa: uma clava de rocha quente.'),
-  asasVazio: part('asasVazio', 'costas', 'Asas do Vazio', 'sombra', { velocidade: 3, mente: 2 }, 'voo', 'O que sobrou do Vazio: asas que engolem a luz.'),
+  galhadaAncestral: part(
+    'galhadaAncestral',
+    'chifres',
+    L('criaturas.body.parts.galhadaAncestral.name'),
+    'terra',
+    { forca: 2, defesa: 2 },
+    'investida',
+    L('criaturas.body.parts.galhadaAncestral.description'),
+  ),
+  mantoGelo: part(
+    'mantoGelo',
+    'costas',
+    L('criaturas.body.parts.mantoGelo.name'),
+    'agua',
+    { defesa: 3, mente: 1 },
+    'escudo',
+    L('criaturas.body.parts.mantoGelo.description'),
+  ),
+  caudaVulcao: part(
+    'caudaVulcao',
+    'cauda',
+    L('criaturas.body.parts.caudaVulcao.name'),
+    'fogo',
+    { forca: 2, mente: 2 },
+    'rabada',
+    L('criaturas.body.parts.caudaVulcao.description'),
+  ),
+  asasVazio: part(
+    'asasVazio',
+    'costas',
+    L('criaturas.body.parts.asasVazio.name'),
+    'sombra',
+    { velocidade: 3, mente: 2 },
+    'voo',
+    L('criaturas.body.parts.asasVazio.description'),
+  ),
 };
 
 /** Boss mutations: never offered in a merge, only won. */
@@ -240,20 +353,20 @@ export const EMPTY_PARTS: readonly PartId[] = ['semChifre', 'semBraco', 'lisa'];
 
 /** Skill branches opened by parts (the skill tree of phase 9 grows from them). */
 export const BRANCH_LABEL: Record<string, string> = {
-  mordida: 'Mordida',
-  bicada: 'Bicada',
-  cabecada: 'Cabeçada',
-  investida: 'Investida',
-  faisca: 'Faísca',
-  garra: 'Garra',
-  soco: 'Soco',
-  chicote: 'Chicote',
-  voo: 'Voo',
-  espinho: 'Espinho',
-  escudo: 'Escudo',
-  aura: 'Aura',
-  rabada: 'Rabada',
-  veneno: 'Veneno',
+  mordida: L('criaturas.body.branchLabel.mordida'),
+  bicada: L('criaturas.body.branchLabel.bicada'),
+  cabecada: L('criaturas.body.branchLabel.cabecada'),
+  investida: L('criaturas.body.branchLabel.investida'),
+  faisca: L('criaturas.body.branchLabel.faisca'),
+  garra: L('criaturas.body.branchLabel.garra'),
+  soco: L('criaturas.body.branchLabel.soco'),
+  chicote: L('criaturas.body.branchLabel.chicote'),
+  voo: L('criaturas.body.branchLabel.voo'),
+  espinho: L('criaturas.body.branchLabel.espinho'),
+  escudo: L('criaturas.body.branchLabel.escudo'),
+  aura: L('criaturas.body.branchLabel.aura'),
+  rabada: L('criaturas.body.branchLabel.rabada'),
+  veneno: L('criaturas.body.branchLabel.veneno'),
 };
 export const isPartId = (v: unknown): v is PartId => typeof v === 'string' && v in PARTS;
 export const partsOfSlot = (slot: PartSlot): PartDef[] => PART_IDS.map((id) => PARTS[id]).filter((p) => p.slot === slot);
@@ -298,3 +411,6 @@ export interface Genome {
 }
 
 export const gene = (id: PartId, tier = 1, element: ElementId | null = null): PartGene => ({ id, tier, element });
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(BASE_IDS, BASES, LEGACY_BASE, PART_SLOTS, PART_SLOT_LABEL, PARTS, EXCLUSIVE_PARTS, RENDER_AS, PART_IDS, EMPTY_PARTS, BRANCH_LABEL);

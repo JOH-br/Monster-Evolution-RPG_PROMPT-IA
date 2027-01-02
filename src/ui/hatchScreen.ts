@@ -5,6 +5,7 @@ import { PALETTE_LABEL, PALETTE_VARIANTS, paletteOf } from '../systems/body';
 import { NAME_MAX, sanitizeName, speciesOf, type MonsterState } from '../systems/monster';
 import { el, Screen } from './dom';
 
+import { t, L } from '../i18n';
 export interface HatchActions {
   onConfirm: (name: string) => void;
   onBack: () => void;
@@ -38,29 +39,33 @@ export class HatchScreen extends Screen {
       enterkeyhint: 'done',
     });
     const error = el('p', { class: 'field-error hidden', role: 'alert' });
-    const bases = el('div', { class: 'base-pick', role: 'radiogroup', 'aria-label': 'Base do corpo' });
+    const bases = el('div', { class: 'base-pick', role: 'radiogroup', 'aria-label': L('interface.hatchScreen.fixo.base_corpo') });
     const baseInfo = el('p', { class: 'base-info muted' });
-    const palettes = el('div', { class: 'palette-pick', role: 'radiogroup', 'aria-label': 'Cores' });
+    const palettes = el('div', { class: 'palette-pick', role: 'radiogroup', 'aria-label': L('interface.hatchScreen.fixo.cores') });
     const form = el(
       'form',
       { class: 'panel hatch-panel', 'aria-labelledby': 'hatch-title' },
-      el('p', { class: 'title-kicker' }, 'Eclosão'),
+      el('p', { class: 'title-kicker' }, L('interface.hatchScreen.fixo.eclosao')),
       title,
       tags,
       desc,
-      el('p', { class: 'name-label' }, 'Base do corpo'),
+      el('p', { class: 'name-label' }, L('interface.hatchScreen.fixo.base_corpo')),
       bases,
       baseInfo,
-      el('p', { class: 'name-label' }, 'Cores'),
+      el('p', { class: 'name-label' }, L('interface.hatchScreen.fixo.cores')),
       palettes,
-      el('label', { class: 'name-label', for: 'nome-monstro' }, 'Como ele vai se chamar?'),
+      el('label', { class: 'name-label', for: 'nome-monstro' }, L('interface.hatchScreen.fixo.como_ele_vai_chamar')),
       input,
       error,
       el(
         'div',
         { class: 'panel-actions' },
-        el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'outro-nucleo', onclick: () => actions.onBack() }, 'Outro núcleo'),
-        el('button', { class: 'btn btn-primary', type: 'submit', 'data-action': 'comecar' }, 'Começar'),
+        el(
+          'button',
+          { class: 'btn btn-ghost', type: 'button', 'data-action': 'outro-nucleo', onclick: () => actions.onBack() },
+          L('interface.hatchScreen.fixo.outro_nucleo'),
+        ),
+        el('button', { class: 'btn btn-primary', type: 'submit', 'data-action': 'comecar' }, L('interface.hatchScreen.fixo.comecar')),
       ),
     );
     form.addEventListener('submit', (e) => {
@@ -139,9 +144,9 @@ export class HatchScreen extends Screen {
     const sp = speciesOf(m);
     const lineage = LINEAGES[m.lineage];
     const element = ELEMENTS[sp.element];
-    this.title.textContent = `Nasceu um ${sp.name}!`;
+    this.title.textContent = t('interface.hatchScreen.present.nasceu', { nome: sp.name });
     this.tags.replaceChildren(
-      el('span', { class: 'tag' }, `Linhagem ${lineage.name}`),
+      el('span', { class: 'tag' }, t('interface.hatchScreen.present.linhagem', { nome: lineage.name })),
       el('span', { class: 'tag', style: `--tag:${element.color}` }, element.name),
     );
     this.desc.textContent = `${sp.description} ${lineage.description}`;
@@ -157,7 +162,7 @@ export class HatchScreen extends Screen {
   private confirm(): void {
     const name = sanitizeName(this.input.value);
     if (!name) {
-      this.error.textContent = 'Use letras ou números (até 16).';
+      this.error.textContent = t('interface.hatchScreen.confirm.use_letras_ou_numeros');
       this.error.classList.remove('hidden');
       this.input.focus();
       return;

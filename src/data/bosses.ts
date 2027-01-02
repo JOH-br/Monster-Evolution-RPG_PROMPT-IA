@@ -4,18 +4,19 @@ import type { GearBaseId } from './gear';
 import { WILD_SPECIES, type WildSpeciesDef, type WildSpeciesId } from './wild';
 import { CRIATURAS_CHEFES, type ChefeId } from './chefes';
 
+import { L, ativarTextos } from '../i18n';
 // ---------- Elites (phase 12) ----------
 
 export type EliteAffix = 'blindado' | 'veloz' | 'furioso' | 'vampirico' | 'regenerador' | 'espinhoso';
 export const ELITE_AFFIXES: readonly EliteAffix[] = ['blindado', 'veloz', 'furioso', 'vampirico', 'regenerador', 'espinhoso'];
 
 export const ELITE_AFFIX: Record<EliteAffix, { name: string; icon: string; text: string }> = {
-  blindado: { name: 'Blindado', icon: '🛡️', text: 'defesa muito maior' },
-  veloz: { name: 'Veloz', icon: '💨', text: 'corre e morde mais rápido' },
-  furioso: { name: 'Furioso', icon: '💢', text: 'morde mais forte' },
-  vampirico: { name: 'Vampírico', icon: '🩸', text: 'cura com as mordidas' },
-  regenerador: { name: 'Regenerador', icon: '💚', text: 'recupera vida se ninguém bate nele' },
-  espinhoso: { name: 'Espinhoso', icon: '🌵', text: 'quem bate de perto se fere' },
+  blindado: { name: L('mundo.bosses.eliteAffix.blindado.name'), icon: '🛡️', text: L('mundo.bosses.eliteAffix.blindado.text') },
+  veloz: { name: L('mundo.bosses.eliteAffix.veloz.name'), icon: '💨', text: L('mundo.bosses.eliteAffix.veloz.text') },
+  furioso: { name: L('mundo.bosses.eliteAffix.furioso.name'), icon: '💢', text: L('mundo.bosses.eliteAffix.furioso.text') },
+  vampirico: { name: L('mundo.bosses.eliteAffix.vampirico.name'), icon: '🩸', text: L('mundo.bosses.eliteAffix.vampirico.text') },
+  regenerador: { name: L('mundo.bosses.eliteAffix.regenerador.name'), icon: '💚', text: L('mundo.bosses.eliteAffix.regenerador.text') },
+  espinhoso: { name: L('mundo.bosses.eliteAffix.espinhoso.name'), icon: '🌵', text: L('mundo.bosses.eliteAffix.espinhoso.text') },
 };
 
 /** Chance that a wild spawned at level 3+ is an elite. */
@@ -88,74 +89,89 @@ const phase = (at: number, name: string, attacks: BossAttack[], every: number, o
 export const BOSSES: Record<BossId, BossDef> = {
   guardiaoVale: {
     id: 'guardiaoVale',
-    name: 'Guardião do Vale',
-    title: 'O bosque que esqueceu',
+    name: L('mundo.bosses.guardiaoVale.name'),
+    title: L('mundo.bosses.guardiaoVale.title'),
     element: 'terra',
     level: 9,
     minLevel: 8,
     arena: 22,
     phases: [
-      phase(1, 'Raízes', ['pisao', 'investida'], 4.2),
-      phase(0.5, 'Galhos partidos', ['pisao', 'investida', 'chuva', 'invocar'], 3.2, { rain: 4, summon: 2, speed: 1.15, hazard: 'pedra' }),
+      phase(1, L('mundo.bosses.guardiaoVale.phases.0.name'), ['pisao', 'investida'], 4.2),
+      phase(0.5, L('mundo.bosses.guardiaoVale.phases.1.name'), ['pisao', 'investida', 'chuva', 'invocar'], 3.2, {
+        rain: 4,
+        summon: 2,
+        speed: 1.15,
+        hazard: 'pedra',
+      }),
     ],
     minion: 'rasteiro',
     reward: { skillPoints: 2, essences: 2, gear: 'grevasPedra', mutation: { slot: 'chifres', part: 'galhadaAncestral' } },
     music: 110,
-    intro: 'O chão treme. O Guardião do Vale abre os olhos cinzentos.',
+    intro: L('mundo.bosses.guardiaoVale.intro'),
   },
   guardiaoGelo: {
     id: 'guardiaoGelo',
-    name: 'Guardião do Gelo',
-    title: 'A serpente do lago parado',
+    name: L('mundo.bosses.guardiaoGelo.name'),
+    title: L('mundo.bosses.guardiaoGelo.title'),
     element: 'agua',
     level: 15,
     minLevel: 14,
     arena: 22,
     phases: [
-      phase(1, 'Água parada', ['chuva', 'investida'], 4, { rain: 3, hazard: 'gelo' }),
-      phase(0.66, 'Lago rachado', ['chuva', 'investida', 'pisao'], 3.4, { rain: 4, hazard: 'gelo', speed: 1.1 }),
-      phase(0.33, 'Nevasca', ['chuva', 'pisao', 'invocar', 'investida'], 2.7, { rain: 6, summon: 2, hazard: 'gelo', speed: 1.2 }),
+      phase(1, L('mundo.bosses.guardiaoGelo.phases.0.name'), ['chuva', 'investida'], 4, { rain: 3, hazard: 'gelo' }),
+      phase(0.66, L('mundo.bosses.guardiaoGelo.phases.1.name'), ['chuva', 'investida', 'pisao'], 3.4, { rain: 4, hazard: 'gelo', speed: 1.1 }),
+      phase(0.33, L('mundo.bosses.guardiaoGelo.phases.2.name'), ['chuva', 'pisao', 'invocar', 'investida'], 2.7, {
+        rain: 6,
+        summon: 2,
+        hazard: 'gelo',
+        speed: 1.2,
+      }),
     ],
     minion: 'geadinho',
     reward: { skillPoints: 2, essences: 2, gear: 'botasCristal', mutation: { slot: 'costas', part: 'mantoGelo' } },
     music: 98,
-    intro: 'O gelo do lago estala. Algo enorme se enrola embaixo dele.',
+    intro: L('mundo.bosses.guardiaoGelo.intro'),
   },
   guardiaoBrasa: {
     id: 'guardiaoBrasa',
-    name: 'Guardião da Brasa',
-    title: 'O fogo que não sabe parar',
+    name: L('mundo.bosses.guardiaoBrasa.name'),
+    title: L('mundo.bosses.guardiaoBrasa.title'),
     element: 'fogo',
     level: 15,
     minLevel: 14,
     arena: 22,
     phases: [
-      phase(1, 'Brasa', ['investida', 'pisao'], 3.8),
-      phase(0.66, 'Labareda', ['investida', 'pisao', 'chuva'], 3.2, { rain: 4, hazard: 'lava', speed: 1.1 }),
-      phase(0.33, 'Erupção', ['chuva', 'investida', 'invocar', 'pisao'], 2.5, { rain: 6, summon: 2, hazard: 'lava', speed: 1.25 }),
+      phase(1, L('mundo.bosses.guardiaoBrasa.phases.0.name'), ['investida', 'pisao'], 3.8),
+      phase(0.66, L('mundo.bosses.guardiaoBrasa.phases.1.name'), ['investida', 'pisao', 'chuva'], 3.2, { rain: 4, hazard: 'lava', speed: 1.1 }),
+      phase(0.33, L('mundo.bosses.guardiaoBrasa.phases.2.name'), ['chuva', 'investida', 'invocar', 'pisao'], 2.5, {
+        rain: 6,
+        summon: 2,
+        hazard: 'lava',
+        speed: 1.25,
+      }),
     ],
     minion: 'escaldante',
     reward: { skillPoints: 2, essences: 2, gear: 'cetroAmbar', mutation: { slot: 'cauda', part: 'caudaVulcao' } },
     music: 104,
-    intro: 'A cratera ferve. O Guardião da Brasa se levanta da lava.',
+    intro: L('mundo.bosses.guardiaoBrasa.intro'),
   },
   vazio: {
     id: 'vazio',
-    name: 'O Vazio',
-    title: 'O que come os elementos',
+    name: L('mundo.bosses.vazio.name'),
+    title: L('mundo.bosses.vazio.title'),
     element: 'sombra',
     level: 24,
     minLevel: 22,
     arena: 24,
     phases: [
-      phase(1, 'Fenda', ['chuva', 'investida'], 3.4, { rain: 4, hazard: 'sombra' }),
-      phase(0.66, 'Fome', ['chuva', 'pisao', 'invocar', 'investida'], 3, { rain: 5, summon: 3, hazard: 'sombra', speed: 1.15 }),
-      phase(0.33, 'Silêncio', ['chuva', 'investida', 'pisao', 'invocar'], 2.2, { rain: 7, summon: 2, hazard: 'sombra', speed: 1.3 }),
+      phase(1, L('mundo.bosses.vazio.phases.0.name'), ['chuva', 'investida'], 3.4, { rain: 4, hazard: 'sombra' }),
+      phase(0.66, L('mundo.bosses.vazio.phases.1.name'), ['chuva', 'pisao', 'invocar', 'investida'], 3, { rain: 5, summon: 3, hazard: 'sombra', speed: 1.15 }),
+      phase(0.33, L('mundo.bosses.vazio.phases.2.name'), ['chuva', 'investida', 'pisao', 'invocar'], 2.2, { rain: 7, summon: 2, hazard: 'sombra', speed: 1.3 }),
     ],
     minion: 'escaldante',
     reward: { skillPoints: 3, essences: 3, gear: 'tiaraCristal', mutation: { slot: 'costas', part: 'asasVazio' } },
     music: 82,
-    intro: 'A Fenda se abre como um olho. O Vazio olha para você.',
+    intro: L('mundo.bosses.vazio.intro'),
   },
 };
 
@@ -308,3 +324,29 @@ export type CreatureId = WildSpeciesId | BossId | ChefeId;
 export const CREATURES: Record<CreatureId, WildSpeciesDef> = { ...WILD_SPECIES, ...BOSS_CREATURES, ...CRIATURAS_CHEFES };
 export const isBossId = (v: unknown): v is BossId => typeof v === 'string' && (BOSS_IDS as readonly string[]).includes(v);
 export const isWildSpecies = (v: CreatureId): v is WildSpeciesId => v in WILD_SPECIES;
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(
+  ELITE_AFFIXES,
+  ELITE_AFFIX,
+  ELITE_CHANCE,
+  ELITE_MIN_LEVEL,
+  ELITE_REWARD,
+  ELITE_SIZE,
+  THORNS,
+  BOSS_IDS,
+  BOSSES,
+  ATTACK_POWER,
+  TELEGRAPH,
+  PISAO_RADIUS,
+  CHARGE_LENGTH,
+  CHARGE_WIDTH,
+  RAIN_RADIUS,
+  HAZARD_TIME,
+  HAZARD_DPS,
+  PHASE_ROAR,
+  ARENA_LEASH,
+  BOSS_CREATURES,
+  BOSS_GROWTH,
+  CREATURES,
+);

@@ -128,6 +128,16 @@ export function fmtLista(itens: readonly string[]): string {
   }
 }
 
+/** Lista com "ou" no fim: "a, b ou c" / "a, b or c" / "a, b o c". */
+export function fmtListaOu(itens: readonly string[]): string {
+  if (itens.length < 2) return itens[0] ?? '';
+  try {
+    return new Intl.ListFormat(atual, { style: 'long', type: 'disjunction' }).format(itens);
+  } catch {
+    return itens.join(' / ');
+  }
+}
+
 function procurar(chave: string): Folha | undefined {
   return tabelas.get(atual)?.get(chave) ?? tabelas.get(IDIOMA_PADRAO)?.get(chave);
 }

@@ -1,6 +1,7 @@
 import type { ActionId } from '../input/bindings';
 import type { InputDevice } from '../input/prompts';
 
+import { t as tr, L, ativarTextos } from '../i18n';
 /**
  * First-time tips (phase 20). Each one shows once per device profile, when its moment
  * comes, and names the right keys for the device in use: `{acao}` marks a key cap.
@@ -34,62 +35,60 @@ export interface Tip {
 export const TIPS: readonly Tip[] = [
   {
     id: 'mover',
-    title: 'Andar',
+    title: L('sistemas.tips.mover.title'),
     text: (d) =>
-      d === 'toque'
-        ? 'Ponha o polegar esquerdo em qualquer lugar da tela para andar. {pular} pula e {correr} corre.'
-        : 'Ande com {frente}{esquerda}{tras}{direita}, corra com {correr} e pule com {pular}.',
+      d === 'toque' ? tr('sistemas.tips.geral.ponha_polegar_esquerdo_qualquer') : tr('sistemas.tips.geral.ande_frenteesquerdatrasdireita_corra_cor'),
     when: (c) => c.playSeconds > 1.5,
   },
   {
     id: 'camera',
-    title: 'Câmera',
+    title: L('sistemas.tips.camera.title'),
     text: (d) =>
       d === 'toque'
-        ? 'Arraste o lado direito da tela para girar a câmera.'
+        ? tr('sistemas.tips.geral.arraste_lado_direito_tela')
         : d === 'controle'
-          ? 'O analógico direito gira a câmera.'
-          : 'Clique na tela e mova o mouse para girar a câmera; a roda aproxima e afasta.',
+          ? tr('sistemas.tips.geral.analogico_direito_gira_camera')
+          : tr('sistemas.tips.geral.clique_tela_mova_mouse'),
     when: (c) => c.playSeconds > 14,
   },
-  { id: 'falar', title: 'Conversar', text: () => 'Perto de alguém ou de algo útil, {interagir} fala, colhe, treina e minera.', when: (c) => c.interact },
+  { id: 'falar', title: L('sistemas.tips.falar.title'), text: () => tr('sistemas.tips.geral.perto_alguem_ou_algo'), when: (c) => c.interact },
   {
     id: 'selvagem',
-    title: 'Selvagem por perto',
-    text: () => 'Ataque com {atacar} e use as ativas com {magia1}{magia2}. {travarAlvo} trava a câmera no alvo.',
+    title: L('sistemas.tips.selvagem.title'),
+    text: () => tr('sistemas.tips.geral.ataque_atacar_use_ativas'),
     when: (c) => c.wildNear,
   },
   // Fase 32 (integração): a primeira vez que um selvagem vem para cima, antes da primeira mordida. Com o aparo, o
   // jogador novo vence quase todas as primeiras lutas; sem ele, a troca de golpes pura é um risco (de propósito).
   {
     id: 'aparar',
-    title: 'Aparar',
-    text: () => 'Quando o selvagem se encolher para o bote, apare com {aparar} na hora da mordida: o golpe volta para ele. Ou saia com {esquivar}.',
+    title: L('sistemas.tips.aparar.title'),
+    text: () => tr('sistemas.tips.geral.quando_selvagem_encolher_bote'),
     when: (c) => c.engaged,
   },
   {
     id: 'esquivar',
-    title: 'Esquiva',
-    text: () => 'Quando o chão ficar marcado ou o selvagem preparar o bote, esquive com {esquivar}.',
+    title: L('sistemas.tips.esquivar.title'),
+    text: () => tr('sistemas.tips.geral.quando_chao_ficar_marcado'),
     when: (c) => c.engaged && c.hpRatio < 0.75,
   },
-  { id: 'fome', title: 'Fome', text: () => 'A fome está baixando: coma com {comer}. Arbustos dão frutas para a bolsa ({bolsa}).', when: (c) => c.fome < 45 },
-  { id: 'sede', title: 'Sede', text: () => 'A sede está baixando: beba com {beber}, ou pare dentro da água.', when: (c) => c.sede < 45 },
+  { id: 'fome', title: L('sistemas.tips.fome.title'), text: () => tr('sistemas.tips.geral.fome_esta_baixando_coma'), when: (c) => c.fome < 45 },
+  { id: 'sede', title: L('sistemas.tips.sede.title'), text: () => tr('sistemas.tips.geral.sede_esta_baixando_beba'), when: (c) => c.sede < 45 },
   {
     id: 'noite',
-    title: 'Noite',
-    text: () => 'Anoiteceu. Perto da fogueira o corpo esquenta; {descansar} recupera vida e energia.',
+    title: L('sistemas.tips.noite.title'),
+    text: () => tr('sistemas.tips.geral.anoiteceu_perto_fogueira_corpo'),
     when: (c) => c.night && c.playSeconds > 40,
   },
   {
     id: 'frio',
-    title: 'Frio',
-    text: () => 'O corpo está esfriando: procure sol, uma fogueira ou peças que aquecem. A temperatura fica no painel.',
+    title: L('sistemas.tips.frio.title'),
+    text: () => tr('sistemas.tips.geral.corpo_esta_esfriando_procure'),
     when: (c) => c.cold,
   },
-  { id: 'nivel', title: 'Novo nível', text: () => 'Cada nível dá pontos para a árvore de habilidades ({habilidades}).', when: (c) => c.level >= 2 },
-  { id: 'mapa', title: 'Rumo', text: () => '{mapa} abre o mapa; o diário ({diario}) guarda as missões.', when: (c) => c.playSeconds > 150 },
-  { id: 'emote', title: 'Emotes', text: () => '{emote} abre os emotes: acene, dance, pule ou tire um cochilo.', when: (c) => c.playSeconds > 240 },
+  { id: 'nivel', title: L('sistemas.tips.nivel.title'), text: () => tr('sistemas.tips.geral.cada_nivel_pontos_arvore'), when: (c) => c.level >= 2 },
+  { id: 'mapa', title: L('sistemas.tips.mapa.title'), text: () => tr('sistemas.tips.geral.mapa_abre_mapa_diario'), when: (c) => c.playSeconds > 150 },
+  { id: 'emote', title: L('sistemas.tips.emote.title'), text: () => tr('sistemas.tips.geral.emote_abre_emotes_acene'), when: (c) => c.playSeconds > 240 },
 ];
 
 export const TIPS_KEY = 'mer.tips.v1';
@@ -124,3 +123,6 @@ export function parseSeen(raw: string | null): Set<string> {
     return new Set();
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(TIPS, TIPS_KEY);

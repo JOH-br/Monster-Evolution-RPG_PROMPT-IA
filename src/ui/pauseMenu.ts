@@ -1,5 +1,6 @@
 import { el, Screen } from './dom';
 
+import { t, L } from '../i18n';
 export interface PauseActions {
   onResume: () => void;
   onSettings: () => void;
@@ -28,35 +29,67 @@ export class PauseMenu extends Screen {
     const sandboxBtn = el(
       'button',
       { class: 'btn hidden', type: 'button', 'data-action': 'abrir-sandbox', onclick: () => actions.onSandbox() },
-      'Painel do sandbox (F1)',
+      L('interface.pauseMenu.fixo.painel_sandbox_f1'),
     );
     super(
       'pause-screen',
       el(
         'div',
         { class: 'panel panel-narrow', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pause-title' },
-        el('h2', { id: 'pause-title' }, 'Pausado'),
+        el('h2', { id: 'pause-title' }, L('interface.pauseMenu.fixo.pausado')),
         el(
           'nav',
           { class: 'menu-col' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'retomar', onclick: () => actions.onResume() }, 'Retomar'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'retomar', onclick: () => actions.onResume() },
+            L('interface.pauseMenu.fixo.retomar'),
+          ),
           sandboxBtn,
-          el('button', { class: 'btn', type: 'button', 'data-action': 'habilidades', onclick: () => actions.onSkills() }, 'Habilidades'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'equipamento', onclick: () => actions.onEquip() }, 'Equipamento'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'diario', onclick: () => actions.onJournal() }, 'Diário'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'conquistas', onclick: () => actions.onAchievements() }, 'Conquistas'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'mapa', onclick: () => actions.onMap() }, 'Mapa'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'coop', onclick: () => actions.onCoop() }, 'Co-op local'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'arvore', onclick: () => actions.onTree() }, 'Genealogia'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'foto', onclick: () => actions.onPhoto() }, 'Modo foto'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'emotes', onclick: () => actions.onEmotes() }, 'Emotes'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'controles', onclick: () => actions.onControls() }, 'Controles'),
-          el('button', { class: 'btn btn-primary hidden', type: 'button', 'data-action': 'novo-jogo-mais', onclick: () => actions.onNgPlus() }, 'Novo Jogo+'),
-          el('button', { class: 'btn', type: 'button', 'data-action': 'configuracoes', onclick: () => actions.onSettings() }, 'Configurações'),
-          el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'sair', onclick: () => actions.onQuit() }, 'Salvar e sair'),
-          el('p', { class: 'muted net-note hidden' }, 'Na sala de outra pessoa o jogo não para: os menus do monstro ficam para quando você jogar o seu save.'),
+          el(
+            'button',
+            { class: 'btn', type: 'button', 'data-action': 'habilidades', onclick: () => actions.onSkills() },
+            L('interface.pauseMenu.fixo.habilidades'),
+          ),
+          el(
+            'button',
+            { class: 'btn', type: 'button', 'data-action': 'equipamento', onclick: () => actions.onEquip() },
+            L('interface.pauseMenu.fixo.equipamento'),
+          ),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'diario', onclick: () => actions.onJournal() }, L('interface.pauseMenu.fixo.diario')),
+          el(
+            'button',
+            { class: 'btn', type: 'button', 'data-action': 'conquistas', onclick: () => actions.onAchievements() },
+            L('interface.pauseMenu.fixo.conquistas'),
+          ),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'mapa', onclick: () => actions.onMap() }, L('interface.pauseMenu.fixo.mapa')),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'coop', onclick: () => actions.onCoop() }, L('interface.pauseMenu.fixo.co_op_local')),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'arvore', onclick: () => actions.onTree() }, L('interface.pauseMenu.fixo.genealogia')),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'foto', onclick: () => actions.onPhoto() }, L('interface.pauseMenu.fixo.modo_foto')),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'emotes', onclick: () => actions.onEmotes() }, L('interface.pauseMenu.fixo.emotes')),
+          el(
+            'button',
+            { class: 'btn', type: 'button', 'data-action': 'controles', onclick: () => actions.onControls() },
+            L('interface.pauseMenu.fixo.controles'),
+          ),
+          el(
+            'button',
+            { class: 'btn btn-primary hidden', type: 'button', 'data-action': 'novo-jogo-mais', onclick: () => actions.onNgPlus() },
+            L('interface.pauseMenu.fixo.novo_jogo'),
+          ),
+          el(
+            'button',
+            { class: 'btn', type: 'button', 'data-action': 'configuracoes', onclick: () => actions.onSettings() },
+            L('interface.pauseMenu.fixo.configuracoes'),
+          ),
+          el(
+            'button',
+            { class: 'btn btn-ghost', type: 'button', 'data-action': 'sair', onclick: () => actions.onQuit() },
+            L('interface.pauseMenu.fixo.salvar_sair'),
+          ),
+          el('p', { class: 'muted net-note hidden' }, L('interface.pauseMenu.fixo.sala_outra_pessoa_jogo')),
         ),
-        el('p', { class: 'muted pause-note' }, 'O jogo salva sozinho. Todos os comandos estão em Controles.'),
+        el('p', { class: 'muted pause-note' }, L('interface.pauseMenu.fixo.jogo_salva_sozinho_todos')),
       ),
     );
     this.sandboxBtn = sandboxBtn;
@@ -75,7 +108,7 @@ export class PauseMenu extends Screen {
   setRemote(on: boolean): void {
     for (const b of this.ownOnly) b.classList.toggle('hidden', on);
     this.root.querySelector('.net-note')?.classList.toggle('hidden', !on);
-    this.quitBtn.textContent = on ? 'Sair da sala' : 'Salvar e sair';
+    this.quitBtn.textContent = on ? t('interface.pauseMenu.setRemote.sair_sala') : t('interface.pauseMenu.setRemote.salvar_sair');
   }
 
   setSandbox(on: boolean): void {

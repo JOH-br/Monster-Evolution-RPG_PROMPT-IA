@@ -46,6 +46,7 @@ import { hourOf } from '../systems/worldtime';
 import { NPC_REACH, BUSH_REACH, type Interactable } from './comum';
 import type { Game } from '../game';
 
+import { t as tr, fmtLista } from '../i18n';
 /** Aldeias e moradores: interação, conversas, rotina dos moradores, melhorias e defesa. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class AldeiasPart {
   findInteractable(this: Game, h: Hero): Interactable | null {
@@ -111,22 +112,33 @@ export class AldeiasPart {
   }
 
   interactLabel(this: Game, t: Interactable): { desktop: string; touch: string } {
-    if (t.kind === 'npc') return { desktop: `Falar com ${NPCS[t.id].name}`, touch: 'Falar' };
-    if (t.kind === 'forge') return { desktop: `Usar a forja`, touch: 'Forja' };
-    if (t.kind === 'board') return { desktop: `Quadro de avisos`, touch: 'Quadro' };
-    if (t.kind === 'vboard') return { desktop: `Pedidos de ${VILLAGES[VILLAGE_OF_BOARD[t.id]].name}`, touch: 'Pedidos' };
-    if (t.kind === 'totem') return { desktop: `Totem: viagem rápida`, touch: 'Viajar' };
-    if (t.kind === 'altar') return { desktop: `Altar: ${BOSS_ARENAS[t.id].name}`, touch: 'Altar' };
-    if (t.kind === 'duelo') return { desktop: `Começar duelo`, touch: 'Duelo' };
-    if (t.kind === 'fenda') return { desktop: `Fenda ${nextRiftTier(this.p1.requireSession())} e desafios`, touch: 'Fenda' };
+    if (t.kind === 'npc') return { desktop: tr('jogo.aldeias.interactLabel.falar', { nome: NPCS[t.id].name }), touch: tr('jogo.aldeias.interactLabel.falar2') };
+    if (t.kind === 'forge') return { desktop: tr('jogo.aldeias.interactLabel.usar_forja'), touch: tr('jogo.aldeias.interactLabel.forja') };
+    if (t.kind === 'board') return { desktop: tr('jogo.aldeias.interactLabel.quadro_avisos'), touch: tr('jogo.aldeias.interactLabel.quadro') };
+    if (t.kind === 'vboard')
+      return {
+        desktop: tr('jogo.aldeias.interactLabel.pedidos', { nome: VILLAGES[VILLAGE_OF_BOARD[t.id]].name }),
+        touch: tr('jogo.aldeias.interactLabel.pedidos2'),
+      };
+    if (t.kind === 'totem') return { desktop: tr('jogo.aldeias.interactLabel.totem_viagem_rapida'), touch: tr('jogo.aldeias.interactLabel.viajar') };
+    if (t.kind === 'altar')
+      return { desktop: tr('jogo.aldeias.interactLabel.altar', { nome: BOSS_ARENAS[t.id].name }), touch: tr('jogo.aldeias.interactLabel.altar2') };
+    if (t.kind === 'duelo') return { desktop: tr('jogo.aldeias.interactLabel.comecar_duelo'), touch: tr('jogo.aldeias.interactLabel.duelo') };
+    if (t.kind === 'fenda')
+      return {
+        desktop: tr('jogo.aldeias.interactLabel.fenda_desafios', { nextRiftTier: nextRiftTier(this.p1.requireSession()) }),
+        touch: tr('jogo.aldeias.interactLabel.fenda'),
+      };
     if (t.kind === 'estacao' || t.kind === 'selvagem') return this.rotuloConteudo(t);
-    if (t.kind === 'vein') return { desktop: `Minerar`, touch: 'Minerar' };
+    if (t.kind === 'vein') return { desktop: tr('jogo.aldeias.interactLabel.minerar'), touch: tr('jogo.aldeias.interactLabel.minerar') };
     if (t.kind === 'mapa31') return { desktop: t.rotulo, touch: t.toque };
     if (t.kind === 'ground') {
       const g = GROUNDS[t.id];
-      return this.training?.active ? { desktop: `Parar o treino`, touch: 'Parar' } : { desktop: `Treino: ${g.name} (${g.trains})`, touch: 'Treinar' };
+      return this.training?.active
+        ? { desktop: tr('jogo.aldeias.interactLabel.parar_treino'), touch: tr('jogo.aldeias.interactLabel.parar') }
+        : { desktop: tr('jogo.aldeias.interactLabel.treino', { nome: g.name, trains: g.trains }), touch: tr('jogo.aldeias.interactLabel.treinar') };
     }
-    return { desktop: `Colher frutas`, touch: 'Colher' };
+    return { desktop: tr('jogo.aldeias.interactLabel.colher_frutas'), touch: tr('jogo.aldeias.interactLabel.colher') };
   }
 
   interact(this: Game): void {
@@ -136,23 +148,23 @@ export class AldeiasPart {
     if (t.kind === 'ground') {
       if (this.training?.active) {
         this.training.cancel();
-        this.toast('Treino cancelado.', 'info');
+        this.toast(tr('jogo.aldeias.interact.treino_cancelado'), 'info');
         return;
       }
       const runs = runsToday(s.monster, t.id, s.clock);
       this.training?.start(t.id, runSeed(s.monster, t.id, runs + (s.monster.trainingLog.best[t.id] ?? 0) * 7));
-      if (runs > 0) this.toast(`${runs + 1}ª vez hoje neste treino: rende menos. Amanhã volta ao normal.`, 'info');
+      if (runs > 0) this.toast(tr('jogo.aldeias.interact.vez_hoje_neste_treino', { valor: runs + 1 }), 'info');
       return;
     }
     if (t.kind === 'bush') {
       const got = harvestBush(s, t.bush.id);
       if (got > 0) {
-        this.toast(`+${got} Fruta-doce`, 'good');
+        this.toast(tr('jogo.aldeias.interact.fruta_doce', { got }), 'good');
         this.overlay.float(`+${got} 🍑`, 'float-good', t.bush.x, t.bush.y + 1.4, t.bush.z);
         this.audio.click();
         this.setBushReady((id) => bushReady(s, id));
       } else {
-        this.toast('A bolsa está cheia.', 'warn');
+        this.toast(tr('jogo.aldeias.interact.bolsa_esta_cheia'), 'warn');
       }
       return;
     }
@@ -194,7 +206,7 @@ export class AldeiasPart {
     }
     if (t.kind === 'totem') {
       this.openMenuScreen(this.mapScreen);
-      this.mapScreen.note(`Totem de ${TOTEMS[t.id].name}. Toque num totem aceso para viajar.`);
+      this.mapScreen.note(tr('jogo.aldeias.interact.totem_toque_num_totem', { nome: TOTEMS[t.id].name }));
       return;
     }
     if (t.kind === 'vein') {
@@ -202,12 +214,12 @@ export class AldeiasPart {
       if (got.length) {
         this.questEvents({ type: 'mine' });
         this.overlay.float(got.map(([id, q]) => `+${q} ${ITEMS[id].icon}`).join(' '), 'float-good', t.vein.x, t.vein.y + 1.6, t.vein.z);
-        this.toast(`Minerou ${got.map(([id, q]) => `${q}× ${ITEMS[id].name}`).join(' e ')}.`, 'good');
+        this.toast(tr('jogo.aldeias.interact.minerou', { lista: fmtLista(got.map(([id, q]) => `${q}× ${ITEMS[id].name}`)) }), 'good');
         this.audio.swing();
         this.p1.model.attack();
         this.setVeinReady((id) => veinReady(s, id));
       } else {
-        this.toast('A bolsa está cheia.', 'warn');
+        this.toast(tr('jogo.aldeias.interact.bolsa_esta_cheia'), 'warn');
       }
       return;
     }
@@ -238,8 +250,8 @@ export class AldeiasPart {
     const quests = this.questOption(npc);
     this.say(
       npc,
-      `${CHIEF_GREETING[npc] ?? 'Olá.'}${v ? ` (${VILLAGES[v].name}: ${repRank(rep)}, ${rep}/${REP_MAX})` : ''}`,
-      [...quests, { label: 'Tchau', action: 'sair', primary: !quests.length }],
+      `${CHIEF_GREETING[npc] ?? tr('jogo.aldeias.talkToChief.ola')}${v ? ` (${VILLAGES[v].name}: ${repRank(rep)}, ${rep}/${REP_MAX})` : ''}`,
+      [...quests, { label: tr('jogo.aldeias.talkToChief.tchau'), action: 'sair', primary: !quests.length }],
       (a) => (a === 'missoes' ? this.offerQuests(npc) : this.closeMenu()),
     );
   }
@@ -263,14 +275,14 @@ export class AldeiasPart {
       const got = addItem(s.inventory, 'frutaDoce', 3);
       if (got > 0) {
         s.world.gifts.vale = day;
-        text = `Do celeiro novo, para você: ${got}× Fruta-doce. Volte amanhã que tem mais!`;
-        this.toast(`+${got} Fruta-doce (cesta do celeiro)`, 'good');
+        text = tr('jogo.aldeias.talkToVillager.celeiro_novo_voce_fruta', { got });
+        this.toast(tr('jogo.aldeias.talkToVillager.fruta_doce_cesta_celeiro', { got }), 'good');
       }
     }
     const built = (s.world.builds[v] ?? []).map((b) => BUILD_INFO[b]?.name).filter(Boolean);
-    if (built.length && act === 'praca') text += ` Já temos: ${built.join(', ')}.`;
+    if (built.length && act === 'praca') text += tr('jogo.aldeias.talkToVillager.ja_temos', { lista: built.join(', ') });
     const quests = this.questOption(id);
-    this.say(id, text, [...quests, { label: 'Tchau', action: 'sair', primary: !quests.length }], (a) =>
+    this.say(id, text, [...quests, { label: tr('jogo.aldeias.talkToVillager.tchau'), action: 'sair', primary: !quests.length }], (a) =>
       a === 'missoes' ? this.offerQuests(id) : this.closeMenu(),
     );
   }
@@ -283,10 +295,10 @@ export class AldeiasPart {
       'ferreiro',
       text ?? SMITH_GREETING[first ? 0 : 1],
       [
-        { label: 'Usar a forja', action: 'forja', primary: true },
+        { label: tr('jogo.aldeias.talkToSmith.usar_forja'), action: 'forja', primary: true },
         ...this.questOption('ferreiro').map((o) => ({ ...o, primary: false })),
-        { label: 'Alguma dica?', action: 'dica' },
-        { label: 'Tchau', action: 'sair' },
+        { label: tr('jogo.aldeias.talkToSmith.alguma_dica'), action: 'dica' },
+        { label: tr('jogo.aldeias.talkToSmith.tchau'), action: 'sair' },
       ],
       (a) => {
         if (a === 'forja') this.openMenuScreen(this.forgeScreen);
@@ -309,25 +321,37 @@ export class AldeiasPart {
     const s = this.p1.requireSession();
     if (!s.flags.guideGift) {
       const last = step >= GUIDE_INTRO.length - 1;
-      this.say('guia', GUIDE_INTRO[step], [{ label: last ? 'Obrigado!' : 'Continuar', action: 'next', primary: true }], () => {
-        if (!last) {
-          this.talkToGuide(step + 1);
-          return;
-        }
-        takeGuideGift(s);
-        const items = GUIDE_GIFT.items.map(([id, q]) => `${q}× ${ITEMS[id].name}`).join(', ');
-        this.closeMenu();
-        this.toast(`Recebeu ${items} e ${GUIDE_GIFT.brilhos} Brilhos.`, 'good');
-        this.toast('O Velho Tomo tem uma missão para você: fale com ele de novo.', 'info');
-        this.audio.jump();
-      });
+      this.say(
+        'guia',
+        GUIDE_INTRO[step],
+        [{ label: last ? tr('jogo.aldeias.talkToGuide.obrigado') : tr('jogo.aldeias.talkToGuide.continuar'), action: 'next', primary: true }],
+        () => {
+          if (!last) {
+            this.talkToGuide(step + 1);
+            return;
+          }
+          takeGuideGift(s);
+          const items = GUIDE_GIFT.items.map(([id, q]) => `${q}× ${ITEMS[id].name}`).join(', ');
+          this.closeMenu();
+          this.toast(tr('jogo.aldeias.talkToGuide.recebeu_brilhos', { items, brilhos: GUIDE_GIFT.brilhos }), 'good');
+          this.toast(tr('jogo.aldeias.talkToGuide.velho_tomo_tem_missao'), 'info');
+          this.audio.jump();
+        },
+      );
       return;
     }
     const tip = GUIDE_TIPS[s.flags.guideTip % GUIDE_TIPS.length];
     s.flags.guideTip++;
     const quests = this.questOption('guia');
-    this.say('guia', tip, [...quests, { label: 'Mais uma dica', action: 'dica', primary: !quests.length }, { label: 'Tchau', action: 'sair' }], (a) =>
-      a === 'missoes' ? this.offerQuests('guia') : a === 'dica' ? this.talkToGuide(0) : this.closeMenu(),
+    this.say(
+      'guia',
+      tip,
+      [
+        ...quests,
+        { label: tr('jogo.aldeias.talkToGuide.mais_dica'), action: 'dica', primary: !quests.length },
+        { label: tr('jogo.aldeias.talkToGuide.tchau'), action: 'sair' },
+      ],
+      (a) => (a === 'missoes' ? this.offerQuests('guia') : a === 'dica' ? this.talkToGuide(0) : this.closeMenu()),
     );
   }
 
@@ -339,9 +363,9 @@ export class AldeiasPart {
       'mercador',
       text,
       [
-        { label: 'Ver mercadorias', action: 'loja', primary: true },
+        { label: tr('jogo.aldeias.talkToMerchant.ver_mercadorias'), action: 'loja', primary: true },
         ...this.questOption('mercador').map((o) => ({ ...o, primary: false })),
-        { label: 'Tchau', action: 'sair' },
+        { label: tr('jogo.aldeias.talkToMerchant.tchau'), action: 'sair' },
       ],
       (a) => {
         if (a === 'loja') this.openMenuScreen(this.shopScreen);
@@ -445,7 +469,7 @@ export class AldeiasPart {
       const here = this.defenseHere(s);
       if (!here) return;
       this.wave = { village: here.village, quest: here.quest, n: here.done, ids: [], pause: 3 };
-      this.toast(`⚔️ Selvagens à vista! Defenda ${VILLAGES[here.village].name}: ${here.waves} ondas.`, 'warn');
+      this.toast(tr('jogo.aldeias.updateWave.selvagens_vista_defenda_ondas', { nome: VILLAGES[here.village].name, waves: here.waves }), 'warn');
       this.audio.horn();
       return;
     }
@@ -453,7 +477,7 @@ export class AldeiasPart {
     const v = VILLAGES[wv.village];
     const p = this.p1.body;
     if (Math.hypot(v.x - p.x, v.z - p.z) > v.radius + 30) {
-      this.cancelWave(`Você saiu de ${v.name}: a defesa ficou para depois. Volte para recomeçar a onda.`);
+      this.cancelWave(tr('jogo.aldeias.updateWave.voce_saiu_defesa_ficou', { nome: v.name }));
       return;
     }
     const st = s.world.quests[wv.quest];
@@ -473,12 +497,12 @@ export class AldeiasPart {
       wv.ids = [];
       this.questEvents({ type: 'wave', village: wv.village });
       if (wv.n >= total) {
-        this.toast(`🛡️ ${v.name} está a salvo! Fale com quem pediu ajuda.`, 'good');
+        this.toast(tr('jogo.aldeias.updateWave.esta_salvo_fale_quem', { nome: v.name }), 'good');
         this.audio.fanfare();
         this.restoreZones();
         this.wave = null;
       } else {
-        this.toast(`Onda ${wv.n} de ${total} vencida! Outra vem aí…`, 'good');
+        this.toast(tr('jogo.aldeias.updateWave.onda_vencida_outra_vem', { n: wv.n, total }), 'good');
         this.audio.defeat();
         wv.pause = 5;
       }
@@ -502,7 +526,7 @@ export class AldeiasPart {
       w.mode = 'perseguir';
       wv.ids.push(w.id);
     }
-    this.toast(`Onda ${wv.n + 1} de ${total}: ${count} ${WILD_SPECIES[species].name}${count > 1 ? 's' : ''}!`, 'warn');
+    this.toast(tr('jogo.aldeias.spawnWave.onda', { onda: wv.n + 1, total, n: count, nome: WILD_SPECIES[species].name }), 'warn');
   }
 
   cancelWave(this: Game, msg: string | null): void {

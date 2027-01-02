@@ -18,6 +18,7 @@ import { emptyMarket, priceOf, tradeMarket, type MarketState } from './market';
 import { dayOf } from './training';
 import { emptyExtras, type ExtrasState } from './extrasState';
 
+import { t } from '../i18n';
 export interface Buff {
   id: BuffId;
   remaining: number;
@@ -134,13 +135,13 @@ export interface ActionResult {
 /** Uses (or equips) what is in a bag slot. */
 export function useSlot(s: Session, slotIndex: number): ActionResult {
   const stack = s.inventory.slots[slotIndex];
-  if (!stack) return { ok: false, message: 'Espaço vazio.' };
+  if (!stack) return { ok: false, message: t('sistemas.session.useSlot.espaco_vazio') };
   const def = ITEMS[stack.id];
   if (def.kind === 'runa') {
     const r = equipRune(s.inventory, slotIndex);
-    return r.ok ? { ok: true, message: `${def.name} equipada.` } : { ok: false, message: r.reason ?? 'Não deu.' };
+    return r.ok ? { ok: true, message: `${def.name} equipada.` } : { ok: false, message: r.reason ?? t('sistemas.session.useSlot.nao_deu') };
   }
-  if (def.kind !== 'consumivel' || !def.effect) return { ok: false, message: `${def.name} serve para vender ou trocar.` };
+  if (def.kind !== 'consumivel' || !def.effect) return { ok: false, message: t('sistemas.session.useSlot.serve_vender_ou_trocar', { nome: def.name }) };
   return consume(s, stack.id);
 }
 
@@ -148,14 +149,14 @@ export function useSlot(s: Session, slotIndex: number): ActionResult {
 export function consume(s: Session, id: ItemId): ActionResult {
   const def = ITEMS[id];
   const e = def.effect;
-  if (!e || countOf(s.inventory, id) < 1) return { ok: false, message: `Sem ${def.name}.` };
+  if (!e || countOf(s.inventory, id) < 1) return { ok: false, message: t('sistemas.session.consume.sem', { nome: def.name }) };
   const m = s.monster;
   const helps =
     (e.fome !== undefined && m.survival.fome < 98) ||
     (e.sede !== undefined && m.survival.sede < 98) ||
     (e.hp !== undefined && m.hp < m.maxHp) ||
     e.buff !== undefined;
-  if (!helps) return { ok: false, message: `${m.name} não precisa disso agora.` };
+  if (!helps) return { ok: false, message: t('sistemas.session.consume.nao_precisa_disso_agora', { nome: m.name }) };
   removeItem(s.inventory, id, 1);
   if (e.fome) m.survival.fome = clamp(m.survival.fome + e.fome, 0, 100);
   if (e.sede) m.survival.sede = clamp(m.survival.sede + e.sede, 0, 100);
@@ -165,7 +166,7 @@ export function consume(s: Session, id: ItemId): ActionResult {
     if (existing) existing.remaining = Math.max(existing.remaining, e.buff.seconds);
     else s.buffs.push({ id: e.buff.id, remaining: e.buff.seconds });
   }
-  return { ok: true, message: `${m.name} usou ${def.name}.` };
+  return { ok: true, message: t('sistemas.session.consume.usou', { nome: m.name, nome2: def.name }) };
 }
 
 /** Best food (or drink) for the current need: the smallest one that still fills most of the gap. */
@@ -190,24 +191,24 @@ export function buy(s: Session, id: ItemId, qty = 1): ActionResult {
   const def = ITEMS[id];
   const day = dayOf(s.clock);
   const cost = precoCompra(s, id) * qty;
-  if (qty < 1) return { ok: false, message: 'Quantidade inválida.' };
-  if (cost > s.wallet) return { ok: false, message: `Faltam ${cost - s.wallet} Brilhos.` };
-  if (spaceFor(s.inventory, id, qty) < qty) return { ok: false, message: 'A bolsa está cheia.' };
+  if (qty < 1) return { ok: false, message: t('sistemas.session.buy.quantidade_invalida') };
+  if (cost > s.wallet) return { ok: false, message: t('sistemas.session.buy.faltam_brilhos', { valor: cost - s.wallet }) };
+  if (spaceFor(s.inventory, id, qty) < qty) return { ok: false, message: t('sistemas.session.buy.bolsa_esta_cheia') };
   addItem(s.inventory, id, qty);
   s.wallet -= cost;
   tradeMarket(s.market, id, qty, 'comprar', day);
-  return { ok: true, message: `Comprou ${qty}× ${def.name} por ${cost} Brilhos.` };
+  return { ok: true, message: t('sistemas.session.buy.comprou_por_brilhos', { qty, nome: def.name, cost }) };
 }
 
 export function sell(s: Session, id: ItemId, qty = 1): ActionResult {
   const def = ITEMS[id];
-  if (qty < 1 || countOf(s.inventory, id) < qty) return { ok: false, message: `Você não tem ${qty}× ${def.name}.` };
+  if (qty < 1 || countOf(s.inventory, id) < qty) return { ok: false, message: t('sistemas.session.sell.voce_nao_tem', { qty, nome: def.name }) };
   const day = dayOf(s.clock);
   const gain = precoVenda(s, id) * qty;
   removeItem(s.inventory, id, qty);
   s.wallet += gain;
   tradeMarket(s.market, id, qty, 'vender', day);
-  return { ok: true, message: `Vendeu ${qty}× ${def.name} por ${gain} Brilhos.` };
+  return { ok: true, message: t('sistemas.session.sell.vendeu_por_brilhos', { qty, nome: def.name, gain }) };
 }
 
 /** Phase 32: what the merchant charges for one unit now (the price moves with recent trades). */
@@ -233,7 +234,7 @@ export function bushReady(s: Session, bushId: string): boolean {
 /** Picks 1-2 fruits from a ready bush. Returns how many went into the bag. */
 export function harvestBush(s: Session, bushId: string): number {
   if (!bushReady(s, bushId)) return 0;
-  const rng = mulberry32((Math.floor(s.clock * 10) ^ bushId.length * 7919) >>> 0);
+  const rng = mulberry32((Math.floor(s.clock * 10) ^ (bushId.length * 7919)) >>> 0);
   const got = addItem(s.inventory, 'frutaDoce', 1 + Math.floor(rng() * 2));
   if (got > 0) s.harvested[bushId] = s.clock;
   return got;

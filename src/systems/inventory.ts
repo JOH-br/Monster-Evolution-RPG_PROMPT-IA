@@ -1,6 +1,7 @@
 import { emptyAffinity, STAT_IDS, ELEMENT_IDS, type Affinity, type Stats } from '../data/elements';
 import { ITEMS, type ItemId } from '../data/items';
 
+import { t } from '../i18n';
 export const INVENTORY_SLOTS = 24;
 export const RUNE_SLOTS = 2;
 
@@ -72,14 +73,14 @@ export function removeItem(inv: Inventory, id: ItemId, qty: number): number {
 /** Moves a rune from a bag slot to a rune slot (swapping with what was there). */
 export function equipRune(inv: Inventory, slotIndex: number): { ok: boolean; reason?: string } {
   const s = inv.slots[slotIndex];
-  if (!s || ITEMS[s.id].kind !== 'runa') return { ok: false, reason: 'Isso não é uma runa.' };
-  if (inv.equipped.includes(s.id)) return { ok: false, reason: 'Essa runa já está equipada.' };
+  if (!s || ITEMS[s.id].kind !== 'runa') return { ok: false, reason: t('sistemas.inventory.equipRune.isso_nao_runa') };
+  if (inv.equipped.includes(s.id)) return { ok: false, reason: t('sistemas.inventory.equipRune.essa_runa_ja_esta') };
   let target = inv.equipped.indexOf(null);
   if (target < 0) target = 0;
   const previous = inv.equipped[target];
   // Runes stack (phase 10): take one from the stack, the replaced one goes back to the bag.
   if (s.qty > 1) {
-    if (previous && spaceFor(inv, previous, 1) < 1) return { ok: false, reason: 'A bolsa está cheia.' };
+    if (previous && spaceFor(inv, previous, 1) < 1) return { ok: false, reason: t('sistemas.inventory.equipRune.bolsa_esta_cheia') };
     s.qty -= 1;
     if (previous) addItem(inv, previous, 1);
   } else {
@@ -92,8 +93,8 @@ export function equipRune(inv: Inventory, slotIndex: number): { ok: boolean; rea
 
 export function unequipRune(inv: Inventory, runeSlot: number): { ok: boolean; reason?: string } {
   const id = inv.equipped[runeSlot];
-  if (!id) return { ok: false, reason: 'Espaço vazio.' };
-  if (addItem(inv, id, 1) < 1) return { ok: false, reason: 'A bolsa está cheia.' };
+  if (!id) return { ok: false, reason: t('sistemas.inventory.unequipRune.espaco_vazio') };
+  if (addItem(inv, id, 1) < 1) return { ok: false, reason: t('sistemas.inventory.unequipRune.bolsa_esta_cheia') };
   inv.equipped[runeSlot] = null;
   return { ok: true };
 }

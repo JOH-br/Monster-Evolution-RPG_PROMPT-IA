@@ -16,6 +16,7 @@ import { VILLAGE_IDS, type VillageId } from '../data/places';
 import type { QuestChoiceOption, QuestDef } from '../data/quests';
 import type { Session } from './session';
 
+import { t as tr, L, ativarTextos } from '../i18n';
 /**
  * Regras da campanha dos atos 4 e 5 (fase 37): as duas contagens que decidem o final, as condições das
  * opções de escolha, o registro do final (que fica no save) e o diretor de cenas de câmera (puro).
@@ -32,9 +33,9 @@ export const dissipado = (s: Session): number => QUESTS_ECO.filter((id) => s.wor
 
 /** As condições que as opções de escolha podem pedir (QuestChoiceOption.cond). */
 export const CONDICOES: Record<string, { texto: string; ok: (s: Session) => boolean }> = {
-  fragmentosMuitos: { texto: 'Precisa de pelo menos 2 fragmentos do Círculo.', ok: (s) => fragmentos(s) >= 2 },
-  fragmentosPoucos: { texto: 'Só quando as aldeias guardaram pelo menos 2 fragmentos.', ok: (s) => fragmentos(s) <= 1 },
-  ecoPoupadoSempre: { texto: 'Só se o Eco foi poupado nas duas vezes.', ok: (s) => misericordia(s) === 2 },
+  fragmentosMuitos: { texto: L('sistemas.historia.condicoes.fragmentosMuitos.texto'), ok: (s) => fragmentos(s) >= 2 },
+  fragmentosPoucos: { texto: L('sistemas.historia.condicoes.fragmentosPoucos.texto'), ok: (s) => fragmentos(s) <= 1 },
+  ecoPoupadoSempre: { texto: L('sistemas.historia.condicoes.ecoPoupadoSempre.texto'), ok: (s) => misericordia(s) === 2 },
 };
 
 export const condicaoOk = (s: Session, cond: string | undefined): boolean => !cond || (CONDICOES[cond]?.ok(s) ?? false);
@@ -43,7 +44,7 @@ export const condicaoOk = (s: Session, cond: string | undefined): boolean => !co
 export function opcoesDisponiveis(s: Session, d: QuestDef): Array<{ option: QuestChoiceOption; index: number; aberta: boolean; motivo: string | null }> {
   return (d.choice?.options ?? []).map((option, index) => {
     const aberta = condicaoOk(s, option.cond);
-    return { option, index, aberta, motivo: aberta ? null : (CONDICOES[option.cond!]?.texto ?? 'Fechada.') };
+    return { option, index, aberta, motivo: aberta ? null : (CONDICOES[option.cond!]?.texto ?? tr('sistemas.historia.opcoesDisponiveis.fechada')) };
   });
 }
 
@@ -72,7 +73,8 @@ export function epilogo(s: Session): string[] {
   const f = finalAtual(s);
   if (!f) return [];
   const linhas = [FINAIS[f].resumo];
-  for (const v of VILLAGE_IDS as readonly VillageId[]) linhas.push(s.world.choices[QUESTS_FRAGMENTO[v]] === 1 ? EPILOGO_ALDEIA[v].foi : EPILOGO_ALDEIA[v].ficou);
+  for (const v of VILLAGE_IDS as readonly VillageId[])
+    linhas.push(s.world.choices[QUESTS_FRAGMENTO[v]] === 1 ? EPILOGO_ALDEIA[v].foi : EPILOGO_ALDEIA[v].ficou);
   const m = misericordia(s);
   const d = dissipado(s);
   linhas.push(m === 2 ? EPILOGO_ECO.poupado : d === 2 ? EPILOGO_ECO.dissipado : EPILOGO_ECO.misto);
@@ -149,3 +151,6 @@ export function pularCena(c: CenaEmCurso): PoseCena {
   c.t = duracaoCena(c.cena);
   return poseEm(c, c.t);
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(CONDICOES);

@@ -24,6 +24,7 @@ import { el } from '../../ui/dom';
 import type { Game } from '../../game';
 import type { SistemaDoJogo } from '../sistema';
 
+import { t as tr } from '../../i18n';
 /**
  * Conteúdo da v4 (fases 36 a 38) a cada quadro: prévia 3D da aparência, companheiro no campo (modelo, HUD, seguir
  * e lutar), selvagens que pedem ajuda, efeitos das comidas, páginas de lore, câmera das cenas, regras do desafio da
@@ -89,7 +90,12 @@ export function conteudo(): SistemaDoJogo<Game> {
     const mostra = !!c && jogo.mode === 'playing' && !!jogo.session;
     hud.classList.toggle('hidden', !mostra);
     if (!mostra || !c) return;
-    const estado = c.estado === 'desmaiado' ? `desmaiado · volta em ${Math.ceil(c.desmaioT)} s` : c.estado === 'luta' ? 'lutando' : 'seguindo';
+    const estado =
+      c.estado === 'desmaiado'
+        ? tr('jogo.conteudo.atualizarHud.desmaiado_volta_s', { n: Math.ceil(c.desmaioT) })
+        : c.estado === 'luta'
+          ? 'lutando'
+          : 'seguindo';
     const pct = Math.max(0, Math.min(100, (c.hp / c.maxHp) * 100));
     hud.replaceChildren(
       el('div', {}, el('b', {}, c.nome), ` Nv ${c.nivel}`),
@@ -132,7 +138,7 @@ export function conteudo(): SistemaDoJogo<Game> {
       const estavaDesmaiado = c.estado === 'desmaiado';
       const r = passoCompanheiro(c, { px: p.x, pz: p.z, dt, velocidade: Math.max(3, p.walkSpeed), inimigos, travado, sorte: Math.random() });
       andou = r.andou;
-      if (r.voltou && estavaDesmaiado) jogo.toast(`${c.nome} se levantou e voltou para o seu lado.`, 'info');
+      if (r.voltou && estavaDesmaiado) jogo.toast(tr('jogo.conteudo.passoDoCompanheiro.levantou_voltou_seu_lado', { nome: c.nome }), 'info');
       if (r.mordida) {
         const w = jogo.combat.find(r.mordida.alvo);
         if (w && w.mode !== 'morto') {
@@ -151,7 +157,8 @@ export function conteudo(): SistemaDoJogo<Game> {
         if (w && w.mode !== 'morto' && Math.hypot(w.x - c.x, w.z - c.z) < COMPANHEIRO.alcance + 0.4) {
           m.mordidaT = 1.7;
           m.modelo.hurt();
-          if (ferirCompanheiro(c, w.attack * 0.6)) jogo.toast(`${c.nome} desmaiou! Volta em ${COMPANHEIRO.desmaio} s.`, 'warn');
+          if (ferirCompanheiro(c, w.attack * 0.6))
+            jogo.toast(tr('jogo.conteudo.passoDoCompanheiro.desmaiou_volta_s', { nome: c.nome, desmaio: COMPANHEIRO.desmaio }), 'warn');
         }
       }
     }
@@ -380,7 +387,10 @@ export function conteudo(): SistemaDoJogo<Game> {
           const porta = Object.values(ENTRADAS_MASMORRA).find((e) => Math.hypot(e.x - p.x, e.z - p.z) < e.raio + 2);
           const eventos = porta ? [desbloquearLore(s, 'masmorra:porta'), porta.id === 'fendaVentos' ? desbloquearLore(s, 'masmorra:eco') : null] : [];
           for (const d of [...loreCheck(s), ...eventos.filter((x) => x !== null)]) {
-            jogo.toast(`📜 Página nova no diário de lore: ${d.titulo}${d.receita ? ' (e uma receita!)' : ''}`, 'info');
+            jogo.toast(
+              tr('jogo.conteudo.conteudo.pagina_nova_diario_lore', { dTitulo: d.titulo, valor: d.receita ? tr('jogo.conteudo.conteudo.receita') : '' }),
+              'info',
+            );
             jogo.count('lore');
             if (s.extras.lore.length >= LORE.length) jogo.count('loreCompleto');
           }

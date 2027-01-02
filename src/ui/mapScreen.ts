@@ -3,6 +3,7 @@ import { BOSS_ARENAS, TOTEMS, VILLAGES, type TotemId } from '../data/places';
 import { FOG_CELL, FOG_N, isExplored, WORLD_HALF, type WorldLog } from '../systems/quests';
 import { el, Screen } from './dom';
 
+import { t as tr, L } from '../i18n';
 export interface MapView {
   world: WorldLog;
   player: { x: number; z: number; facing: number };
@@ -29,7 +30,7 @@ export class MapScreen extends Screen {
   private painted = false;
 
   constructor(private readonly actions: MapActions) {
-    const canvas = el('canvas', { class: 'map-canvas', width: SIZE, height: SIZE, role: 'img', 'aria-label': 'Mapa do mundo' });
+    const canvas = el('canvas', { class: 'map-canvas', width: SIZE, height: SIZE, role: 'img', 'aria-label': L('interface.mapScreen.fixo.mapa_mundo') });
     const marksEl = el('div', { class: 'map-marks' });
     const noteEl = el('p', { class: 'map-note', role: 'status', 'aria-live': 'polite' });
     super(
@@ -37,14 +38,18 @@ export class MapScreen extends Screen {
       el(
         'div',
         { class: 'panel panel-wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'map-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'map-title' }, 'Mapa')),
+        el('div', { class: 'panel-head' }, el('h2', { id: 'map-title' }, L('interface.mapScreen.fixo.mapa'))),
         el('div', { class: 'map-wrap' }, canvas, marksEl),
-        el('p', { class: 'muted map-legend' }, '▲ você · ◆ missão · 🔥 totem aceso (toque para viajar) · ❔ totem apagado · 🏘️ aldeia · ☠ chefe · N no topo'),
+        el('p', { class: 'muted map-legend' }, L('interface.mapScreen.fixo.voce_missao_totem_aceso')),
         noteEl,
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-mapa', onclick: () => actions.close() }, 'Fechar'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-mapa', onclick: () => actions.close() },
+            L('interface.mapScreen.fixo.fechar'),
+          ),
         ),
       ),
     );
@@ -110,11 +115,23 @@ export class MapScreen extends Screen {
     for (const [id, a] of Object.entries(BOSS_ARENAS)) if (explored(a.x, a.z)) marks.push(mark(a.x, a.z, '☠', a.name, 'boss', { 'data-boss': id }));
     for (const t of Object.values(TOTEMS)) {
       const lit = v.world.totems.includes(t.id);
-      if (lit) marks.push(mark(t.x, t.z, '🔥', `Viajar: ${t.name}`, 'totem lit', { 'data-totem': t.id }, () => this.actions.travel(t.id)));
-      else if (explored(t.x, t.z)) marks.push(mark(t.x, t.z, '❔', `${t.name}: chegue perto para acender`, 'totem', { 'data-totem': t.id }));
+      if (lit)
+        marks.push(
+          mark(
+            t.x,
+            t.z,
+            '🔥',
+            tr('interface.mapScreen.render.viajar', { nome: t.name }),
+            tr('interface.mapScreen.render.totem_lit'),
+            { 'data-totem': t.id },
+            () => this.actions.travel(t.id),
+          ),
+        );
+      else if (explored(t.x, t.z))
+        marks.push(mark(t.x, t.z, '❔', tr('interface.mapScreen.render.chegue_perto_acender', { nome: t.name }), 'totem', { 'data-totem': t.id }));
     }
-    if (v.target) marks.push(mark(v.target.x, v.target.z, '◆', `Missão: ${v.target.label}`, 'target'));
-    const me = mark(v.player.x, v.player.z, '▲', 'Você', 'player');
+    if (v.target) marks.push(mark(v.target.x, v.target.z, '◆', tr('interface.mapScreen.render.missao', { targetLabel: v.target.label }), 'target'));
+    const me = mark(v.player.x, v.player.z, '▲', tr('interface.mapScreen.render.voce'), 'player');
     me.style.transform = `translate(-50%, -50%) rotate(${Math.PI - v.player.facing}rad)`;
     marks.push(me);
     this.marksEl.replaceChildren(...marks);

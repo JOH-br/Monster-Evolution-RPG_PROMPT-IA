@@ -16,6 +16,7 @@ import { type TotemId } from '../data/places';
 import { type VillageBoardId } from '../data/villageLife';
 import { START_HOUR } from '../systems/worldtime';
 
+import { L, ativarTextos } from '../i18n';
 export type GameMode = 'title' | 'creating' | 'playing' | 'paused' | 'menu';
 
 export const STEP_DISTANCE = 1.7;
@@ -66,22 +67,22 @@ export const SPAWN = { x: 0, z: 4 };
 
 /** Places the sandbox can teleport to. */
 export const SANDBOX_POINTS: Array<{ id: string; label: string; x: number; z: number }> = [
-  { id: 'clareira', label: 'Clareira (início)', x: SPAWN.x, z: SPAWN.z },
-  { id: 'campos', label: 'Campos de Verdelume', x: 60, z: 20 },
-  { id: 'gelido', label: 'Ermos Gélidos', x: 0, z: -150 },
-  { id: 'brasa', label: 'Dunas de Brasa', x: 0, z: 150 },
+  { id: 'clareira', label: L('jogo.comum.sandboxPoints.clareira.label'), x: SPAWN.x, z: SPAWN.z },
+  { id: 'campos', label: L('jogo.comum.sandboxPoints.campos.label'), x: 60, z: 20 },
+  { id: 'gelido', label: L('jogo.comum.sandboxPoints.gelido.label'), x: 0, z: -150 },
+  { id: 'brasa', label: L('jogo.comum.sandboxPoints.brasa.label'), x: 0, z: 150 },
 ];
 
 /** Message shown when a condition starts. */
 export const CONDITION_TOAST: Partial<Record<Condition, [string, ToastKind]>> = {
-  faminto: ['Está com fome. Coma algo da bolsa ({comer}).', 'warn'],
-  inanicao: ['Inanição! Está perdendo vida.', 'bad'],
-  sedento: ['Está com sede. Beba ({beber}) ou entre num lago.', 'warn'],
-  desidratado: ['Desidratado! Está perdendo vida. Procure água.', 'bad'],
-  frio: ['Está com frio. A regeneração caiu.', 'warn'],
-  hipotermia: ['Hipotermia! Saia do frio.', 'bad'],
-  calor: ['Está com calor. A sede aumenta.', 'warn'],
-  hipertermia: ['Superaquecido! Procure água ou um lugar fresco.', 'bad'],
+  faminto: [L('jogo.comum.conditionToast.faminto.0'), 'warn'],
+  inanicao: [L('jogo.comum.conditionToast.inanicao.0'), 'bad'],
+  sedento: [L('jogo.comum.conditionToast.sedento.0'), 'warn'],
+  desidratado: [L('jogo.comum.conditionToast.desidratado.0'), 'bad'],
+  frio: [L('jogo.comum.conditionToast.frio.0'), 'warn'],
+  hipotermia: [L('jogo.comum.conditionToast.hipotermia.0'), 'bad'],
+  calor: [L('jogo.comum.conditionToast.calor.0'), 'warn'],
+  hipertermia: [L('jogo.comum.conditionToast.hipertermia.0'), 'bad'],
 };
 
 export type Interactable =
@@ -107,7 +108,7 @@ export type Interactable =
 export const clockAtHour = (clock: number, hour: number): number => dayOf(clock) * DAY_SECONDS + (((hour - START_HOUR + 24) % 24) / 24) * DAY_SECONDS;
 /** Noon on day 0: the title screen sky. */
 export const TITLE_CLOCK = clockAtHour(0, 12);
-export const BOARD_SPEAKER = { name: 'Quadro de avisos', role: 'Pedidos do dia' };
+export const BOARD_SPEAKER = { name: L('jogo.comum.boardSpeaker.name'), role: L('jogo.comum.boardSpeaker.role') };
 /** What a co-op guest's pad can do; menus stay with J1. */
 export const GUEST_ACTIONS = new Set<string>([
   'atacar',
@@ -166,3 +167,25 @@ export function buildRiftModel(): THREE.Group {
   g.visible = false;
   return g;
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(
+  STEP_DISTANCE,
+  AUTOSAVE_EVERY,
+  STAGE_SCALE,
+  EVOLVE_REVEAL,
+  DODGE,
+  LOCK_RANGE,
+  NOMINAL_WALK,
+  NPC_REACH,
+  CAMPFIRE_MAX_C,
+  BUSH_REACH,
+  SPAWN,
+  SANDBOX_POINTS,
+  CONDITION_TOAST,
+  TITLE_CLOCK,
+  BOARD_SPEAKER,
+  GUEST_ACTIONS,
+  MENU_ACTIONS,
+  RIFT_COLOR,
+);

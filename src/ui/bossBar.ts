@@ -1,5 +1,6 @@
 import { el } from './dom';
 
+import { t } from '../i18n';
 export interface BossBarView {
   name: string;
   title: string;
@@ -43,8 +44,15 @@ export class BossBar {
       return;
     }
     const share = Math.max(0, Math.min(1, v.hp / v.maxHp));
-    this.name.textContent = `${v.name} · Nv ${v.level}`;
-    this.sub.textContent = v.phaseName ? `${v.title} — fase ${v.phase + 1}: ${v.phaseName}${v.immune ? ' (imune)' : ''}` : v.title;
+    this.name.textContent = t('interface.bossBar.show.nv', { nome: v.name, level: v.level });
+    this.sub.textContent = v.phaseName
+      ? t('interface.bossBar.show.fase', {
+          vTitle: v.title,
+          valor: v.phase + 1,
+          phaseName: v.phaseName,
+          valor2: v.immune ? t('interface.bossBar.show.imune') : '',
+        })
+      : v.title;
     this.fill.style.width = `${(share * 100).toFixed(2)}%`;
     // The pale "lag" part trails behind so big hits read clearly.
     this.lagShare = this.lagShare <= share ? share : Math.max(share, this.lagShare - dt * 0.35);

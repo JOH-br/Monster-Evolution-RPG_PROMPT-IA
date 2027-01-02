@@ -1,0 +1,668 @@
+{
+  "aparencia": {
+    "zonaLabel": {
+      "corpo": "Corpo",
+      "barriga": "Barriga",
+      "detalhe": "Detalhes",
+      "nucleo": "Núcleo",
+      "cabeca": "Cabeça",
+      "chifres": "Chifres",
+      "orelhas": "Orelhas",
+      "bracos": "Braços",
+      "costas": "Costas",
+      "cauda": "Cauda"
+    },
+    "padroes": {
+      "liso": {
+        "nome": "Liso",
+        "descricao": "Uma cor só, do jeito que nasceu."
+      },
+      "listras": {
+        "nome": "Listras",
+        "descricao": "Faixas pelo corpo, do dorso para a barriga."
+      },
+      "pintas": {
+        "nome": "Pintas",
+        "descricao": "Bolinhas espalhadas, maiores nas costas."
+      },
+      "manchas": {
+        "nome": "Manchas",
+        "descricao": "Manchas grandes e irregulares."
+      },
+      "escamas": {
+        "nome": "Escamas",
+        "descricao": "Um desenho de escamas miúdas."
+      },
+      "aneis": {
+        "nome": "Anéis",
+        "descricao": "Anéis na cauda e nos braços."
+      },
+      "degrade": {
+        "nome": "Degradê",
+        "descricao": "A cor do padrão vai surgindo do dorso até a ponta da cauda."
+      }
+    },
+    "encaixeLabel": {
+      "cabeca": "Cabeça",
+      "rosto": "Rosto",
+      "pescoco": "Pescoço",
+      "costas": "Costas",
+      "cauda": "Cauda"
+    },
+    "acessorios": {
+      "coroaFolhas": {
+        "nome": "Coroa de folhas"
+      },
+      "chapeuExplorador": {
+        "nome": "Chapéu de explorador"
+      },
+      "tiaraEstrelas": {
+        "nome": "Tiara de estrelas"
+      },
+      "gorroLa": {
+        "nome": "Gorro de lã"
+      },
+      "oculosSol": {
+        "nome": "Óculos de sol"
+      },
+      "monoculo": {
+        "nome": "Monóculo"
+      },
+      "mascaraFesta": {
+        "nome": "Máscara de festa"
+      },
+      "cachecol": {
+        "nome": "Cachecol"
+      },
+      "laco": {
+        "nome": "Laço de fita"
+      },
+      "medalha": {
+        "nome": "Medalha de ouro"
+      },
+      "sinoFesta": {
+        "nome": "Sininho de festa"
+      },
+      "colarCristal": {
+        "nome": "Colar de cristal"
+      },
+      "capaHeroi": {
+        "nome": "Capa das três aldeias"
+      },
+      "mochila": {
+        "nome": "Mochila de viagem"
+      },
+      "asasPapel": {
+        "nome": "Asas de papel"
+      },
+      "capaEco": {
+        "nome": "Manto do Eco"
+      },
+      "fitaCauda": {
+        "nome": "Fita na cauda"
+      },
+      "lanternaCauda": {
+        "nome": "Lanterninha"
+      },
+      "anelVazio": {
+        "nome": "Anel do Vazio"
+      }
+    }
+  },
+  "body": {
+    "bases": {
+      "bipede": {
+        "name": "Bípede",
+        "description": "Anda em duas pernas e fica de pé ao crescer.",
+        "trait": "Usa duas armas melhor que ninguém."
+      },
+      "quadrupede": {
+        "name": "Quadrúpede",
+        "description": "Quatro patas firmes no chão.",
+        "trait": "A corrida mais rápida."
+      },
+      "cauda": {
+        "name": "Cauda",
+        "description": "Desliza sobre uma cauda longa, como uma serpente.",
+        "trait": "Nada muito bem e dá bote de longe."
+      },
+      "nuvem": {
+        "name": "Nuvem",
+        "description": "Flutua num corpo de névoa.",
+        "trait": "Passa por cima da água, mas é mais lento."
+      },
+      "lesma": {
+        "name": "Lesma",
+        "description": "Um pé macio que gruda em qualquer chão.",
+        "trait": "Mais defesa e sobe ladeiras íngremes."
+      }
+    },
+    "partSlotLabel": {
+      "cabeca": "Cabeça",
+      "chifres": "Chifres",
+      "orelhas": "Orelhas",
+      "bracos": "Braços",
+      "costas": "Costas",
+      "cauda": "Cauda"
+    },
+    "parts": {
+      "redonda": {
+        "name": "Cabeça redonda",
+        "description": "Simples e simpática."
+      },
+      "focinho": {
+        "name": "Focinho",
+        "description": "Faro bom e mordida forte."
+      },
+      "bico": {
+        "name": "Bico",
+        "description": "Bicadas rápidas e precisas."
+      },
+      "mandibula": {
+        "name": "Mandíbula",
+        "description": "Uma boca grande demais."
+      },
+      "elmo": {
+        "name": "Cabeça de elmo",
+        "description": "Um crânio duro como pedra."
+      },
+      "semChifre": {
+        "name": "Sem chifres",
+        "description": "Nada na cabeça."
+      },
+      "chifres": {
+        "name": "Chifres",
+        "description": "Dois chifres para empurrar."
+      },
+      "antenas": {
+        "name": "Antenas",
+        "description": "Captam o que ninguém ouve."
+      },
+      "crista": {
+        "name": "Crista",
+        "description": "Corta a água e o vento."
+      },
+      "coroa": {
+        "name": "Coroa",
+        "description": "Pontas que brilham sozinhas."
+      },
+      "galhada": {
+        "name": "Galhada",
+        "description": "Galhos duros de osso."
+      },
+      "orelha": {
+        "name": "Orelhas",
+        "description": "Escutam longe."
+      },
+      "barbatana": {
+        "name": "Barbatanas",
+        "description": "Ajudam a nadar."
+      },
+      "asinha": {
+        "name": "Asinhas",
+        "description": "Batem quando está feliz."
+      },
+      "semBraco": {
+        "name": "Sem braços",
+        "description": "Ainda não precisa deles."
+      },
+      "patinhas": {
+        "name": "Patinhas",
+        "description": "Pequenas e ágeis."
+      },
+      "garras": {
+        "name": "Garras",
+        "description": "Cortam fundo."
+      },
+      "laminas": {
+        "name": "Lâminas",
+        "description": "Braços que viraram lâmina."
+      },
+      "punhos": {
+        "name": "Punhos",
+        "description": "Grandes, pesados, certeiros."
+      },
+      "tentaculos": {
+        "name": "Tentáculos",
+        "description": "Alcançam longe e não soltam."
+      },
+      "lisa": {
+        "name": "Costas lisas",
+        "description": "Nada nas costas."
+      },
+      "asas": {
+        "name": "Asas",
+        "description": "Planam e dão impulso no pulo."
+      },
+      "espinhos": {
+        "name": "Espinhos",
+        "description": "Quem morde se arrepende."
+      },
+      "carapaca": {
+        "name": "Carapaça",
+        "description": "Um casco firme."
+      },
+      "nadadeira": {
+        "name": "Nadadeira",
+        "description": "Uma barbatana alta nas costas."
+      },
+      "chamas": {
+        "name": "Chamas",
+        "description": "Fogo que nunca apaga."
+      },
+      "curta": {
+        "name": "Cauda curta",
+        "description": "Balança quando anda."
+      },
+      "clava": {
+        "name": "Cauda de clava",
+        "description": "Uma bola dura na ponta."
+      },
+      "leque": {
+        "name": "Cauda de leque",
+        "description": "Abre como um leque colorido."
+      },
+      "ferrao": {
+        "name": "Ferrão",
+        "description": "A ponta arde."
+      },
+      "tocha": {
+        "name": "Cauda-tocha",
+        "description": "Uma chama viva na ponta."
+      },
+      "galhadaAncestral": {
+        "name": "Galhada Ancestral",
+        "description": "Presente do Guardião do Vale: galhos que ainda dão folhas."
+      },
+      "mantoGelo": {
+        "name": "Manto de Gelo",
+        "description": "Presente do Guardião do Gelo: cristais que nunca derretem."
+      },
+      "caudaVulcao": {
+        "name": "Cauda Vulcânica",
+        "description": "Presente do Guardião da Brasa: uma clava de rocha quente."
+      },
+      "asasVazio": {
+        "name": "Asas do Vazio",
+        "description": "O que sobrou do Vazio: asas que engolem a luz."
+      }
+    },
+    "branchLabel": {
+      "mordida": "Mordida",
+      "bicada": "Bicada",
+      "cabecada": "Cabeçada",
+      "investida": "Investida",
+      "faisca": "Faísca",
+      "garra": "Garra",
+      "soco": "Soco",
+      "chicote": "Chicote",
+      "voo": "Voo",
+      "espinho": "Espinho",
+      "escudo": "Escudo",
+      "aura": "Aura",
+      "rabada": "Rabada",
+      "veneno": "Veneno"
+    }
+  },
+  "cores": {
+    "rubro": {
+      "name": "Núcleo Rubro",
+      "flavor": "Pulsa quente como brasa. Quem nasce dele não sente tanto o frio."
+    },
+    "abissal": {
+      "name": "Núcleo Abissal",
+      "flavor": "Frio e fundo, cheio de murmúrios. Quem nasce dele aguenta bem o calor."
+    },
+    "celeste": {
+      "name": "Núcleo Celeste",
+      "flavor": "Leve como o vento, firme como a montanha. Quem nasce dele nunca para quieto."
+    }
+  },
+  "elements": {
+    "fogo": {
+      "name": "Fogo"
+    },
+    "agua": {
+      "name": "Água"
+    },
+    "vento": {
+      "name": "Vento"
+    },
+    "terra": {
+      "name": "Terra"
+    },
+    "luz": {
+      "name": "Luz"
+    },
+    "sombra": {
+      "name": "Sombra"
+    },
+    "statLabel": {
+      "forca": "Força",
+      "velocidade": "Velocidade",
+      "defesa": "Defesa",
+      "mente": "Mente"
+    }
+  },
+  "forms": {
+    "garrafuria": {
+      "name": "Garrafúria",
+      "description": "Garras que racham pedra. Resolve tudo de frente."
+    },
+    "fornalhudo": {
+      "name": "Fornalhudo",
+      "description": "O peito brilha como brasa. Esquenta o ar por onde passa."
+    },
+    "carvoril": {
+      "name": "Carvoril",
+      "description": "Pele de carvão e olhar cansado. Morde antes de pensar."
+    },
+    "brasaduque": {
+      "name": "Brasaduque",
+      "description": "Uma coroa de chamas calmas. Protege quem encontra no caminho."
+    },
+    "vulcarrao": {
+      "name": "Vulcarrão",
+      "description": "Couraça de rocha vulcânica e um rugido que treme o chão."
+    },
+    "velaluz": {
+      "name": "Velaluz",
+      "description": "Rápido como um raio de sol entrando pela janela."
+    },
+    "clarivel": {
+      "name": "Clarível",
+      "description": "Brilha tanto que os outros monstros param para olhar."
+    },
+    "eclipsito": {
+      "name": "Eclipsito",
+      "description": "Uma luz que quase apagou. Às vezes pisca sozinha."
+    },
+    "solenarca": {
+      "name": "Solenarca",
+      "description": "Coroa de raios dourados. Sabe o caminho de casa em qualquer lugar."
+    },
+    "fulgurante": {
+      "name": "Fulgurante",
+      "description": "Faísca viva. Corre tanto que deixa um rastro quente."
+    },
+    "cascomar": {
+      "name": "Cascomar",
+      "description": "Casco liso como seixo de rio. Nada parece machucá-lo."
+    },
+    "marejante": {
+      "name": "Marejante",
+      "description": "Carrega uma maré própria. O chão fica úmido onde pisa."
+    },
+    "lodacal": {
+      "name": "Lodaçal",
+      "description": "Água parada e turva. Desconfia de todo mundo."
+    },
+    "talassor": {
+      "name": "Talassor",
+      "description": "Coroa de coral. Os lagos ficam calmos quando ele chega."
+    },
+    "ressacao": {
+      "name": "Ressacão",
+      "description": "Onda que arrebenta. Tem espuma no lugar da paciência."
+    },
+    "esgueirim": {
+      "name": "Esgueirim",
+      "description": "Some e reaparece mais rápido do que dá para piscar."
+    },
+    "breumorfo": {
+      "name": "Breumorfo",
+      "description": "Feito de breu. Só os olhos e o núcleo aparecem no escuro."
+    },
+    "vazioso": {
+      "name": "Vazioso",
+      "description": "Parece oco por dentro. Ninguém sabe do que tem fome."
+    },
+    "noctarca": {
+      "name": "Noctarca",
+      "description": "Coroa de estrelas apagadas. Guarda os segredos da noite."
+    },
+    "pesadelao": {
+      "name": "Pesadelão",
+      "description": "O monstro dos sonhos ruins dos outros monstros."
+    },
+    "galopluma": {
+      "name": "Galopluma",
+      "description": "Pernas fortes e penas leves. Nunca chega atrasado."
+    },
+    "ciclonete": {
+      "name": "Ciclonete",
+      "description": "Um redemoinho mora no peito dele. Assobia ao respirar."
+    },
+    "tormentil": {
+      "name": "Tormentil",
+      "description": "Nuvem de chuva com pés. Resmunga trovões baixinhos."
+    },
+    "zefirarca": {
+      "name": "Zefirarca",
+      "description": "Coroa de brisa. Carrega sementes para longe e planta florestas."
+    },
+    "furacudo": {
+      "name": "Furacudo",
+      "description": "Tempestade de penas e pancadas. Onde passa, tudo voa."
+    },
+    "rochaco": {
+      "name": "Rochaço",
+      "description": "Uma pedra que aprendeu a andar. E a empurrar."
+    },
+    "sismorfo": {
+      "name": "Sismorfo",
+      "description": "Cada passo é um tremorzinho. As formigas odeiam."
+    },
+    "ruinito": {
+      "name": "Ruinito",
+      "description": "Rachado e coberto de limo. Parece uma ruína antiga."
+    },
+    "montarca": {
+      "name": "Montarca",
+      "description": "Coroa de cristais. Dizem que dorme há séculos e só acorda para ajudar."
+    },
+    "desmoronte": {
+      "name": "Desmoronte",
+      "description": "Avalanche ambulante. Para ele, atalho é atravessar a montanha."
+    }
+  },
+  "lineages": {
+    "fera": {
+      "name": "Fera",
+      "description": "Instinto e músculo. Cresce batendo de frente."
+    },
+    "aurora": {
+      "name": "Aurora",
+      "description": "Brilho e intuição. Aprende rápido e cura bem."
+    },
+    "mare": {
+      "name": "Maré",
+      "description": "Paciência das águas. Resiste ao calor e aguenta pancada."
+    },
+    "umbra": {
+      "name": "Umbra",
+      "description": "Silencioso e esquivo. Some antes do golpe chegar."
+    },
+    "ventania": {
+      "name": "Ventania",
+      "description": "Leveza e fôlego. Corre longe sem cansar."
+    },
+    "rochedo": {
+      "name": "Rochedo",
+      "description": "Firme como a montanha. Lento, mas quase inquebrável."
+    }
+  },
+  "species": {
+    "hatchlings": {
+      "fagulho": {
+        "name": "Fagulho",
+        "description": "Solta faíscas quando espirra. Adora pedras quentes."
+      },
+      "garrito": {
+        "name": "Garrito",
+        "description": "Cava buracos por diversão e morde tudo que brilha."
+      },
+      "lumito": {
+        "name": "Lumito",
+        "description": "As antenas acendem quando está feliz."
+      },
+      "aurelo": {
+        "name": "Aurelo",
+        "description": "Acorda antes do sol e dorme logo depois dele."
+      },
+      "bolhudo": {
+        "name": "Bolhudo",
+        "description": "Faz bolhas quando pensa. Pensa bastante."
+      },
+      "marolo": {
+        "name": "Marolo",
+        "description": "Brilha fraquinho no fundo dos lagos."
+      },
+      "sombrito": {
+        "name": "Sombrito",
+        "description": "Some na sombra das árvores e aparece atrás de você."
+      },
+      "nocti": {
+        "name": "Nocti",
+        "description": "Enxerga no escuro e tem medo do próprio reflexo."
+      },
+      "plumi": {
+        "name": "Plumi",
+        "description": "Tão leve que o vento às vezes leva para passear."
+      },
+      "brisote": {
+        "name": "Brisote",
+        "description": "Corre atrás de folhas caindo. Nunca pega nenhuma."
+      },
+      "pedrico": {
+        "name": "Pedrico",
+        "description": "Dorme tão parado que passarinhos fazem ninho nele."
+      },
+      "musgolo": {
+        "name": "Musgolo",
+        "description": "Coberto de musgo macio. Cheira a chuva."
+      }
+    }
+  },
+  "spells": {
+    "fogo": {
+      "bolaDeFogo": {
+        "name": "Bola de Fogo",
+        "description": "Projétil que queima o alvo por alguns segundos."
+      }
+    },
+    "agua": {
+      "jatoDagua": {
+        "name": "Jato d'Água",
+        "description": "Jato rápido que deixa o alvo lento."
+      }
+    },
+    "vento": {
+      "laminaDeVento": {
+        "name": "Lâmina de Vento",
+        "description": "Corte muito rápido e barato, de longo alcance."
+      }
+    },
+    "terra": {
+      "tremor": {
+        "name": "Tremor",
+        "description": "Abala o chão em volta e empurra todos para longe."
+      }
+    },
+    "luz": {
+      "lampejo": {
+        "name": "Lampejo",
+        "description": "Clarão que cura o monstro e fere quem estiver perto."
+      }
+    },
+    "sombra": {
+      "mordidaSombria": {
+        "name": "Mordida Sombria",
+        "description": "Mordida de perto que rouba vida do alvo."
+      }
+    },
+    "branchSkills": {
+      "mordida": {
+        "mordidaForte": {
+          "name": "Mordida Forte",
+          "description": "Uma mordida pesada de perto."
+        }
+      },
+      "bicada": {
+        "bicadaTripla": {
+          "name": "Bicada Tripla",
+          "description": "Três bicadas rápidas seguidas."
+        }
+      },
+      "cabecada": {
+        "name": "Cabeçada",
+        "description": "Golpe de cabeça que atordoa."
+      },
+      "investida": {
+        "arremetida": {
+          "name": "Arremetida",
+          "description": "Dispara para a frente e acerta tudo no caminho."
+        }
+      },
+      "faisca": {
+        "name": "Faísca",
+        "description": "Projétil de luz que cega o alvo."
+      },
+      "garra": {
+        "rasgo": {
+          "name": "Rasgo",
+          "description": "Arco largo de garras na frente."
+        }
+      },
+      "soco": {
+        "socoSismico": {
+          "name": "Soco Sísmico",
+          "description": "Soco que treme o chão e atordoa."
+        }
+      },
+      "chicote": {
+        "chicotada": {
+          "name": "Chicotada",
+          "description": "Alcança longe numa linha fina e encharca."
+        }
+      },
+      "voo": {
+        "rasante": {
+          "name": "Rasante",
+          "description": "Salta à frente e cai acertando em volta."
+        }
+      },
+      "espinho": {
+        "explosaoDeEspinhos": {
+          "name": "Explosão de Espinhos",
+          "description": "Espinhos para todo lado em volta."
+        }
+      },
+      "escudo": {
+        "casco": {
+          "name": "Casco",
+          "description": "Fecha-se no casco: metade do dano por 5 s."
+        }
+      },
+      "aura": {
+        "auraArdente": {
+          "name": "Aura Ardente",
+          "description": "Queima tudo em volta por 6 s."
+        }
+      },
+      "rabada": {
+        "name": "Rabada",
+        "description": "Gira a cauda e empurra tudo em volta."
+      },
+      "veneno": {
+        "ferroada": {
+          "name": "Ferroada",
+          "description": "Ferroada que envenena por 6 s."
+        }
+      }
+    },
+    "investida": {
+      "name": "Investida"
+    }
+  }
+}

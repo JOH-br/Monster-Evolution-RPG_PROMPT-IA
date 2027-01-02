@@ -3,55 +3,66 @@ import { DEVICE_LABEL, INPUT_DEVICES, promptFor, type InputDevice, type Prompt }
 import { el, Screen } from './dom';
 import { keyChip } from './keyChip';
 
+import { t, L, ativarTextos } from '../i18n';
 type Row = { label: string; actions?: ActionId[]; fixed?: Record<InputDevice, string> };
 
 const GROUPS: Array<{ title: string; rows: Row[] }> = [
   {
-    title: 'Movimento',
+    title: L('interface.controlsScreen.groups.0.title'),
     rows: [
-      { label: 'Andar', actions: ['frente', 'esquerda', 'tras', 'direita'] },
-      { label: 'Correr', actions: ['correr'] },
-      { label: 'Pular', actions: ['pular'] },
-      { label: 'Câmera', fixed: { teclado: 'Mouse (clique na tela)', controle: 'Analógico dir.', toque: 'Arraste à direita' } },
-      { label: 'Zoom', fixed: { teclado: 'Roda do mouse', controle: '—', toque: '—' } },
-    ],
-  },
-  {
-    title: 'Combate',
-    rows: [
-      { label: 'Golpe leve (combo)', actions: ['atacar'] },
-      { label: 'Golpe pesado', actions: ['golpePesado'] },
-      { label: 'Ativas 1 a 4', actions: ['magia1', 'magia2', 'habilidade1', 'habilidade2'] },
-      { label: 'Esquivar', actions: ['esquivar'] },
-      { label: 'Aparar', actions: ['aparar'] },
-      { label: 'Travar alvo', actions: ['travarAlvo'] },
-    ],
-  },
-  {
-    title: 'Sobreviver e explorar',
-    rows: [
-      { label: 'Interagir', actions: ['interagir'] },
-      { label: 'Descansar', actions: ['descansar'] },
-      { label: 'Comer e beber', actions: ['comer', 'beber'] },
-      { label: 'Emotes', actions: ['emote'] },
-      { label: 'Modo foto', actions: ['foto'] },
-    ],
-  },
-  {
-    title: 'Menus',
-    rows: [
-      { label: 'Bolsa', actions: ['bolsa'] },
-      { label: 'Equipamento', actions: ['equipamento'] },
-      { label: 'Habilidades', actions: ['habilidades'] },
-      { label: 'Mapa', actions: ['mapa'] },
-      { label: 'Diário', actions: ['diario'] },
-      { label: 'Pausar', actions: ['pausar'] },
+      { label: L('interface.controlsScreen.groups.0.rows.0.label'), actions: ['frente', 'esquerda', 'tras', 'direita'] },
+      { label: L('interface.controlsScreen.groups.0.rows.1.label'), actions: ['correr'] },
+      { label: L('interface.controlsScreen.groups.0.rows.2.label'), actions: ['pular'] },
       {
-        label: 'Nos menus',
+        label: L('interface.controlsScreen.groups.0.rows.3.label'),
         fixed: {
-          teclado: 'Mouse, Tab e Enter · Esc volta',
-          controle: 'Direcional ou analógico · A confirma · B volta · LB/RB abas',
-          toque: 'Toque · ✕ ou Voltar fecha',
+          teclado: L('interface.controlsScreen.groups.0.rows.3.fixed.teclado'),
+          controle: L('interface.controlsScreen.groups.0.rows.3.fixed.controle'),
+          toque: L('interface.controlsScreen.groups.0.rows.3.fixed.toque'),
+        },
+      },
+      {
+        label: L('interface.controlsScreen.groups.0.rows.4.label'),
+        fixed: { teclado: L('interface.controlsScreen.groups.0.rows.4.fixed.teclado'), controle: '—', toque: '—' },
+      },
+    ],
+  },
+  {
+    title: L('interface.controlsScreen.groups.1.title'),
+    rows: [
+      { label: L('interface.controlsScreen.groups.1.rows.0.label'), actions: ['atacar'] },
+      { label: L('interface.controlsScreen.groups.1.rows.1.label'), actions: ['golpePesado'] },
+      { label: L('interface.controlsScreen.groups.1.rows.2.label'), actions: ['magia1', 'magia2', 'habilidade1', 'habilidade2'] },
+      { label: L('interface.controlsScreen.groups.1.rows.3.label'), actions: ['esquivar'] },
+      { label: L('interface.controlsScreen.groups.1.rows.4.label'), actions: ['aparar'] },
+      { label: L('interface.controlsScreen.groups.1.rows.5.label'), actions: ['travarAlvo'] },
+    ],
+  },
+  {
+    title: L('interface.controlsScreen.groups.2.title'),
+    rows: [
+      { label: L('interface.controlsScreen.groups.2.rows.0.label'), actions: ['interagir'] },
+      { label: L('interface.controlsScreen.groups.2.rows.1.label'), actions: ['descansar'] },
+      { label: L('interface.controlsScreen.groups.2.rows.2.label'), actions: ['comer', 'beber'] },
+      { label: L('interface.controlsScreen.groups.2.rows.3.label'), actions: ['emote'] },
+      { label: L('interface.controlsScreen.groups.2.rows.4.label'), actions: ['foto'] },
+    ],
+  },
+  {
+    title: L('interface.controlsScreen.groups.3.title'),
+    rows: [
+      { label: L('interface.controlsScreen.groups.3.rows.0.label'), actions: ['bolsa'] },
+      { label: L('interface.controlsScreen.groups.3.rows.1.label'), actions: ['equipamento'] },
+      { label: L('interface.controlsScreen.groups.3.rows.2.label'), actions: ['habilidades'] },
+      { label: L('interface.controlsScreen.groups.3.rows.3.label'), actions: ['mapa'] },
+      { label: L('interface.controlsScreen.groups.3.rows.4.label'), actions: ['diario'] },
+      { label: L('interface.controlsScreen.groups.3.rows.5.label'), actions: ['pausar'] },
+      {
+        label: L('interface.controlsScreen.groups.3.rows.6.label'),
+        fixed: {
+          teclado: L('interface.controlsScreen.groups.3.rows.6.fixed.teclado'),
+          controle: L('interface.controlsScreen.groups.3.rows.6.fixed.controle'),
+          toque: L('interface.controlsScreen.groups.3.rows.6.fixed.toque'),
         },
       },
     ],
@@ -79,14 +90,22 @@ export class ControlsScreen extends Screen {
       el(
         'div',
         { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'controls-title' },
-        el('h2', { id: 'controls-title' }, 'Controles'),
+        el('h2', { id: 'controls-title' }, L('interface.controlsScreen.fixo.controles')),
         tabs,
         body,
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'remapear', onclick: () => actions.onRemap() }, 'Trocar teclas'),
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar', onclick: () => actions.close() }, 'Fechar'),
+          el(
+            'button',
+            { class: 'btn btn-ghost', type: 'button', 'data-action': 'remapear', onclick: () => actions.onRemap() },
+            L('interface.controlsScreen.fixo.trocar_teclas'),
+          ),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar', onclick: () => actions.close() },
+            L('interface.controlsScreen.fixo.fechar'),
+          ),
         ),
       ),
     );
@@ -123,7 +142,7 @@ export class ControlsScreen extends Screen {
             },
           },
           DEVICE_LABEL[d],
-          d === using ? el('small', { class: 'tab-badge' }, 'em uso') : null,
+          d === using ? el('small', { class: 'tab-badge' }, t('interface.controlsScreen.render.uso')) : null,
         ),
       ),
     );
@@ -153,3 +172,6 @@ export class ControlsScreen extends Screen {
     );
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(GROUPS);

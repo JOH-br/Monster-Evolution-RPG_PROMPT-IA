@@ -4,6 +4,7 @@ import type { MonsterState } from '../systems/monster';
 import { effectiveStats, type Session } from '../systems/session';
 import { radarChart } from './radar';
 
+import { t } from '../i18n';
 /** Affinity scale: the chart edge is a little past the cross-lineage line, so both thresholds show. */
 const AFFINITY_EDGE = 60;
 
@@ -17,8 +18,8 @@ export function affinityRadar(m: MonsterState, size?: number): HTMLElement {
       color: ELEMENTS[e].color,
     })),
     {
-      title: 'Afinidade elemental',
-      reference: { value: AFFINITY_ELEMENTAL / AFFINITY_EDGE, label: 'Linha tracejada: a partir daqui a forma Elemental fica possível' },
+      title: t('interface.monsterCharts.affinityRadar.afinidade_elemental'),
+      reference: { value: AFFINITY_ELEMENTAL / AFFINITY_EDGE, label: t('interface.monsterCharts.affinityRadar.linha_tracejada_partir_daqui') },
       size,
     },
   );
@@ -33,6 +34,6 @@ export function statsRadar(s: Session, size?: number): HTMLElement {
       const bonus = eff[k] - s.monster.stats[k];
       return { label: STAT_LABEL[k], value: eff[k] / edge, detail: bonus ? `${eff[k]} (+${bonus})` : String(eff[k]) };
     }),
-    { title: 'Status (com runas)', size },
+    { title: t('interface.monsterCharts.statsRadar.status_runas'), size },
   );
 }

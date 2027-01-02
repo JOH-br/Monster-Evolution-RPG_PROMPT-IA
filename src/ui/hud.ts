@@ -6,12 +6,13 @@ import type { Prompt } from '../input/prompts';
 import { el } from './dom';
 import { keyChip } from './keyChip';
 
+import { t as tr, L, ativarTextos } from '../i18n';
 const THERMAL_LABEL: Record<ThermalState, string> = {
-  hipotermia: 'Hipotermia',
-  frio: 'Frio',
-  normal: 'Normal',
-  calor: 'Calor',
-  hipertermia: 'Superaquecido',
+  hipotermia: L('interface.hud.thermalLabel.hipotermia'),
+  frio: L('interface.hud.thermalLabel.frio'),
+  normal: L('interface.hud.thermalLabel.normal'),
+  calor: L('interface.hud.thermalLabel.calor'),
+  hipertermia: L('interface.hud.thermalLabel.hipertermia'),
 };
 
 const THERMAL: ReadonlySet<Condition> = new Set(['frio', 'hipotermia', 'calor', 'hipertermia']);
@@ -41,13 +42,13 @@ export class Hud {
   private readonly name: HTMLElement;
   private readonly level: HTMLElement;
   private readonly species: HTMLElement;
-  private readonly hp = bar('hp', 'Vida', '❤');
+  private readonly hp = bar('hp', L('interface.hud.hp.vida'), '❤');
   private readonly xp = bar('xp', 'XP', '★');
-  private readonly fome = bar('fome', 'Fome', '🍖');
-  private readonly sede = bar('sede', 'Sede', '💧');
-  private readonly energia = bar('energia', 'Energia', '⚡');
+  private readonly fome = bar('fome', L('interface.hud.fome.fome'), '🍖');
+  private readonly sede = bar('sede', L('interface.hud.sede.sede'), '💧');
+  private readonly energia = bar('energia', L('interface.hud.energia.energia'), '⚡');
   /** Fôlego de voo (fase 30): só aparece em quem pode voar ou está no ar. */
-  private readonly folego = bar('folego', 'Fôlego', '🪽');
+  private readonly folego = bar('folego', L('interface.hud.folego.folego'), '🪽');
   private readonly temp: HTMLElement;
   private readonly tempValue: HTMLElement;
   private readonly tempState: HTMLElement;
@@ -71,7 +72,12 @@ export class Hud {
     this.temp = el(
       'div',
       { class: 'hud-temp-row', 'data-state': 'normal' },
-      el('span', { class: 'bar-label' }, el('i', { class: 'bar-ico', 'aria-hidden': 'true' }, '🌡'), el('span', { class: 'bar-txt' }, 'Corpo')),
+      el(
+        'span',
+        { class: 'bar-label' },
+        el('i', { class: 'bar-ico', 'aria-hidden': 'true' }, '🌡'),
+        el('span', { class: 'bar-txt' }, L('interface.hud.fixo.corpo')),
+      ),
       this.tempValue,
       this.tempState,
     );
@@ -81,7 +87,7 @@ export class Hud {
     this.ambient = el('span', { class: 'hud-ambient' });
     this.fps = el('span', { class: 'hud-fps hidden' });
     this.hint = el('div', { class: 'hud-hint hidden' });
-    this.wallet = el('span', { class: 'hud-wallet', title: 'Brilhos' });
+    this.wallet = el('span', { class: 'hud-wallet', title: L('interface.hud.fixo.brilhos') });
     this.prompt = el('div', { class: 'hud-prompt hidden' });
     this.badge = el('span', { class: 'hud-badge hidden' });
     this.root = el(
@@ -110,10 +116,22 @@ export class Hud {
         this.wallet,
         el(
           'button',
-          { class: 'hud-icon-btn hud-bag', type: 'button', 'aria-label': 'Bolsa', title: 'Bolsa', 'data-action': 'bolsa', onclick: () => onBag() },
+          {
+            class: 'hud-icon-btn hud-bag',
+            type: 'button',
+            'aria-label': L('interface.hud.fixo.bolsa'),
+            title: L('interface.hud.fixo.bolsa'),
+            'data-action': 'bolsa',
+            onclick: () => onBag(),
+          },
           '🎒',
         ),
-        el('button', { class: 'hud-pause', type: 'button', 'aria-label': 'Pausar', 'data-action': 'pausar', onclick: () => onPause() }, el('span'), el('span')),
+        el(
+          'button',
+          { class: 'hud-pause', type: 'button', 'aria-label': L('interface.hud.fixo.pausar'), 'data-action': 'pausar', onclick: () => onPause() },
+          el('span'),
+          el('span'),
+        ),
       ),
       this.hint,
       this.prompt,
@@ -166,7 +184,7 @@ export class Hud {
 
   setMonster(m: MonsterState, conditions: Condition[], buffs: Array<{ label: string; seconds: number }> = []): void {
     if (this.name.textContent !== m.name) this.name.textContent = m.name;
-    this.level.textContent = `Nv ${m.level}`;
+    this.level.textContent = tr('interface.hud.setMonster.nv', { level: m.level });
     const species = archetypeName(m);
     this.species.textContent = species;
     this.species.classList.toggle('hidden', species === m.name);
@@ -206,7 +224,7 @@ export class Hud {
       this.biomeName.textContent = name;
       this.biomeDot.style.background = color;
     }
-    this.ambient.textContent = `Ar ${Math.round(temperatureC)} °C`;
+    this.ambient.textContent = tr('interface.hud.setLocation.ar_c', { n: Math.round(temperatureC) });
   }
 
   setFps(value: number | null): void {
@@ -219,3 +237,6 @@ export class Hud {
     if (text) this.hint.textContent = text;
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(THERMAL_LABEL, THERMAL);

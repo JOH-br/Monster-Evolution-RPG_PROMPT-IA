@@ -2,6 +2,7 @@ import { CORE_IDS, CORES, type CoreId } from '../data/cores';
 import { LINEAGE_IDS, LINEAGES } from '../data/lineages';
 import { el, Screen } from './dom';
 
+import { t, L } from '../i18n';
 export interface CoreSelectActions {
   onPick: (core: CoreId) => void;
   onBack: () => void;
@@ -24,7 +25,7 @@ export class CoreSelectScreen extends Screen {
         }),
         el('span', { class: 'core-name' }, core.name),
         el('span', { class: 'core-flavor' }, core.flavor),
-        el('span', { class: 'core-leaning' }, `Tende a: ${leaning.join(' · ')}`),
+        el('span', { class: 'core-leaning' }, t('interface.coreSelect.fixo.tende', { lista: leaning.join(' · ') })),
       );
     });
     super(
@@ -32,10 +33,14 @@ export class CoreSelectScreen extends Screen {
       el(
         'div',
         { class: 'core-wrap' },
-        el('h2', { class: 'screen-title' }, 'Escolha um núcleo'),
-        el('p', { class: 'screen-sub' }, 'O núcleo não decide quem vai nascer, só para onde ele tende. O resto é sorte.'),
+        el('h2', { class: 'screen-title' }, L('interface.coreSelect.fixo.escolha_nucleo')),
+        el('p', { class: 'screen-sub' }, L('interface.coreSelect.fixo.nucleo_nao_decide_quem')),
         el('div', { class: 'core-grid' }, ...cards),
-        el('button', { class: 'btn btn-ghost', type: 'button', 'data-action': 'voltar', onclick: () => actions.onBack() }, 'Voltar'),
+        el(
+          'button',
+          { class: 'btn btn-ghost', type: 'button', 'data-action': 'voltar', onclick: () => actions.onBack() },
+          L('interface.coreSelect.fixo.voltar'),
+        ),
       ),
     );
   }

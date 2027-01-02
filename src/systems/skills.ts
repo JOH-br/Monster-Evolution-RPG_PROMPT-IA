@@ -4,6 +4,7 @@ import { BRANCH_SKILLS, SPELLS, type SpellDef } from '../data/spells';
 import { topElements } from './combat';
 import type { MonsterState } from './monster';
 
+import { t, L, ativarTextos } from '../i18n';
 /**
  * Skill tree (phase 9). It is generated from the monster: one group per element it leans to
  * (its two strongest affinities, whose spells are innate, plus the elements of its parts) and one
@@ -11,7 +12,12 @@ import type { MonsterState } from './monster';
  */
 
 export type NodeKind = 'ativa' | 'melhoria' | 'passiva' | 'chave';
-export const NODE_KIND_LABEL: Record<NodeKind, string> = { ativa: 'Ativa', melhoria: 'Melhoria', passiva: 'Passiva', chave: 'Chave' };
+export const NODE_KIND_LABEL: Record<NodeKind, string> = {
+  ativa: L('sistemas.skills.nodeKindLabel.ativa'),
+  melhoria: L('sistemas.skills.nodeKindLabel.melhoria'),
+  passiva: L('sistemas.skills.nodeKindLabel.passiva'),
+  chave: L('sistemas.skills.nodeKindLabel.chave'),
+};
 
 export const ACTION_SLOTS = 4;
 /** Points needed in the tree before a keystone can be taken. */
@@ -85,20 +91,44 @@ export const emptySkills = (): SkillState => ({ ranks: {}, equipped: [null, null
 
 /** Branch passives: one line each, a single rank. */
 const BRANCH_PASSIVE: Record<string, { name: string; description: string; mods: SkillNode['mods'] }> = {
-  mordida: { name: 'Mandíbula de Ferro', description: '+10% de dano corpo a corpo.', mods: { melee: 0.1 } },
-  bicada: { name: 'Olho Certeiro', description: '+5% de chance de crítico.', mods: { crit: 0.05 } },
-  cabecada: { name: 'Crânio Duro', description: '+10% de defesa.', mods: { defense: 0.1 } },
-  investida: { name: 'Impulso', description: '+8% de velocidade.', mods: { speed: 0.08 } },
-  faisca: { name: 'Mente Brilhante', description: '+8% de dano de magia.', mods: { spell: 0.08 } },
-  garra: { name: 'Garras Afiadas', description: '+10% de dano corpo a corpo.', mods: { melee: 0.1 } },
-  soco: { name: 'Corpo Robusto', description: '+8% de vida máxima.', mods: { maxHp: 0.08 } },
-  chicote: { name: 'Toque Persistente', description: 'Efeitos de status 15% mais fortes.', mods: { statusPower: 0.15 } },
-  voo: { name: 'Leveza', description: 'Esquiva recarrega 25% mais rápido.', mods: { dodgeCd: 0.25 } },
-  espinho: { name: 'Couro de Espinhos', description: '+12% de defesa.', mods: { defense: 0.12 } },
-  escudo: { name: 'Casco Firme', description: '+15% de defesa.', mods: { defense: 0.15 } },
-  aura: { name: 'Chama Interior', description: '+30% de regeneração de energia.', mods: { energyRegen: 0.3 } },
-  rabada: { name: 'Cauda Pesada', description: '+6% de vida e +5% de dano corpo a corpo.', mods: { maxHp: 0.06, melee: 0.05 } },
-  veneno: { name: 'Peçonha', description: 'Efeitos de status 20% mais fortes.', mods: { statusPower: 0.2 } },
+  mordida: { name: L('sistemas.skills.branchPassive.mordida.name'), description: L('sistemas.skills.branchPassive.mordida.description'), mods: { melee: 0.1 } },
+  bicada: { name: L('sistemas.skills.branchPassive.bicada.name'), description: L('sistemas.skills.branchPassive.bicada.description'), mods: { crit: 0.05 } },
+  cabecada: {
+    name: L('sistemas.skills.branchPassive.cabecada.name'),
+    description: L('sistemas.skills.branchPassive.cabecada.description'),
+    mods: { defense: 0.1 },
+  },
+  investida: {
+    name: L('sistemas.skills.branchPassive.investida.name'),
+    description: L('sistemas.skills.branchPassive.investida.description'),
+    mods: { speed: 0.08 },
+  },
+  faisca: { name: L('sistemas.skills.branchPassive.faisca.name'), description: L('sistemas.skills.branchPassive.faisca.description'), mods: { spell: 0.08 } },
+  garra: { name: L('sistemas.skills.branchPassive.garra.name'), description: L('sistemas.skills.branchPassive.garra.description'), mods: { melee: 0.1 } },
+  soco: { name: L('sistemas.skills.branchPassive.soco.name'), description: L('sistemas.skills.branchPassive.soco.description'), mods: { maxHp: 0.08 } },
+  chicote: {
+    name: L('sistemas.skills.branchPassive.chicote.name'),
+    description: L('sistemas.skills.branchPassive.chicote.description'),
+    mods: { statusPower: 0.15 },
+  },
+  voo: { name: L('sistemas.skills.branchPassive.voo.name'), description: L('sistemas.skills.branchPassive.voo.description'), mods: { dodgeCd: 0.25 } },
+  espinho: {
+    name: L('sistemas.skills.branchPassive.espinho.name'),
+    description: L('sistemas.skills.branchPassive.espinho.description'),
+    mods: { defense: 0.12 },
+  },
+  escudo: { name: L('sistemas.skills.branchPassive.escudo.name'), description: L('sistemas.skills.branchPassive.escudo.description'), mods: { defense: 0.15 } },
+  aura: { name: L('sistemas.skills.branchPassive.aura.name'), description: L('sistemas.skills.branchPassive.aura.description'), mods: { energyRegen: 0.3 } },
+  rabada: {
+    name: L('sistemas.skills.branchPassive.rabada.name'),
+    description: L('sistemas.skills.branchPassive.rabada.description'),
+    mods: { maxHp: 0.06, melee: 0.05 },
+  },
+  veneno: {
+    name: L('sistemas.skills.branchPassive.veneno.name'),
+    description: L('sistemas.skills.branchPassive.veneno.description'),
+    mods: { statusPower: 0.2 },
+  },
 };
 
 /** Keystones: big gains with a clear drawback. */
@@ -106,40 +136,40 @@ const KEYSTONES: SkillNode[] = [
   {
     id: 'k:furia',
     kind: 'chave',
-    name: 'Fúria',
+    name: L('sistemas.skills.keystones.0.name'),
     icon: '😤',
-    description: '+25% de dano corpo a corpo.',
-    drawback: '−15% de defesa.',
+    description: L('sistemas.skills.keystones.0.description'),
+    drawback: L('sistemas.skills.keystones.0.drawback'),
     mods: { melee: 0.25, defense: -0.15 },
   },
   {
     id: 'k:vidro',
     kind: 'chave',
-    name: 'Vidro Arcano',
+    name: L('sistemas.skills.keystones.1.name'),
     icon: '🔮',
-    description: '+30% de dano de magia.',
-    drawback: '−20% de vida máxima.',
+    description: L('sistemas.skills.keystones.1.description'),
+    drawback: L('sistemas.skills.keystones.1.drawback'),
     mods: { spell: 0.3, maxHp: -0.2 },
   },
   {
     id: 'k:casca',
     kind: 'chave',
-    name: 'Casca Dura',
+    name: L('sistemas.skills.keystones.2.name'),
     icon: '🪨',
-    description: '+30% de defesa.',
-    drawback: '−15% de velocidade.',
+    description: L('sistemas.skills.keystones.2.description'),
+    drawback: L('sistemas.skills.keystones.2.drawback'),
     mods: { defense: 0.3, speed: -0.15 },
   },
   {
     id: 'k:sangue',
     kind: 'chave',
-    name: 'Sanguessuga',
+    name: L('sistemas.skills.keystones.3.name'),
     icon: '🩸',
-    description: 'Cura 8% do dano que causa.',
-    drawback: '−40% de regeneração de energia.',
+    description: L('sistemas.skills.keystones.3.description'),
+    drawback: L('sistemas.skills.keystones.3.drawback'),
     mods: { lifesteal: 0.08, energyRegen: -0.4 },
   },
-].map((k) => ({ ...k, kind: 'chave' as const, maxRank: 1, group: 'chave', groupLabel: 'Chaves', requires: null }));
+].map((k) => ({ ...k, kind: 'chave' as const, maxRank: 1, group: 'chave', groupLabel: t('sistemas.skills.geral.chaves'), requires: null }));
 
 /** Elements in the tree: the two strongest affinities, then the elements carried by the parts. */
 export function treeElements(m: MonsterState, affinity: Affinity = m.affinity): { innate: ElementId[]; all: ElementId[] } {
@@ -185,7 +215,7 @@ export function skillTree(m: MonsterState, affinity: Affinity = m.affinity): Ski
       kind: 'melhoria',
       name: `${spell.name} +`,
       icon: '⬆️',
-      description: `+${UPGRADE_POWER * 100}% de dano e −${UPGRADE_COOLDOWN * 100}% de recarga por nível.`,
+      description: t('sistemas.skills.skillTree.dano_recarga_por_nivel', { valor: UPGRADE_POWER * 100, valor2: UPGRADE_COOLDOWN * 100 }),
       maxRank: 3,
       group,
       groupLabel: label,
@@ -195,9 +225,9 @@ export function skillTree(m: MonsterState, affinity: Affinity = m.affinity): Ski
     nodes.push({
       id: `${id}:pas`,
       kind: 'passiva',
-      name: `Afinidade com ${label}`,
+      name: t('sistemas.skills.skillTree.afinidade', { label }),
       icon: spell.icon,
-      description: `+12% de dano com habilidades de ${label}.`,
+      description: t('sistemas.skills.skillTree.12_dano_habilidades', { label }),
       maxRank: 1,
       group,
       groupLabel: label,
@@ -228,7 +258,7 @@ export function skillTree(m: MonsterState, affinity: Affinity = m.affinity): Ski
       kind: 'melhoria',
       name: `${skill.name} +`,
       icon: '⬆️',
-      description: `+${UPGRADE_POWER * 100}% de dano e −${UPGRADE_COOLDOWN * 100}% de recarga por nível.`,
+      description: t('sistemas.skills.skillTree.dano_recarga_por_nivel', { valor: UPGRADE_POWER * 100, valor2: UPGRADE_COOLDOWN * 100 }),
       maxRank: 3,
       group,
       groupLabel: label,
@@ -265,12 +295,13 @@ export const availablePoints = (m: MonsterState): number => totalPoints(m) - spe
 /** Why a node cannot take another rank now, or null if it can. */
 export function learnBlock(m: MonsterState, id: string, affinity?: Affinity): string | null {
   const n = nodeMap(m, affinity).get(id);
-  if (!n) return 'Este ramo não existe mais no corpo atual.';
-  if (n.innate) return 'Já conhece: vem da afinidade.';
-  if (rankOf(m, id) >= n.maxRank) return 'Já está no máximo.';
-  if (availablePoints(m) <= 0) return 'Sem pontos. Cada nível dá 1 ponto.';
-  if (n.requires && rankOf(m, n.requires) <= 0 && !nodeMap(m, affinity).get(n.requires)?.innate) return 'Aprenda a habilidade ativa do ramo antes.';
-  if (n.kind === 'chave' && spentPoints(m) < KEYSTONE_GATE) return `Gaste ${KEYSTONE_GATE} pontos na árvore antes de uma chave.`;
+  if (!n) return t('sistemas.skills.learnBlock.este_ramo_nao_existe');
+  if (n.innate) return t('sistemas.skills.learnBlock.ja_conhece_vem_afinidade');
+  if (rankOf(m, id) >= n.maxRank) return t('sistemas.skills.learnBlock.ja_esta_maximo');
+  if (availablePoints(m) <= 0) return t('sistemas.skills.learnBlock.sem_pontos_cada_nivel');
+  if (n.requires && rankOf(m, n.requires) <= 0 && !nodeMap(m, affinity).get(n.requires)?.innate)
+    return t('sistemas.skills.learnBlock.aprenda_habilidade_ativa_ramo');
+  if (n.kind === 'chave' && spentPoints(m) < KEYSTONE_GATE) return t('sistemas.skills.learnBlock.gaste_pontos_arvore_antes', { KEYSTONE_GATE });
   return null;
 }
 
@@ -395,3 +426,6 @@ export function pruneSkills(m: MonsterState, affinity?: Affinity): { refund: num
   ensureEquipped(m, affinity);
   return { refund, closed: [...closed] };
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(NODE_KIND_LABEL, ACTION_SLOTS, KEYSTONE_GATE, UPGRADE_POWER, UPGRADE_COOLDOWN, BRANCH_PASSIVE, KEYSTONES);

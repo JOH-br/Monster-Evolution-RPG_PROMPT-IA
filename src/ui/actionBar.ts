@@ -2,6 +2,7 @@ import type { Prompt } from '../input/prompts';
 import { el } from './dom';
 import { keyChip } from './keyChip';
 
+import { L } from '../i18n';
 export interface ActionSlot {
   /** Action sent to the game when pressed. */
   action: string;
@@ -31,7 +32,7 @@ interface SlotView {
 
 /** Desktop action bar: attack, two spells, rest, eat, drink, interact. Clickable, with cooldown sweep. */
 export class ActionBar {
-  readonly root = el('div', { class: 'action-bar hidden', role: 'toolbar', 'aria-label': 'Ações' });
+  readonly root = el('div', { class: 'action-bar hidden', role: 'toolbar', 'aria-label': L('interface.actionBar.root.acoes') });
   private views: SlotView[] = [];
 
   constructor(private readonly onAction: (action: string) => void) {}

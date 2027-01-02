@@ -1,0 +1,430 @@
+{
+  "achievements": {
+    "tierLabel": {
+      "bronze": "Bronze",
+      "prata": "Prata",
+      "ouro": "Ouro"
+    },
+    "categoryLabel": {
+      "jornada": "Jornada",
+      "combate": "Combate",
+      "sobrevivencia": "Sobrevivência",
+      "corpo": "Corpo e evolução",
+      "oficio": "Ofícios",
+      "mundo": "Mundo e aldeias",
+      "estilo": "Estilo e amigos"
+    },
+    "nivel10": {
+      "name": "Crescendo",
+      "description": "Chegue ao nível 10."
+    },
+    "nivel20": {
+      "name": "Veterano",
+      "description": "Chegue ao nível 20."
+    },
+    "nivel30": {
+      "name": "Ápice",
+      "description": "Chegue ao nível 30."
+    },
+    "ato1": {
+      "name": "O Vale livre",
+      "description": "Termine o Ato 1."
+    },
+    "ato2": {
+      "name": "Gelo e brasa",
+      "description": "Termine o Ato 2."
+    },
+    "ato3": {
+      "name": "A Fenda fechada",
+      "description": "Termine o Ato 3."
+    },
+    "missoes5": {
+      "name": "Mão amiga",
+      "description": "Entregue 5 missões."
+    },
+    "prestativo": {
+      "name": "Prestativo",
+      "description": "Entregue 15 missões."
+    },
+    "missoes40": {
+      "name": "Faz-tudo",
+      "description": "Entregue 40 missões (somando todos os saves)."
+    },
+    "diarias": {
+      "name": "Freguês do quadro",
+      "description": "Cumpra 10 pedidos de quadro (somando todos os saves)."
+    },
+    "ngPlus": {
+      "name": "Outra volta",
+      "description": "Comece um Novo Jogo+."
+    },
+    "ng3": {
+      "name": "Ciclo sem fim",
+      "description": "Chegue ao terceiro ciclo do Novo Jogo+."
+    },
+    "chocados3": {
+      "name": "Ninhada",
+      "description": "Choque 3 monstros (somando todos os saves)."
+    },
+    "conquistas40": {
+      "name": "Colecionador",
+      "description": "Desbloqueie 40 conquistas."
+    },
+    "platina": {
+      "name": "Mestre de Verdelume",
+      "description": "Desbloqueie todas as outras conquistas."
+    },
+    "primeiraCaca": {
+      "name": "Primeira caçada",
+      "description": "Derrote um monstro selvagem."
+    },
+    "cacador20": {
+      "name": "De olho na trilha",
+      "description": "Derrote 20 monstros selvagens."
+    },
+    "cacador": {
+      "name": "Caçador",
+      "description": "Derrote 50 monstros selvagens."
+    },
+    "lenda": {
+      "name": "Lenda dos ermos",
+      "description": "Derrote 200 monstros selvagens."
+    },
+    "especies": {
+      "name": "Conheço todos",
+      "description": "Derrote pelo menos um de cada espécie selvagem."
+    },
+    "elite1": {
+      "name": "Brilho estranho",
+      "description": "Derrote uma elite."
+    },
+    "elites": {
+      "name": "Caçador de elites",
+      "description": "Derrote 10 elites."
+    },
+    "elites40": {
+      "name": "Estrela cadente",
+      "description": "Derrote 40 elites."
+    },
+    "chefe1": {
+      "name": "Rugido",
+      "description": "Vença um guardião pela primeira vez."
+    },
+    "guardioes": {
+      "name": "Guardiões caídos",
+      "description": "Derrote os três guardiões."
+    },
+    "vazio": {
+      "name": "Olhos no Vazio",
+      "description": "Derrote o guardião do Vazio."
+    },
+    "revanche": {
+      "name": "Sem medo",
+      "description": "Vença uma revanche de chefe."
+    },
+    "esquivas": {
+      "name": "Escorregadio",
+      "description": "Esquive 50 vezes."
+    },
+    "esquivas500": {
+      "name": "Ninguém me pega",
+      "description": "Esquive 500 vezes."
+    },
+    "fenda1": {
+      "name": "Primeiro mergulho",
+      "description": "Entre numa Fenda."
+    },
+    "fendas5": {
+      "name": "Fundo da Fenda",
+      "description": "Vença a Fenda 5."
+    },
+    "fendas10": {
+      "name": "Sem fundo",
+      "description": "Vença a Fenda 10."
+    },
+    "comidas": {
+      "name": "Bom de garfo",
+      "description": "Coma 30 vezes."
+    },
+    "bebidas": {
+      "name": "Bem hidratado",
+      "description": "Beba 30 vezes."
+    },
+    "descanso": {
+      "name": "Soneca merecida",
+      "description": "Descanse 10 vezes."
+    },
+    "dias7": {
+      "name": "Uma semana",
+      "description": "Viva 7 dias num save."
+    },
+    "dias30": {
+      "name": "Um mês na trilha",
+      "description": "Viva 30 dias num save."
+    },
+    "dias100": {
+      "name": "Sobrevivente",
+      "description": "Viva 100 dias num save."
+    },
+    "desmaio": {
+      "name": "Levanta e sacode",
+      "description": "Desmaie e volte para a luta."
+    },
+    "hipotermia": {
+      "name": "Picolé",
+      "description": "Sobreviva a uma hipotermia."
+    },
+    "hipertermia": {
+      "name": "Torrado",
+      "description": "Sobreviva a um superaquecimento."
+    },
+    "brilhos200": {
+      "name": "Primeiro cofrinho",
+      "description": "Junte 200 Brilhos."
+    },
+    "rico": {
+      "name": "Bolso cheio",
+      "description": "Junte 2000 Brilhos."
+    },
+    "rico10k": {
+      "name": "Magnata",
+      "description": "Junte 10000 Brilhos."
+    },
+    "mesclado": {
+      "name": "Mesclado",
+      "description": "Faça a primeira mesclagem."
+    },
+    "mescla2": {
+      "name": "Meio caminho",
+      "description": "Faça 2 mesclagens."
+    },
+    "ancestral": {
+      "name": "Ancestral",
+      "description": "Complete as 4 mesclagens."
+    },
+    "mutante": {
+      "name": "Mutante",
+      "description": "Aceite a mutação de um chefe."
+    },
+    "habilidades10": {
+      "name": "Muitos truques",
+      "description": "Tenha 10 níveis de habilidades aprendidos."
+    },
+    "medalha": {
+      "name": "No pódio",
+      "description": "Ganhe uma medalha num campo de treino."
+    },
+    "podio": {
+      "name": "Pódio",
+      "description": "Ganhe ouro em 3 campos de treino."
+    },
+    "podioTodos": {
+      "name": "Atleta completo",
+      "description": "Ganhe ouro em todos os campos de treino."
+    },
+    "nucleos": {
+      "name": "Três núcleos",
+      "description": "Choque monstros dos 3 núcleos (somando todos os saves)."
+    },
+    "bases": {
+      "name": "Todas as formas",
+      "description": "Choque monstros das 5 bases (somando todos os saves)."
+    },
+    "forjador": {
+      "name": "Mãos de ferreiro",
+      "description": "Forje uma peça."
+    },
+    "forja10": {
+      "name": "Bigorna quente",
+      "description": "Forje 10 peças."
+    },
+    "epico": {
+      "name": "Peça épica",
+      "description": "Tenha uma peça épica."
+    },
+    "lendario": {
+      "name": "Lendário",
+      "description": "Tenha uma peça lendária."
+    },
+    "runico": {
+      "name": "Palavra rúnica",
+      "description": "Ative uma palavra rúnica."
+    },
+    "mineiro": {
+      "name": "Pé no veio",
+      "description": "Minere 10 veios."
+    },
+    "mineiro50": {
+      "name": "Rocha viva",
+      "description": "Minere 50 veios."
+    },
+    "aldeias": {
+      "name": "Viajante",
+      "description": "Visite as 3 aldeias."
+    },
+    "naturalista": {
+      "name": "Naturalista",
+      "description": "Encontre todas as espécies selvagens."
+    },
+    "totens": {
+      "name": "Acendedor de totens",
+      "description": "Acenda todos os totens."
+    },
+    "cartografo": {
+      "name": "Explorador",
+      "description": "Revele 40% do mapa."
+    },
+    "cartografo80": {
+      "name": "Cartógrafo",
+      "description": "Revele 80% do mapa."
+    },
+    "amigos": {
+      "name": "Amigo de todos",
+      "description": "Seja Amigo das 3 aldeias."
+    },
+    "heroi": {
+      "name": "Herói da aldeia",
+      "description": "Seja Herói de uma aldeia."
+    },
+    "herois": {
+      "name": "Herói das três aldeias",
+      "description": "Seja Herói das 3 aldeias."
+    },
+    "vizinhos": {
+      "name": "Bom vizinho",
+      "description": "Converse com todos os moradores das aldeias."
+    },
+    "construtor": {
+      "name": "Primeiro tijolo",
+      "description": "Ajude a construir algo numa aldeia."
+    },
+    "construtor6": {
+      "name": "Mestre de obras",
+      "description": "Termine todas as obras das 3 aldeias."
+    },
+    "defensor": {
+      "name": "Muralha viva",
+      "description": "Defenda uma aldeia de um ataque."
+    },
+    "defensor3": {
+      "name": "Guardião das aldeias",
+      "description": "Defenda as 3 aldeias."
+    },
+    "festa": {
+      "name": "Alma da festa",
+      "description": "Leve as 3 aldeias até a festa."
+    },
+    "pedidos": {
+      "name": "Pedidos da vila",
+      "description": "Cumpra 10 pedidos dos quadros das aldeias (somando todos os saves)."
+    },
+    "escolhas": {
+      "name": "Tenho opinião",
+      "description": "Faça 3 escolhas em conversas."
+    },
+    "emote1": {
+      "name": "Oi!",
+      "description": "Faça um emote."
+    },
+    "dancarino": {
+      "name": "Pé de valsa",
+      "description": "Faça 30 emotes."
+    },
+    "fotografo": {
+      "name": "Olha o passarinho",
+      "description": "Salve uma foto."
+    },
+    "fotos20": {
+      "name": "Álbum cheio",
+      "description": "Salve 20 fotos."
+    },
+    "cartao": {
+      "name": "Cartão de visita",
+      "description": "Salve o cartão do monstro."
+    },
+    "titulo": {
+      "name": "Nome e sobrenome",
+      "description": "Escolha um título para o cartão."
+    },
+    "coop": {
+      "name": "Dupla dinâmica",
+      "description": "Jogue com alguém no co-op local."
+    },
+    "duelo": {
+      "name": "Vencedor do ringue",
+      "description": "Vença um duelo no ringue."
+    },
+    "rede": {
+      "name": "Visita na rede",
+      "description": "Entre numa sala pela rede local."
+    },
+    "festaFrame": {
+      "name": "Confete",
+      "description": "Veja a festa de uma aldeia."
+    },
+    "ato4": {
+      "name": "Os Ecos",
+      "description": "Termine o Ato 4."
+    },
+    "ato5": {
+      "name": "O Coração",
+      "description": "Chegue a um final da campanha."
+    },
+    "finais2": {
+      "name": "Outro caminho",
+      "description": "Veja 2 finais diferentes."
+    },
+    "finaisTodos": {
+      "name": "Todos os caminhos",
+      "description": "Veja os 4 finais."
+    },
+    "companheiro1": {
+      "name": "Amigo selvagem",
+      "description": "Ande com um companheiro selvagem."
+    },
+    "ajudante": {
+      "name": "Mão estendida",
+      "description": "Ajude 10 selvagens em apuros."
+    },
+    "cozinheiro": {
+      "name": "Cozinheiro de campo",
+      "description": "Cozinhe 10 pratos ou poções."
+    },
+    "alquimista": {
+      "name": "Alquimista",
+      "description": "Aprenda todas as receitas."
+    },
+    "confidente": {
+      "name": "Confidente",
+      "description": "Chegue a 5 corações com um morador."
+    },
+    "querido": {
+      "name": "Querido da vila",
+      "description": "Tenha 2 corações com todos os 12 moradores."
+    },
+    "lore10": {
+      "name": "Leitor de pedras",
+      "description": "Abra 10 páginas do diário de lore."
+    },
+    "loreTodo": {
+      "name": "Cronista",
+      "description": "Abra todas as páginas do diário de lore."
+    },
+    "desafio1": {
+      "name": "Desafiante",
+      "description": "Jogue um desafio da semana."
+    },
+    "corrida": {
+      "name": "Sem respirar",
+      "description": "Termine a corrida de chefes."
+    },
+    "semFim20": {
+      "name": "Sem chão",
+      "description": "Vença o andar 20 da Fenda sem fim."
+    },
+    "bestiarioCompleto": {
+      "name": "Bestiário completo",
+      "description": "Alcance os 3 marcos de todas as criaturas."
+    }
+  }
+}

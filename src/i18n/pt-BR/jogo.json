@@ -1,0 +1,903 @@
+{
+  "aldeias": {
+    "interactLabel": {
+      "falar": "Falar com {nome}",
+      "falar2": "Falar",
+      "usar_forja": "Usar a forja",
+      "forja": "Forja",
+      "quadro_avisos": "Quadro de avisos",
+      "quadro": "Quadro",
+      "pedidos": "Pedidos de {nome}",
+      "pedidos2": "Pedidos",
+      "totem_viagem_rapida": "Totem: viagem rápida",
+      "viajar": "Viajar",
+      "altar": "Altar: {nome}",
+      "altar2": "Altar",
+      "comecar_duelo": "Começar duelo",
+      "duelo": "Duelo",
+      "fenda_desafios": "Fenda {nextRiftTier} e desafios",
+      "fenda": "Fenda",
+      "minerar": "Minerar",
+      "parar_treino": "Parar o treino",
+      "parar": "Parar",
+      "treino": "Treino: {nome} ({trains})",
+      "treinar": "Treinar",
+      "colher_frutas": "Colher frutas",
+      "colher": "Colher"
+    },
+    "interact": {
+      "treino_cancelado": "Treino cancelado.",
+      "vez_hoje_neste_treino": "{valor}ª vez hoje neste treino: rende menos. Amanhã volta ao normal.",
+      "fruta_doce": "+{got} Fruta-doce",
+      "bolsa_esta_cheia": "A bolsa está cheia.",
+      "totem_toque_num_totem": "Totem de {nome}. Toque num totem aceso para viajar.",
+      "minerou": "Minerou {lista}."
+    },
+    "talkToChief": {
+      "ola": "Olá.",
+      "tchau": "Tchau"
+    },
+    "talkToVillager": {
+      "celeiro_novo_voce_fruta": "Do celeiro novo, para você: {got}× Fruta-doce. Volte amanhã que tem mais!",
+      "fruta_doce_cesta_celeiro": "+{got} Fruta-doce (cesta do celeiro)",
+      "ja_temos": " Já temos: {lista}.",
+      "tchau": "Tchau"
+    },
+    "talkToSmith": {
+      "usar_forja": "Usar a forja",
+      "alguma_dica": "Alguma dica?",
+      "tchau": "Tchau"
+    },
+    "talkToGuide": {
+      "obrigado": "Obrigado!",
+      "continuar": "Continuar",
+      "recebeu_brilhos": "Recebeu {items} e {brilhos} Brilhos.",
+      "velho_tomo_tem_missao": "O Velho Tomo tem uma missão para você: fale com ele de novo.",
+      "mais_dica": "Mais uma dica",
+      "tchau": "Tchau"
+    },
+    "talkToMerchant": {
+      "ver_mercadorias": "Ver mercadorias",
+      "tchau": "Tchau"
+    },
+    "updateWave": {
+      "selvagens_vista_defenda_ondas": "⚔️ Selvagens à vista! Defenda {nome}: {waves} ondas.",
+      "voce_saiu_defesa_ficou": "Você saiu de {nome}: a defesa ficou para depois. Volte para recomeçar a onda.",
+      "esta_salvo_fale_quem": "🛡️ {nome} está a salvo! Fale com quem pediu ajuda.",
+      "onda_vencida_outra_vem": "Onda {n} de {total} vencida! Outra vem aí…"
+    },
+    "spawnWave": {
+      "onda": {
+        "one": "Onda {onda} de {total}: {n} {nome}!",
+        "other": "Onda {onda} de {total}: {n}× {nome}!"
+      }
+    }
+  },
+  "chefes": {
+    "bossBlock": {
+      "dorme_aqui_volte_nivel": "{nome} dorme aqui. Volte no nível {minLevel}.",
+      "fenda_esta_selada_siga": "A Fenda está selada. Siga a campanha da guia para abri-la."
+    },
+    "updateBoss": {
+      "voce_saiu_arena_volta": "Você saiu da arena. {nome} volta a dormir e se recupera."
+    },
+    "startBoss": {
+      "revanche_nivel_mais_forte": "Revanche {valor}: {nome} no nível {level}, mais forte e mais rápido.",
+      "co_op_tem_vida": "Co-op: {nome} tem +{n}% de vida."
+    },
+    "bossStep": {
+      "enfurece_golpes_especiais_vem": "{nome} enfurece! Os golpes especiais vêm mais rápidos.",
+      "fase": "{nome} — fase {valor}: {nome2}!",
+      "rugido": "RUGIDO!"
+    },
+    "summonMinions": {
+      "chamou_ajuda": "{nome} chamou ajuda!"
+    },
+    "onBossDefeated": {
+      "pontos_habilidade": "+{skillPoints} pontos de habilidade",
+      "essencia": {
+        "one": "{n} essência de {nome}",
+        "other": "{n} essências de {nome}"
+      },
+      "mochila_acima_limite": " — mochila acima do limite",
+      "revanche": " (revanche {valor})",
+      "derrotado": "{who}☠ {nome} derrotado{valor}: {lista}"
+    },
+    "offerMutation": {
+      "essencia_pulsa_altar_trocar": "A essência de {nome} pulsa no altar. Trocar {nome2} ({valor}) por {nome3}? {description} Esta parte nunca aparece em fusões.",
+      "aceitar_mutacao": "Aceitar a mutação",
+      "depois_fica_altar": "Depois (fica no altar)",
+      "mutacao_espera_altar_arena": "A mutação espera no altar da arena."
+    },
+    "applyMutation": {
+      "ramo_fechou_ponto_s": {
+        "one": "Ramo {lista} fechou: {n} ponto de volta.",
+        "other": "Ramos {lista} fecharam: {n} pontos de volta."
+      },
+      "mutacao": "Mutação: {nome}!"
+    },
+    "useAltar": {
+      "mutacao": "Mutação: {nome}",
+      "revanche_nv": "Revanche (Nv {bossLevel})",
+      "sair": "Sair",
+      "vitorias_revanche_nivel_mais": "{nome}, {toLowerCase}. Vitórias: {wins}. A revanche é no nível {bossLevel}, com mais vida e ataques mais rápidos; paga menos, mas pode dar outra peça lendária."
+    },
+    "startRift": {
+      "regra_dia": " Regra do dia: {nome}, {text}",
+      "fenda_ondas_s_nao": "Fenda {tier}: {wavesLength} ondas em {seconds} s. Não se afaste do portal.{rule}"
+    },
+    "nextRiftWave": {
+      "onda": "Onda {valor} de {wavesLength}!"
+    },
+    "updateRift": {
+      "fenda": "Fenda {tier}",
+      "onda_restante_s_s": {
+        "one": "Onda {onda} de {total} · {n} restante · {segundos} s",
+        "other": "Onda {onda} de {total} · {n} restantes · {segundos} s"
+      },
+      "tempo_acabou_fenda_fechou": "O tempo acabou e a Fenda se fechou.",
+      "voce_afastou_fenda_fechou": "Você se afastou e a Fenda se fechou.",
+      "voce_caiu_fenda_fechou": "Você caiu e a Fenda se fechou."
+    },
+    "endRift": {
+      "fenda_vencida_xp_proxima": "Fenda {tier} vencida! +{xp} XP, +{brilhos} ✦. Próxima: Fenda {valor}."
+    }
+  },
+  "combate": {
+    "thorns": {
+      "espinhos": "-{back} espinhos"
+    },
+    "refreshSpells": {
+      "barra_agora": "Na barra agora: {lista}."
+    },
+    "toggleRest": {
+      "parou_descansar": "Parou de descansar.",
+      "nao_descansar_monstro_por": "Não dá para descansar com um monstro por perto.",
+      "descansando_cura_3x_mais": "Descansando: cura 3x mais rápido. Mexa-se para parar."
+    },
+    "trainStat": {
+      "treino": "Treino: {valor} +{ups}"
+    },
+    "spellHit": {
+      "dupla": "{nome} em dupla!"
+    },
+    "bossAdapt": {
+      "acostumou_mesmo_golpe_troque": "{nome} se acostumou com o mesmo golpe: troque de habilidade!"
+    },
+    "cast": {
+      "slot_vazio_aprenda_habilidades": "Slot vazio. Aprenda habilidades em {keyText}.",
+      "sem_energia_descanse_ou": "Sem energia para {nome}. Descanse ({keyText}) ou espere.",
+      "nenhum_alvo_perto_morder": "Nenhum alvo perto para morder.",
+      "por_s": "{nome} por {n} s."
+    },
+    "toggleLock": {
+      "nenhum_selvagem_por_perto": "Nenhum selvagem por perto para travar."
+    },
+    "onBite": {
+      "esquivou": "Esquivou!",
+      "voou_alto": "Voou alto!"
+    },
+    "onDefeated": {
+      "bolsa_cheia": " (bolsa cheia)",
+      "nv_derrotado": "{who}{valor}{nome} Nv {level} derrotado: {lista}{valor2}"
+    },
+    "eliteLoot": {
+      "essencia": "essência de {nome}"
+    }
+  },
+  "combate2": {
+    "golpeAtivoC2": {
+      "contra_golpe": "Contra-golpe!"
+    },
+    "defenderC2": {
+      "aparou": "Aparou!",
+      "guarda": "Guarda",
+      "esquiva_perfeita": "Esquiva perfeita!"
+    },
+    "reacaoNoGolpeC2": {
+      "reacao_descoberta": "Reação descoberta: {nome}! {texto}"
+    },
+    "antesDoGolpeC2": {
+      "sumiu_nevoa": "Sumiu na névoa",
+      "imune": "Imune",
+      "reacao_descoberta": "Reação descoberta: {nome}! {texto}",
+      "reflexo": "Reflexo!",
+      "guarda_quebrada": "Guarda quebrada!",
+      "bloqueou": "Bloqueou"
+    },
+    "passoBandosC2": {
+      "cura": "✚ cura",
+      "cura_interrompida": "cura interrompida",
+      "ao_ataque": "♛ Ao ataque!",
+      "fogem": "fogem!",
+      "devolvido": "Devolvido!"
+    },
+    "bloqueioDoChefeNovo": {
+      "sem_jogo": "sem jogo",
+      "dorme_aqui_volte_nivel": "{nome} dorme aqui. Volte no nível {minNivel}."
+    },
+    "acordarChefeNovo": {
+      "nv": "{nome}, {toLowerCase} (Nv {nivel}).",
+      "dica": "Dica: {valor}"
+    },
+    "eventosDoChefeNovo": {
+      "perdeu_postura_bata_agora": "{nome} perdeu a postura: bata agora!",
+      "fase": "{nome} — fase {valor}: {nome2}!",
+      "rugido": "RUGIDO!",
+      "sumiu_nevoa_bote_so": "{nome} sumiu na névoa. O bote só se evita com esquiva!",
+      "revelada": "Revelada!",
+      "levantou_voo_esquive_mergulho": "{nome} levantou voo. Esquive o mergulho na hora certa para cravá-lo no chão.",
+      "cravou_chao": "{nome} cravou no chão!",
+      "escudo_luz_so_reacao": "Escudo de luz: só uma reação elemental o quebra.",
+      "escudo_quebrou": "O escudo quebrou!",
+      "reflexos_aparar_reacoes_quebram": "Reflexos! Aparar e reações quebram as cópias.",
+      "guarda_quebrada": "Guarda quebrada!"
+    },
+    "passoChefeNovo": {
+      "voce_saiu_arena_volta": "Você saiu da arena. {nome} volta a descansar e se recupera."
+    },
+    "impactoDoChefeNovo": {
+      "devolvido": "-{n} devolvido"
+    },
+    "chefeNovoDerrotado": {
+      "pontos_habilidade": "+{skillPoints} pontos de habilidade",
+      "essencia": {
+        "one": "{n} essência de {nome}",
+        "other": "{n} essências de {nome}"
+      },
+      "mochila_acima_limite": " — mochila acima do limite",
+      "novo": " (de novo)",
+      "vitoria_sobre": "{who}☠ Vitória sobre {nome}{valor}: {lista}"
+    },
+    "encerrarChefeNovo": {
+      "dica": "Dica: {valor}"
+    }
+  },
+  "comum": {
+    "sandboxPoints": {
+      "clareira": {
+        "label": "Clareira (início)"
+      },
+      "campos": {
+        "label": "Campos de Verdelume"
+      },
+      "gelido": {
+        "label": "Ermos Gélidos"
+      },
+      "brasa": {
+        "label": "Dunas de Brasa"
+      }
+    },
+    "conditionToast": {
+      "faminto": {
+        "0": "Está com fome. Coma algo da bolsa (comer)."
+      },
+      "inanicao": {
+        "0": "Inanição! Está perdendo vida."
+      },
+      "sedento": {
+        "0": "Está com sede. Beba (beber) ou entre num lago."
+      },
+      "desidratado": {
+        "0": "Desidratado! Está perdendo vida. Procure água."
+      },
+      "frio": {
+        "0": "Está com frio. A regeneração caiu."
+      },
+      "hipotermia": {
+        "0": "Hipotermia! Saia do frio."
+      },
+      "calor": {
+        "0": "Está com calor. A sede aumenta."
+      },
+      "hipertermia": {
+        "0": "Superaquecido! Procure água ou um lugar fresco."
+      }
+    },
+    "boardSpeaker": {
+      "name": "Quadro de avisos",
+      "role": "Pedidos do dia"
+    }
+  },
+  "conteudo": {
+    "montarConteudo": {
+      "previa_seu_monstro_ao": "A prévia é o seu monstro, ao lado: cada mudança aparece nele na hora. Salve para ficar.",
+      "aparencia": "Aparência",
+      "companheiro": "Companheiro",
+      "receitas": "Receitas",
+      "moradores": "Moradores",
+      "diario_lore": "Diário de lore",
+      "desafios": "Desafios",
+      "placar": "Placar",
+      "aventura": "Aventura"
+    },
+    "ajudarSelvagemAqui": {
+      "esse_selvagem_ja_foi": "Esse selvagem já foi embora.",
+      "ficou_grato_agora_anda": "{nome} ficou grato e agora anda com você.",
+      "tela_companheiro": "{message} (tela Companheiro)"
+    },
+    "rotuloConteudo": {
+      "cozinhar": "{valor}: cozinhar",
+      "cozinhar2": "Cozinhar",
+      "ajudar": "Ajudar ({toLowerCase}: {nome})",
+      "ajudar2": "Ajudar",
+      "usar": "Usar"
+    },
+    "avisarAfinidade": {
+      "amizade_subiu_5_coracoes": "♥ Amizade com {nome} subiu: {coracoes} de 5 corações!",
+      "tem_historia_nova_contar": "{nome} tem uma história nova para contar (Moradores)."
+    },
+    "opcoesDaConversa": {
+      "amizade": "Amizade ♥"
+    },
+    "opcoesDaEscolha": {
+      "essa_escolha_ainda_nao": "Essa escolha ainda não está aberta."
+    },
+    "recompensasConteudo": {
+      "afinidade": "+{n} de afinidade com {nome}"
+    },
+    "mostrarEpilogo": {
+      "epilogo": "Epílogo"
+    },
+    "passo": {
+      "fim_campanha_mundo_continua": "Fim da campanha. O mundo continua: o Novo Jogo+ está no menu de pausa.",
+      "fim": "Fim",
+      "continuar": "Continuar"
+    },
+    "nomeDoFalante": {
+      "eco": "Eco"
+    },
+    "menuDaFenda": {
+      "entrar_fenda": "Entrar na Fenda {proxima}",
+      "desafios": "Desafios",
+      "voltar": "Voltar"
+    },
+    "podeComecarModo": {
+      "desafios_sao_jogador_so": "Os desafios são de um jogador só.",
+      "termine_luta_agora_primeiro": "Termine a luta de agora primeiro."
+    },
+    "iniciarDesafioSemanal": {
+      "vale_placar": "Vale para o placar.",
+      "treino_nao_conta": "Treino: não conta.",
+      "desafio_semana_ondas_s": "Desafio da semana: {icone} {nome}. {texto} {ondasLength} ondas em {segundos} s. {valor}"
+    },
+    "iniciarSemFim": {
+      "regras": " Regras: {mods}.",
+      "fenda_sem_fim_andar": "Fenda sem fim, andar {andar}: {wavesLength} ondas em {seconds} s.{valor}"
+    },
+    "nomeDoModoFenda": {
+      "fenda": "Fenda",
+      "desafio_semana": "Desafio da semana{valor}",
+      "fenda_sem_fim_andar": "Fenda sem fim · andar {andar}"
+    },
+    "fimDoModoFenda": {
+      "lugar_placar": ", {pos}º lugar no placar",
+      "desafio_semana_pontos": "Desafio da semana: {pontos} pontos{valor}.",
+      "treino_desafio_pontos_nao": "Treino do desafio: {pontos} pontos (não conta para o placar).",
+      "andar_vencido_xp_descendo": "Andar {andar} vencido! +{xp} XP, +{brilhos} ✦. Descendo para o andar {valor}…",
+      "fenda_sem_fim_andar": {
+        "one": "Fenda sem fim: {n} andar vencido{valor2}.",
+        "other": "Fenda sem fim: {n} andares vencidos{valor2}."
+      },
+      "fenda_sem_fim_caiu": "Fenda sem fim: caiu no primeiro andar."
+    },
+    "iniciarCorridaDeChefes": {
+      "corrida_chefes_chefes_seguidos": "Corrida de chefes: {BOSS_IDSLength} chefes seguidos, contra o relógio. Um quarto da vida volta entre um e outro."
+    },
+    "fimDaLutaDaCorrida": {
+      "chefe_s_proximo_vem": "Chefe {indice} de {ordemLength} em {seg} s. O próximo vem aí!"
+    },
+    "fecharCorridaDeChefes": {
+      "lugar_placar": ", {pos}º lugar no placar",
+      "corrida_chefes_completa": "Corrida de chefes completa em {n}:{padStart}{valor}!",
+      "corrida_chefes_encerrada_so": "Corrida de chefes encerrada ({vitorias} de {ordemLength}). Só a corrida completa vai para o placar."
+    },
+    "atualizarHud": {
+      "desmaiado_volta_s": "desmaiado · volta em {n} s"
+    },
+    "passoDoCompanheiro": {
+      "levantou_voltou_seu_lado": "{nome} se levantou e voltou para o seu lado.",
+      "desmaiou_volta_s": "{nome} desmaiou! Volta em {desmaio} s."
+    },
+    "conteudo": {
+      "receita": " (e uma receita!)",
+      "pagina_nova_diario_lore": "📜 Página nova no diário de lore: {dTitulo}{valor}"
+    }
+  },
+  "coop": {
+    "coopView": {
+      "nv": "{nome} · Nv {level}",
+      "vazio_monstro_novo": "vazio (monstro novo)",
+      "teclado_mouse_controles_livres": "teclado, mouse e controles livres",
+      "rede_local": "rede local",
+      "save_aparelho_dele": "save no aparelho dele",
+      "teste_nao_salva": "teste, não salva",
+      "controle": "Controle {valor}"
+    },
+    "joinGuest": {
+      "tela_dividida_nao_existe": "A tela dividida não existe no celular.",
+      "comece_partida_antes": "Comece uma partida antes.",
+      "jogo_esta_cheio": "O jogo está cheio.",
+      "esse_controle_ja_tem": "Esse controle já tem dono.",
+      "monstros_teste_so_sandbox": "Monstros de teste só no sandbox.",
+      "parceiro": "Parceiro {valor}",
+      "sandbox_so_monstros_teste": "No sandbox, só monstros de teste (o sandbox não mexe nos saves).",
+      "esse_save_ja_esta": "Esse save já está no jogo.",
+      "parceiro2": "Parceiro {source}",
+      "entrou_nv": "{tag} entrou: {nome} (Nv {level})."
+    },
+    "leaveGuest": {
+      "saiu_jogo": "{tag} saiu do jogo."
+    },
+    "onGuestAction": {
+      "menus_ficam_j1": "{tag}: os menus ficam com o J1."
+    },
+    "knockOut": {
+      "caiu_parceiro_perto_por": "{tag} {nome} caiu! Um parceiro perto por 3 s reergue."
+    },
+    "updateDowned": {
+      "voltou_luta": "{tag} {nome} voltou à luta!"
+    },
+    "tryStartDuel": {
+      "duelo_pelo_menos_dois": "Duelo: pelo menos dois jogadores dentro do ringue.",
+      "duelo_sair_ringue_desistir": "Duelo: {lista}! Sair do ringue é desistir. Começa em 3…"
+    },
+    "updateDuel": {
+      "lutem": "Lutem!",
+      "saiu_ringue_desistiu": "{tag} saiu do ringue e desistiu."
+    },
+    "endDuel": {
+      "venceu_duelo": "🏆 {tag} {nome} venceu o duelo!",
+      "duelo_sem_vencedor": "Duelo sem vencedor."
+    },
+    "duelDamage": {
+      "esquivou": "Esquivou!"
+    }
+  },
+  "entrada": {
+    "updateHint": {
+      "clique_tela_controlar_camera": "Clique na tela para controlar a câmera"
+    },
+    "onAction": {
+      "nada_comer_bolsa": "Nada para comer na bolsa.",
+      "nada_beber_bolsa": "Nada para beber na bolsa."
+    }
+  },
+  "evolucao": {
+    "showOffers": {
+      "muda_linhagem": "Muda para a linhagem {nome}."
+    },
+    "pickMutation": {
+      "ramo_fechou_ponto_s": {
+        "one": "Ramo {lista} fechou: {n} ponto de volta.",
+        "other": "Ramos {lista} fecharam: {n} pontos de volta."
+      }
+    },
+    "finishEvolution": {
+      "esta_mais_forte_veja": "{name} está mais forte. Veja a genealogia ({keyText})."
+    }
+  },
+  "fluxo": {
+    "newGame": {
+      "tres_slots_estao_uso": "Os três slots estão em uso. Escolha qual substituir com \"Novo jogo\"."
+    },
+    "beginAdventure": {
+      "chegou_ao_mundo_linhagem": "{nome} chegou ao mundo. Linhagem {lineage}.",
+      "sandbox_aperte_f1_ou": "Sandbox: aperte F1 (ou Pausa › Painel) para mudar qualquer coisa.",
+      "fale_velho_tomo_direita": "Fale com o Velho Tomo, à direita da fogueira."
+    },
+    "continueGame": {
+      "bem_vindo_volta": "Bem-vindo de volta, {nome}!"
+    },
+    "exportSlot": {
+      "slot_exportado": "Slot {slot} exportado."
+    },
+    "toTitle": {
+      "quem_hospeda_saiu_jogo": "Quem hospeda saiu do jogo."
+    },
+    "askNgPlus": {
+      "novo_jogo_ciclo": "Novo Jogo+ (ciclo {valor})",
+      "missoes_reputacao_chefes_recomecam": "As missões, a reputação e os chefes recomeçam, com selvagens {ngLevelBonus} níveis acima e mais vida. {nome} mantém nível, corpo, habilidades, equipamento, bolsa e Brilhos; o mapa, os totens, o bestiário, as conquistas, o recorde das Fendas e as obras das aldeias ficam.",
+      "comecar_novo_jogo": "Começar o Novo Jogo+"
+    },
+    "beginNgPlus": {
+      "novo_jogo_mundo_ficou": "Novo Jogo+ {cycle}: o mundo ficou mais forte. Fale com o Velho Tomo para recomeçar a história."
+    }
+  },
+  "heroi": {
+    "updateMonster": {
+      "efeito_acabou": "{valor}: o efeito acabou.",
+      "descobriu_xp": "Descobriu: {nome} (+{xp} XP)"
+    },
+    "grantXp": {
+      "chegou_ao_nivel": "{nome} chegou ao nível {level}!"
+    },
+    "faint": {
+      "voce_desmaiou_defesa_aldeia": "Você desmaiou: a defesa da aldeia ficou para depois.",
+      "perdeu_brilhos": " (perdeu {lost} Brilhos)",
+      "desmaiou_acordou_beira_arena": "{who}{nome} desmaiou e acordou na beira da arena{valor}. {nome2} voltou ao início da fase {valor2}.",
+      "desmaiou_acordou_clareira": "{who}{nome} desmaiou e acordou na clareira{valor}."
+    },
+    "moveHero": {
+      "sem_voo_lugar_fechado": "Sem voo em lugar fechado.",
+      "parou_descansar": "{who}Parou de descansar."
+    }
+  },
+  "mapa31": {
+    "nomeDaCelula": {
+      "L": {
+        "rotulo": "Puxar a alavanca",
+        "toque": "Alavanca"
+      },
+      "F": {
+        "rotulo": "Pegar a carga da fonte",
+        "toque": "Fonte"
+      },
+      "G": {
+        "rotulo": "Derreter o gelo (fogo)",
+        "toque": "Gelo"
+      },
+      "V": {
+        "rotulo": "Queimar o cipó (fogo)",
+        "toque": "Cipó"
+      },
+      "R": {
+        "rotulo": "Erguer a ponte de pedra (terra)",
+        "toque": "Ponte"
+      },
+      "T": {
+        "rotulo": "Ligar a turbina (vento)",
+        "toque": "Turbina"
+      },
+      "C": {
+        "rotulo": "Acender o cristal (luz)",
+        "toque": "Cristal"
+      },
+      "$": {
+        "rotulo": "Abrir o baú",
+        "toque": "Baú"
+      }
+    },
+    "lugarDoHud": {
+      "carga": "{nome} · carga de {nome2}"
+    },
+    "interagivelDoMapa31": {
+      "sair_toca": "Sair da Toca",
+      "sair_casa": "Sair da casa",
+      "sair": "Sair",
+      "decorar_toca": "Decorar a Toca",
+      "decorar": "Decorar",
+      "pegar_ovo_ninho": "Pegar o ovo do ninho",
+      "ovo": "Ovo",
+      "concluida": " (concluída)",
+      "entrar": "Entrar: {nome}{feita}",
+      "entrar2": "Entrar",
+      "entrar_toca": "Entrar na Toca",
+      "toca": "Toca",
+      "entrar_casa": "Entrar na casa"
+    },
+    "interagivelDaMasmorra": {
+      "sair_masmorra": "Sair da masmorra",
+      "sair": "Sair"
+    },
+    "usarNaMasmorra": {
+      "precisa_pegue_carga_numa": "Precisa de {valor}: pegue a carga numa fonte ou aprenda uma magia desse elemento.",
+      "nada_acontece": "Nada acontece.",
+      "bau": "Baú: {lista}.",
+      "bau_esta_vazio_ja": "O baú está vazio (já foi aberto antes).",
+      "carga_use_numa_peca": "Carga de {nome}: use numa peça que pede esse elemento.",
+      "alavanca_ligada": "Alavanca ligada.",
+      "alavanca_desligada": "Alavanca desligada."
+    },
+    "pegarOvo": {
+      "guardiao_ninho_nao_deixa": "O guardião do ninho não deixa. Afaste-o primeiro.",
+      "ovo_guardado_toca_total": "Ovo do {nome} guardado na Toca ({ovos} no total). Ovos liberam peças da Toca."
+    },
+    "entrarNoEspaco": {
+      "agora_nao_entrar_termine": "Agora não dá para entrar: termine o que está acontecendo lá fora.",
+      "casa_aldeia": "Casa da aldeia",
+      "toca_monstro": "Toca do monstro",
+      "concluida_portas_estao_abertas": "{nome}: concluída, as portas estão abertas.",
+      "pista": "Pista: {dica}",
+      "sua_toca_use_achar": "A sua Toca. Use o que achar e forjar para decorar; descansar aqui cura mais."
+    },
+    "atualizarMasmorra": {
+      "concluida_abra_bau_volte": "{nome} concluída! Abra o baú e volte quando quiser: as portas ficam abertas."
+    },
+    "loreDaSala": {
+      "receita": " (e uma receita!)",
+      "pagina_nova_diario_lore": "📜 Página nova no diário de lore: {dTitulo}{valor}"
+    },
+    "eventosPorPerto": {
+      "chuva_meteoros_esta_noite": "Chuva de meteoros esta noite, a uns {dist} m daqui ({nomeDoBioma}). Onde caem fica Minério Estelar.",
+      "bando_migra": "Um bando de {nome} migra de {nomeDoBioma} para {nomeDoBioma2}.",
+      "guarda": "Um {nome} guarda o {nome2}."
+    }
+  },
+  "menus": {
+    "finishTraining": {
+      "afinidade": " · afinidade com {nome} +{n}",
+      "treino_guardado": "Treino guardado",
+      "hoje": " ({n}% hoje)",
+      "xp": "{valor} {valor2} em {nome}: {n} {unit}. {valor3}{aff} · +{xp} XP{valor4}."
+    },
+    "pauseGame": {
+      "treino_cancelado": "Treino cancelado."
+    },
+    "renderActionBar": {
+      "golpe_leve": "Golpe leve",
+      "golpe_pesado": "Golpe pesado",
+      "vazio": "Vazio",
+      "esquivar": "Esquivar",
+      "aparar": "Aparar",
+      "descansar": "Descansar",
+      "comer": "Comer",
+      "beber": "Beber",
+      "interagir": "Interagir"
+    }
+  },
+  "missoes": {
+    "questOption": {
+      "missoes": "Missões ({n})"
+    },
+    "offerQuests": {
+      "depois": " Depois: {wait}.",
+      "ha_fazer": "O que há para fazer:{valor}",
+      "nenhum_pedido_novo_hoje": "Nenhum pedido novo hoje. Volte amanhã: o quadro muda a cada dia.",
+      "ainda_nao_tenho_nada": "Ainda não tenho nada para você. Depois: {wait}.",
+      "por_enquanto_nada_obrigado": "Por enquanto, nada. Obrigado por perguntar.",
+      "voltar": "Voltar"
+    },
+    "offerQuest": {
+      "objetivo_recompensa": "{intro} — Objetivo: {summary} Recompensa: {rewardText}.",
+      "aceitar": "Aceitar",
+      "agora_nao": "Agora não"
+    },
+    "rewardText": {
+      "ponto_habilidade": {
+        "one": "{n} ponto de habilidade",
+        "other": "{n} pontos de habilidade"
+      },
+      "reputacao": "+{n} reputação ({nome})"
+    },
+    "deliver": {
+      "missao_entregue_xp": "Missão entregue: {dTitle}. +{xp} XP, +{valor} ✦{valor2}.",
+      "tenho_mais": "Tenho mais uma",
+      "tem_mais_alguma_coisa": "Tem mais alguma coisa?",
+      "nada": "De nada!"
+    },
+    "speak": {
+      "quadro": "Quadro de {nome}",
+      "pedidos_aldeia": "pedidos da aldeia"
+    },
+    "questReady": {
+      "pronto_volte": "✔ {dTitle}: pronto! Volte para {giverName}."
+    },
+    "updateEscortModel": {
+      "pipo": "🎒 Pipo"
+    },
+    "refreshQuestHud": {
+      "pipo": "Pipo",
+      "dia": "{valor} {clockText} · Dia {valor2}"
+    }
+  },
+  "montagem": {
+    "montarTelas": {
+      "dicas_vao_aparecer_novo": "As dicas vão aparecer de novo.",
+      "aprendido": "Aprendido.",
+      "por_brilhos": " por {cost} Brilhos",
+      "ponto_s_devolvido_s": {
+        "one": "{n} ponto devolvido{valor}.",
+        "other": "{n} pontos devolvidos{valor}."
+      },
+      "missao_abandonada_pode_aceitar": "Missão abandonada. Pode aceitar de novo com quem a deu."
+    },
+    "ligarEventos": {
+      "controle_conectado": "Controle {valor} conectado."
+    }
+  },
+  "mundo": {
+    "buildVillage": {
+      "bancada": "⚒️ Bancada",
+      "forja": "Forja"
+    },
+    "buildWorldPlaces": {
+      "quadro_avisos": "📜 Quadro de avisos",
+      "pedidos": "📋 Pedidos",
+      "ringue_duelo": "⚔ Ringue de duelo"
+    },
+    "updateWorld": {
+      "pipo_ficou_tras_espera": "Pipo ficou para trás e espera. Volte até ele.",
+      "totem_aceso_viagem_rapida": "🔥 Totem aceso: {nome}. Viagem rápida pelo mapa ({keyText}).",
+      "descobriu": "Descobriu: {nome}.",
+      "bestiario_registrado": "Bestiário: {nome} registrado ({keyText}).",
+      "novo_dia_quadro_avisos": "Novo dia: o quadro de avisos da clareira tem pedidos novos.",
+      "anoiteceu_selvagens_ficam_mais": "🌙 Anoiteceu: os selvagens ficam mais atentos e faz mais frio.",
+      "amanheceu": "🌅 Amanheceu.",
+      "mata_sede_fortalece_agua": ": mata a sede, fortalece Água e enfraquece Fogo"
+    },
+    "fastTravel": {
+      "pipo_tem_medo_totens": "O Pipo tem medo dos totens. Leve-o a pé.",
+      "ha_selvagem_bravo_por": "Há um selvagem bravo por perto: não dá para viajar agora.",
+      "viajou": "Viajou para {nome}."
+    }
+  },
+  "perfil": {
+    "checkProfile": {
+      "recompensa_nova_conquistas": " 🎁 Recompensa nova em Conquistas.",
+      "conquista": "{icon} Conquista {valor}: {nome}!{valor2}"
+    }
+  },
+  "rede": {
+    "openLanHost": {
+      "gere_convite_primeiro": "Gere o convite primeiro.",
+      "jogo_esta_cheio": "O jogo está cheio.",
+      "essa_resposta_nao_esta": "Essa resposta não está completa. Copie de novo, inteira.",
+      "nao_deu_usar_essa": "Não deu para usar essa resposta."
+    },
+    "joinRemote": {
+      "versoes_diferentes_jogo_atualizem": "Versões diferentes do jogo: atualizem a página nos dois aparelhos.",
+      "sala_fechou": "A sala fechou.",
+      "sala_esta_cheia": "A sala está cheia.",
+      "save_desse_monstro_nao": "O save desse monstro não pôde ser lido.",
+      "nv_entrou_pela_rede": "{tag} {nome} (Nv {level}) entrou pela rede.",
+      "pode_fechar_esta_tela": "{msg} Pode fechar esta tela."
+    },
+    "dropRemote": {
+      "saiu_sala": "{tag} saiu da sala."
+    },
+    "openLanJoin": {
+      "nv": "{nome} · Nv {level}",
+      "este_navegador_nao_faz": "Este navegador não faz conexões diretas (WebRTC).",
+      "esse_codigo_sala_nao": "Esse código de sala não está completo. Copie de novo, inteiro.",
+      "conectado_entrando_mundo": "Conectado! Entrando no mundo…",
+      "conexao_sala_caiu": "A conexão com a sala caiu.",
+      "nao_deu_ler_convite": "Não deu para ler o convite."
+    },
+    "onHostMessage": {
+      "sala_fechou": "A sala fechou."
+    },
+    "enterRoom": {
+      "save_desse_monstro_sumiu": "O save desse monstro sumiu.",
+      "sala_como_j_mundo": "Na sala como J{valor}. O mundo, as missões e a hora são de quem hospeda."
+    },
+    "applySnapshot": {
+      "quem_hospeda_pausou_jogo": "Quem hospeda pausou o jogo.",
+      "jogo_voltou": "O jogo voltou."
+    },
+    "netAction": {
+      "sala_outra_pessoa_menus": "Na sala de outra pessoa, os menus do monstro ficam para quando você jogar o seu save."
+    }
+  },
+  "sandbox": {
+    "sandboxSections": {
+      "monstro": "Monstro",
+      "nivel": "Nível",
+      "nivel_aplicado_stats_recalculados": "Nível {level} aplicado (stats recalculados).",
+      "curar_tudo": "Curar tudo",
+      "vida_energia_fome_sede": "Vida, energia, fome, sede e temperatura cheias.",
+      "forcar_evolucao_agora": "Forçar evolução agora",
+      "afinidade_elemental": "Afinidade elemental",
+      "essencias_proxima_mesclagem": "Essências (para a próxima mesclagem)",
+      "essencia": "Essência de {nome} = {n}.",
+      "cuidado_desmaios": "Cuidado e desmaios",
+      "cuidado": "Cuidado",
+      "desmaios": "Desmaios",
+      "desmaios2": "Desmaios = {desmaios}.",
+      "itens_brilhos": "Itens e Brilhos",
+      "brilhos": "Brilhos",
+      "brilhos2": "Brilhos = {wallet}.",
+      "qtd": "Qtd.",
+      "dar": "Dar",
+      "bolsa_esta_cheia": "A bolsa está cheia.",
+      "equipamento_forja": "Equipamento e forja",
+      "dar_peca": "Dar peça",
+      "mochila_equipamentos_esta_cheia": "A mochila de equipamentos está cheia.",
+      "encaixe_s": {
+        "one": "+ {gearName} ({nome}, {n} encaixe).",
+        "other": "+ {gearName} ({nome}, {n} encaixes)."
+      },
+      "aprender_todos_moldes": "Aprender todos os moldes",
+      "molde_s_aprendido_s": {
+        "one": "{n} molde aprendido.",
+        "other": "{n} moldes aprendidos."
+      },
+      "ja_conhece_todos": "Já conhece todos.",
+      "materiais_forja_10_cada": "Materiais da forja (10 de cada)",
+      "10_cada_material": "+10 de cada material.",
+      "ir_forja": "Ir à forja",
+      "bancada_malho": "Na bancada do Malho.",
+      "monstros_selvagens": "Monstros selvagens",
+      "criar_frente": "Criar na frente",
+      "nivel_criado": "{nome} nível {level} criado.",
+      "remover_todos": "Remover todos",
+      "selvagens_removidos": "Selvagens removidos.",
+      "elites_chefes": "Elites e chefes",
+      "criar_elite": "Criar elite",
+      "elite": "Elite: {nome} ({lista}).",
+      "nao_deu_criar": "Não deu para criar.",
+      "ir": "Ir: {nome}",
+      "beira": "Na beira de {nome}.",
+      "encerrar_luta": "Encerrar luta",
+      "luta_encerrada": "Luta encerrada.",
+      "zerar_vitorias": "Zerar vitórias",
+      "vitorias_mutacoes_pendentes_zeradas": "Vitórias e mutações pendentes zeradas.",
+      "mundo_trapacas": "Mundo e trapaças",
+      "teleportado": "Teleportado: {ptLabel}.",
+      "modo_deus_nao_toma": "Modo deus (não toma dano)",
+      "congelar_fome_sede_temperatura": "Congelar fome, sede e temperatura",
+      "mostrar_area_acerto_selvagens": "Mostrar área de acerto dos selvagens",
+      "mostrar_fps": "Mostrar FPS",
+      "velocidade_tempo": "Velocidade do tempo",
+      "mundo_vivo_missoes_tempo": "Mundo vivo (missões, tempo, aldeias)",
+      "hora_dia": "Hora do dia",
+      "clima_automatico": "Clima automático",
+      "clima_automatico_muda_cada": "Clima automático (muda a cada 4 minutos por bioma).",
+      "clima": "Clima: {nome}.",
+      "reputacao": "Reputação: {nome}",
+      "completar_missoes_ativas": "Completar missões ativas",
+      "missao_oes_pronta_s": {
+        "one": "{n} missão pronta: entregue para quem pediu.",
+        "other": "{n} missões prontas: entregue para quem pediu."
+      },
+      "nenhuma_missao_ativa": "Nenhuma missão ativa.",
+      "revelar_mapa": "Revelar o mapa",
+      "mapa_revelado": "Mapa revelado.",
+      "acender_todos_totens": "Acender todos os totens",
+      "todos_totens_acesos_viaje": "Todos os totens acesos: viaje pelo mapa ({keyText}).",
+      "teleportado2": "Teleportado: {nome}.",
+      "ir_ao_quadro": "Ir ao quadro",
+      "quadro_avisos": "No quadro de avisos.",
+      "sandbox": "Sandbox",
+      "recomecar_sandbox_novo_monstro": "Recomeçar sandbox (novo monstro)"
+    },
+    "sandboxForceEvolution": {
+      "ja_fez_4_mesclagens": "Já fez as 4 mesclagens."
+    }
+  },
+  "qualidadeAutomatica": {
+    "qualidadeAutomatica": {
+      "jogo_estava_lento_qualidade": "O jogo estava lento: qualidade ajustada para {valor}."
+    }
+  },
+  "voo": {
+    "eventos": {
+      "sem_folego": "Sem fôlego"
+    }
+  },
+  "game": {
+    "frame": {
+      "mesclagem_pronta_ela_acontece": "Mesclagem pronta! Ela acontece quando você jogar o seu save fora da sala."
+    }
+  },
+  "trainingField": {
+    "fixo": {
+      "runas": "Runas"
+    },
+    "updateLabels": {
+      "treino": "Treino de {trains}"
+    },
+    "onAction": {
+      "combo": "Combo!"
+    },
+    "onSpell": {
+      "fraco": "fraco…"
+    },
+    "renderHud": {
+      "comeca": "Começa em {n}…",
+      "em": " · {valor} em {nextAt}",
+      "cada_passo_s": " (cada passo em {COMBO_WINDOW} s)",
+      "memorize": "Memorize: {lista}",
+      "sua_vez": "Sua vez: {lista}",
+      "errou_sequencia": "Errou a sequência."
+    }
+  },
+  "combatScene": {
+    "addView": {
+      "nv": "Nv {level}"
+    },
+    "hit": {
+      "imune": "Imune"
+    }
+  }
+}

@@ -1,6 +1,18 @@
 import { clamp } from '../core/math';
 import { hashCell, mulberry32, type Rng } from '../core/rng';
-import { BRANCH_LABEL, EMPTY_PARTS, EXCLUSIVE_PARTS, gene, PART_SLOT_LABEL, PART_SLOTS, partsOfSlot, PARTS, type PartDef, type PartGene, type PartSlot } from '../data/body';
+import {
+  BRANCH_LABEL,
+  EMPTY_PARTS,
+  EXCLUSIVE_PARTS,
+  gene,
+  PART_SLOT_LABEL,
+  PART_SLOTS,
+  partsOfSlot,
+  PARTS,
+  type PartDef,
+  type PartGene,
+  type PartSlot,
+} from '../data/body';
 import { ELEMENTS, STAT_IDS, STAT_LABEL, type ElementId, type StatId } from '../data/elements';
 import { LINEAGES } from '../data/lineages';
 import { LINEAGE_LOOK } from './body';
@@ -19,13 +31,14 @@ import {
 } from './evolution';
 import { bodyStage, maxHpFor, speciesOf, type MonsterState } from './monster';
 
+import { t, L, ativarTextos } from '../i18n';
 /** Levels of the four merges. Merges 1 and 2 also change the archetype; 3 and 4 refine the body. */
 export const MERGE_LEVELS = [5, 9, 15, 22] as const;
 export const MAX_MERGES = MERGE_LEVELS.length;
 export const OFFERS_PER_MERGE = 3;
 
 /** Title added to the archetype name after the third and fourth merges. */
-const STAGE_TITLE: Record<number, string> = { 4: 'Desperto', 5: 'Ancestral' };
+const STAGE_TITLE: Record<number, string> = { 4: L('sistemas.merge.stageTitle.4'), 5: L('sistemas.merge.stageTitle.5') };
 
 /** Parts that grow on well-kept monsters, and on those with a hard life. */
 const NOBRE_PARTS = new Set(['coroa', 'asas', 'leque', 'elmo', 'galhada', 'carapaca', 'nadadeira', 'barbatana', 'antenas']);
@@ -97,29 +110,29 @@ export function partWeights(m: MonsterState, slot: PartSlot): Weighted[] {
       if (part.element) {
         const a = m.affinity[part.element];
         weight *= 1 + a / 25;
-        if (a >= 15) reasons.push(`Afinidade com ${ELEMENTS[part.element].name}.`);
+        if (a >= 15) reasons.push(t('sistemas.merge.partWeights.afinidade', { nome: ELEMENTS[part.element].name }));
         if (essence && essence === part.element) {
           weight *= 2.5;
-          reasons.push(`Essência de ${ELEMENTS[essence].name} guardada.`);
+          reasons.push(t('sistemas.merge.partWeights.essencia_guardada', { nome: ELEMENTS[essence].name }));
         }
       }
       if ((part.bonus[best] ?? 0) > 0) {
         weight *= 1.6;
-        reasons.push(`Combina com ${STAT_LABEL[best]} em destaque.`);
+        reasons.push(t('sistemas.merge.partWeights.combina_destaque', { valor: STAT_LABEL[best] }));
       }
       if (temper === 'nobre' && NOBRE_PARTS.has(part.id)) {
         weight *= 2;
-        reasons.push('Cresce em quem é bem cuidado.');
+        reasons.push(t('sistemas.merge.partWeights.cresce_quem_bem_cuidado'));
       }
       if (temper === 'bravio' && BRAVIO_PARTS.has(part.id)) {
         weight *= 2;
-        reasons.push('A vida dura deixou essa marca.');
+        reasons.push(t('sistemas.merge.partWeights.vida_dura_deixou_essa'));
       }
       if (lineageParts.has(part.id)) {
         weight *= 1.5;
-        reasons.push(`Típico da linhagem ${LINEAGES[m.lineage].name}.`);
+        reasons.push(t('sistemas.merge.partWeights.tipico_linhagem', { nome: LINEAGES[m.lineage].name }));
       }
-      if (reasons.length === 0) reasons.push('Uma mutação ao acaso.');
+      if (reasons.length === 0) reasons.push(t('sistemas.merge.partWeights.mutacao_ao_acaso'));
       return { part, weight, reasons };
     });
 }
@@ -152,10 +165,10 @@ function toOffer(m: MonsterState, w: Weighted, rng: Rng): MergeOffer {
   const reasons = [...w.reasons];
   if (essence && w.part.element !== essence && rng() < 0.5) {
     element = essence;
-    reasons.push(`Infundida com ${ELEMENTS[essence].name}.`);
+    reasons.push(t('sistemas.merge.toOffer.infundida', { nome: ELEMENTS[essence].name }));
   } else if (m.affinity[strong] >= AFFINITY_ELEMENTAL && strong !== w.part.element && rng() < 0.4) {
     element = strong;
-    reasons.push(`Tingida por ${ELEMENTS[strong].name}.`);
+    reasons.push(t('sistemas.merge.toOffer.tingida_por', { nome: ELEMENTS[strong].name }));
   }
   const bonus: Partial<Record<StatId, number>> = {};
   for (const [st, n] of Object.entries(w.part.bonus) as Array<[StatId, number]>) bonus[st] = n * tier;
@@ -306,3 +319,6 @@ export function offerLabel(o: MergeOffer): string {
 }
 
 export const branchLabel = (b: string | null): string | null => (b ? (BRANCH_LABEL[b] ?? b) : null);
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(MERGE_LEVELS, MAX_MERGES, OFFERS_PER_MERGE, STAGE_TITLE, NOBRE_PARTS, BRAVIO_PARTS);

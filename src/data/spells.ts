@@ -1,5 +1,6 @@
 import type { ElementId } from './elements';
 
+import { L, ativarTextos } from '../i18n';
 /**
  * Every active skill uses this shape: the element spells and the body skills (phase 9).
  * projetil: flies forward; area: ring around the monster; cura: heals + hurts around; dreno: bite that heals;
@@ -49,9 +50,9 @@ export const SPELLS: Record<ElementId, SpellDef> = {
   fogo: {
     id: 'bolaDeFogo',
     element: 'fogo',
-    name: 'Bola de Fogo',
+    name: L('criaturas.spells.fogo.bolaDeFogo.name'),
     icon: '🔥',
-    description: 'Projétil que queima o alvo por alguns segundos.',
+    description: L('criaturas.spells.fogo.bolaDeFogo.description'),
     kind: 'projetil',
     cost: 12,
     cooldown: 1.2,
@@ -64,9 +65,9 @@ export const SPELLS: Record<ElementId, SpellDef> = {
   agua: {
     id: 'jatoDagua',
     element: 'agua',
-    name: "Jato d'Água",
+    name: L('criaturas.spells.agua.jatoDagua.name'),
     icon: '💧',
-    description: 'Jato rápido que deixa o alvo lento.',
+    description: L('criaturas.spells.agua.jatoDagua.description'),
     kind: 'projetil',
     cost: 10,
     cooldown: 1,
@@ -79,9 +80,9 @@ export const SPELLS: Record<ElementId, SpellDef> = {
   vento: {
     id: 'laminaDeVento',
     element: 'vento',
-    name: 'Lâmina de Vento',
+    name: L('criaturas.spells.vento.laminaDeVento.name'),
     icon: '🌀',
-    description: 'Corte muito rápido e barato, de longo alcance.',
+    description: L('criaturas.spells.vento.laminaDeVento.description'),
     kind: 'projetil',
     cost: 8,
     cooldown: 0.7,
@@ -93,9 +94,9 @@ export const SPELLS: Record<ElementId, SpellDef> = {
   terra: {
     id: 'tremor',
     element: 'terra',
-    name: 'Tremor',
+    name: L('criaturas.spells.terra.tremor.name'),
     icon: '🪨',
-    description: 'Abala o chão em volta e empurra todos para longe.',
+    description: L('criaturas.spells.terra.tremor.description'),
     kind: 'area',
     cost: 16,
     cooldown: 3,
@@ -108,9 +109,9 @@ export const SPELLS: Record<ElementId, SpellDef> = {
   luz: {
     id: 'lampejo',
     element: 'luz',
-    name: 'Lampejo',
+    name: L('criaturas.spells.luz.lampejo.name'),
     icon: '✨',
-    description: 'Clarão que cura o monstro e fere quem estiver perto.',
+    description: L('criaturas.spells.luz.lampejo.description'),
     kind: 'cura',
     cost: 18,
     cooldown: 4,
@@ -123,9 +124,9 @@ export const SPELLS: Record<ElementId, SpellDef> = {
   sombra: {
     id: 'mordidaSombria',
     element: 'sombra',
-    name: 'Mordida Sombria',
+    name: L('criaturas.spells.sombra.mordidaSombria.name'),
     icon: '🌑',
-    description: 'Mordida de perto que rouba vida do alvo.',
+    description: L('criaturas.spells.sombra.mordidaSombria.description'),
     kind: 'dreno',
     cost: 12,
     cooldown: 1.5,
@@ -157,11 +158,39 @@ const body = (id: string, name: string, icon: string, description: string, kind:
 
 /** One active skill per body branch (the part that opens it). Numbers are rank 1; upgrades raise them. */
 export const BRANCH_SKILLS: Record<string, SpellDef> = {
-  mordida: body('mordidaForte', 'Mordida Forte', '🦷', 'Uma mordida pesada de perto.', 'golpe', { power: 1.7, cooldown: 4, range: 2.8, arc: 0.7 }),
-  bicada: body('bicadaTripla', 'Bicada Tripla', '🐦', 'Três bicadas rápidas seguidas.', 'golpe', { power: 0.65, hits: 3, cooldown: 5, range: 2.6, arc: 0.6 }),
-  cabecada: body('cabecada', 'Cabeçada', '🪖', 'Golpe de cabeça que atordoa.', 'golpe', { power: 1.3, effect: 'atordoar', cooldown: 6, range: 2.5, arc: 0.6, knock: 4 }),
-  investida: body('arremetida', 'Arremetida', '🐂', 'Dispara para a frente e acerta tudo no caminho.', 'investida', { power: 1.25, cooldown: 6, range: 7, arc: 0.8, knock: 7, cost: 10 }),
-  faisca: body('faisca', 'Faísca', '⚡', 'Projétil de luz que cega o alvo.', 'projetil', {
+  mordida: body(
+    'mordidaForte',
+    L('criaturas.spells.branchSkills.mordida.mordidaForte.name'),
+    '🦷',
+    L('criaturas.spells.branchSkills.mordida.mordidaForte.description'),
+    'golpe',
+    { power: 1.7, cooldown: 4, range: 2.8, arc: 0.7 },
+  ),
+  bicada: body(
+    'bicadaTripla',
+    L('criaturas.spells.branchSkills.bicada.bicadaTripla.name'),
+    '🐦',
+    L('criaturas.spells.branchSkills.bicada.bicadaTripla.description'),
+    'golpe',
+    { power: 0.65, hits: 3, cooldown: 5, range: 2.6, arc: 0.6 },
+  ),
+  cabecada: body('cabecada', L('criaturas.spells.branchSkills.cabecada.name'), '🪖', L('criaturas.spells.branchSkills.cabecada.description'), 'golpe', {
+    power: 1.3,
+    effect: 'atordoar',
+    cooldown: 6,
+    range: 2.5,
+    arc: 0.6,
+    knock: 4,
+  }),
+  investida: body(
+    'arremetida',
+    L('criaturas.spells.branchSkills.investida.arremetida.name'),
+    '🐂',
+    L('criaturas.spells.branchSkills.investida.arremetida.description'),
+    'investida',
+    { power: 1.25, cooldown: 6, range: 7, arc: 0.8, knock: 7, cost: 10 },
+  ),
+  faisca: body('faisca', L('criaturas.spells.branchSkills.faisca.name'), '⚡', L('criaturas.spells.branchSkills.faisca.description'), 'projetil', {
     element: 'luz',
     uses: 'mente',
     power: 0.75,
@@ -171,23 +200,84 @@ export const BRANCH_SKILLS: Record<string, SpellDef> = {
     effect: 'cegar',
     cooldown: 3,
   }),
-  garra: body('rasgo', 'Rasgo', '🐾', 'Arco largo de garras na frente.', 'golpe', { power: 1.35, arc: 1.4, cooldown: 4, range: 3 }),
-  soco: body('socoSismico', 'Soco Sísmico', '👊', 'Soco que treme o chão e atordoa.', 'golpe', { power: 1.5, effect: 'atordoar', cooldown: 6, range: 2.6, arc: 0.7 }),
-  chicote: body('chicotada', 'Chicotada', '🪢', 'Alcança longe numa linha fina e encharca.', 'golpe', { element: 'agua', power: 1.1, range: 5.2, arc: 0.35, effect: 'lento', cooldown: 4 }),
-  voo: body('rasante', 'Rasante', '🪽', 'Salta à frente e cai acertando em volta.', 'investida', { power: 1.2, range: 6, arc: Math.PI, radius: 3, cooldown: 7, cost: 10 }),
-  espinho: body('explosaoDeEspinhos', 'Explosão de Espinhos', '🌵', 'Espinhos para todo lado em volta.', 'area', { element: 'terra', power: 1.0, radius: 3.6, cooldown: 6, cost: 12 }),
-  escudo: body('casco', 'Casco', '🛡️', 'Fecha-se no casco: metade do dano por 5 s.', 'buff', { buff: 'casco', buffTime: 5, cooldown: 14, cost: 10 }),
-  aura: body('auraArdente', 'Aura Ardente', '🔥', 'Queima tudo em volta por 6 s.', 'buff', { element: 'fogo', uses: 'mente', buff: 'aura', buffTime: 6, power: 0.35, radius: 3.2, cooldown: 14, cost: 14 }),
-  rabada: body('rabada', 'Rabada', '🌀', 'Gira a cauda e empurra tudo em volta.', 'area', { power: 1.2, radius: 3.2, knock: 9, effect: 'empurrar', cooldown: 6 }),
-  veneno: body('ferroada', 'Ferroada', '🦂', 'Ferroada que envenena por 6 s.', 'golpe', { element: 'sombra', power: 0.9, effect: 'envenenar', range: 3, arc: 0.6, cooldown: 5 }),
+  garra: body('rasgo', L('criaturas.spells.branchSkills.garra.rasgo.name'), '🐾', L('criaturas.spells.branchSkills.garra.rasgo.description'), 'golpe', {
+    power: 1.35,
+    arc: 1.4,
+    cooldown: 4,
+    range: 3,
+  }),
+  soco: body(
+    'socoSismico',
+    L('criaturas.spells.branchSkills.soco.socoSismico.name'),
+    '👊',
+    L('criaturas.spells.branchSkills.soco.socoSismico.description'),
+    'golpe',
+    { power: 1.5, effect: 'atordoar', cooldown: 6, range: 2.6, arc: 0.7 },
+  ),
+  chicote: body(
+    'chicotada',
+    L('criaturas.spells.branchSkills.chicote.chicotada.name'),
+    '🪢',
+    L('criaturas.spells.branchSkills.chicote.chicotada.description'),
+    'golpe',
+    { element: 'agua', power: 1.1, range: 5.2, arc: 0.35, effect: 'lento', cooldown: 4 },
+  ),
+  voo: body('rasante', L('criaturas.spells.branchSkills.voo.rasante.name'), '🪽', L('criaturas.spells.branchSkills.voo.rasante.description'), 'investida', {
+    power: 1.2,
+    range: 6,
+    arc: Math.PI,
+    radius: 3,
+    cooldown: 7,
+    cost: 10,
+  }),
+  espinho: body(
+    'explosaoDeEspinhos',
+    L('criaturas.spells.branchSkills.espinho.explosaoDeEspinhos.name'),
+    '🌵',
+    L('criaturas.spells.branchSkills.espinho.explosaoDeEspinhos.description'),
+    'area',
+    { element: 'terra', power: 1.0, radius: 3.6, cooldown: 6, cost: 12 },
+  ),
+  escudo: body('casco', L('criaturas.spells.branchSkills.escudo.casco.name'), '🛡️', L('criaturas.spells.branchSkills.escudo.casco.description'), 'buff', {
+    buff: 'casco',
+    buffTime: 5,
+    cooldown: 14,
+    cost: 10,
+  }),
+  aura: body(
+    'auraArdente',
+    L('criaturas.spells.branchSkills.aura.auraArdente.name'),
+    '🔥',
+    L('criaturas.spells.branchSkills.aura.auraArdente.description'),
+    'buff',
+    { element: 'fogo', uses: 'mente', buff: 'aura', buffTime: 6, power: 0.35, radius: 3.2, cooldown: 14, cost: 14 },
+  ),
+  rabada: body('rabada', L('criaturas.spells.branchSkills.rabada.name'), '🌀', L('criaturas.spells.branchSkills.rabada.description'), 'area', {
+    power: 1.2,
+    radius: 3.2,
+    knock: 9,
+    effect: 'empurrar',
+    cooldown: 6,
+  }),
+  veneno: body(
+    'ferroada',
+    L('criaturas.spells.branchSkills.veneno.ferroada.name'),
+    '🦂',
+    L('criaturas.spells.branchSkills.veneno.ferroada.description'),
+    'golpe',
+    { element: 'sombra', power: 0.9, effect: 'envenenar', range: 3, arc: 0.6, cooldown: 5 },
+  ),
 };
 
 /** The basic melee attack every monster has. */
 export const INVESTIDA = {
-  name: 'Investida',
+  name: L('criaturas.spells.investida.name'),
   icon: '💥',
   cooldown: 0.55,
   range: 2.7,
   /** Half-angle of the hit cone, radians. */
   arc: 1.15,
 };
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(SPELLS, BRANCH_SKILLS, INVESTIDA);

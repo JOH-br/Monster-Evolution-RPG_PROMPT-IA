@@ -3,6 +3,7 @@ import { countOf, summary } from '../systems/inventory';
 import { buy, precoCompra, precoVenda, sell, type ActionResult, type Session } from '../systems/session';
 import { el, Screen } from './dom';
 
+import { t, L } from '../i18n';
 export interface ShopActions {
   get: () => Session;
   changed: (message: string) => void;
@@ -34,17 +35,17 @@ export class ShopScreen extends Screen {
       el(
         'div',
         { class: 'panel panel-wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'shop-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'shop-title' }, 'Banca da Fivela'), wallet),
+        el('div', { class: 'panel-head' }, el('h2', { id: 'shop-title' }, L('interface.shopScreen.fixo.banca_fivela')), wallet),
         message,
         el(
           'div',
           { class: 'shop-layout' },
-          el('section', {}, el('h3', { class: 'mini-title' }, 'Comprar'), buyList),
+          el('section', {}, el('h3', { class: 'mini-title' }, L('interface.shopScreen.fixo.comprar')), buyList),
           el(
             'section',
             {},
-            el('h3', { class: 'mini-title' }, 'Vender (o preço muda com as vendas)'),
-            el('p', { class: 'hint shop-tip' }, 'Toque: vende 1 · Segure (ou Shift+Enter): vende tudo'),
+            el('h3', { class: 'mini-title' }, L('interface.shopScreen.fixo.vender_preco_muda_vendas')),
+            el('p', { class: 'hint shop-tip' }, L('interface.shopScreen.fixo.toque_vende_1_segure')),
             sellList,
           ),
         ),
@@ -52,7 +53,11 @@ export class ShopScreen extends Screen {
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-loja', onclick: () => actions.close() }, 'Sair da banca'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-loja', onclick: () => actions.close() },
+            L('interface.shopScreen.fixo.sair_banca'),
+          ),
         ),
       ),
     );
@@ -84,13 +89,13 @@ export class ShopScreen extends Screen {
       el(
         'div',
         { class: 'shop-confirm-box' },
-        el('p', { class: 'shop-confirm-title' }, `Vender tudo?`),
-        el('p', {}, `${qty}× ${def.icon} ${def.name} por `, el('strong', {}, `✦ ${total}`), '.'),
-        def.kind === 'runa' ? el('p', { class: 'warn-text' }, 'É uma runa: depois só comprando de novo.') : null,
+        el('p', { class: 'shop-confirm-title' }, t('interface.shopScreen.askSellAll.vender_tudo')),
+        el('p', {}, t('interface.shopScreen.askSellAll.por', { qty, icon: def.icon, nome: def.name }), el('strong', {}, `✦ ${total}`), '.'),
+        def.kind === 'runa' ? el('p', { class: 'warn-text' }, t('interface.shopScreen.askSellAll.runa_depois_so_comprando')) : null,
         el(
           'div',
           { class: 'title-confirm-actions' },
-          el('button', { class: 'btn', type: 'button', 'data-action': 'cancelar-venda', onclick: close }, 'Cancelar'),
+          el('button', { class: 'btn', type: 'button', 'data-action': 'cancelar-venda', onclick: close }, t('interface.shopScreen.askSellAll.cancelar')),
           el(
             'button',
             {
@@ -102,7 +107,7 @@ export class ShopScreen extends Screen {
                 this.result(sell(s, id, qty));
               },
             },
-            'Vender tudo',
+            t('interface.shopScreen.askSellAll.vender_tudo2'),
           ),
         ),
       ),
@@ -118,7 +123,7 @@ export class ShopScreen extends Screen {
   }
 
   override show(): void {
-    this.message.textContent = 'Clique para comprar ou vender 1. Segure um item da bolsa para vender tudo.';
+    this.message.textContent = t('interface.shopScreen.show.clique_comprar_ou_vender');
     this.message.className = 'inv-message';
     this.render();
     super.show();
@@ -133,7 +138,7 @@ export class ShopScreen extends Screen {
 
   render(): void {
     const s = this.actions.get();
-    this.wallet.textContent = `✦ ${s.wallet} Brilhos`;
+    this.wallet.textContent = t('interface.shopScreen.render.brilhos', { wallet: s.wallet });
     this.buyList.replaceChildren(
       ...MERCHANT_STOCK.map((id) => {
         const def = ITEMS[id];
@@ -148,7 +153,7 @@ export class ShopScreen extends Screen {
             onclick: () => this.result(buy(s, id, 1)),
           },
           el('span', { class: 'shop-icon' }, def.icon),
-          el('span', { class: 'shop-name' }, def.name, el('small', {}, `Você tem ${countOf(s.inventory, id)}`)),
+          el('span', { class: 'shop-name' }, def.name, el('small', {}, t('interface.shopScreen.render.voce_tem', { countOf: countOf(s.inventory, id) }))),
           el('span', { class: 'shop-price' }, `✦ ${price}`),
         );
       }),
@@ -163,7 +168,7 @@ export class ShopScreen extends Screen {
                 class: 'shop-row',
                 type: 'button',
                 'data-sell': id,
-                title: 'Segure para vender tudo',
+                title: t('interface.shopScreen.render.segure_vender_tudo'),
                 onpointerdown: (e) => {
                   if ((e as PointerEvent).button > 0) return;
                   this.cancelHold();
@@ -203,7 +208,7 @@ export class ShopScreen extends Screen {
               el('span', { class: 'shop-price' }, `+✦ ${precoVenda(s, id)}`),
             ),
           )
-        : [el('p', { class: 'hint' }, 'Sua bolsa está vazia.')]),
+        : [el('p', { class: 'hint' }, t('interface.shopScreen.render.sua_bolsa_esta_vazia'))]),
     );
   }
 }

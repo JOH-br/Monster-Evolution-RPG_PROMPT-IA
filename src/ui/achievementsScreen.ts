@@ -5,13 +5,18 @@ import type { Profile } from '../systems/profile';
 import type { Session } from '../systems/session';
 import { el, Screen } from './dom';
 
+import { t as tr, L, ativarTextos } from '../i18n';
 /**
  * Achievements screen (phase 22): the profile's summary (count, points, tiers), every
  * achievement as a card with its progress bar, secrets as "???", the rewards to choose
  * (title on the card, photo frame, colours) and the timeline of unlocks.
  */
 export type AchTab = 'lista' | 'recompensas' | 'linha';
-const TAB_LABEL: Record<AchTab, string> = { lista: 'Conquistas', recompensas: 'Recompensas', linha: 'Linha do tempo' };
+const TAB_LABEL: Record<AchTab, string> = {
+  lista: L('interface.achievementsScreen.tabLabel.lista'),
+  recompensas: L('interface.achievementsScreen.tabLabel.recompensas'),
+  linha: L('interface.achievementsScreen.tabLabel.linha'),
+};
 type Filter = 'todas' | 'faltam' | AchCategory;
 
 export type ChoosableKind = Exclude<RewardKind, 'emote'>;
@@ -23,7 +28,7 @@ export interface AchievementsActions {
 }
 
 const fmtDate = (at: number): string => {
-  if (!at) return 'antes da v3';
+  if (!at) return tr('interface.achievementsScreen.fmtDate.antes_v3');
   const d = new Date(at);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
@@ -45,14 +50,18 @@ export class AchievementsScreen extends Screen {
       el(
         'div',
         { class: 'panel panel-wide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ach-title' },
-        el('div', { class: 'panel-head' }, el('h2', { id: 'ach-title' }, 'Conquistas')),
+        el('div', { class: 'panel-head' }, el('h2', { id: 'ach-title' }, L('interface.achievementsScreen.fixo.conquistas'))),
         sumEl,
         tabsEl,
         bodyEl,
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-conquistas', onclick: () => actions.close() }, 'Fechar'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-conquistas', onclick: () => actions.close() },
+            L('interface.achievementsScreen.fixo.fechar'),
+          ),
         ),
       ),
     );
@@ -76,14 +85,21 @@ export class AchievementsScreen extends Screen {
     const sum = profileSummary(p);
     const pct = Math.round((sum.count / sum.total) * 100);
     this.sumEl.replaceChildren(
-      el('div', { class: 'ach-total' }, el('strong', {}, `${sum.count}/${sum.total}`), el('small', {}, 'conquistas')),
-      el('div', { class: 'ach-total' }, el('strong', {}, String(sum.points)), el('small', {}, 'pontos')),
+      el('div', { class: 'ach-total' }, el('strong', {}, `${sum.count}/${sum.total}`), el('small', {}, tr('interface.achievementsScreen.render.conquistas'))),
+      el('div', { class: 'ach-total' }, el('strong', {}, String(sum.points)), el('small', {}, tr('interface.achievementsScreen.render.pontos'))),
       ...(['bronze', 'prata', 'ouro'] as const).map((t) =>
         el('div', { class: `ach-total tier-${t}` }, el('strong', {}, String(sum.tiers[t])), el('small', {}, TIER_LABEL[t])),
       ),
       el(
         'div',
-        { class: 'ach-meter', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct), 'aria-label': 'Progresso total' },
+        {
+          class: 'ach-meter',
+          role: 'meter',
+          'aria-valuemin': '0',
+          'aria-valuemax': '100',
+          'aria-valuenow': String(pct),
+          'aria-label': tr('interface.achievementsScreen.render.progresso_total'),
+        },
         el('span', { style: `width:${pct}%` }),
       ),
     );
@@ -129,7 +145,7 @@ export class AchievementsScreen extends Screen {
                 this.render();
               },
             },
-            f === 'todas' ? 'Todas' : f === 'faltam' ? 'Faltam' : CATEGORY_LABEL[f],
+            f === 'todas' ? tr('interface.achievementsScreen.list.todas') : f === 'faltam' ? tr('interface.achievementsScreen.list.faltam') : CATEGORY_LABEL[f],
           ),
         ),
       ),
@@ -147,7 +163,7 @@ export class AchievementsScreen extends Screen {
       { class: `ach tier-${d.tier} ${got ? 'got' : ''} ${hidden ? 'secret' : ''}`, 'data-ach': d.id },
       el('span', { class: 'ach-icon', 'aria-hidden': 'true' }, got ? d.icon : hidden ? '❓' : '🔒'),
       el('strong', {}, hidden ? '???' : d.name),
-      el('small', {}, hidden ? 'Conquista secreta: continue jogando.' : d.description),
+      el('small', {}, hidden ? tr('interface.achievementsScreen.card.conquista_secreta_continue_jogando') : d.description),
       el('span', { class: 'ach-tier' }, `${TIER_LABEL[d.tier]} · ${TIER_POINTS[d.tier]}`),
       !got && !hidden && goal > 1
         ? el(
@@ -181,7 +197,7 @@ export class AchievementsScreen extends Screen {
           el(
             'button',
             { class: `chip ${current === null ? 'active' : ''}`, type: 'button', 'data-reward': `${kind}:nenhum`, onclick: () => this.pick(kind, null) },
-            'Nenhum',
+            tr('interface.achievementsScreen.section.nenhum'),
           ),
           ...ids.map((id) => {
             const own = hasReward(p, kind, id);
@@ -193,7 +209,7 @@ export class AchievementsScreen extends Screen {
                 type: 'button',
                 'data-reward': `${kind}:${id}`,
                 disabled: own ? undefined : 'true',
-                title: own ? label(id) : `Ganhe "${src && !src.secret ? src.name : '???'}"`,
+                title: own ? label(id) : tr('interface.achievementsScreen.section.ganhe', { valor: src && !src.secret ? src.name : '???' }),
                 onclick: () => own && this.pick(kind, id),
               },
               preview ? preview(id) : null,
@@ -202,14 +218,17 @@ export class AchievementsScreen extends Screen {
           }),
         ),
       );
-    const emotes = (['rugir', 'girar'] as const).map((id) => `${hasReward(p, 'emote', id) ? '✅' : '🔒'} ${id === 'rugir' ? 'Rugir' : 'Girar'}`);
+    const emotes = (['rugir', 'girar'] as const).map(
+      (id) =>
+        `${hasReward(p, 'emote', id) ? '✅' : '🔒'} ${id === 'rugir' ? tr('interface.achievementsScreen.rewards.rugir') : tr('interface.achievementsScreen.rewards.girar')}`,
+    );
     return el(
       'div',
       { class: 'reward-list' },
-      section('titulo', 'Título no cartão', Object.keys(TITLES), (id) => TITLES[id], p.title),
+      section('titulo', tr('interface.achievementsScreen.rewards.titulo_cartao'), Object.keys(TITLES), (id) => TITLES[id], p.title),
       section(
         'moldura',
-        'Moldura das fotos e do cartão',
+        tr('interface.achievementsScreen.rewards.moldura_fotos_cartao'),
         Object.keys(FRAMES),
         (id) => FRAMES[id].name,
         p.frame,
@@ -217,7 +236,7 @@ export class AchievementsScreen extends Screen {
       ),
       section(
         'paleta',
-        'Cores do monstro',
+        tr('interface.achievementsScreen.rewards.cores_monstro'),
         Object.keys(COSMETIC_PALETTES),
         (id) => COSMETIC_PALETTES[id].name,
         p.palette,
@@ -230,10 +249,10 @@ export class AchievementsScreen extends Screen {
       el(
         'section',
         { class: 'reward-group' },
-        el('h3', {}, 'Emotes extras'),
-        el('p', { class: 'muted' }, `${emotes.join(' · ')} — aparecem na roda de emotes.`),
+        el('h3', {}, tr('interface.achievementsScreen.rewards.emotes_extras')),
+        el('p', { class: 'muted' }, tr('interface.achievementsScreen.rewards.aparecem_roda_emotes', { lista: emotes.join(' · ') })),
       ),
-      el('p', { class: 'muted' }, 'As recompensas mudam só a aparência: nunca dão força.'),
+      el('p', { class: 'muted' }, tr('interface.achievementsScreen.rewards.recompensas_mudam_so_aparencia')),
     );
   }
 
@@ -244,7 +263,7 @@ export class AchievementsScreen extends Screen {
 
   private line(p: Profile): HTMLElement {
     const list = timeline(p).reverse();
-    if (!list.length) return el('p', { class: 'muted' }, 'Nenhuma conquista ainda. A primeira está a um passo.');
+    if (!list.length) return el('p', { class: 'muted' }, tr('interface.achievementsScreen.line.nenhuma_conquista_ainda_primeira'));
     return el(
       'ol',
       { class: 'ach-timeline' },
@@ -253,9 +272,17 @@ export class AchievementsScreen extends Screen {
           'li',
           { class: `tier-${e.def.tier}`, 'data-ach': e.def.id },
           el('span', { class: 'ach-icon', 'aria-hidden': 'true' }, e.def.icon),
-          el('div', {}, el('strong', {}, e.def.name), el('small', {}, `${fmtDate(e.at)} · com ${e.monster}`)),
+          el(
+            'div',
+            {},
+            el('strong', {}, e.def.name),
+            el('small', {}, tr('interface.achievementsScreen.line.com', { date: fmtDate(e.at), monster: e.monster })),
+          ),
         ),
       ),
     );
   }
 }
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(TAB_LABEL);

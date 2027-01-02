@@ -1,3 +1,4 @@
+import { L, ativarTextos } from '../i18n';
 /**
  * Modificadores diários das Fendas (phase 32): uma regra extra por dia do jogo, a mesma para todos.
  * Cada um muda o plano da Fenda (onda, selvagens, tempo ou recompensa); ver riftPlan em systems/endgame.
@@ -33,13 +34,43 @@ const rule = (d: Partial<RiftModifierDef> & Pick<RiftModifierDef, 'id' | 'name' 
 });
 
 export const RIFT_MODIFIERS: Record<RiftModifierId, RiftModifierDef> = {
-  sangueQuente: rule({ id: 'sangueQuente', name: 'Sangue quente', icon: '🔥', text: 'Selvagens 2 níveis acima, e mais experiência.', foeLevel: 2, xpMult: 1.2 }),
-  enxame: rule({ id: 'enxame', name: 'Enxame', icon: '🐝', text: 'Duas criaturas a mais em cada onda.', foesPerWave: 2 }),
-  elite: rule({ id: 'elite', name: 'Elite', icon: '💎', text: 'Um elite em cada onda, e mais Brilhos.', elitesPerWave: 1, brilhosMult: 1.3 }),
-  cronometro: rule({ id: 'cronometro', name: 'Cronômetro', icon: '⏱️', text: 'Ondas mais curtas: menos tempo para cada uma.', timeMult: 0.7 }),
-  calmaria: rule({ id: 'calmaria', name: 'Calmaria', icon: '🌙', text: 'Uma criatura a menos por onda e mais tempo.', foesPerWave: -1, timeMult: 1.25 }),
-  tesouro: rule({ id: 'tesouro', name: 'Tesouro', icon: '💰', text: 'Recompensa em Brilhos bem maior.', brilhosMult: 1.6 }),
-  sabedoria: rule({ id: 'sabedoria', name: 'Sabedoria', icon: '📖', text: 'Recompensa em experiência bem maior.', xpMult: 1.6 }),
+  sangueQuente: rule({
+    id: 'sangueQuente',
+    name: L('mundo.riftModifiers.sangueQuente.name'),
+    icon: '🔥',
+    text: L('mundo.riftModifiers.sangueQuente.text'),
+    foeLevel: 2,
+    xpMult: 1.2,
+  }),
+  enxame: rule({ id: 'enxame', name: L('mundo.riftModifiers.enxame.name'), icon: '🐝', text: L('mundo.riftModifiers.enxame.text'), foesPerWave: 2 }),
+  elite: rule({
+    id: 'elite',
+    name: L('mundo.riftModifiers.elite.name'),
+    icon: '💎',
+    text: L('mundo.riftModifiers.elite.text'),
+    elitesPerWave: 1,
+    brilhosMult: 1.3,
+  }),
+  cronometro: rule({
+    id: 'cronometro',
+    name: L('mundo.riftModifiers.cronometro.name'),
+    icon: '⏱️',
+    text: L('mundo.riftModifiers.cronometro.text'),
+    timeMult: 0.7,
+  }),
+  calmaria: rule({
+    id: 'calmaria',
+    name: L('mundo.riftModifiers.calmaria.name'),
+    icon: '🌙',
+    text: L('mundo.riftModifiers.calmaria.text'),
+    foesPerWave: -1,
+    timeMult: 1.25,
+  }),
+  tesouro: rule({ id: 'tesouro', name: L('mundo.riftModifiers.tesouro.name'), icon: '💰', text: L('mundo.riftModifiers.tesouro.text'), brilhosMult: 1.6 }),
+  sabedoria: rule({ id: 'sabedoria', name: L('mundo.riftModifiers.sabedoria.name'), icon: '📖', text: L('mundo.riftModifiers.sabedoria.text'), xpMult: 1.6 }),
 };
 
 export const RIFT_MODIFIER_IDS = Object.keys(RIFT_MODIFIERS) as RiftModifierId[];
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(RIFT_MODIFIERS, RIFT_MODIFIER_IDS);

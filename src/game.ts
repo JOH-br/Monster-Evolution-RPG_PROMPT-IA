@@ -103,6 +103,7 @@ import { instalarPartes } from './jogo/partes';
 import { ListaDeSistemas } from './jogo/sistema';
 import { criarSistemas } from './jogo/sistemas';
 
+import { t as tr } from './i18n';
 export interface Game
   extends
     MontagemPart,
@@ -574,7 +575,7 @@ export class Game {
             const link = this.remoteLinks.get(pl);
             if (link && !link.mergeWarned && mergePlan(pl.requireSession().monster)) {
               link.mergeWarned = true;
-              this.toast('Mesclagem pronta! Ela acontece quando você jogar o seu save fora da sala.', 'good', pl);
+              this.toast(tr('jogo.game.frame.mesclagem_pronta_ela_acontece'), 'good', pl);
             }
             continue;
           }

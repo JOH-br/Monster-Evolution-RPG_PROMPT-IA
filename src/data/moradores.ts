@@ -3,6 +3,7 @@ import type { NpcId } from './npcs';
 import type { QuestDef } from './quests';
 import type { ReceitaId } from './receitas';
 
+import { L, ativarTextos } from '../i18n';
 /**
  * Afinidade com os moradores (fase 37): gostos de presente, dia favorito, três trechos de história
  * (abertos com 1, 3 e 5 corações), o presente de cada marco e um pedido pessoal por morador.
@@ -18,11 +19,24 @@ export const CORACOES_HISTORIA: readonly number[] = [1, 3, 5];
 
 export const GANHO = { amado: 8, gosta: 4, neutro: 1, naoGosta: -2, conversa: 2, pedido: 15 } as const;
 export type Reacao = 'amado' | 'gosta' | 'neutro' | 'naoGosta';
-export const REACAO_LABEL: Record<Reacao, string> = { amado: 'Amou!', gosta: 'Gostou.', neutro: 'Aceitou.', naoGosta: 'Não gostou…' };
+export const REACAO_LABEL: Record<Reacao, string> = {
+  amado: L('moradores.moradores.reacaoLabel.amado'),
+  gosta: L('moradores.moradores.reacaoLabel.gosta'),
+  neutro: L('moradores.moradores.reacaoLabel.neutro'),
+  naoGosta: L('moradores.moradores.reacaoLabel.naoGosta'),
+};
 /** Um item entre os últimos tantos presentes cai uma faixa. */
 export const MEMORIA_PRESENTES = 3;
 
-export const DIAS_SEMANA: readonly string[] = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+export const DIAS_SEMANA: readonly string[] = [
+  L('moradores.moradores.diasSemana.0'),
+  L('moradores.moradores.diasSemana.1'),
+  L('moradores.moradores.diasSemana.2'),
+  L('moradores.moradores.diasSemana.3'),
+  L('moradores.moradores.diasSemana.4'),
+  L('moradores.moradores.diasSemana.5'),
+  L('moradores.moradores.diasSemana.6'),
+];
 
 export interface MoradorDef {
   id: NpcId;
@@ -50,14 +64,10 @@ export const MORADORES: Record<NpcId, MoradorDef> = {
     gosta: ['erva', 'mel', 'ensopado'],
     naoGosta: ['carnePimenta'],
     diaFavorito: 0,
-    historias: [
-      'O Tomo nasceu na clareira, como você. Diz que o primeiro passo dele foi para trás, de susto com uma borboleta.',
-      'Quando o Círculo rachou, ele correu até o mar. Voltou anos depois, a pé, e jurou que nunca mais fugiria de nada.',
-      'Ele guarda um caderno com o nome de cada recém-nascido que ajudou. O seu está na última página, com uma estrelinha.',
-    ],
+    historias: [L('moradores.moradores.guia.historias.0'), L('moradores.moradores.guia.historias.1'), L('moradores.moradores.guia.historias.2')],
     marco3: { item: ['erva', 4] },
     marco5: ['runaMente3', 1],
-    obrigado: 'Ora, ora… você lembrou do que o velho gosta.',
+    obrigado: L('moradores.moradores.guia.obrigado'),
   }),
   mercador: m({
     id: 'mercador',
@@ -65,14 +75,10 @@ export const MORADORES: Record<NpcId, MoradorDef> = {
     gosta: ['frutaDoce', 'espetoFruta', 'areiaVitrea'],
     naoGosta: ['pedraFerro'],
     diaFavorito: 1,
-    historias: [
-      'A Fivela começou vendendo botões. Daí o nome. Até hoje guarda o primeiro, costurado no avental.',
-      'O Pipo não é parente dela. Ela o achou chorando na estrada, anos atrás, e disse "vem, que eu preciso de ajudante".',
-      'Ela sonha em abrir uma banca em cada aldeia. Já escolheu o nome de todas. São todas "Banca da Fivela".',
-    ],
+    historias: [L('moradores.moradores.mercador.historias.0'), L('moradores.moradores.mercador.historias.1'), L('moradores.moradores.mercador.historias.2')],
     marco3: { item: ['mel', 3] },
     marco5: ['runaVento3', 1],
-    obrigado: 'Isso vale mais do que eu cobraria por ele! Obrigada, viu?',
+    obrigado: L('moradores.moradores.mercador.obrigado'),
   }),
   ferreiro: m({
     id: 'ferreiro',
@@ -80,14 +86,10 @@ export const MORADORES: Record<NpcId, MoradorDef> = {
     gosta: ['carneTostada', 'escama', 'ensopado'],
     naoGosta: ['fibra'],
     diaFavorito: 2,
-    historias: [
-      'O Malho aprendeu a forjar com o avô, que batia ferro cantando. O Malho não canta. Ele assobia, e mal.',
-      'A bigorna dele veio da Ruína do Norte, carregada nas costas por três dias. Ele diz que ela "ainda está quente do caminho".',
-      'Ele tem medo de altura. Não conte para ninguém. Ele sobe no telhado da forja toda semana, só para enfrentar o medo.',
-    ],
+    historias: [L('moradores.moradores.ferreiro.historias.0'), L('moradores.moradores.ferreiro.historias.1'), L('moradores.moradores.ferreiro.historias.2')],
     marco3: { receita: 'pocaoCasca', item: ['pedraFerro', 6] },
     marco5: ['runaForca3', 1],
-    obrigado: 'Opa! Isso sim é presente de ferreiro.',
+    obrigado: L('moradores.moradores.ferreiro.obrigado'),
   }),
   trigal: m({
     id: 'trigal',
@@ -95,14 +97,10 @@ export const MORADORES: Record<NpcId, MoradorDef> = {
     gosta: ['mel', 'fibra', 'espetoFruta'],
     naoGosta: ['escama'],
     diaFavorito: 3,
-    historias: [
-      'A Mestra Trigal conhece cada pé de trigo pelo tamanho. Ela fala com eles de manhã. Jura que eles respondem.',
-      'Quando o Guardião do Vale ficou cinzento, ela foi sozinha ao bosque com uma lanterna. Voltou sem a lanterna e sem coragem de contar.',
-      'A avó dela enterrou uma semente em cada casa do Vale. A da sua visita, ela disse, vai brotar quando você voltar de longe.',
-    ],
+    historias: [L('moradores.moradores.trigal.historias.0'), L('moradores.moradores.trigal.historias.1'), L('moradores.moradores.trigal.historias.2')],
     marco3: { item: ['frutaDoce', 8] },
     marco5: ['runaCasca3', 1],
-    obrigado: 'Ah, que doçura! Você tem mão boa, sabia?',
+    obrigado: L('moradores.moradores.trigal.obrigado'),
   }),
   nevasco: m({
     id: 'nevasco',
@@ -110,14 +108,10 @@ export const MORADORES: Record<NpcId, MoradorDef> = {
     gosta: ['chaQuente', 'peixeBrasa', 'couro'],
     naoGosta: ['sucoGelado'],
     diaFavorito: 4,
-    historias: [
-      'Hm. O Nevasco fala pouco porque perdeu a voz numa nevasca, quando era pequeno. Ela voltou. O hábito ficou.',
-      'Ele e o Bruma brigaram há anos por um peixe. Ninguém lembra de quem era o peixe. Os dois lembram da briga.',
-      'Toda aurora, ele sobe na torre da vila e conta as casas com luz acesa. Se falta uma, ele vai bater na porta.',
-    ],
+    historias: [L('moradores.moradores.nevasco.historias.0'), L('moradores.moradores.nevasco.historias.1'), L('moradores.moradores.nevasco.historias.2')],
     marco3: { item: ['chaQuente', 4] },
     marco5: ['runaBrasa3', 1],
-    obrigado: 'Hm. …Obrigado. De verdade.',
+    obrigado: L('moradores.moradores.nevasco.obrigado'),
   }),
   zaira: m({
     id: 'zaira',
@@ -125,14 +119,10 @@ export const MORADORES: Record<NpcId, MoradorDef> = {
     gosta: ['ambar', 'areiaVitrea', 'cantil'],
     naoGosta: ['chaQuente'],
     diaFavorito: 5,
-    historias: [
-      'A Zaira chegou ao Oásis numa caravana que não voltou. Ficou, cavou o primeiro poço e nunca mais saiu.',
-      'Ela acende uma lanterna para cada caravana que partiu. São quarenta e duas. Ela sabe o nome de todas.',
-      'Ela quer ver o mar antes de ficar velha. Diz que é a única água que ela ainda não conhece.',
-    ],
+    historias: [L('moradores.moradores.zaira.historias.0'), L('moradores.moradores.zaira.historias.1'), L('moradores.moradores.zaira.historias.2')],
     marco3: { receita: 'pocaoOrvalho', item: ['sucoGelado', 4] },
     marco5: ['runaMare3', 1],
-    obrigado: 'Fresquinho! Você sabe chegar no coração do deserto.',
+    obrigado: L('moradores.moradores.zaira.obrigado'),
   }),
   moleiro: m({
     id: 'moleiro',
@@ -140,14 +130,10 @@ export const MORADORES: Record<NpcId, MoradorDef> = {
     gosta: ['fibra', 'carneTostada'],
     naoGosta: ['cristalGelo'],
     diaFavorito: 6,
-    historias: [
-      'O Grão conta os sacos de farinha em voz alta para dormir. Já chegou a mil e quatro numa noite ruim.',
-      'O moinho velho foi do pai dele. Quando rachou, o Grão dormiu lá dentro uma semana, para ele não se sentir sozinho.',
-      'Ele está escrevendo um livro de receitas só com farinha. Tem trezentas páginas. Metade é pão.',
-    ],
+    historias: [L('moradores.moradores.moleiro.historias.0'), L('moradores.moradores.moleiro.historias.1'), L('moradores.moradores.moleiro.historias.2')],
     marco3: { item: ['raizAssada', 5] },
     marco5: ['runaForca2', 2],
-    obrigado: 'Isso enche o bucho e o coração. Valeu!',
+    obrigado: L('moradores.moradores.moleiro.obrigado'),
   }),
   colmeia: m({
     id: 'colmeia',
@@ -155,14 +141,10 @@ export const MORADORES: Record<NpcId, MoradorDef> = {
     gosta: ['erva', 'fibra'],
     naoGosta: ['carnePimenta'],
     diaFavorito: 0,
-    historias: [
-      'A Tita dá nome a cada rainha. A atual se chama Zum, e é a mais teimosa de todas.',
-      'Ela foi picada tantas vezes que as abelhas a reconhecem pelo cheiro e pousam no chapéu dela para descansar.',
-      'A Tita acha que as abelhas sabem onde fica o Coração de Verdelume. Elas voam para o sul toda primavera e voltam quietas.',
-    ],
+    historias: [L('moradores.moradores.colmeia.historias.0'), L('moradores.moradores.colmeia.historias.1'), L('moradores.moradores.colmeia.historias.2')],
     marco3: { receita: 'tortaMel', item: ['mel', 3] },
     marco5: ['runaVento2', 2],
-    obrigado: 'Zzz… quer dizer, obrigada! As abelhas também agradecem.',
+    obrigado: L('moradores.moradores.colmeia.obrigado'),
   }),
   bruma: m({
     id: 'bruma',
@@ -170,14 +152,10 @@ export const MORADORES: Record<NpcId, MoradorDef> = {
     gosta: ['chaQuente', 'cristalGelo'],
     naoGosta: ['areiaVitrea'],
     diaFavorito: 1,
-    historias: [
-      'O Bruma pesca no gelo desde os seis anos. Diz que o segredo é ficar tão quieto que o peixe esquece de você.',
-      'O peixe da briga com o Nevasco era dele. Ele tem certeza. Bom, quase certeza.',
-      'Ele nunca pescou o peixe-lua, que só aparece na aurora. Ele não quer pescar. Só quer ver de perto, uma vez.',
-    ],
+    historias: [L('moradores.moradores.bruma.historias.0'), L('moradores.moradores.bruma.historias.1'), L('moradores.moradores.bruma.historias.2')],
     marco3: { receita: 'peixeBrasa', item: ['peixe', 4] },
     marco5: ['runaMare2', 2],
-    obrigado: 'Shh… obrigado. Silêncio, que o peixe escuta.',
+    obrigado: L('moradores.moradores.bruma.obrigado'),
   }),
   tecela: m({
     id: 'tecela',
@@ -185,14 +163,10 @@ export const MORADORES: Record<NpcId, MoradorDef> = {
     gosta: ['chaQuente', 'mel', 'fibra'],
     naoGosta: ['escama'],
     diaFavorito: 2,
-    historias: [
-      'A Vovó Lã tricota um gorro para cada bebê da Geada. Já são noventa e sete gorros, e ela lembra de todos.',
-      'Ela foi a maior corredora da vila na juventude. Ganhou do Nevasco três vezes. Ele diz que foram duas.',
-      'O gorro que ela usa foi o primeiro que fez, com oito anos. Está torto, e ela não troca por nada.',
-    ],
+    historias: [L('moradores.moradores.tecela.historias.0'), L('moradores.moradores.tecela.historias.1'), L('moradores.moradores.tecela.historias.2')],
     marco3: { receita: 'tonicoMente', item: ['chaQuente', 3] },
     marco5: ['runaCasca2', 2],
-    obrigado: 'Ai, que coisa boa, querido. Vem cá, deixa eu ajeitar sua gola.',
+    obrigado: L('moradores.moradores.tecela.obrigado'),
   }),
   duna: m({
     id: 'duna',
@@ -200,14 +174,10 @@ export const MORADORES: Record<NpcId, MoradorDef> = {
     gosta: ['sucoGelado', 'couro', 'pocaoOrvalho'],
     naoGosta: ['cristalGelo'],
     diaFavorito: 3,
-    historias: [
-      'O Duna lê o deserto como quem lê um livro: cada marca na areia é uma palavra, cada duna, uma página.',
-      'Ele se perdeu uma vez, de propósito, só para ver se sabia voltar. Voltou em quatro dias, com um lagarto de estimação.',
-      'O lagarto se chama Mapa. Ele dorme na mochila e acorda sempre virado para o Oásis.',
-    ],
+    historias: [L('moradores.moradores.duna.historias.0'), L('moradores.moradores.duna.historias.1'), L('moradores.moradores.duna.historias.2')],
     marco3: { receita: 'pocaoPluma', item: ['cantil', 4] },
     marco5: ['runaVento3', 1],
-    obrigado: 'A areia me disse que você vinha com presente. Ela acertou.',
+    obrigado: L('moradores.moradores.duna.obrigado'),
   }),
   ferrolho: m({
     id: 'ferrolho',
@@ -215,14 +185,10 @@ export const MORADORES: Record<NpcId, MoradorDef> = {
     gosta: ['ambar', 'areiaVitrea', 'raizAssada'],
     naoGosta: ['mel'],
     diaFavorito: 4,
-    historias: [
-      'O Ferrolho mede tudo duas vezes. As paredes, as janelas, o prato do almoço. Diz que é hábito de pedreiro.',
-      'A primeira parede que ele levantou caiu na primeira chuva. Ele guarda um tijolo dela em cima da cama.',
-      'Ele quer construir uma torre no Oásis alta o bastante para ver a Geada. Já mediu. Faltam trezentos metros.',
-    ],
+    historias: [L('moradores.moradores.ferrolho.historias.0'), L('moradores.moradores.ferrolho.historias.1'), L('moradores.moradores.ferrolho.historias.2')],
     marco3: { item: ['pedraFerro', 8] },
     marco5: ['runaCasca3', 1],
-    obrigado: 'Medi e conferi: é presente de primeira!',
+    obrigado: L('moradores.moradores.ferrolho.obrigado'),
   }),
 };
 
@@ -233,17 +199,23 @@ export const MORADOR_IDS = Object.keys(MORADORES) as NpcId[];
 const q = (d: QuestDef): QuestDef => d;
 const pedido = (npc: NpcId, d: Omit<QuestDef, 'kind' | 'giver' | 'minAfinidade'> & { xp: number; brilhos: number }): QuestDef => {
   const { xp, brilhos, ...rest } = d;
-  return q({ ...rest, kind: 'lateral', giver: npc, minAfinidade: CORACOES_PEDIDO, rewards: { ...rest.rewards, xp, brilhos, afinidade: { ...rest.rewards.afinidade, [npc]: GANHO.pedido } } });
+  return q({
+    ...rest,
+    kind: 'lateral',
+    giver: npc,
+    minAfinidade: CORACOES_PEDIDO,
+    rewards: { ...rest.rewards, xp, brilhos, afinidade: { ...rest.rewards.afinidade, [npc]: GANHO.pedido } },
+  });
 };
 
 export const QUESTS_PESSOAIS: QuestDef[] = [
   pedido('guia', {
     id: 'p_tomo',
-    title: 'O caderno do Tomo',
-    summary: 'Ache o velho acampamento do Tomo, ao sul da clareira.',
-    intro: 'Quando eu era novo, acampei uma noite ao sul daqui, antes de fugir. Deixei um caderno lá. Bobagem de velho… mas você vai ver?',
-    done: 'Está tudo molhado, mas dá para ler. "Hoje eu fugi." Pois é. Obrigado por trazer isso de volta.',
-    objective: { type: 'explorar', x: -30, z: -62, radius: 8, label: 'Velho acampamento' },
+    title: L('moradores.moradores.questsPessoais.guia.p_tomo.title'),
+    summary: L('moradores.moradores.questsPessoais.guia.p_tomo.summary'),
+    intro: L('moradores.moradores.questsPessoais.guia.p_tomo.intro'),
+    done: L('moradores.moradores.questsPessoais.guia.p_tomo.done'),
+    objective: { type: 'explorar', x: -30, z: -62, radius: 8, label: L('moradores.moradores.questsPessoais.guia.p_tomo.objective.label') },
     rewards: { xp: 0, brilhos: 0, items: [['chaQuente', 2]] },
     requires: ['c1_passos'],
     xp: 140,
@@ -251,11 +223,11 @@ export const QUESTS_PESSOAIS: QuestDef[] = [
   }),
   pedido('mercador', {
     id: 'p_fivela',
-    title: 'A balança misteriosa',
-    summary: 'Vigie a banca da Fivela à noite (das 22h às 2h).',
-    intro: 'Toda manhã a minha balança amanhece fora do lugar. Alguém mexe nela de noite. Fica de olho para mim?',
-    done: 'O Pipo?! Treinando malabarismo com os meus pesos para me fazer uma surpresa? Ai, esse menino.',
-    objective: { type: 'vigiar', x: -7, z: -6, radius: 6, label: 'Banca da Fivela', de: 22, ate: 2 },
+    title: L('moradores.moradores.questsPessoais.mercador.p_fivela.title'),
+    summary: L('moradores.moradores.questsPessoais.mercador.p_fivela.summary'),
+    intro: L('moradores.moradores.questsPessoais.mercador.p_fivela.intro'),
+    done: L('moradores.moradores.questsPessoais.mercador.p_fivela.done'),
+    objective: { type: 'vigiar', x: -7, z: -6, radius: 6, label: L('moradores.moradores.questsPessoais.mercador.p_fivela.objective.label'), de: 22, ate: 2 },
     rewards: { xp: 0, brilhos: 0, items: [['mel', 2]] },
     requires: ['c1_passos'],
     xp: 130,
@@ -263,10 +235,10 @@ export const QUESTS_PESSOAIS: QuestDef[] = [
   }),
   pedido('ferreiro', {
     id: 'p_malho',
-    title: 'O martelo do avô',
-    summary: 'Forje uma peça épica ou lendária.',
-    intro: 'Meu avô dizia que o ferreiro só é ferreiro quando forja algo melhor que ele mesmo. Me mostra uma peça épica feita por você.',
-    done: 'Olha isso. O avô ia assobiar. Eu vou assobiar por ele. …Pronto, assobiei mal.',
+    title: L('moradores.moradores.questsPessoais.ferreiro.p_malho.title'),
+    summary: L('moradores.moradores.questsPessoais.ferreiro.p_malho.summary'),
+    intro: L('moradores.moradores.questsPessoais.ferreiro.p_malho.intro'),
+    done: L('moradores.moradores.questsPessoais.ferreiro.p_malho.done'),
     objective: { type: 'forjar', count: 1, minRarity: 'epico' },
     rewards: { xp: 0, brilhos: 0, items: [['ambar', 3]] },
     requires: ['c1_forja'],
@@ -275,10 +247,10 @@ export const QUESTS_PESSOAIS: QuestDef[] = [
   }),
   pedido('trigal', {
     id: 'p_trigal',
-    title: 'Sementes que andam',
-    summary: 'Ajude 2 selvagens que precisam de ajuda.',
-    intro: 'A minha avó dizia que os selvagens carregam sementes no pelo. Quem ajuda um selvagem planta sem saber. Ajude dois?',
-    done: 'Está vendo aquele broto novo na beira da estrada? Foi você.',
+    title: L('moradores.moradores.questsPessoais.trigal.p_trigal.title'),
+    summary: L('moradores.moradores.questsPessoais.trigal.p_trigal.summary'),
+    intro: L('moradores.moradores.questsPessoais.trigal.p_trigal.intro'),
+    done: L('moradores.moradores.questsPessoais.trigal.p_trigal.done'),
     objective: { type: 'ajudar', count: 2 },
     rewards: { xp: 0, brilhos: 0, items: [['frutaDoce', 6]] },
     requires: ['c1_vale'],
@@ -287,10 +259,10 @@ export const QUESTS_PESSOAIS: QuestDef[] = [
   }),
   pedido('nevasco', {
     id: 'p_nevasco',
-    title: 'Palavras difíceis',
-    summary: 'Leve um recado do Nevasco ao Bruma.',
-    intro: 'Hm. Diga ao Bruma que… que o peixe era dele. Pronto. Falei. Vai logo, antes que eu mude de ideia.',
-    done: 'Ele riu? Hm. Riu bom ou riu ruim? …Bom. Hm. Bom.',
+    title: L('moradores.moradores.questsPessoais.nevasco.p_nevasco.title'),
+    summary: L('moradores.moradores.questsPessoais.nevasco.p_nevasco.summary'),
+    intro: L('moradores.moradores.questsPessoais.nevasco.p_nevasco.intro'),
+    done: L('moradores.moradores.questsPessoais.nevasco.p_nevasco.done'),
     objective: { type: 'falar', npc: 'bruma' },
     rewards: { xp: 0, brilhos: 0, afinidade: { bruma: 6 } },
     requires: ['c2_geada'],
@@ -299,11 +271,11 @@ export const QUESTS_PESSOAIS: QuestDef[] = [
   }),
   pedido('zaira', {
     id: 'p_zaira',
-    title: 'A última lanterna',
-    summary: 'Acenda uma lanterna na duna alta, à noite (das 21h às 3h).',
-    intro: 'Falta uma lanterna: a da caravana em que eu cheguei. Ela tem de ser acesa na duna alta, de noite. Eu nunca tive coragem.',
-    done: 'Dá para ver daqui. Quarenta e três. Obrigada, pequeno.',
-    objective: { type: 'vigiar', x: 40, z: 108, radius: 8, label: 'Duna alta', de: 21, ate: 3 },
+    title: L('moradores.moradores.questsPessoais.zaira.p_zaira.title'),
+    summary: L('moradores.moradores.questsPessoais.zaira.p_zaira.summary'),
+    intro: L('moradores.moradores.questsPessoais.zaira.p_zaira.intro'),
+    done: L('moradores.moradores.questsPessoais.zaira.p_zaira.done'),
+    objective: { type: 'vigiar', x: 40, z: 108, radius: 8, label: L('moradores.moradores.questsPessoais.zaira.p_zaira.objective.label'), de: 21, ate: 3 },
     rewards: { xp: 0, brilhos: 0, items: [['sucoGelado', 3]] },
     requires: ['c2_oasis'],
     xp: 180,
@@ -311,10 +283,10 @@ export const QUESTS_PESSOAIS: QuestDef[] = [
   }),
   pedido('moleiro', {
     id: 'p_grao',
-    title: 'Comida de moinho',
-    summary: 'Cozinhe um Ensopado quente para o pessoal do moinho.',
-    intro: 'Farinha eu tenho. O que falta é alguém que cozinhe algo que não seja pão. Um ensopado? Por favor?',
-    done: 'Sopa! Sopa de verdade! Vou botar no livro, na página trezentos e um.',
+    title: L('moradores.moradores.questsPessoais.moleiro.p_grao.title'),
+    summary: L('moradores.moradores.questsPessoais.moleiro.p_grao.summary'),
+    intro: L('moradores.moradores.questsPessoais.moleiro.p_grao.intro'),
+    done: L('moradores.moradores.questsPessoais.moleiro.p_grao.done'),
     objective: { type: 'cozinhar', receita: 'ensopado', count: 1 },
     rewards: { xp: 0, brilhos: 0, items: [['raizAssada', 4]] },
     requires: ['c1_vale'],
@@ -323,11 +295,11 @@ export const QUESTS_PESSOAIS: QuestDef[] = [
   }),
   pedido('colmeia', {
     id: 'p_tita',
-    title: 'A rainha fujona',
-    summary: 'Leve a rainha Zum de volta para a colmeia do Vale.',
-    intro: 'A Zum fugiu de novo! Está num tronco a oeste do Vale, emburrada. Ela segue quem for gentil. Traz ela de volta?',
-    done: 'Zum, sua teimosa! Obrigada, querido. Ela gostou de você, dá para ver pelo zumbido.',
-    objective: { type: 'escoltar', who: 'Rainha Zum', fromX: -104, fromZ: 44, to: 'vale' },
+    title: L('moradores.moradores.questsPessoais.colmeia.p_tita.title'),
+    summary: L('moradores.moradores.questsPessoais.colmeia.p_tita.summary'),
+    intro: L('moradores.moradores.questsPessoais.colmeia.p_tita.intro'),
+    done: L('moradores.moradores.questsPessoais.colmeia.p_tita.done'),
+    objective: { type: 'escoltar', who: L('moradores.moradores.questsPessoais.colmeia.p_tita.objective.who'), fromX: -104, fromZ: 44, to: 'vale' },
     rewards: { xp: 0, brilhos: 0, items: [['mel', 3]] },
     requires: ['c1_vale'],
     xp: 160,
@@ -335,10 +307,10 @@ export const QUESTS_PESSOAIS: QuestDef[] = [
   }),
   pedido('bruma', {
     id: 'p_bruma',
-    title: 'Pescador paciente',
-    summary: 'Ganhe prata ou ouro no campo de Mente.',
-    intro: 'Quer aprender a pescar o peixe-lua comigo? Primeiro, paciência. Vá treinar a mente e volte com uma prata.',
-    done: 'Agora sim você sabe ficar quieto. Na próxima aurora, a gente vai junto.',
+    title: L('moradores.moradores.questsPessoais.bruma.p_bruma.title'),
+    summary: L('moradores.moradores.questsPessoais.bruma.p_bruma.summary'),
+    intro: L('moradores.moradores.questsPessoais.bruma.p_bruma.intro'),
+    done: L('moradores.moradores.questsPessoais.bruma.p_bruma.done'),
     objective: { type: 'treinar', ground: 'mente', medal: 2 },
     rewards: { xp: 0, brilhos: 0, items: [['peixe', 3]] },
     requires: ['c2_geada'],
@@ -347,10 +319,10 @@ export const QUESTS_PESSOAIS: QuestDef[] = [
   }),
   pedido('tecela', {
     id: 'p_la',
-    title: 'Um gorro para quem?',
-    summary: 'Traga o seu companheiro selvagem para a Vovó Lã medir.',
-    intro: 'Querido, eu já fiz gorro para todo mundo da vila. Agora quero fazer um para um selvagem! Traz o seu amigo aqui?',
-    done: 'Cabeça pequena, orelha grande… pronto, anotado. O gorro fica pronto antes do inverno.',
+    title: L('moradores.moradores.questsPessoais.tecela.p_la.title'),
+    summary: L('moradores.moradores.questsPessoais.tecela.p_la.summary'),
+    intro: L('moradores.moradores.questsPessoais.tecela.p_la.intro'),
+    done: L('moradores.moradores.questsPessoais.tecela.p_la.done'),
     objective: { type: 'companheiro' },
     rewards: { xp: 0, brilhos: 0, items: [['couro', 4]] },
     requires: ['c2_geada'],
@@ -359,10 +331,10 @@ export const QUESTS_PESSOAIS: QuestDef[] = [
   }),
   pedido('duna', {
     id: 'p_duna',
-    title: 'Mapa de estrelas',
-    summary: 'Acenda o totem das Dunas do Leste.',
-    intro: 'O Mapa, meu lagarto, anda virado para o leste. Tem um totem velho lá, nas dunas. Acenda, que eu quero ver se ele muda de lado.',
-    done: 'Ele virou! Agora aponta para lá e para cá. O Mapa tem dois lares agora.',
+    title: L('moradores.moradores.questsPessoais.duna.p_duna.title'),
+    summary: L('moradores.moradores.questsPessoais.duna.p_duna.summary'),
+    intro: L('moradores.moradores.questsPessoais.duna.p_duna.intro'),
+    done: L('moradores.moradores.questsPessoais.duna.p_duna.done'),
     objective: { type: 'totem', totem: 'dunasLeste' },
     rewards: { xp: 0, brilhos: 0, items: [['areiaVitrea', 5]] },
     requires: ['c2_oasis'],
@@ -371,10 +343,10 @@ export const QUESTS_PESSOAIS: QuestDef[] = [
   }),
   pedido('ferrolho', {
     id: 'p_ferrolho',
-    title: 'Pedra de outro lugar',
-    summary: 'Vença a Fenda 3 ou mais alta.',
-    intro: 'Para a minha torre, preciso de uma pedra que não seja deste mundo. Dizem que as Fendas estão cheias delas. Vença uma das fundas.',
-    done: 'Medi duas vezes: é pedra de outro lugar mesmo. Primeiro tijolo da torre!',
+    title: L('moradores.moradores.questsPessoais.ferrolho.p_ferrolho.title'),
+    summary: L('moradores.moradores.questsPessoais.ferrolho.p_ferrolho.summary'),
+    intro: L('moradores.moradores.questsPessoais.ferrolho.p_ferrolho.intro'),
+    done: L('moradores.moradores.questsPessoais.ferrolho.p_ferrolho.done'),
     objective: { type: 'fenda', tier: 3 },
     rewards: { xp: 0, brilhos: 0, items: [['pedraFerro', 6]] },
     requires: ['c2_oasis'],
@@ -382,3 +354,19 @@ export const QUESTS_PESSOAIS: QuestDef[] = [
     brilhos: 120,
   }),
 ];
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(
+  AFINIDADE_MAX,
+  PONTOS_POR_CORACAO,
+  CORACOES_MAX,
+  CORACOES_PEDIDO,
+  CORACOES_HISTORIA,
+  GANHO,
+  REACAO_LABEL,
+  MEMORIA_PRESENTES,
+  DIAS_SEMANA,
+  MORADORES,
+  MORADOR_IDS,
+  QUESTS_PESSOAIS,
+);

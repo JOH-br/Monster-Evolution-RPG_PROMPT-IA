@@ -1,5 +1,6 @@
 import { el, Screen } from './dom';
 
+import { L } from '../i18n';
 /** One block of controls in the sandbox panel. */
 export interface SandboxSection {
   title: string;
@@ -94,15 +95,19 @@ export class SandboxPanel extends Screen {
         el(
           'div',
           { class: 'panel-head' },
-          el('h2', { id: 'sb-title' }, 'Sandbox'),
-          el('span', { class: 'tag sb-tag' }, 'Save separado: nada aqui mexe nos seus slots'),
+          el('h2', { id: 'sb-title' }, L('interface.sandboxPanel.fixo.sandbox')),
+          el('span', { class: 'tag sb-tag' }, L('interface.sandboxPanel.fixo.save_separado_nada_aqui')),
         ),
         log,
         body,
         el(
           'div',
           { class: 'panel-actions' },
-          el('button', { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-sandbox', onclick: () => onClose() }, 'Voltar ao jogo'),
+          el(
+            'button',
+            { class: 'btn btn-primary', type: 'button', 'data-action': 'fechar-sandbox', onclick: () => onClose() },
+            L('interface.sandboxPanel.fixo.voltar_ao_jogo'),
+          ),
         ),
       ),
     );

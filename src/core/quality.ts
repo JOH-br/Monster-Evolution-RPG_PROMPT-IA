@@ -1,5 +1,6 @@
 import type { Quality } from './settings';
 
+import { L, ativarTextos } from '../i18n';
 export interface QualityPreset {
   /** Upper bound for devicePixelRatio. */
   pixelRatioCap: number;
@@ -100,4 +101,11 @@ export class AutoQuality {
   }
 }
 
-export const QUALITY_LABEL: Record<Quality, string> = { baixa: 'Baixa', media: 'Média', alta: 'Alta' };
+export const QUALITY_LABEL: Record<Quality, string> = {
+  baixa: L('sistemas.quality.qualityLabel.baixa'),
+  media: L('sistemas.quality.qualityLabel.media'),
+  alta: L('sistemas.quality.qualityLabel.alta'),
+};
+
+// Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
+ativarTextos(QUALITY_PRESETS, AUTO_LOW_SECONDS, AUTO_LOW_FPS, AUTO_OK_FPS, AUTO_COOLDOWN, QUALITY_LABEL);

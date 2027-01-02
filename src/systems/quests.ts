@@ -28,6 +28,7 @@ import { aprenderReceita } from './extrasState';
 import { ganharAfinidade } from './afinidade';
 import { condicaoOk, registrarFinal } from './historia';
 
+import { t as tr } from '../i18n';
 export type QuestStatus = 'ativa' | 'concluida' | 'entregue';
 
 export interface QuestState {
@@ -209,10 +210,11 @@ export function addRep(s: Session, village: VillageId, amount: number): string[]
   w.rep[village] = after;
   const out: string[] = [];
   const v = VILLAGES[village];
-  if (before < REP_FRIEND && after >= REP_FRIEND && learnRecipe(s.gear, v.gift)) out.push(`${v.name} te considera Amigo: novo molde aprendido.`);
+  if (before < REP_FRIEND && after >= REP_FRIEND && learnRecipe(s.gear, v.gift))
+    out.push(tr('sistemas.quests.addRep.te_considera_amigo_novo', { nome: v.name }));
   if (before < REP_HERO && after >= REP_HERO) {
     s.monster.skills.bonus += 1;
-    out.push(`${v.name} te chama de Herói: +1 ponto de habilidade.`);
+    out.push(tr('sistemas.quests.addRep.te_chama_heroi_1', { nome: v.name }));
   }
   return out;
 }
@@ -232,16 +234,16 @@ export function dailyQuest(day: number, k: number): QuestDef {
     id,
     kind: 'diaria' as const,
     giver: 'quadro' as const,
-    intro: 'Pedido do quadro de avisos da clareira.',
-    done: 'Pedido cumprido. O quadro agradece.',
+    intro: tr('sistemas.quests.dailyQuest.pedido_quadro_avisos_clareira'),
+    done: tr('sistemas.quests.dailyQuest.pedido_cumprido_quadro_agradece'),
   };
   if (k === 0) {
     const species = WILD_IDS[h % WILD_IDS.length];
     const n = 4 + (h % 4);
     return {
       ...base,
-      title: `Caça: ${WILD_SPECIES[species].name}`,
-      summary: `Derrote ${n} ${WILD_SPECIES[species].name}s.`,
+      title: tr('sistemas.quests.dailyQuest.caca', { nome: WILD_SPECIES[species].name }),
+      summary: tr('sistemas.quests.dailyQuest.derrote_s', { n, nome: WILD_SPECIES[species].name }),
       objective: { type: 'cacar', species, count: n },
       rewards: { xp: 40, brilhos: 45, rep: { [VILLAGE_IDS[h % 3]]: 5 } },
     };
@@ -250,16 +252,16 @@ export function dailyQuest(day: number, k: number): QuestDef {
     if (h % 2)
       return {
         ...base,
-        title: 'Minério para a forja',
-        summary: 'Minere 3 veios.',
+        title: tr('sistemas.quests.dailyQuest.minerio_forja'),
+        summary: tr('sistemas.quests.dailyQuest.minere_3_veios'),
         objective: { type: 'minerar', count: 3 },
         rewards: { xp: 30, brilhos: 40, rep: { vale: 3 } },
       };
     const item: ItemId = h % 4 < 2 ? 'fibra' : 'couro';
     return {
       ...base,
-      title: `Entrega: ${ITEMS[item].name}`,
-      summary: `Deixe 5× ${ITEMS[item].name} no quadro.`,
+      title: tr('sistemas.quests.dailyQuest.entrega', { nome: ITEMS[item].name }),
+      summary: tr('sistemas.quests.dailyQuest.deixe_5_quadro', { nome: ITEMS[item].name }),
       objective: { type: 'entregar', item, count: 5 },
       rewards: { xp: 30, brilhos: 55 },
     };
@@ -267,8 +269,8 @@ export function dailyQuest(day: number, k: number): QuestDef {
   const ground = GROUND_IDS[h % GROUND_IDS.length];
   return {
     ...base,
-    title: `Treino: ${GROUNDS[ground].name}`,
-    summary: `Ganhe uma medalha em ${GROUNDS[ground].name}.`,
+    title: tr('sistemas.quests.dailyQuest.treino', { nome: GROUNDS[ground].name }),
+    summary: tr('sistemas.quests.dailyQuest.ganhe_medalha', { nome: GROUNDS[ground].name }),
     objective: { type: 'treinar', ground, medal: 1 },
     rewards: { xp: 35, brilhos: 35 },
   };
@@ -286,16 +288,16 @@ export function villageDaily(v: VillageId, day: number, k: number): QuestDef {
     kind: 'diaria' as const,
     giver: BOARD_OF[v],
     village: v,
-    intro: `Pedido do quadro de ${name}.`,
-    done: `Pedido cumprido. ${name} agradece.`,
+    intro: tr('sistemas.quests.villageDaily.pedido_quadro', { name }),
+    done: tr('sistemas.quests.villageDaily.pedido_cumprido_agradece', { name }),
   };
   if (k === 0) {
     const species = WILD_IDS.find((w) => WILD_SPECIES[w].biome === VILLAGES[v].biome) ?? 'rasteiro';
     const n = 3 + (h % 3);
     return {
       ...base,
-      title: `Ronda: ${WILD_SPECIES[species].name}`,
-      summary: `Espante ${n} ${WILD_SPECIES[species].name}s perto de ${name}.`,
+      title: tr('sistemas.quests.villageDaily.ronda', { nome: WILD_SPECIES[species].name }),
+      summary: tr('sistemas.quests.villageDaily.espante_s_perto', { n, nome: WILD_SPECIES[species].name, name }),
       objective: { type: 'cacar', species, count: n },
       rewards: { xp: 40, brilhos: 35, rep: { [v]: 6 } },
     };
@@ -305,8 +307,8 @@ export function villageDaily(v: VillageId, day: number, k: number): QuestDef {
   const n = 3 + (h % 3);
   return {
     ...base,
-    title: `Encomenda: ${ITEMS[item].name}`,
-    summary: `Deixe ${n}× ${ITEMS[item].name} no quadro de ${name}.`,
+    title: tr('sistemas.quests.villageDaily.encomenda', { nome: ITEMS[item].name }),
+    summary: tr('sistemas.quests.villageDaily.deixe_quadro', { n, nome: ITEMS[item].name, name }),
     objective: { type: 'entregar', item, count: n },
     rewards: { xp: 30, brilhos: 45, rep: { [v]: 5 } },
   };
@@ -340,16 +342,16 @@ export function expireDailies(s: Session): void {
 export const turnInOf = (d: QuestDef): QuestGiver => d.turnIn ?? d.giver;
 
 export function questBlock(s: Session, d: QuestDef): string | null {
-  if (s.world.quests[d.id]) return 'Já aceita.';
-  for (const r of d.requires ?? []) if (s.world.quests[r]?.state !== 'entregue') return 'Ainda não.';
+  if (s.world.quests[d.id]) return tr('sistemas.quests.questBlock.ja_aceita');
+  for (const r of d.requires ?? []) if (s.world.quests[r]?.state !== 'entregue') return tr('sistemas.quests.questBlock.ainda_nao');
   // Phase 32: a branch opens only after the choice it belongs to (the other branch stays closed).
-  for (const c of d.requiresChoice ?? []) if (s.world.choices[c.quest] !== c.option) return 'Depende de outra escolha.';
-  if (d.minLevel && s.monster.level < d.minLevel) return `A partir do nível ${d.minLevel}.`;
-  if (d.minRep && s.world.rep[d.minRep[0]] < d.minRep[1]) return `Precisa de mais reputação em ${VILLAGES[d.minRep[0]].name}.`;
+  for (const c of d.requiresChoice ?? []) if (s.world.choices[c.quest] !== c.option) return tr('sistemas.quests.questBlock.depende_outra_escolha');
+  if (d.minLevel && s.monster.level < d.minLevel) return tr('sistemas.quests.questBlock.partir_nivel', { minLevel: d.minLevel });
+  if (d.minRep && s.world.rep[d.minRep[0]] < d.minRep[1]) return tr('sistemas.quests.questBlock.precisa_mais_reputacao', { nome: VILLAGES[d.minRep[0]].name });
   // Fase 37: the place of a new-biome quest must exist, and a personal request needs hearts with its giver.
-  if (d.objective.type === 'lugarNovo' && !LUGARES_NOVOS[d.objective.lugar]) return 'Lugar ainda não descoberto.';
+  if (d.objective.type === 'lugarNovo' && !LUGARES_NOVOS[d.objective.lugar]) return tr('sistemas.quests.questBlock.lugar_ainda_nao_descoberto');
   if (d.minAfinidade && (d.giver === 'quadro' || isVillageBoard(d.giver) || coracoesCom(s, d.giver) < d.minAfinidade))
-    return `Com ${d.minAfinidade} corações de afinidade.`;
+    return tr('sistemas.quests.questBlock.coracoes_afinidade', { minAfinidade: d.minAfinidade });
   return null;
 }
 
@@ -393,7 +395,7 @@ export function progressText(s: Session, d: QuestDef): string {
   const st = s.world.quests[d.id];
   const o = d.objective;
   const p = st?.progress ?? 0;
-  if (st?.state === 'concluida') return `Pronto: volte para ${giverName(turnInOf(d))}.`;
+  if (st?.state === 'concluida') return tr('sistemas.quests.progressText.pronto_volte', { giverName: giverName(turnInOf(d)) });
   switch (o.type) {
     case 'cacar':
     case 'minerar':
@@ -402,28 +404,37 @@ export function progressText(s: Session, d: QuestDef): string {
     case 'entregar':
       return `${d.summary.replace(/\.$/, '')} (${Math.min(p, o.count)}/${o.count})`;
     case 'nivel':
-      return `Nível ${s.monster.level}/${o.level}`;
+      return tr('sistemas.quests.progressText.nivel', { level: s.monster.level, level2: o.level });
     case 'escoltar':
-      return s.world.escort ? `Leve ${o.who} (ele segue você).` : d.summary;
+      return s.world.escort ? tr('sistemas.quests.progressText.leve_ele_segue_voce', { who: o.who }) : d.summary;
     case 'cozinhar':
     case 'ajudar':
     case 'lore':
       return `${d.summary.replace(/\.$/, '')} (${Math.min(p, o.count)}/${o.count})`;
     case 'vigiar':
-      return `${o.label}, das ${o.de}h às ${o.ate}h.`;
+      return tr('sistemas.quests.progressText.h_h', { oLabel: o.label, de: o.de, ate: o.ate });
     case 'lugarNovo':
       return LUGARES_NOVOS[o.lugar] ? `${d.summary} (${LUGARES_NOVOS[o.lugar]!.label})` : d.summary;
     case 'defender':
-      return `Defenda ${VILLAGES[o.village].name}: onda ${Math.min(p + 1, o.waves)} de ${o.waves}${p ? ` (${p} vencida${p > 1 ? 's' : ''})` : ''}.`;
+      return tr('sistemas.quests.progressText.defenda_onda', {
+        nome: VILLAGES[o.village].name,
+        n: Math.min(p + 1, o.waves),
+        waves: o.waves,
+        valor: p ? tr('sistemas.quests.progressText.vencida', { n: p }) : '',
+      });
     case 'construir':
-      return `${BUILD_INFO[o.build]?.name ?? 'Obra'}: ${o.items.map(([it, n]) => `${Math.min(countOf(s.inventory, it), n)}/${n} ${ITEMS[it].name}`).join(', ')}`;
+      return `${BUILD_INFO[o.build]?.name ?? tr('sistemas.quests.progressText.obra')}: ${o.items.map(([it, n]) => `${Math.min(countOf(s.inventory, it), n)}/${n} ${ITEMS[it].name}`).join(', ')}`;
     default:
       return d.summary;
   }
 }
 
 export const giverName = (g: QuestGiver): string =>
-  g === 'quadro' ? 'o quadro de avisos' : isVillageBoard(g) ? `o quadro de ${VILLAGES[VILLAGE_OF_BOARD[g]].name}` : NPCS[g].name;
+  g === 'quadro'
+    ? tr('sistemas.quests.giverName.quadro_avisos')
+    : isVillageBoard(g)
+      ? tr('sistemas.quests.giverName.quadro', { nome: VILLAGES[VILLAGE_OF_BOARD[g]].name })
+      : NPCS[g].name;
 
 export type QuestEvent =
   | { type: 'kill'; species: WildSpeciesId; level: number; biome: BiomeId }
@@ -561,13 +572,13 @@ export function questTick(s: Session, px: number, pz: number): QuestDef[] {
 
 export function acceptQuest(s: Session, id: string): { ok: boolean; message: string } {
   const d = questDef(id);
-  if (!d) return { ok: false, message: 'Missão desconhecida.' };
+  if (!d) return { ok: false, message: tr('sistemas.quests.acceptQuest.missao_desconhecida') };
   const block = questBlock(s, d);
   if (block) return { ok: false, message: block };
   s.world.quests[id] = { id, state: 'ativa', progress: 0 };
   if (d.objective.type === 'escoltar') s.world.escort = { quest: id, x: d.objective.fromX, z: d.objective.fromZ };
   if (!s.world.tracked || s.world.quests[s.world.tracked]?.state === 'entregue') s.world.tracked = id;
-  return { ok: true, message: `Missão aceita: ${d.title}.` };
+  return { ok: true, message: tr('sistemas.quests.acceptQuest.missao_aceita', { dTitle: d.title }) };
 }
 
 export function abandonQuest(s: Session, id: string): boolean {
@@ -597,22 +608,27 @@ export interface TurnInResult {
 export function turnInQuest(s: Session, id: string, at: QuestGiver, pick = 0): TurnInResult {
   const d = questDef(id);
   const st = s.world.quests[id];
-  if (!d || !st) return { ok: false, message: 'Missão desconhecida.' };
-  if (turnInOf(d) !== at) return { ok: false, message: `Entregue para ${giverName(turnInOf(d))}.` };
-  if (st.state !== 'concluida') return { ok: false, message: 'Ainda não está pronta.' };
+  if (!d || !st) return { ok: false, message: tr('sistemas.quests.turnInQuest.missao_desconhecida') };
+  if (turnInOf(d) !== at) return { ok: false, message: tr('sistemas.quests.turnInQuest.entregue', { giverName: giverName(turnInOf(d)) }) };
+  if (st.state !== 'concluida') return { ok: false, message: tr('sistemas.quests.turnInQuest.ainda_nao_esta_pronta') };
   const o = d.objective;
   if (o.type === 'entregar') {
-    if (countOf(s.inventory, o.item) < o.count) return { ok: false, message: `Faltam ${o.count - countOf(s.inventory, o.item)}× ${ITEMS[o.item].name}.` };
+    if (countOf(s.inventory, o.item) < o.count)
+      return { ok: false, message: tr('sistemas.quests.turnInQuest.faltam', { valor: o.count - countOf(s.inventory, o.item), nome: ITEMS[o.item].name }) };
     removeItem(s.inventory, o.item, o.count);
   }
   if (o.type === 'construir') {
     const missing = o.items.find(([it, n]) => countOf(s.inventory, it) < n);
-    if (missing) return { ok: false, message: `Faltam ${missing[1] - countOf(s.inventory, missing[0])}× ${ITEMS[missing[0]].name}.` };
+    if (missing)
+      return {
+        ok: false,
+        message: tr('sistemas.quests.turnInQuest.faltam', { valor: missing[1] - countOf(s.inventory, missing[0]), nome: ITEMS[missing[0]].name }),
+      };
     for (const [it, n] of o.items) removeItem(s.inventory, it, n);
   }
   const chosen = d.choice ? d.choice.options[Math.max(0, Math.min(d.choice.options.length - 1, pick))] : null;
   // Fase 37: an option whose condition does not hold cannot be picked (the screen shows it greyed out).
-  if (chosen && !condicaoOk(s, chosen.cond)) return { ok: false, message: 'Essa escolha não está aberta.' };
+  if (chosen && !condicaoOk(s, chosen.cond)) return { ok: false, message: tr('sistemas.quests.turnInQuest.essa_escolha_nao_esta') };
   const r = chosen ? mergeRewards(d.rewards, chosen.rewards) : d.rewards;
   if (d.choice) s.world.choices[d.id] = d.choice.options.indexOf(chosen!);
   const scale = d.kind === 'diaria' ? 1 + s.monster.level * 0.12 : 1;
@@ -626,29 +642,37 @@ export function turnInQuest(s: Session, id: string, at: QuestGiver, pick = 0): T
   }
   if (r.skillPoints) {
     s.monster.skills.bonus += r.skillPoints;
-    notes.push(`+${r.skillPoints} ponto${r.skillPoints > 1 ? 's' : ''} de habilidade`);
+    notes.push(tr('sistemas.quests.turnInQuest.ponto_habilidade', { n: r.skillPoints }));
   }
-  if (r.recipe && learnRecipe(s.gear, r.recipe)) notes.push('novo molde');
+  if (r.recipe && learnRecipe(s.gear, r.recipe)) notes.push(tr('sistemas.quests.turnInQuest.novo_molde'));
   // Fase 36/37: a cooking recipe and affinity with villagers.
   if (r.receita && aprenderReceita(s.extras, r.receita)) notes.push(`receita: ${RECEITAS[r.receita].nome}`);
   for (const [npc, n] of Object.entries(r.afinidade ?? {}) as Array<[NpcIdT, number]>) {
     const mud = ganharAfinidade(s, npc, n);
-    notes.push(`+${n} de afinidade com ${NPCS[npc].name}`, ...mud.notas);
+    notes.push(tr('sistemas.quests.turnInQuest.afinidade', { n, nome: NPCS[npc].name }), ...mud.notas);
   }
   for (const [v, n] of Object.entries(r.rep ?? {}) as Array<[VillageId, number]>) {
-    notes.push(`${n > 0 ? '+' : ''}${n} reputação em ${VILLAGES[v].name}`);
+    notes.push(tr('sistemas.quests.turnInQuest.reputacao', { valor: n > 0 ? '+' : '', n, nome: VILLAGES[v].name }));
     notes.push(...addRep(s, v, n));
   }
   if (o.type === 'construir') {
     const list = (s.world.builds[o.village] ??= []);
     if (!list.includes(o.build) && VILLAGE_BUILDS[o.village].includes(o.build)) list.push(o.build);
-    notes.push(`${BUILD_INFO[o.build]?.name ?? 'Obra'} pronto em ${VILLAGES[o.village].name}`);
+    notes.push(
+      tr('sistemas.quests.turnInQuest.pronto', { valor: BUILD_INFO[o.build]?.name ?? tr('sistemas.quests.turnInQuest.obra'), nome: VILLAGES[o.village].name }),
+    );
   }
   // Phase 32: the option decides the style of a build that stands in its village now.
   const ob = chosen?.obra;
   if (ob && ESTILO_INFO[ob.estilo] && VILLAGE_BUILDS[ob.village].includes(ob.build) && s.world.builds[ob.village]?.includes(ob.build)) {
     s.world.estilos[`${ob.village}:${ob.build}`] = ob.estilo;
-    notes.push(`${BUILD_INFO[ob.build]?.name ?? 'Obra'} em estilo ${ESTILO_INFO[ob.estilo].name} em ${VILLAGES[ob.village].name}`);
+    notes.push(
+      tr('sistemas.quests.turnInQuest.estilo', {
+        valor: BUILD_INFO[ob.build]?.name ?? tr('sistemas.quests.turnInQuest.obra'),
+        nome: ESTILO_INFO[ob.estilo].name,
+        nome2: VILLAGES[ob.village].name,
+      }),
+    );
   }
   if (o.type === 'defender' && !s.world.defended.includes(o.village)) s.world.defended.push(o.village);
   // Fase 37: the last choice of the campaign is the ending; it stays in the save.
@@ -696,7 +720,7 @@ export function questTarget(s: Session, id: string): { x: number; z: number; lab
   switch (o.type) {
     case 'cacar': {
       const biome = o.biome ?? (o.species ? WILD_SPECIES[o.species].biome : 'verdejante');
-      return { ...BIOME_POINT[biomaPai(biome)], label: o.species ? WILD_SPECIES[o.species].name : 'Caça' };
+      return { ...BIOME_POINT[biomaPai(biome)], label: o.species ? WILD_SPECIES[o.species].name : tr('sistemas.quests.questTarget.caca') };
     }
     case 'coletar':
     case 'entregar':
@@ -705,7 +729,7 @@ export function questTarget(s: Session, id: string): { x: number; z: number; lab
       const e = s.world.escort;
       if (e && e.quest === id) {
         const dest = o.to === 'clareira' ? { x: NPCS.mercador.x, z: NPCS.mercador.z } : VILLAGES[o.to];
-        return { x: dest.x, z: dest.z, label: o.to === 'clareira' ? 'Clareira' : VILLAGES[o.to].name };
+        return { x: dest.x, z: dest.z, label: o.to === 'clareira' ? tr('sistemas.quests.questTarget.clareira') : VILLAGES[o.to].name };
       }
       return { x: o.fromX, z: o.fromZ, label: o.who };
     }
@@ -715,12 +739,12 @@ export function questTarget(s: Session, id: string): { x: number; z: number; lab
       return { x: TOTEMS[o.totem].x, z: TOTEMS[o.totem].z, label: TOTEMS[o.totem].name };
     case 'treinar': {
       const g = GROUNDS[o.ground ?? 'forca'];
-      return { x: g.x, z: g.z, label: o.ground ? g.name : 'Campos de treino' };
+      return { x: g.x, z: g.z, label: o.ground ? g.name : tr('sistemas.quests.questTarget.campos_treino') };
     }
     case 'forjar':
-      return { ...FORGE, label: 'Forja' };
+      return { ...FORGE, label: tr('sistemas.quests.questTarget.forja') };
     case 'minerar':
-      return { x: -12, z: -14, label: 'Veio' };
+      return { x: -12, z: -14, label: tr('sistemas.quests.questTarget.veio') };
     case 'falar':
       return { ...giverPos(o.npc), label: NPCS[o.npc].name };
     case 'chefe': {
@@ -732,22 +756,27 @@ export function questTarget(s: Session, id: string): { x: number; z: number; lab
     case 'defender':
       return { x: VILLAGES[o.village].x, z: VILLAGES[o.village].z, label: VILLAGES[o.village].name };
     case 'construir':
-      return { ...giverPos(turnInOf(d)), label: BUILD_INFO[o.build]?.name ?? 'Obra' };
+      return { ...giverPos(turnInOf(d)), label: BUILD_INFO[o.build]?.name ?? tr('sistemas.quests.questTarget.obra') };
     case 'cozinhar':
-      return o.receita && RECEITAS[o.receita].estacao === 'caldeirao' ? { x: 10, z: -9.5, label: 'Caldeirão' } : { x: 0, z: -9, label: 'Fogueira' };
+      return o.receita && RECEITAS[o.receita].estacao === 'caldeirao'
+        ? { x: 10, z: -9.5, label: tr('sistemas.quests.questTarget.caldeirao') }
+        : { x: 0, z: -9, label: tr('sistemas.quests.questTarget.fogueira') };
     case 'ajudar':
-      return { ...BIOME_POINT[biomaPai(o.species ? WILD_SPECIES[o.species].biome : 'verdejante')], label: 'Selvagem precisando de ajuda' };
+      return {
+        ...BIOME_POINT[biomaPai(o.species ? WILD_SPECIES[o.species].biome : 'verdejante')],
+        label: tr('sistemas.quests.questTarget.selvagem_precisando_ajuda'),
+      };
     case 'lore':
-      return { ...giverPos(turnInOf(d)), label: 'Diário de lore' };
+      return { ...giverPos(turnInOf(d)), label: tr('sistemas.quests.questTarget.diario_lore') };
     case 'vigiar':
       return { x: o.x, z: o.z, label: o.label };
     case 'companheiro':
-      return { ...giverPos(turnInOf(d)), label: 'Com o companheiro' };
+      return { ...giverPos(turnInOf(d)), label: tr('sistemas.quests.questTarget.companheiro') };
     case 'fenda':
-      return { x: -38, z: 34, label: 'A Fenda' };
+      return { x: -38, z: 34, label: tr('sistemas.quests.questTarget.fenda') };
     case 'lugarNovo': {
       const l = LUGARES_NOVOS[o.lugar];
-      return l ? { x: l.x, z: l.z, label: l.label } : { ...giverPos(turnInOf(d)), label: 'Lugar ainda não descoberto' };
+      return l ? { x: l.x, z: l.z, label: l.label } : { ...giverPos(turnInOf(d)), label: tr('sistemas.quests.questTarget.lugar_ainda_nao_descoberto') };
     }
   }
 }
