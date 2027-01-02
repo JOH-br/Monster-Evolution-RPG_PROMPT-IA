@@ -175,7 +175,8 @@ function lerEntrada(): MoveInput {
     jump: puloNaFila || t.jump,
     fly: roteiro.segurar || teclas.has('Space') || t.fly,
   };
-  puloNaFila = false;
+  // O pulo fica na fila até um passo de simulação rodar (um quadro pode não ter passo).
+  puloNaFila = out.jump;
   return out;
 }
 
@@ -190,6 +191,8 @@ interface Medidas {
   decolouEm: number;
   zerouEm: number;
   pousouEm: number;
+  /** Tempo de simulação em que o fôlego encheu no chão, depois do último pouso. */
+  cheioEm: number;
   impactoVz: number;
   minFolegoNaCorrente: number;
   maxFolegoNaCorrente: number;
@@ -212,6 +215,7 @@ function medidasNovas(): Medidas {
     decolouEm: -1,
     zerouEm: -1,
     pousouEm: -1,
+    cheioEm: -1,
     impactoVz: 0,
     minFolegoNaCorrente: Infinity,
     maxFolegoNaCorrente: -Infinity,
@@ -264,6 +268,7 @@ function passo(entrada: MoveInput): void {
     }
   }
   medidas.maxAltura = Math.max(medidas.maxAltura, corpo.altitude);
+  if (medidas.pousouEm >= 0 && medidas.cheioEm < 0 && corpo.grounded && corpo.flight.folego >= corpo.flightCapacity) medidas.cheioEm = medidas.simT;
   for (const e of corpo.vooEventos) tratarEvento(e, pode.motivo);
 }
 
@@ -274,6 +279,7 @@ function tratarEvento(e: EventoVoo, motivo: string | null): void {
   if (e === 'semFolego' && medidas.zerouEm < 0) medidas.zerouEm = medidas.simT;
   if (e === 'pousou') {
     medidas.pousouEm = medidas.simT;
+    medidas.cheioEm = -1;
     medidas.impactoVz = corpo.impactoVz;
   }
   const chao = world.heightAt(corpo.x, corpo.z);
@@ -320,6 +326,7 @@ function quadro(agora: number): void {
   while (acumulado >= DT && passos < 15) {
     passo(entrada);
     entrada.jump = false;
+    puloNaFila = false;
     acumulado -= DT;
     passos++;
   }

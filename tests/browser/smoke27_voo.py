@@ -76,9 +76,9 @@ with sync_playwright() as p:
     s = pousar()
     m = med()
     check("sem fôlego desce e pousa suave (sem o baque do pulo)", m["eventos"].get("pousou", 0) == 1 and m["impactoVz"] > -2.6, round(m["impactoVz"], 2))
-    t_pouso = m["simT"]
     s = esperar_sim(0, ate=lambda s: s["folego"] >= s["capacidade"] - 1e-6, limite=30)
-    dur_rec = med()["simT"] - t_pouso
+    m = med()
+    dur_rec = m["cheioEm"] - m["pousouEm"]
     check("no chão o fôlego recupera do zero ao cheio em 2 s (2× o gasto)", abs(dur_rec - 2) < 0.2, round(dur_rec, 3))
 
     # 2) Velocidade no máximo: 12 s de fôlego, horizontal até 8 m/s mesmo correndo.
@@ -183,7 +183,9 @@ with sync_playwright() as p:
     check("do terraço: subida nunca passa de 3 m/s e o pouso é suave", m["maxSubida"] <= 3.0001 and m["impactoVz"] > -2.6, (round(m["maxSubida"], 3), round(m["impactoVz"], 2)))
     soltar()
 
-    # 7) Toque: rótulos no chão.
+    # 7) Toque: rótulos no chão (espera um passo depois do toque no chão).
+    esperar_sim(0, ate=lambda s: s["estado"] == "chao", limite=30)
+    esperar_sim(0.3)
     s = est()
     check("toque: no chão o botão volta a Pular", s["toque"]["rotulo"] == "Pular", s["toque"])
 
