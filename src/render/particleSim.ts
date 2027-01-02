@@ -3,7 +3,8 @@
  * Live particles sit packed at the front of the arrays; a dead one is swapped with the last live one.
  */
 
-export type EmitShape = 'esfera' | 'cima' | 'anel' | 'espiral';
+/** 'converge': nascem numa esfera de raio `radius` e chegam ao centro no fim da vida (carga de preparo). */
+export type EmitShape = 'esfera' | 'cima' | 'anel' | 'espiral' | 'converge';
 
 export interface EmitOptions {
   x: number;
@@ -23,6 +24,13 @@ export interface EmitOptions {
   drag?: number;
   life?: [number, number];
   size?: [number, number];
+  /** Quadro do atlas (fase 28) e quantos quadros o flipbook tem. Padrão: o brilho redondo (0, 1). */
+  sprite?: number;
+  frames?: number;
+  /** Tamanho no fim da vida, em vezes o do começo (fumaça cresce). */
+  grow?: number;
+  /** Opacidade (0..1); usada pela fumaça, que não soma luz. */
+  alpha?: number;
 }
 
 export class ParticleSim {
@@ -44,6 +52,12 @@ export class ParticleSim {
   readonly drag: Float32Array;
   /** Spin around the vertical axis (rad/s), for spirals. */
   readonly spin: Float32Array;
+  /** Fase 28: quadro do atlas, quadros do flipbook, crescimento, opacidade e semente (giro do sprite). */
+  readonly sprite: Float32Array;
+  readonly frames: Float32Array;
+  readonly grow: Float32Array;
+  readonly alpha: Float32Array;
+  readonly seed: Float32Array;
 
   constructor(
     capacity: number,
@@ -66,7 +80,36 @@ export class ParticleSim {
     this.gravity = new Float32Array(n);
     this.drag = new Float32Array(n);
     this.spin = new Float32Array(n);
+    this.sprite = new Float32Array(n);
+    this.frames = new Float32Array(n);
+    this.grow = new Float32Array(n);
+    this.alpha = new Float32Array(n);
+    this.seed = new Float32Array(n);
+    this.arrays = [
+      this.px,
+      this.py,
+      this.pz,
+      this.vx,
+      this.vy,
+      this.vz,
+      this.age,
+      this.life,
+      this.size,
+      this.r,
+      this.g,
+      this.b,
+      this.gravity,
+      this.drag,
+      this.spin,
+      this.sprite,
+      this.frames,
+      this.grow,
+      this.alpha,
+      this.seed,
+    ];
   }
+  /** Todos os arrays por partícula (para trocar a morta pela última viva sem criar nada). */
+  private readonly arrays: Float32Array[];
 
   /** Adds up to `count` particles (fewer when the pool is full). Returns how many were added. */
   emit(o: EmitOptions): number {
@@ -82,6 +125,7 @@ export class ParticleSim {
     for (let k = 0; k < n; k++) {
       const i = this.count++;
       const a = this.rng() * Math.PI * 2;
+      const life = l0 + (l1 - l0) * this.rng();
       let x = o.x;
       let y = o.y;
       let z = o.z;
@@ -124,6 +168,22 @@ export class ParticleSim {
           spin = 2.5 + this.rng() * 1.5;
           break;
         }
+        case 'converge': {
+          // Nasce na casca e chega ao centro quando a vida acaba.
+          const u = this.rng() * 2 - 1;
+          const s = Math.sqrt(1 - u * u);
+          const dx = Math.cos(a) * s;
+          const dy = Math.abs(u) * 0.8;
+          const dz = Math.sin(a) * s;
+          x += dx * radius;
+          y += dy * radius;
+          z += dz * radius;
+          const sp = radius / Math.max(0.05, life);
+          vx = -dx * sp;
+          vy = -dy * sp;
+          vz = -dz * sp;
+          break;
+        }
       }
       this.px[i] = x;
       this.py[i] = y;
@@ -132,7 +192,7 @@ export class ParticleSim {
       this.vy[i] = vy;
       this.vz[i] = vz;
       this.age[i] = 0;
-      this.life[i] = l0 + (l1 - l0) * this.rng();
+      this.life[i] = life;
       this.size[i] = s0 + (s1 - s0) * this.rng();
       const tint = 0.85 + this.rng() * 0.3;
       this.r[i] = Math.min(1, cr * tint);
@@ -141,6 +201,11 @@ export class ParticleSim {
       this.gravity[i] = o.gravity ?? 0;
       this.drag[i] = o.drag ?? 0;
       this.spin[i] = spin;
+      this.sprite[i] = o.sprite ?? 0;
+      this.frames[i] = o.frames ?? 1;
+      this.grow[i] = o.grow ?? 1;
+      this.alpha[i] = o.alpha ?? 1;
+      this.seed[i] = this.rng();
       // Spirals turn around the emit point: keep the centre in the velocity-free spin below.
       if (spin) {
         this.vx[i] = o.x;
@@ -199,24 +264,6 @@ export class ParticleSim {
   private kill(i: number): void {
     const last = --this.count;
     if (i === last) return;
-    for (const arr of [
-      this.px,
-      this.py,
-      this.pz,
-      this.vx,
-      this.vy,
-      this.vz,
-      this.age,
-      this.life,
-      this.size,
-      this.r,
-      this.g,
-      this.b,
-      this.gravity,
-      this.drag,
-      this.spin,
-    ]) {
-      arr[i] = arr[last];
-    }
+    for (const arr of this.arrays) arr[i] = arr[last];
   }
 }

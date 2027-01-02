@@ -1,117 +1,91 @@
 import * as THREE from 'three';
-import type { VisualDeHabilidade } from '../data/vfx';
-import { Particles } from './particles';
+import { FASES_HABILIDADE, type Camada, type VisualDeHabilidade } from '../data/vfx';
+import { MotorDeEfeitos, type Ancora } from './fx/motor';
+import type { Particles } from './particles';
 
 /** Above 1 with bloom on, so spell visuals cross the bloom threshold (phase 15). */
 export const glow = { boost: 1 };
 
 const bright = (color: number, k = 1): THREE.Color => new THREE.Color(color).multiplyScalar(glow.boost * k);
 
-interface Fx {
-  mesh: THREE.Mesh;
-  age: number;
-  life: number;
-  grow: number;
-  base: number;
-}
+/** Anel antigo (fase 15): onda no chão até `raio`, com faíscas em anel. Tamanho e vida vêm da chamada. */
+const ANEL: Camada[] = [
+  { p: 'anel', cor: 'el', vida: 'evento', estilo: 'onda', em: 'chao', r0: 0.1, r1: 1, escala: true },
+  { p: 'particulas', cor: 'el', vida: 0, sprite: 'brilho', forma: 'anel', raioE: 0.4, n: 18, vel: 3.5, arrasto: 2.5, tam: [0.14, 0.26], vidaP: [0.35, 0.6], em: 'chao', y: 0.2 },
+];
+/** Explosão antiga: núcleo que estoura e faíscas. */
+const EXPLOSAO: Camada[] = [
+  { p: 'esfera', cor: 'el', vida: 0.3, estilo: 'solido', r0: 0.4, r1: 1.4, escala: true },
+  { p: 'particulas', cor: 'el', vida: 0, sprite: 'faisca', forma: 'esfera', n: 12, vel: 5, grav: 6, arrasto: 1.5, tam: [0.1, 0.22], vidaP: [0.3, 0.6] },
+];
 
-/** Short-lived spell visuals: expanding rings on the ground and bursts in the air. */
+/**
+ * Efeitos de habilidade e de cena. Desde a fase 28 é uma fachada do `MotorDeEfeitos` (pools, sem material
+ * por efeito); as chamadas antigas (`ring`, `burst`, `preparo`, `impacto`, `particles.emit`) continuam iguais.
+ */
 export class Effects {
-  readonly group = new THREE.Group();
+  readonly motor: MotorDeEfeitos;
+  readonly group: THREE.Group;
   /** Sparks for every burst and ring, plus the scene's own emitters (phase 15). */
-  readonly particles = new Particles(800);
-  private readonly live: Fx[] = [];
+  readonly particles: Particles;
 
-  constructor() {
-    this.group.add(this.particles.points);
-  }
-  private readonly ringGeo = new THREE.RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2);
-  private readonly burstGeo = new THREE.IcosahedronGeometry(1, 1);
-
-  private add(geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, base: number, grow: number, life: number): void {
-    const mat = new THREE.MeshBasicMaterial({ color: bright(color), transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(x, y, z);
-    mesh.scale.setScalar(base);
-    this.group.add(mesh);
-    this.live.push({ mesh, age: 0, life, grow, base });
+  constructor(opts: { tela?: HTMLElement | null | false } = {}) {
+    this.motor = new MotorDeEfeitos({ particulas: 800, tela: opts.tela });
+    this.group = this.motor.group;
+    this.particles = this.motor.particulas;
   }
 
   /** Ring that expands to `radius` on the ground. */
   ring(x: number, y: number, z: number, radius: number, color: number, life = 0.5): void {
-    this.add(this.ringGeo, color, x, y + 0.15, z, 0.3, radius - 0.3, life);
-    this.particles.emit({ x, y: y + 0.2, z, color, count: 10 + radius * 4, speed: radius * 1.6, shape: 'anel', radius: 0.4, drag: 2.5, life: [0.35, 0.6], size: [0.14, 0.26] });
+    this.motor.camadasEm(ANEL, x, y + 0.9, z, { chao: y, raio: radius, dur: life, el: color, el2: color, brilha: true });
   }
 
   /** Small puff where something got hit. */
   burst(x: number, y: number, z: number, color: number, size = 0.5): void {
-    this.add(this.burstGeo, color, x, y, z, size * 0.4, size, 0.3);
-    this.particles.emit({ x, y, z, color, count: 6 + size * 14, speed: 3 + size * 4, gravity: 6, drag: 1.5, life: [0.3, 0.6], size: [0.1, 0.2 + size * 0.1] });
+    this.motor.camadasEm(EXPLOSAO, x, y, z, { chao: y - 0.9, raio: size, el: color, el2: 0xffffff, brilha: true });
   }
 
-  /** Preparo da habilidade (quadro de início do clipe): uma carga de cor secundária que se junta no ponto de saída. */
-  preparo(v: VisualDeHabilidade, x: number, y: number, z: number): void {
-    this.particles.emit({ x, y, z, color: v.cor2, count: 6 + v.particulas * 0.25, speed: 1.4, shape: 'anel', radius: 0.9, drag: 3, life: [0.2, 0.35], size: [0.08, 0.16] });
+  /** Preparo da habilidade (quadro 'preparo' do clipe): a carga que converge no ponto de saída. */
+  preparo(v: VisualDeHabilidade, x: number, y: number, z: number, yaw?: number, ancora?: Ancora | null): void {
+    this.motor.habilidade(v, 'preparo', x, y, z, { yaw, ancora });
   }
 
   /**
-   * Impacto da habilidade (quadro do evento 'impacto' do clipe). A forma vem do elemento (brasas, respingo,
-   * corte, poeira, halo ou pulso; sem elemento, um estalo neutro) e o desenho do ramo (arco, anel ou explosão).
+   * Impacto da habilidade (quadro do evento 'impacto' do clipe): a forma do elemento e o desenho do ramo.
+   * O fim (dissipação) sai sozinho no fim do clipe.
    */
-  impacto(v: VisualDeHabilidade, x: number, y: number, z: number): void {
-    const c = v.cor;
-    const n = v.particulas;
-    switch (v.impacto) {
-      case 'brasas':
-        this.particles.emit({ x, y, z, color: c, count: n, speed: 2.5, shape: 'esfera', gravity: -3.5, drag: 1.2, life: [0.5, 0.9], size: [0.1, 0.2] });
-        break;
-      case 'respingo':
-        this.particles.emit({ x, y, z, color: c, count: n, speed: 5, shape: 'esfera', gravity: 9, drag: 0.8, life: [0.4, 0.7], size: [0.08, 0.16] });
-        break;
-      case 'corte':
-        this.particles.emit({ x, y, z, color: v.cor2, count: n, speed: 9, shape: 'anel', radius: 0.6, drag: 4, life: [0.15, 0.3], size: [0.06, 0.12] });
-        break;
-      case 'poeira':
-        this.particles.emit({ x, y, z, color: c, count: n, speed: 2.5, shape: 'anel', radius: 0.8, gravity: 1, drag: 2, life: [0.6, 0.9], size: [0.25, 0.45] });
-        break;
-      case 'halo':
-        this.particles.emit({ x, y, z, color: v.cor2, count: n, speed: 1, shape: 'espiral', radius: 0.7, gravity: -1.5, life: [0.5, 0.8], size: [0.1, 0.18] });
-        break;
-      case 'pulso':
-        this.particles.emit({ x, y, z, color: c, count: n, speed: 3, shape: 'esfera', drag: 2, life: [0.4, 0.7], size: [0.12, 0.22] });
-        break;
-      default:
-        this.particles.emit({ x, y, z, color: v.cor2, count: n, speed: 4, shape: 'esfera', drag: 2, life: [0.3, 0.5], size: [0.08, 0.14] });
-    }
-    if (v.formaImpacto === 'anel') this.ring(x, y, z, v.raio, c, 0.5);
-    else if (v.formaImpacto === 'arco') this.ring(x, y, z, v.raio * 0.6, v.cor2, 0.3);
-    else this.burst(x, y, z, c, v.raio * 0.6);
+  impacto(v: VisualDeHabilidade, x: number, y: number, z: number, yaw?: number, ancora?: Ancora | null): void {
+    this.motor.habilidade(v, 'impacto', x, y, z, { yaw, ancora });
   }
 
-  update(dt: number): void {
-    this.particles.update(dt);
-    for (let i = this.live.length - 1; i >= 0; i--) {
-      const fx = this.live[i];
-      fx.age += dt;
-      const t = Math.min(1, fx.age / fx.life);
-      fx.mesh.scale.setScalar(fx.base + fx.grow * (1 - (1 - t) * (1 - t)));
-      (fx.mesh.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - t);
-      if (t >= 1) {
-        this.group.remove(fx.mesh);
-        (fx.mesh.material as THREE.Material).dispose();
-        this.live.splice(i, 1);
-      }
+  /** As três fases existem para toda habilidade (usado pelo teste e pela página de efeitos). */
+  static readonly fases = FASES_HABILIDADE;
+
+  private capVista = -1;
+  private densVista = -1;
+
+  update(dt: number, dtReal = dt): void {
+    this.motor.boost = glow.boost;
+    // Sem mexer no jogo: o preset e o "Reduzir movimento" já chegam nas partículas (capacidade e densidade).
+    if (this.particles.capacity !== this.capVista) {
+      this.capVista = this.particles.capacity;
+      this.motor.setQualidade(this.capVista <= 300 ? 'baixa' : this.capVista <= 800 ? 'media' : 'alta');
     }
+    if (this.particles.density !== this.densVista) {
+      this.densVista = this.particles.density;
+      this.motor.setReduzirMovimento(this.densVista < 1);
+    }
+    this.motor.update(dt, dtReal);
   }
 }
 
-/** Glowing ball for projectile spells. */
+/** Glowing ball for projectile spells (kept for callers that still want a standalone mesh). */
 export function buildProjectileMesh(color: number): THREE.Mesh {
   const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 1), new THREE.MeshBasicMaterial({ color: bright(0xffffff, 1.3) }));
-  const glow = new THREE.Mesh(
+  const halo = new THREE.Mesh(
     new THREE.IcosahedronGeometry(0.45, 1),
     new THREE.MeshBasicMaterial({ color: bright(color, 1.4), transparent: true, opacity: 0.55, depthWrite: false }),
   );
-  core.add(glow);
+  core.add(halo);
   return core;
 }
