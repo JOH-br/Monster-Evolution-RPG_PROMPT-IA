@@ -287,7 +287,7 @@ Os 16 botões do controle já tinham dono; por isso os dois golpes novos são de
 ### 9.4 Medidas
 
 - Guardiões antigos com combos e reações (1000 lutas): preparado 65,4% a 69,4% (faixa 55% a 75%); 3 níveis abaixo 18% a 39%; repetindo uma habilidade até 1,2%. Vida dos guardiões sem mudança. Números em `docs/QA.md`.
-- Smoke de jogo `tests/browser/smoke32_combate2.py`: 24/24 com GPU (inclui os eventos publicados).
+- Smoke de jogo `tests/browser/smoke32_combate2.py`: 29/29 com GPU (inclui os eventos publicados, os clipes do combo e o Grilhão no Forno Antigo).
 - Primeira luta de um jogo novo (`tests/balance.test.ts`): 65,5% sem defesa, 79,9% com um quarto das mordidas defendidas, mediana de 3,7 s.
 - smoke07 batia 14 vezes num Rasteiro com 5 vezes a vida: agora bate até ele cair (limite de 25 s). smoke13 dormia 1,9 s para um rugido de 1,6 s de tempo do mundo (que anda devagar com a máquina ocupada, quadros acima de 50 ms): agora espera a barra sair de "imune". O elite fica entre 2,25 e 2,75 vezes a vida (a base já é 5 vezes mais dura).
 
