@@ -264,11 +264,14 @@ export function posicoesDosReflexos(cx: number, cz: number, n: number, tempoMs: 
   });
 }
 
-/** Bolha do escudo elemental: esfera translúcida da cor do elemento, um pouco maior que o chefe. */
+/**
+ * Bolha do escudo elemental: esfera translúcida da cor do elemento, um pouco maior que o chefe. Só a face de fora:
+ * numa sala apertada de masmorra a câmera entra na bolha, e a face de dentro cobria a tela inteira.
+ */
 export function criarEscudo(cor: number, raio: number): THREE.Mesh {
   const m = new THREE.Mesh(
     new THREE.SphereGeometry(raio, 24, 16),
-    new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.FrontSide }),
   );
   m.name = 'escudoElemental';
   return m;

@@ -280,6 +280,8 @@ Os 16 botões do controle já tinham dono; por isso os dois golpes novos são de
 | Mordida longe demais | ignorada (mais de 2,4 m + corpo + 2 m) | Um desmaio no meio do quadro levava o herói à clareira e a mordida já preparada derrubava de novo (falha do smoke07) |
 | Começo gentil (`WILD_COMECO`) | mordida ×0,92 no nível 1 | O primeiro Rasteiro era o ponto mais duro da curva (49%); agora 59%, o bioma 64,8% (contrato 40% a 70%) |
 | Dica "Aparar" | na primeira vez que um selvagem vem para cima | Aparando, o jogador novo vence quase todas as primeiras lutas |
+| Clipes do corpo (ARTE, fase 27) | `ligarClipesDeCombate2` uma vez, no `init` do sistema combate2 | O evento 'golpe' toca o clipe do combo; aparar e esquivar tocam os seus; o dano do combo fica no `golpeAtivo` da regra, o mesmo instante do `impacto` do clipe |
+| Chão do espaço (MAPA) | `CombatScene.usarChao` a cada quadro | Dentro da masmorra, selvagens e chefe pisam no chão e batem nas paredes do espaço |
 | Aviso do bote e das marcas antigas | evento `aviso` (aparável / esquivável) | O som e os efeitos escutam `ouvirCombate2`; os avisos do bando e dos chefes novos já saíam das regras |
 
 ### 9.4 Medidas
