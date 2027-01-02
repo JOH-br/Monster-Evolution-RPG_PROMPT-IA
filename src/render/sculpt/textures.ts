@@ -191,7 +191,45 @@ export function patternTexture(id: PatternId): THREE.DataTexture {
   return t;
 }
 
-const EYE_CACHE = new Map<string, THREE.CanvasTexture>();
+/**
+ * Texturas de olho em uso, contadas por quem usa: cada rosto pega com eyeTexture() e devolve com soltarOlho().
+ * Com rostos únicos, cada monstro pode ter um olho novo; sem a contagem o cache só cresceria. As que ninguém
+ * usa ficam numa reserva pequena (a mesma criatura volta logo, por exemplo na troca de detalhe) e as mais
+ * antigas da reserva são descartadas.
+ */
+const EYE_CACHE = new Map<string, { t: THREE.CanvasTexture; usos: number }>();
+const EYE_KEY = new Map<THREE.Texture, string>();
+/** Quantas texturas de olho sem uso ficam guardadas. */
+export const OLHOS_DE_RESERVA = 12;
+
+/** Devolve uma textura de olho pega com eyeTexture(). Sem uso e fora da reserva, ela é descartada. */
+export function soltarOlho(t: THREE.Texture | null | undefined): void {
+  const key = t && EYE_KEY.get(t);
+  const e = key !== undefined && key !== null ? EYE_CACHE.get(key) : undefined;
+  if (!e) return;
+  e.usos = Math.max(0, e.usos - 1);
+  if (e.usos > 0) return;
+  // Vai para o fim da fila: a reserva descarta as que estão paradas há mais tempo.
+  EYE_CACHE.delete(key!);
+  EYE_CACHE.set(key!, e);
+  let sobra = 0;
+  for (const v of EYE_CACHE.values()) if (v.usos === 0) sobra++;
+  for (const [k, v] of EYE_CACHE) {
+    if (sobra <= OLHOS_DE_RESERVA) break;
+    if (v.usos > 0) continue;
+    EYE_CACHE.delete(k);
+    EYE_KEY.delete(v.t);
+    v.t.dispose();
+    sobra--;
+  }
+}
+
+/** Quantas texturas de olho existem agora (em uso e na reserva). */
+export function texturasDeOlho(): { total: number; emUso: number } {
+  let emUso = 0;
+  for (const v of EYE_CACHE.values()) if (v.usos > 0) emUso++;
+  return { total: EYE_CACHE.size, emUso };
+}
 
 export interface EyeLook {
   iris: number;
@@ -205,6 +243,7 @@ export interface EyeLook {
  * Eye texture for a SphereGeometry: the iris faces +z (u = 0.25, v = 0.5).
  * Iris ring, darker rim, pupil (round, slit, bar or star) and two painted highlights (cartoon style).
  * Cada combinação de íris, pupila e esclera tem a sua textura, guardada para quem tiver o mesmo olho.
+ * Quem pega devolve com soltarOlho() quando o rosto sai.
  */
 export function eyeTexture(look: number | EyeLook): THREE.CanvasTexture {
   const L: EyeLook = typeof look === 'number' ? { iris: look } : look;
@@ -213,7 +252,10 @@ export function eyeTexture(look: number | EyeLook): THREE.CanvasTexture {
   const scleraHex = L.sclera ?? 0xfbf8f2;
   const key = `${L.iris}|${irisSize.toFixed(2)}|${pupil}|${scleraHex}`;
   const hit = EYE_CACHE.get(key);
-  if (hit) return hit;
+  if (hit) {
+    hit.usos++;
+    return hit.t;
+  }
   const W = 512;
   const H = 256;
   const c = document.createElement('canvas');
@@ -296,6 +338,7 @@ export function eyeTexture(look: number | EyeLook): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  EYE_CACHE.set(key, t);
+  EYE_CACHE.set(key, { t, usos: 1 });
+  EYE_KEY.set(t, key);
   return t;
 }

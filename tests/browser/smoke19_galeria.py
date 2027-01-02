@@ -98,6 +98,23 @@ with sync_playwright() as p:
     check('clipes: eventos no painel', 'impacto' in pg.inner_text('#stats'))
     pg.evaluate('window.__gallery.set({clipe: "", clipeT: -1, view: "comparar"})')
 
+    # Vazamento na troca de modelo: cada volta troca as 5 bases (esculpido, GLB e v2) e o renderer.info.memory
+    # tem de voltar ao mesmo valor. A primeira volta enche os caches compartilhados; a conta é comparada depois dela.
+    def volta():
+        for base in BASES:
+            pg.evaluate('b => window.__gallery.set({view: "comparar", base: b, stage: 3, detail: "alto", parts: {}})', base)
+            esperar(pg, lambda s: s['count'] == 2 and s['sources'] == ['esculpido', 'glb'] and min(s['tris']) > 2000, vezes=20)
+            pg.wait_for_timeout(120)
+        pg.evaluate('window.__gallery.set({base: "bipede"})')
+        esperar(pg, lambda s: s['count'] == 2 and s['sources'] == ['esculpido', 'glb'] and min(s['tris']) > 2000, vezes=20)
+        pg.wait_for_timeout(300)
+        return pg.evaluate('window.__gallery.state().memoria')
+
+    m1 = volta()
+    for _ in range(3):
+        mn = volta()
+    check('troca de modelo: renderer.info.memory volta ao mesmo valor', mn == m1, [m1, mn])
+
     pg.evaluate('window.__gallery.set({base: "bipede", stage: 3, parts: {}, wire: true})')
     pg.wait_for_timeout(300)
     pg.screenshot(path=f'{out}/s19_wire.png')

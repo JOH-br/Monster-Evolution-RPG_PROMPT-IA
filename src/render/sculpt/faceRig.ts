@@ -11,7 +11,7 @@ import type { FaceGenome } from './faceGenome';
 import { faceDeco, type EyePlace, type FaceAnchors, type SkinProbe } from './faceLayout';
 import type { EyeSpec } from './recipes';
 import { sculptRamp, toGeometry } from './sculptModel';
-import { eyeTexture } from './textures';
+import { eyeTexture, soltarOlho } from './textures';
 
 export type Expression = 'neutro' | 'feliz' | 'bravo' | 'dor' | 'triste' | 'sono' | 'surpreso' | 'desmaio';
 export const EXPRESSIONS: readonly Expression[] = ['neutro', 'feliz', 'bravo', 'dor', 'triste', 'sono', 'surpreso', 'desmaio'];
@@ -71,6 +71,8 @@ export interface FaceRigOptions {
 
 export class FaceRig {
   private readonly mats: THREE.Material[] = [];
+  /** Textura do olho pega no cache contado; volta com soltarOlho() no dispose. */
+  private olho: THREE.Texture | null = null;
   private readonly geos: THREE.BufferGeometry[] = [];
   private readonly objs: THREE.Object3D[] = [];
   private readonly eyes: EyeRig[] = [];
@@ -88,8 +90,9 @@ export class FaceRig {
     const lidColor = fg.lids.color ?? new THREE.Color(o.palette.body).multiplyScalar(0.92).getHex();
     const lidMat = new THREE.MeshToonMaterial({ color: lidColor, gradientMap: ramp });
     const browMat = new THREE.MeshToonMaterial({ color: fg.brows.color, gradientMap: ramp });
+    this.olho = eyeTexture({ iris: fg.eyes.iris, irisSize: fg.eyes.irisSize, pupil: fg.eyes.pupil, sclera: fg.eyes.sclera });
     const eyeMat = new THREE.MeshToonMaterial({
-      map: eyeTexture({ iris: fg.eyes.iris, irisSize: fg.eyes.irisSize, pupil: fg.eyes.pupil, sclera: fg.eyes.sclera }),
+      map: this.olho,
       gradientMap: ramp,
     });
     const lashMat = new THREE.MeshToonMaterial({ color: 0x1a1420, gradientMap: ramp });
@@ -418,5 +421,9 @@ export class FaceRig {
     for (const o of this.objs) o.removeFromParent();
     for (const m of this.mats) m.dispose();
     for (const g of this.geos) g.dispose();
+    this.mats.length = 0;
+    this.geos.length = 0;
+    soltarOlho(this.olho);
+    this.olho = null;
   }
 }

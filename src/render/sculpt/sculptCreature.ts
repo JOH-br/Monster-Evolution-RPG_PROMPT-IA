@@ -421,7 +421,9 @@ export class SculptCreature {
 
   dispose(): void {
     this.clear();
+    this.limparEquipamento();
     this.gearMat.dispose();
+    this.clips.dispose();
   }
 
   // ---------- build ----------
@@ -433,6 +435,8 @@ export class SculptCreature {
     this.outlineMat?.dispose();
     this.faceRig?.dispose();
     this.faceRig = null;
+    // A textura dos ossos (criada pelo renderer para o esqueleto) só sai da placa com o dispose do esqueleto.
+    this.mesh?.skeleton?.dispose();
     if (this.mesh) this.body.remove(this.mesh);
     if (this.outlineMesh) this.body.remove(this.outlineMesh);
     this.mesh = null;
@@ -725,7 +729,8 @@ export class SculptCreature {
     this.buildGear();
   }
 
-  private buildGear(): void {
+  /** Tira as peças do equipamento e devolve as geometrias (os materiais são do modelo ou compartilhados). */
+  private limparEquipamento(): void {
     for (const m of this.gearMeshes) {
       m.removeFromParent();
       m.traverse((c) => {
@@ -734,6 +739,10 @@ export class SculptCreature {
       });
     }
     this.gearMeshes = [];
+  }
+
+  private buildGear(): void {
+    this.limparEquipamento();
     const spec = this.spec;
     if (!spec) return;
     const legs = this.legs.map((l) => ({ knee: l.l as THREE.Object3D, foot: l.f as THREE.Object3D, lower: l.b }));

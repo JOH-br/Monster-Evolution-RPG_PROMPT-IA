@@ -615,6 +615,8 @@ function frame(): void {
     motores: news.map((n) => n.debugInfo().motor),
     sources: news.map((n) => n.source),
     modelos: estadoModelos(),
+    // O que está na placa agora (conferência de vazamento na troca de modelo).
+    memoria: { ...renderer.info.memory },
   }),
   cam: (x: number, y: number, z: number, ty = 0.75, tx = 0) => {
     camera.position.set(x, y, z);

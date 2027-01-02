@@ -64,6 +64,12 @@ export class ClipRig {
    * Troca a biblioteca (outra base) ou o motor (GLB ↔ esculpido). O clipe que tocava continua do mesmo tempo,
    * sem fusão (a troca acontece junto com a troca de malha).
    */
+  /** Solta o mixer (ações e esqueleto de apoio) quando o modelo sai de cena. */
+  dispose(): void {
+    if (this.motorAtivo instanceof MotorMixer) this.motorAtivo.dispose();
+    this.ossos.clear();
+  }
+
   usar(clipes: Readonly<Record<string, Clip>>, motor: TipoMotor): void {
     if (clipes === this.clipes && motor === this.tipo) return;
     const nome = this.motorAtivo.atual;

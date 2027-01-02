@@ -45,7 +45,16 @@ describe('funções de tempo e mistura (fase 27)', () => {
   });
 
   it('eventos de um clipe em loop voltam a cada ciclo, sem repetir nem perder', () => {
-    const c: Clip = { nome: 'x', duracao: 1, loop: true, eventos: [{ t: 0, nome: 'passo' }, { t: 0.5, nome: 'passo' }], pose: () => ({}) };
+    const c: Clip = {
+      nome: 'x',
+      duracao: 1,
+      loop: true,
+      eventos: [
+        { t: 0, nome: 'passo' },
+        { t: 0.5, nome: 'passo' },
+      ],
+      pose: () => ({}),
+    };
     // Dois segundos de relógio, em passos de 1/60: quatro passos (0, 0.5, 1, 1.5), cada um uma vez.
     let total = 0;
     let antes = 0;
@@ -110,13 +119,16 @@ describe('Crossfader: fusão de 0,2 s entre clipes', () => {
 
 describe('biblioteca de clipes (fase 27 e 28)', () => {
   it('cada clipe devolve valores finitos em todo o seu tempo', () => {
+    // Um expect só no fim: com os clipes de combate e emotes são dezenas de milhares de valores.
+    const ruins: string[] = [];
     for (const c of Object.values(CLIPES)) {
       for (let k = 0; k <= 200; k++) {
         const p = c.pose((k / 200) * c.duracao);
-        for (const v of Object.values(p)) for (const x of v) expect(Number.isFinite(x)).toBe(true);
+        for (const [j, v] of Object.entries(p)) if (!v.every(Number.isFinite)) ruins.push(`${c.nome}@${k}:${j}`);
       }
     }
-  });
+    expect(ruins).toEqual([]);
+  }, 30000);
 
   it('clipes em loop fecham o ciclo sem salto (pose no início igual à do fim)', () => {
     for (const c of Object.values(CLIPES).filter((c) => c.loop)) {
