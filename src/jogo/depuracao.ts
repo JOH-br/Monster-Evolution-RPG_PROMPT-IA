@@ -214,7 +214,9 @@ export class DepuracaoPart {
           ? this.interactTarget.bush.id
           : this.interactTarget.kind === 'vein'
             ? this.interactTarget.vein.id
-            : this.interactTarget.id
+            : this.interactTarget.kind === 'mapa31'
+              ? this.interactTarget.acao
+              : this.interactTarget.id
         : null,
       conditions: [...h.conditions],
       fps: this.fps.value,
@@ -491,6 +493,8 @@ export function installDebugApi(game: Game): void {
     render: () => g.debugRender(),
     /** Fase 28: motor de efeitos (o que está vivo, materiais, qualidade, tela). */
     efeitos: () => g.debugEfeitos(),
+    /** Fase 31: espaços, masmorra, Toca e eventos (jogo/mapa31.ts). */
+    mapa31: g.apiMapa31(),
     /** Fase 29: o motor de som (volumes, camadas, paisagem, contagem de sons) e o sistema de áudio. */
     som: () => ({ motor: g.audio.depuracao(), sistema: estadoDoAudio(g), perfil: g.audio.perfilDeSaida }),
     /** Fase 29: publica eventos do Combate 2.0, como a cena faria (o som escuta). */

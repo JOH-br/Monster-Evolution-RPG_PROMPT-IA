@@ -36,6 +36,11 @@ export interface MasmorraDef {
   recompensa: ReadonlyArray<{ item: ItemId; qtd: number }>;
   /** Sala final com chefe (arena reservada para o agente RPG). */
   arena?: Arena31Id;
+  /**
+   * Salas com página do diário de lore (fase 37): entrar no retângulo de ladrilhos abre a página.
+   * linhas e colunas são inclusivas, contadas como na grade.
+   */
+  salasLore?: ReadonlyArray<{ lore: string; linhas: readonly [number, number]; colunas: readonly [number, number] }>;
 }
 
 export const MASMORRAS: Record<MasmorraId, MasmorraDef> = {
@@ -65,6 +70,8 @@ export const MASMORRAS: Record<MasmorraId, MasmorraDef> = {
     ],
     portas: [{ quando: ['p0'] }, { quando: ['l0'] }],
     fontes: ['terra'],
+    // O salão das raízes: depois da porta de cima, onde o fosso corta a gruta.
+    salasLore: [{ lore: 'masmorra:raiz', linhas: [1, 6], colunas: [0, 14] }],
     recompensa: [
       { item: 'pedraFerro', qtd: 4 },
       { item: 'frutaDoce', qtd: 3 },
@@ -94,6 +101,8 @@ export const MASMORRAS: Record<MasmorraId, MasmorraDef> = {
     ],
     portas: [{ quando: ['p0', 'p1'] }],
     fontes: ['fogo'],
+    // O poço de cristal: a câmara fechada no meio da caverna, entre o gelo e a passagem de baixo.
+    salasLore: [{ lore: 'masmorra:cristal', linhas: [8, 9], colunas: [5, 9] }],
     recompensa: [
       { item: 'cristalGelo', qtd: 5 },
       { item: 'chaQuente', qtd: 2 },

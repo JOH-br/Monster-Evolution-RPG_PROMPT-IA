@@ -1,10 +1,13 @@
-import type { BiomeId } from '../world/biomes';
+import type { BiomaId } from '../world/regioes';
 import type { BaseId, PartId, PartSlot } from './body';
 import type { ElementId } from './elements';
 import type { ItemId } from './items';
 import type { MonsterLook } from './species';
 
-export type WildSpeciesId = 'rasteiro' | 'geadinho' | 'escaldante';
+import { WILD31, WILD31_IDS, type WildId31 } from './wild31';
+
+/** As 3 espécies da v1 e as 4 dos biomas novos da fase 31 (`src/data/wild31.ts`). */
+export type WildSpeciesId = 'rasteiro' | 'geadinho' | 'escaldante' | WildId31;
 
 export interface DropDef {
   id: ItemId;
@@ -16,7 +19,8 @@ export interface DropDef {
 export interface WildSpeciesDef {
   id: WildSpeciesId;
   name: string;
-  biome: BiomeId;
+  /** Bioma onde nasce (fase 31: também o pântano e o planalto). */
+  biome: BiomaId;
   element: ElementId;
   /** Passive ones only fight back; aggressive ones chase whoever gets close. */
   temperament: 'passivo' | 'agressivo';
@@ -36,7 +40,7 @@ export interface WildSpeciesDef {
   body: { base: BaseId; stage: number; parts: Partial<Record<PartSlot, PartId>> };
 }
 
-export const WILD_SPECIES: Record<WildSpeciesId, WildSpeciesDef> = {
+const ESPECIES_V1: Record<'rasteiro' | 'geadinho' | 'escaldante', WildSpeciesDef> = {
   rasteiro: {
     id: 'rasteiro',
     name: 'Rasteiro',
@@ -143,6 +147,11 @@ export const WILD_SPECIES: Record<WildSpeciesId, WildSpeciesDef> = {
   },
 };
 
+// Fase 31: as espécies do pântano e do planalto entram na mesma tabela (o campo `bioma` vira `biome`).
+const ESPECIES_31 = Object.fromEntries(WILD31_IDS.map((id) => [id, { ...WILD31[id], id, biome: WILD31[id].bioma }])) as unknown as Record<WildId31, WildSpeciesDef>;
+
+export const WILD_SPECIES: Record<WildSpeciesId, WildSpeciesDef> = { ...ESPECIES_V1, ...ESPECIES_31 };
+
 export const WILD_IDS = Object.keys(WILD_SPECIES) as WildSpeciesId[];
 
 /**
@@ -156,9 +165,20 @@ export const WILD_TUNING: Record<WildSpeciesId, { hp: number; attack: number }> 
   rasteiro: { hp: 5, attack: 6.2 },
   geadinho: { hp: 5, attack: 2.7 },
   escaldante: { hp: 5, attack: 4 },
+  // Fase 31: a mesma dureza das espécies dos biomas antigos.
+  lodoso: { hp: 5, attack: 3.2 },
+  brumeiro: { hp: 5, attack: 3.6 },
+  ventania: { hp: 5, attack: 3.4 },
+  rochedo: { hp: 3.8, attack: 2.8 },
 };
 
 /** Crescimento por nível acima do 1 (antes: vida +22%, mordida +16%, defesa +1,2, rápido demais para o monstro). */
 export const WILD_GROWTH = { hp: 0.12, attack: 0.08, defense: 0.6 } as const;
 
-export const wildOfBiome = (biome: BiomeId): WildSpeciesDef => WILD_IDS.map((id) => WILD_SPECIES[id]).find((w) => w.biome === biome) ?? WILD_SPECIES.rasteiro;
+export const wildOfBiome = (biome: BiomaId): WildSpeciesDef => WILD_IDS.map((id) => WILD_SPECIES[id]).find((w) => w.biome === biome) ?? WILD_SPECIES.rasteiro;
+
+/** Todas as espécies de um bioma (o pântano e o planalto têm duas). */
+export const wildsOfBiome = (biome: BiomaId): WildSpeciesDef[] => {
+  const todas = WILD_IDS.map((id) => WILD_SPECIES[id]).filter((w) => w.biome === biome);
+  return todas.length ? todas : [WILD_SPECIES.rasteiro];
+};

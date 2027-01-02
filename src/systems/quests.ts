@@ -13,6 +13,7 @@ import { BOARD, BOSS_ARENAS, REP_FRIEND, REP_HERO, REP_MAX, TOTEMS, TOTEM_FIND, 
 import { QUEST_MAP, QUESTS, type Objective, type QuestDef, type QuestGiver, type QuestRewards } from '../data/quests';
 import { WILD_IDS, WILD_SPECIES, type WildSpeciesId } from '../data/wild';
 import type { BiomeId } from '../world/biomes';
+import { biomaPai } from '../world/regioes';
 import { learnRecipe } from './gear';
 import { addItem, countOf, removeItem } from './inventory';
 import type { Session } from './session';
@@ -695,7 +696,7 @@ export function questTarget(s: Session, id: string): { x: number; z: number; lab
   switch (o.type) {
     case 'cacar': {
       const biome = o.biome ?? (o.species ? WILD_SPECIES[o.species].biome : 'verdejante');
-      return { ...BIOME_POINT[biome], label: o.species ? WILD_SPECIES[o.species].name : 'Caça' };
+      return { ...BIOME_POINT[biomaPai(biome)], label: o.species ? WILD_SPECIES[o.species].name : 'Caça' };
     }
     case 'coletar':
     case 'entregar':
@@ -735,7 +736,7 @@ export function questTarget(s: Session, id: string): { x: number; z: number; lab
     case 'cozinhar':
       return o.receita && RECEITAS[o.receita].estacao === 'caldeirao' ? { x: 10, z: -9.5, label: 'Caldeirão' } : { x: 0, z: -9, label: 'Fogueira' };
     case 'ajudar':
-      return { ...BIOME_POINT[o.species ? WILD_SPECIES[o.species].biome : 'verdejante'], label: 'Selvagem precisando de ajuda' };
+      return { ...BIOME_POINT[biomaPai(o.species ? WILD_SPECIES[o.species].biome : 'verdejante')], label: 'Selvagem precisando de ajuda' };
     case 'lore':
       return { ...giverPos(turnInOf(d)), label: 'Diário de lore' };
     case 'vigiar':
