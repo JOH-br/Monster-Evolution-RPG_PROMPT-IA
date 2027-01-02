@@ -17,6 +17,8 @@ import { hourOf, isNight, type WeatherId } from '../systems/worldtime';
 import { clockAtHour } from './comum';
 import type { Game } from '../game';
 import { instalarPartes } from './partes';
+import { BASE_IDS, PARTS, type BaseId, type PartId } from '../data/body';
+import { FLIGHT } from '../systems/flight';
 
 /** O jogo com os ganchos de depuração instalados. */
 export type G = Game & DepuracaoPart;
@@ -315,6 +317,73 @@ export class DepuracaoPart {
     if (index > 0 && h?.session) this.onGuestAction(h, action as ActionId);
   }
 
+  /**
+   * Fase 30: troca a base e as costas do J1 (asas, por exemplo) pelo caminho normal de uma mutação:
+   * modelo, escala e barra de ações refeitos. Devolve false se o pedido não vale.
+   */
+  debugCorpo(this: G, patch: { base?: string; costas?: string }): boolean {
+    const h = this.p1;
+    const m = h.session?.monster;
+    if (!m) return false;
+    if (patch.base !== undefined) {
+      if (!BASE_IDS.includes(patch.base as BaseId)) return false;
+      m.base = patch.base as BaseId;
+    }
+    if (patch.costas !== undefined) {
+      const def = PARTS[patch.costas as PartId];
+      if (!def || def.slot !== 'costas') return false;
+      m.parts.costas = { id: def.id, tier: Math.max(1, m.parts.costas.tier), element: m.parts.costas.element };
+    }
+    h.model.setGenome(this.heroGenome(h, m));
+    this.applyStageScale(h);
+    this.refreshSpells(h, true);
+    return true;
+  }
+
+  /** Fase 30: o voo do J1 agora (estado, fôlego, corrente, bloqueio, câmera de voo e o botão do toque). */
+  debugVoo(this: G): Record<string, unknown> {
+    const h = this.p1;
+    const p = h.body;
+    const jump = document.querySelector<HTMLElement>('.tc-jump');
+    const barra = document.querySelector<HTMLElement>('.bar-folego');
+    return {
+      estado: p.flight.estado,
+      folego: p.flight.folego,
+      capacidade: p.flightCapacity,
+      pode: p.flightAllowed,
+      motivo: h.vooMotivo,
+      naCorrente: !!p.flight.naCorrente,
+      corrente: p.correnteSubida,
+      emCombate: p.emCombate,
+      altitude: p.altitude,
+      teto: FLIGHT.teto,
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      vy: p.vy,
+      speed: p.speed,
+      grounded: p.grounded,
+      impactoVz: p.impactoVz,
+      lutaDeChefe: this.lutaDeChefeAtiva(),
+      fenda: !!this.rift,
+      camera: { distanciaExtra: h.rig.distanciaExtra, pitchExtra: h.rig.pitchExtra, fov: this.gfx.camera.fov },
+      inclinacao: h.model.root.rotation.z,
+      ventoDoVoo: h.ventoDoVoo,
+      toque: jump ? { rotulo: jump.querySelector('.tc-rotulo')?.textContent ?? '', voo: jump.classList.contains('tc-voo'), corrente: jump.classList.contains('tc-corrente') } : null,
+      hudFolego: barra ? { visivel: !barra.classList.contains('hidden'), corrente: barra.classList.contains('na-corrente') } : null,
+      sistemas: { ativos: this.sistemas.ids, desligados: [...this.sistemas.desligados] },
+    };
+  }
+
+  /** Fase 30: pilares de vento a até `r` metros do J1 (dos blocos já carregados). */
+  debugPilares(this: G, r = 80): Array<{ x: number; y: number; z: number; scale: number }> {
+    const p = this.p1.body;
+    return this.grid
+      .perto(p.x, p.z, r)
+      .filter((q) => q.kind === 'pilarVento')
+      .map((q) => ({ x: q.x, y: q.y, z: q.z, scale: q.scale }));
+  }
+
   /** Phase 15: endgame setup for tests (cycle, Fenda record, every boss beaten, level). */
   debugEndgame(this: G, patch: { ng?: number; best?: number; bosses?: boolean; oneBoss?: boolean; level?: number }): void {
     const s = this.p1.session;
@@ -471,5 +540,9 @@ export function installDebugApi(game: Game): void {
     exportSave: (slot: 1 | 2 | 3 | 'sandbox') => g.debugExport(slot),
     /** Fase 35: números do renderizador para o orçamento de desempenho. */
     render: () => g.debugRender(),
+    /** Fase 30: corpo (base e costas), estado do voo e pilares de vento por perto. */
+    corpo: (patch: { base?: string; costas?: string }) => g.debugCorpo(patch),
+    voo: () => g.debugVoo(),
+    pilares: (r?: number) => g.debugPilares(r),
   };
 }
