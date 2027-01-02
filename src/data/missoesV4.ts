@@ -38,12 +38,42 @@ export const LUGAR_NOVO_PEDIDO: Record<LugarNovoId, string> = {
  * `lugares31.ts`. As masmorras são espaços à parte; as missões contam a chegada na entrada de cada uma.
  */
 export const LUGARES_NOVOS: Record<LugarNovoId, LugarNovo | null> = {
-  pantanoLuzes: { x: TOTEMS.brejo.x, z: TOTEMS.brejo.z, label: TOTEMS.brejo.name },
+  pantanoLuzes: {
+    x: TOTEMS.brejo.x,
+    z: TOTEMS.brejo.z,
+    get label() {
+      return TOTEMS.brejo.name;
+    },
+  },
   pantanoRa: { x: ninho('ninho-juncal').x, z: ninho('ninho-juncal').z, label: L('missoes.missoesV4.lugaresNovos.pantanoRa.label') },
-  planaltoVento: { x: TOTEMS.planaltoVento.x, z: TOTEMS.planaltoVento.z, label: TOTEMS.planaltoVento.name },
-  planaltoPipas: { x: ARENAS_31.arenaPlanalto.x, z: ARENAS_31.arenaPlanalto.z, label: ARENAS_31.arenaPlanalto.nome },
-  masmorraPorta: { x: ENTRADAS_MASMORRA.grutaMusgo.x, z: ENTRADAS_MASMORRA.grutaMusgo.z, label: ENTRADAS_MASMORRA.grutaMusgo.nome },
-  masmorraEco: { x: ENTRADAS_MASMORRA.fendaVentos.x, z: ENTRADAS_MASMORRA.fendaVentos.z, label: ENTRADAS_MASMORRA.fendaVentos.nome },
+  planaltoVento: {
+    x: TOTEMS.planaltoVento.x,
+    z: TOTEMS.planaltoVento.z,
+    get label() {
+      return TOTEMS.planaltoVento.name;
+    },
+  },
+  planaltoPipas: {
+    x: ARENAS_31.arenaPlanalto.x,
+    z: ARENAS_31.arenaPlanalto.z,
+    get label() {
+      return ARENAS_31.arenaPlanalto.nome;
+    },
+  },
+  masmorraPorta: {
+    x: ENTRADAS_MASMORRA.grutaMusgo.x,
+    z: ENTRADAS_MASMORRA.grutaMusgo.z,
+    get label() {
+      return ENTRADAS_MASMORRA.grutaMusgo.nome;
+    },
+  },
+  masmorraEco: {
+    x: ENTRADAS_MASMORRA.fendaVentos.x,
+    z: ENTRADAS_MASMORRA.fendaVentos.z,
+    get label() {
+      return ENTRADAS_MASMORRA.fendaVentos.nome;
+    },
+  },
 };
 
 const q = (d: QuestDef): QuestDef => d;

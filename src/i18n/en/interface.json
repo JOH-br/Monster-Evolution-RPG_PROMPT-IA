@@ -773,9 +773,6 @@
       "bolsa_esta_vazia": "Your bag is empty."
     }
   },
-  "padNav": {
-    "focusable": "button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea, a[href], [tabindex]:not([tabindex=\"-1\"])"
-  },
   "pauseMenu": {
     "fixo": {
       "painel_sandbox_f1": "Sandbox panel (F1)",

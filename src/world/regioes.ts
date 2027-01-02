@@ -9,7 +9,7 @@
 import { smoothstep } from '../core/math';
 import { BIOMES, type BiomeId } from './biomes';
 
-import { L, ativarTextos } from '../i18n';
+import { L, ativarTextos, comTextos } from '../i18n';
 export type RegiaoId = 'pantano' | 'planalto';
 export type BiomaId = BiomeId | RegiaoId;
 export const REGIAO_IDS: readonly RegiaoId[] = ['pantano', 'planalto'];
@@ -33,7 +33,7 @@ export interface BiomaDef {
   vento: number;
 }
 
-const antigo = (id: BiomeId, nevoa: number, vento: number): BiomaDef => ({ ...BIOMES[id], pai: id, nevoa, vento });
+const antigo = (id: BiomeId, nevoa: number, vento: number): BiomaDef => comTextos(BIOMES[id], { pai: id, nevoa, vento });
 
 export const BIOMAS: Record<BiomaId, BiomaDef> = {
   gelido: antigo('gelido', 0.1, 1),

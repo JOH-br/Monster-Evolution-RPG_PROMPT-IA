@@ -206,6 +206,15 @@ export function ativarTextos(...raizes: unknown[]): void {
   for (const r of raizes) andar(r);
 }
 
+/**
+ * Como `{ ...origem, ...extra }`, mas os textos vivos (getters de `ativarTextos`) continuam vivos na
+ * cópia: o espalhar comum leria o texto uma vez só, no idioma da hora do carregamento.
+ */
+export function comTextos<T extends object, U extends object>(origem: T, extra: U): Omit<T, keyof U> & U {
+  const copia = Object.defineProperties({}, Object.getOwnPropertyDescriptors(origem));
+  return Object.defineProperties(copia, Object.getOwnPropertyDescriptors(extra)) as Omit<T, keyof U> & U;
+}
+
 /** Procura marcas que ficaram sem ativar (teste: nenhuma pode chegar à tela). */
 export function marcasSoltas(raiz: unknown, caminho = '', vistos = new WeakSet<object>()): string[] {
   if (ehMarca(raiz)) return [caminho];

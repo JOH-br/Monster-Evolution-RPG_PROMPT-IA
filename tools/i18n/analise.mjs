@@ -44,6 +44,7 @@ export function pareceTexto(s, contextoVisivel = false) {
   if (/^(https?:|\.{0,2}\/|data:|blob:|#[0-9a-f]{3,8}$|rgba?\(|hsla?\(|var\(--|url\()/i.test(s)) return false;
   if (/\.(png|jpe?g|svg|glb|gltf|json|css|html|js|ts|wav|ogg|mp3|webmanifest)$/i.test(s)) return false;
   if (/^[a-z0-9]+(-[a-z0-9]+)+$/.test(s)) return false; // classe-css ou data-action
+  if (/:not\(|\[[\w-]+(=[^\]]*)?\]/.test(s) && !/[À-ÖØ-öø-ÿ]/.test(s)) return false; // seletor de CSS
   if (/^[\w.-]+\.[\w.-]+$/.test(s) && !/\s/.test(s)) return false; // chave.com.ponto
   if (/^(Key[A-Z]|Digit\d|Arrow(Up|Down|Left|Right)|(Shift|Control|Alt|Meta)(Left|Right)?|Numpad\w+|Mouse\w*|Page(Up|Down)|CapsLock|Backspace|Enter|Escape|Tab|Space|F\d{1,2})$/.test(s)) return false;
   if (/^[a-z][a-zA-Z0-9_]*$/.test(s)) return contextoVisivel && s.length > 2; // id, enum, classe

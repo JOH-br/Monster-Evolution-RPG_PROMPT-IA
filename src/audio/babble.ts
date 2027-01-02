@@ -160,6 +160,8 @@ const CONSONANT_OF: Record<string, Exclude<Consoante, null>> = {
   c: 'oclusiva',
   m: 'nasal',
   n: 'nasal',
+  // Fase 39: o ñ do espanhol soa como o nh.
+  ñ: 'nasal',
   l: 'liquida',
   r: 'liquida',
   w: 'liquida',
@@ -180,7 +182,10 @@ export interface Syllable {
   fimDeFrase: '.' | '!' | '?' | '…' | null;
 }
 
-/** Quebra o texto em sílabas faladas (aproximação do português, boa para balbucio). */
+/**
+ * Quebra o texto em sílabas faladas (aproximação do português, boa para balbucio). Serve também para o
+ * inglês e o espanhol (fase 39): o ñ soa como nh, o y como i, e ¿ ¡ só abrem a frase.
+ */
 export function syllabify(texto: string): Syllable[] {
   const s = texto.toLowerCase().replace(/\.\.\./g, '…');
   const out: Syllable[] = [];

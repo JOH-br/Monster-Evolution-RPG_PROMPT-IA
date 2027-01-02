@@ -6,7 +6,7 @@ import type { MonsterLook } from './species';
 
 import { WILD31, WILD31_IDS, type WildId31 } from './wild31';
 
-import { L, ativarTextos } from '../i18n';
+import { L, ativarTextos, comTextos } from '../i18n';
 /** As 3 espécies da v1 e as 4 dos biomas novos da fase 31 (`src/data/wild31.ts`). */
 export type WildSpeciesId = 'rasteiro' | 'geadinho' | 'escaldante' | WildId31;
 
@@ -149,7 +149,7 @@ const ESPECIES_V1: Record<'rasteiro' | 'geadinho' | 'escaldante', WildSpeciesDef
 };
 
 // Fase 31: as espécies do pântano e do planalto entram na mesma tabela (o campo `bioma` vira `biome`).
-const ESPECIES_31 = Object.fromEntries(WILD31_IDS.map((id) => [id, { ...WILD31[id], id, biome: WILD31[id].bioma }])) as unknown as Record<
+const ESPECIES_31 = Object.fromEntries(WILD31_IDS.map((id) => [id, comTextos(WILD31[id], { id, biome: WILD31[id].bioma })])) as unknown as Record<
   WildId31,
   WildSpeciesDef
 >;
