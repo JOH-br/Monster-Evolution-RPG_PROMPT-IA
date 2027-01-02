@@ -1,3 +1,4 @@
+import type { Telegraph } from '../systems/boss';
 import * as THREE from 'three';
 import { ELEMENTS } from '../data/elements';
 import { BOSSES, CREATURES, type CreatureId } from '../data/bosses';
@@ -464,6 +465,20 @@ export class Combate2Part {
       if (p.icone) this.combat.markRole(m.id, p.icone, `${p.nome}: ${p.dica}`);
     }
     return b;
+  }
+
+  /**
+   * Avisos para o som e os efeitos: o bote de um selvagem comum (aparável) e as marcas de um guardião antigo
+   * (só a esquiva salva). Os do bando e os dos chefes novos saem das regras deles.
+   */
+  avisoDoSelvagemC2(this: Game, w: WildState): void {
+    emitirCombate2([{ tipo: 'aviso', origem: selvagem(w.id), golpe: 'mordida', ms: Math.round(w.windup * 1000), defesa: 'aparavel' }]);
+  }
+
+  avisoDoGuardiaoC2(this: Game, w: WildState, marcas: readonly Telegraph[]): void {
+    emitirCombate2(
+      marcas.map((t) => ({ tipo: 'aviso' as const, origem: selvagem(w.id), golpe: t.attack, ms: Math.round(t.total * 1000), defesa: 'esquivavel' as const })),
+    );
   }
 
   /** Um passo de todos os bandos: papéis, tiros (aparáveis: voltam para o atirador) e bandos desfeitos. */

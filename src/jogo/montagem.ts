@@ -120,7 +120,10 @@ export class MontagemPart {
       {
         spellHit: (spell, w, owner) => this.spellHit(this.heroAt(owner), spell, w),
         bite: (w, raw, target) => this.onBite(this.heroAt(target), w, raw),
-        windup: () => this.audio.growl(),
+        windup: (w) => {
+          this.audio.growl();
+          this.avisoDoSelvagemC2(w);
+        },
         defeated: (w, by) => this.onWildDefeated(w, by),
         hitSound: (crit) => this.audio.hit(crit),
         bossStep: (w, dt) => this.bossStep(w, dt),

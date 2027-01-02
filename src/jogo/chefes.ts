@@ -130,7 +130,10 @@ export class ChefesPart {
     });
     // Fase 32: os especiais dos guardiões são marcas no chão: só a esquiva salva (aparar não vale).
     for (const hit of step.hits) this.onBite(hit.who === 0 ? aim : others[hit.who - 1], w, hit.raw, { defesa: 'esquivavel', deLonge: true });
-    if (step.started.length) this.audio.growl();
+    if (step.started.length) {
+      this.audio.growl();
+      this.avisoDoGuardiaoC2(w, step.started);
+    }
     if (step.landed.some((t) => t.attack !== 'invocar')) this.audio.land();
     if (step.summon > 0) this.summonMinions(f, w, step.summon);
     if (step.enraged) this.toast(`${def.name} enfurece! Os golpes especiais vêm mais rápidos.`, 'bad');

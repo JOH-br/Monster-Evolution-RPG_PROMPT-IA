@@ -22,6 +22,7 @@ import { hourOf, isNight, type WeatherId } from '../systems/worldtime';
 import { clockAtHour } from './comum';
 import type { Game } from '../game';
 import { instalarPartes } from './partes';
+import { ouvirCombate2 } from '../systems/eventosCombate';
 
 /** O jogo com os ganchos de depuração instalados. */
 export type G = Game & DepuracaoPart;
@@ -526,6 +527,11 @@ export class DepuracaoPart {
 export function installDebugApi(game: Game): void {
   instalarPartes(game.constructor as { prototype: object }, [DepuracaoPart]);
   const g = game as G;
+  // Fase 32: quantos eventos do Combate 2.0 a cena publicou, por tipo (o que o som e os efeitos escutam).
+  const eventosC2: Record<string, number> = {};
+  ouvirCombate2((e) => {
+    eventosC2[e.tipo] = (eventosC2[e.tipo] ?? 0) + 1;
+  });
   (window as unknown as { __mer: unknown }).__mer = {
     state: () => g.debugState(),
     teleport: (x: number, z: number) => g.debugTeleport(x, z),
@@ -560,6 +566,7 @@ export function installDebugApi(game: Game): void {
     /** Fase 35: números do renderizador para o orçamento de desempenho. */
     render: () => g.debugRender(),
     c2: () => g.debugC2(),
+    eventosC2: () => ({ ...eventosC2 }),
     chefeNovo: (id: string | null, aqui?: boolean) => g.debugChefeNovo(id, aqui),
     marcar: (id: number, elemento: string) => g.debugMarcar(id, elemento),
   };
