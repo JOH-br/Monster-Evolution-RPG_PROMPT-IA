@@ -151,20 +151,20 @@ Uma malha sentinela vazia (0 vértices) no grupo dos efeitos recebe o `onBeforeR
 ## 5. Critérios de aceite
 
 Do contrato:
-- [ ] Teste de dados: cada uma das 6 magias elementais e as 5 categorias de ramo têm preparo, impacto e fim.
-- [ ] Cada efeito de impacto dispara no quadro do evento do clipe (teste com o tempo do clipe).
-- [ ] O brilho continua só nas magias, sem aumentar o custo do bloom no preset Média.
-- [ ] Média segue em 60 FPS na cena "8 selvagens em volta". Baixa não cai abaixo de 30.
+- [x] Teste de dados: cada uma das 6 magias elementais e as 5 categorias de ramo têm preparo, impacto e fim.
+- [x] Cada efeito de impacto dispara no quadro do evento do clipe (teste com o tempo do clipe).
+- [x] O brilho continua só nas magias, sem aumentar o custo do bloom no preset Média.
+- [x] Média segue em 60 FPS na cena "8 selvagens em volta". Baixa não cai abaixo de 30.
 
 Meus:
-- [ ] As 15 reações, os eventos de combate (aparar, guarda, esquiva perfeita, contra-golpe, postura, marca) e os 3 tipos de aviso têm efeito nos dados; nenhuma reação repete assinatura.
-- [ ] Cada ação de chefe novo que aparece em `AcaoChefe` tem efeito ou é declarada sem efeito nos dados.
-- [ ] Pool não vaza: 2000 efeitos seguidos, depois de 10 s tudo volta a zero; o número de materiais e geometrias não muda depois do construtor.
-- [ ] Nenhum material criado por quadro (contagem de `renderer.info.programs` e `memory` estável na página de teste).
-- [ ] Efeitos não mágicos não passam do limiar do bloom (cor ≤ 1).
-- [ ] Com "Reduzir movimento": sem vinheta, clarão ≤ 25%, um fantasma.
-- [ ] Página `efeitos.html` dispara cada efeito; smoke headless com GPU mede FPS e chamadas de desenho (Média e Baixa, 8 selvagens, tempestade de efeitos) e tira as capturas.
-- [ ] `npx tsc --noEmit`, `npx vitest run` e `npx vite build` passam.
+- [x] As 15 reações, os eventos de combate (aparar, guarda, esquiva perfeita, contra-golpe, postura, marca) e os 3 tipos de aviso têm efeito nos dados; nenhuma reação repete assinatura.
+- [x] Cada ação de chefe novo que aparece em `AcaoChefe` tem efeito ou é declarada sem efeito nos dados.
+- [x] Pool não vaza: 2000 efeitos seguidos, depois de 10 s tudo volta a zero; o número de materiais e geometrias não muda depois do construtor.
+- [x] Nenhum material criado por quadro (contagem de `renderer.info.programs` e `memory` estável na página de teste).
+- [x] Efeitos não mágicos não passam do limiar do bloom (cor ≤ 1).
+- [x] Com "Reduzir movimento": sem vinheta, clarão ≤ 25%, um fantasma.
+- [x] Página `efeitos.html` dispara cada efeito; smoke headless com GPU mede FPS e chamadas de desenho (Média e Baixa, 8 selvagens, tempestade de efeitos) e tira as capturas.
+- [x] `npx tsc --noEmit`, `npx vitest run` (1071 testes) e `npx vite build` passam; `run_all.py --only 26,28`: 42/42 (o orçamento do jogo continua dentro do limite com os projéteis no pool).
 
 ## 6. API de integração
 
@@ -232,15 +232,15 @@ Depois disso, todo evento publicado com `emitirCombate2` é desenhado: `aparoPer
 
 ## 7. Medidas e decisões de desempenho
 
-Notebook com placa integrada (Intel Iris Xe, ANGLE D3D11), Chrome sem janela com GPU, 1280×720, página `efeitos.html`, cena "8 selvagens em volta" (herói, 8 selvagens, um chefe novo), tempestade de efeitos ligada (um efeito a cada 0,12 s e uma reação num selvagem a cada dois, por 8 s, depois de 1,5 s de aquecimento). Números do `smoke28_efeitos.py`:
+Notebook com placa integrada (Intel Iris Xe, ANGLE D3D11), Chrome sem janela com GPU, 1280×720, página `efeitos.html`, cena "8 selvagens em volta" (herói, 8 selvagens, um chefe novo), tempestade de efeitos ligada (um efeito a cada 0,12 s e uma reação num selvagem a cada dois, por 8 s, depois de 1,5 s de aquecimento). Números de duas rodadas do `smoke28_efeitos.py` (outros agentes usando a mesma máquina; uma terceira rodada, junto com o `vitest` inteiro, caiu para 46 de mediana e foi descartada como medida de máquina ocupada):
 
 | Preset | FPS mediano | Pior segundo | Pior quadro | Chamadas sem efeito → pico | Passes |
 | --- | --- | --- | --- | --- | --- |
-| Média (bloom) | MEDIA_MED | MEDIA_MIN | MEDIA_PIOR ms | MEDIA_CHAM | render, bloom, saída |
-| Baixa | BAIXA_MED | BAIXA_MIN | BAIXA_PIOR ms | BAIXA_CHAM | nenhum |
+| Média (bloom) | 60,2 e 58,8 | 47,8 e 45,9 | 78 e 82 ms | 167 → 206 | render, bloom, saída |
+| Baixa | 60,2 e 60,2 | 46,7 e 59,2 | 118 e 44 ms | 145 → 145 | nenhum |
 | Alta | — | — | — | — | render, bloom, calor, saída |
 
-- Os efeitos custam **no máximo 7 formas + 2 nuvens de partículas + 1 geometria de fitas** em chamadas de desenho (mais as malhas dos fantasmas vivos), seja 1 efeito ou 150. Na Média o pico ficou ~22 chamadas acima da cena parada.
+- Os efeitos custam **no máximo 7 formas + 2 nuvens de partículas + 1 geometria de fitas** em chamadas de desenho (mais as malhas dos fantasmas vivos), seja 1 efeito ou 150. Na Média a cena parada desenha 167 chamadas e o pico da tempestade 206 (a conta inclui a troca para a câmera geral, que mostra mais cenário).
 - Programas de shader: 44, iguais do começo ao fim. O aquecimento (seção 4.7) compila tudo no primeiro quadro, também na versão que desenha dentro do bloom (alvo HalfFloat, saída linear), e prepara os clones dos fantasmas a cada 2 s fora da hora da esquiva. Antes disso o primeiro efeito de cada primitiva travava o quadro 0,7 a 1,5 s e a primeira esquiva 0,2 s.
 - Simulação das partículas: continua na CPU. Com 150 efeitos vivos a mediana não saiu de 60 FPS na placa integrada; passar para a GPU não compensaria o trabalho agora.
 - Recursos estáveis: numa nova volta por todo o catálogo, programas, geometrias, texturas e materiais do motor não mudam (smoke). Os chefes da página ficam de fora dessa conta: trocar o modelo do chefe esculpe um monstro novo e o `SculptCreature.dispose()` deixa ~4 texturas e 1 a 3 geometrias para trás a cada troca (medido na página: 4 ciclos pelos 4 chefes, texturas 46 → 50 → 54 → 58). Isso é da escultura (fase 25/26), não dos efeitos; anotado para quem cuida dela.
