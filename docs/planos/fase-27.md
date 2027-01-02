@@ -194,6 +194,8 @@ correções:
 - geometria: o cache só aparava ao guardar malha esculpida; as do GLB (`fromSource`) nunca saíam. Agora o cache
   fica em ordem de uso e guarda no máximo 16 sem uso (a mais antiga sai da placa com a textura de morfos);
 - `ClipRig.dispose()` solta o mixer.
+- acessórios do editor de aparência (fase 36): cada peça cria as suas geometrias; agora elas saem da placa na
+  troca de aparência e no `dispose()`.
 
 Conferência: `tests/apoio/memoriaFalsa.ts` imita o `renderer.info.memory` (entra ao desenhar, sai no evento
 'dispose'); `tests/vazamentoModelo.test.ts` e o caso GLB de `tests/glbModelos.test.ts` trocam o modelo N vezes e

@@ -518,9 +518,9 @@ Plano e tabela de clipes e eventos em `docs/planos/fase-27.md`.
 - [x] Escamas da Cauda sem serrilhado (padrão suavizado, ampliado e com relevo pintado; sem relevo pela normal).
 - [x] GLB "longe" volta ao esculpido: o nível longe cabe em 1,8 mil triângulos (smoke19).
 - [x] Troca de modelo devolve tudo: `tests/vazamentoModelo.test.ts` (esculpido, setGenome, equipamento,
-  60 selvagens diferentes), caso GLB em `tests/glbModelos.test.ts` e, no navegador, o smoke19 troca as 5 bases
+  acessórios, 60 selvagens diferentes), caso GLB em `tests/glbModelos.test.ts` e, no navegador, o smoke19 troca as 5 bases
   4 vezes e o `renderer.info.memory` volta ao mesmo valor. Causas corrigidas: textura dos ossos sem dispose,
-  geometria do equipamento, cache de olhos sem limite (rostos únicos) e cache de geometria do GLB sem limite.
+  geometria do equipamento e dos acessórios, cache de olhos sem limite (rostos únicos) e cache de geometria do GLB sem limite.
 
 FPS (Média, `tests/browser/perf_fps.py` com GPU, 1366×768), medido com a máquina cheia de outros agentes
 rodando suítes ao mesmo tempo: as duas versões ficam bem abaixo de 60 e variam muito de uma rodada para outra.
