@@ -1,7 +1,55 @@
-# Roteiro de QA — Monster Evolution v3
+# Roteiro de QA — Monster Evolution v4.1
 
-Passada final da v3 (fase 23). Cada item foi conferido em jogo ou por teste automático.
+Este arquivo junta o roteiro da v3 (fase 23) e o de cada fase do contrato 4. Cada item com [x] foi conferido por
+teste automático, por smoke de navegador ou em jogo; [ ] é o que falta alguém jogar e olhar.
 Use esta lista de novo antes de cada versão.
+
+## Roteiro do dono (v4.1): um passeio de uns 40 minutos
+
+Tudo o que os testes automáticos não conseguem julgar (se está bonito, se é gostoso de jogar, aparelho real)
+ficou nesta lista. Cada linha aponta a seção com o detalhe. Comece por um jogo novo no .exe e termine no celular.
+
+**Galeria (botão Galeria de modelos na tela inicial), 5 minutos**
+- [ ] Vista "Rostos": cada monstro tem um rosto diferente e bonito; "Sortear rostos" mostra outros 24. (seção 23)
+- [ ] Vista "Moradores e chefes": cada um com o próprio rosto. (seção 23)
+- [ ] Vista "Comparar": o GLB (direita) fica melhor ou igual ao esculpido (meio). (seção 23)
+- [ ] Vista "GLB: 5 bases" com "Silhueta": cada base se reconhece só pelo contorno. (seções 12 e 23)
+- [ ] Vista "Clipes": as 5 bases tocando o mesmo golpe, sem salto na troca. (seção 27)
+
+**Primeira luta e Combate 2.0, 10 minutos**
+- [ ] A dica "Aparar" aparece antes da primeira mordida; aviso amarelo se apara (Z), vermelho só se esquiva (C). (seção 19)
+- [ ] Um selvagem comum não cai em um segundo; trocando golpes parado é disputado, aparando fica fácil. (seção 19)
+- [ ] Golpe leve (1) em combo, pesado (X), aparo e esquiva: o corpo se mexe no tempo do som e o efeito sai no impacto. (seções 13, 25 e 27)
+- [ ] As reações entre elementos se reconhecem sem ler o texto. (seção 25)
+- [ ] Bando: o atirador se afasta, o curandeiro para de curar quando apanha, sem o líder o bando foge. (seção 19)
+
+**Voo, 5 minutos** (precisa de asas e do ramo Voo; o sandbox F1 ajuda)
+- [ ] A decolagem (segurar Espaço no ar) é clara e não sai num pulo comum. (seção 14)
+- [ ] O teto de 10 m parece natural; planar é gostoso; o pouso é suave. (seção 26)
+- [ ] 4 s de fôlego de base é pouco ou muito? Anote o número que achar melhor. (seção 26)
+- [ ] No planalto, a corrente do pilar leva para cima e dá vontade de pular de terraço em terraço. (seção 26)
+
+**Mapa, masmorras e Toca, 10 minutos**
+- [ ] Andar até o pântano e o planalto: terreno novo em blocos, sem buraco nem degrau; neblina e vento. (seções 16 e 22)
+- [ ] Jogar uma masmorra inteira (alavanca, placa, porta de elemento) até o baú. (seção 22)
+- [ ] Entrar numa casa da aldeia e na Toca; decorar a Toca e descansar lá. (seção 22)
+- [ ] Um chefe novo (a Brumagoa fica no pântano): difícil, mas dá para vencer no nível recomendado. (seções 18 e 19)
+
+**Conteúdo novo, 5 minutos**
+- [ ] Editor de aparência muda o modelo e o rosto continua o do monstro. (seção 20)
+- [ ] Companheiro segue e luta; cozinhar uma receita e ver o efeito no HUD. (seção 20)
+- [ ] Um presente a um morador e uma página nova no diário de lore (L). (seção 20)
+
+**Som, 3 minutos** (de fone)
+- [ ] A música sobe quando os selvagens atacam e volta devagar; cada bioma tem ambiente próprio; a caverna tem eco. (seção 21)
+- [ ] As vozes dos selvagens soam de onde eles estão; os moradores têm balbucio próprio. (seção 21)
+
+**Celular (APK), 5 minutos**
+- [ ] Instalar o APK por cima da 4.0.0 (mesma chave) e abrir o save.
+- [ ] Toque: golpe, segurar para o pesado, defesa, segurar Pular para voar. (seções 14 e 26)
+- [ ] A saída de som "Automática" escolhe Celular e o alto-falante não distorce. (seção 21)
+- [ ] Ler o QR de um convite pela câmera e, como reserva, por foto. (seção 7)
+- [ ] "Medir latência" na página de sons: anotar o total (meta: até 50 ms). (seção 21)
 
 ## 0. Pipeline de arte — fase 25
 
@@ -137,7 +185,7 @@ abaixo de 47 mesmo numa placa integrada.
 - [ ] Asas (`asas`) e barbatana-vela (`nadadeira`) aparecem nas costas, de frente e de lado, sem sumir no corpo.
 - [ ] Joelho e cotovelo dobram sem rasgar a pele na animação de andar e de correr.
 - [ ] Olhos sentados no rosto, sem brilho estranho nem cratera, com as pálpebras da fase 17.
-- [ ] Um save da v3 abre com a mesma base e as mesmas peças (o genoma não mudou).
+- [x] Um save da v3 abre com a mesma base e as mesmas peças (`tests/glbModelos.test.ts`).
 - [ ] Celular (nível baixo): os selvagens perto continuam leves (o teste mede até 4 mil triângulos no baixo).
 ## 13. Animação de corpo e habilidades (fases 27 e 28)
 
@@ -206,10 +254,10 @@ Roteiro no jogo (a conferir a cada passada):
 
 Medições (a registrar com a placa de referência, Intel Iris Xe, qualidade Média):
 
-- [ ] 60 FPS andando pelo mapa novo. **Pendente:** não medido nesta passada.
-- [ ] Chamadas de desenho até 600. **Pendente:** não medido nesta passada.
-- [ ] Nenhuma travada acima de 50 ms ao cruzar um bloco. **Pendente:** não medido no navegador. Medido em Node: o terreno de um bloco leva cerca de 5 ms no nível perto (33 × 33 vértices, no worker), 1 ms no médio e menos de 0,5 ms no longe.
-- [ ] Até 120 geometrias de terreno no pico. Verificado por teste: com o raio de carga de 320 m e descarga um bloco além, nunca passam de 120 blocos.
+- [x] 60 FPS andando pelo mapa novo: 59,3 a 59,7 no voo pelos 5 biomas (Média, GPU integrada; `docs/planos/fase-31.md` §12).
+- [x] Chamadas de desenho até 600: 61 a 121 nos biomas novos, 294 a 324 na aldeia inicial (`docs/planos/fase-31.md` §12).
+- [x] Nenhuma travada acima de 50 ms ao cruzar um bloco: 40 trocas, 0 travadas, pior quadro 20 a 33 ms (`docs/planos/fase-31.md` §12).
+- [x] Até 120 geometrias de terreno no pico. Verificado por teste: com o raio de carga de 320 m e descarga um bloco além, nunca passam de 120 blocos.
 
 ## 17. Dinâmicas do mapa (fase 31, segunda passada)
 
@@ -273,7 +321,7 @@ poças, adaptação e fúria. Semente fixa, 1000 combates por chefe e por build.
   - [ ] Monstro no nível recomendado com o elemento certo: a luta é difícil e dá para vencer; sem preparo, perde-se na maioria das vezes.
 
 
-## Fase 32: Combate 2.0 e equilíbrio (v4/rpg)
+## 19. Fase 32: Combate 2.0 e equilíbrio (v4/rpg)
 
 Plano completo, números e API de integração: `docs/planos/fase-32.md`. Desde a onda de integração (§9 do plano), tudo está ligado ao jogo: `src/jogo/combate2.ts` (ações e respostas) e o sistema `src/jogo/sistemas/combate2.ts` (a cada quadro).
 
@@ -332,7 +380,7 @@ Tudo dentro da faixa: a vida dos guardiões não mudou.
 - [ ] Um selvagem comum já não cai em um segundo: parado trocando golpes, a luta é disputada; esquivando, fica fácil. *(build de teste: 3 de 6 só batendo, 6 de 6 aparando; falta o dono jogar)*
 - [ ] Na primeira luta de um jogo novo a dica "Aparar" aparece antes da primeira mordida.
 
-## Fases 36 a 38 (conteúdo): aparência, companheiro, culinária, atos 4 e 5, afinidade, lore e fim de jogo
+## 20. Fases 36 a 38 (conteúdo): aparência, companheiro, culinária, atos 4 e 5, afinidade, lore e fim de jogo
 
 **Automático**
 
@@ -363,7 +411,7 @@ Verificado pelo smoke, com as fotos olhadas uma a uma:
 - [ ] Histórias dos moradores nos corações 1, 3 e 5; páginas novas no diário de lore.
 - [ ] Corrida de chefes completa (os quatro), resgate do bestiário e o placar depois de importar um save.
 
-## Fase 29: sons em camadas
+## 21. Fase 29: sons em camadas
 
 **Automático**
 - `npx vitest run tests/som*.test.ts tests/audio.test.ts`: manifesto, música, ambiente, passos, vozes, balbucio e mixagem.
@@ -396,7 +444,7 @@ Verificado pelo smoke, com as fotos olhadas uma a uma:
 - [ ] Ouvir: perto da fogueira e da forja entra o crepitar; perto de lago e rio, a água; voando alto, o vento cresce.
 - Pendente de outras áreas: a entrada real das masmorras, casas e Toca (MAPA preenche `jogo.espacoAtual`); a cena publicar os eventos do Combate 2.0 (RPG, `emitirCombate2`); as falas dos moradores chamarem `audio.voz.say` (CONTEÚDO).
 
-## 19. Mapa maior: biomas novos, masmorras, casas, Toca e eventos (fase 31, terceira passada)
+## 22. Mapa maior: biomas novos, masmorras, casas, Toca e eventos (fase 31, terceira passada)
 
 Plano, regras e API de integração: `docs/planos/fase-31.md`.
 
@@ -467,7 +515,7 @@ Pendente:
 - Os chefes das 4 arenas reservadas, a cargo do agente RPG. Gancho para o baú: `recompensaDaMasmorra`.
 - O som dos biomas novos, a cargo do agente SOM (ele lê `jogo.espacoAtual` para o som de dentro).
 
-## V4: rostos únicos e modelos GLB das 5 bases (fases 25 e 26, ARTE)
+## 23. V4: rostos únicos e modelos GLB das 5 bases (fases 25 e 26, ARTE)
 
 **O que mudou**
 
@@ -497,7 +545,7 @@ Pendente:
 - [ ] Galeria, vista "GLB: 5 bases" com "Silhueta": cada base se reconhece só pelo contorno.
 - [ ] No jogo (depois da integração): os monstros usam o GLB e, sem o arquivo, caem para o esculpido sem erro.
 
-## 19. Alicerce: FPS antes e depois da divisão do game.ts (fase 35)
+## 24. Alicerce: FPS antes e depois da divisão do game.ts (fase 35)
 
 Notebook com placa integrada (Intel Iris Xe), Chrome sem janela com GPU (`--enable-gpu
 --ignore-gpu-blocklist --use-angle=d3d11`), 1366×768, qualidade Média, `tests/browser/perf_fps.py`.
@@ -524,7 +572,7 @@ dessas cenas passar do limite de `tests/browser/orcamento.json` (medida + 25%; m
 - [x] `game.ts` com menos de 1500 linhas (~580); smokes 07 a 26 e a conferência do build publicado: 21/21 (702 verificações).
 - [x] `window.__mer` ausente no build publicado (conferido no navegador e no pacote).
 
-## Fase 28: animação de habilidades e efeitos visuais (EFEITOS)
+## 25. Fase 28: animação de habilidades e efeitos visuais (EFEITOS)
 
 Página de teste: `efeitos.html` (entrada extra do Vite; `?q=baixa|media|alta`, `?fundo=clareira|pantano|masmorra`, `?bloom=0|1`, `?reduzir=1`). Cada botão dispara um efeito; "Tempestade" solta um efeito a cada 0,12 s em volta de 8 selvagens. Smoke: `tests/browser/smoke28_efeitos.py` (com GPU mede FPS e chamadas; sem GPU o FPS vira informação). Medidas e API no `docs/planos/fase-28.md`, seções 6 e 7.
 
@@ -548,7 +596,7 @@ Conferido em jogo (`tests/browser/smoke28_efeitos_jogo.py`, caixa de areia, Méd
 - [x] Seis voltas de tudo: depois de 6 s o motor volta a zero; materiais (12) e programas de shader (58) não crescem; sem erro de página.
 - [ ] Na captura da magia o selvagem fica entre a câmera e o herói e tapa o efeito; conferir olhando no jogo.
 
-## Voo, fase 30: roteiro completo (segunda passada, VOO)
+## 26. Voo, fase 30: roteiro completo (segunda passada, VOO)
 
 Plano e números em `docs/planos/fase-30.md`. Regras em `src/systems/flight.ts` e `src/systems/correntes.ts`;
 câmera em `src/entities/cameraVoo.ts`. Testes: `tests/flight.test.ts` e `tests/voo30.test.ts`.
@@ -608,7 +656,7 @@ Em jogo, com o dono (o número final de tuning é dele). Abra o jogo (ou `voo.ht
     - [ ] Dá para voar com um dedo só no botão e o outro no joystick.
 13. Desempenho: voando pelo planalto, 60 FPS na Média (medido: 60,2 FPS, 57 chamadas de desenho na página de voo, Intel Iris Xe).
 
-## 20. Movimento do corpo por clipes e troca de modelo sem vazamento (fase 27, ARTE)
+## 27. Movimento do corpo por clipes e troca de modelo sem vazamento (fase 27, ARTE)
 
 Plano e tabela de clipes e eventos em `docs/planos/fase-27.md`.
 

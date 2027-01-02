@@ -116,6 +116,24 @@ with sync_playwright() as p:
     check("touch emote button exists", pg.locator(".tc-emote").count() == 1)
     pg.evaluate("window.__mer.playSeconds(300)")
     check("time-based tips keep coming", wait_until(lambda: len(ui(pg)["tipsSeen"]) >= 2, 25), ui(pg)["tipsSeen"])
+    # Fechar menus sem rolar: o ✕ fixo no canto, o toque fora do painel e a mesma tecla de novo.
+    fechados = []
+    for tecla, tela in (("KeyI", ".inventory-screen"), ("KeyJ", ".journal-screen"), ("KeyU", ".equip-screen")):
+        pg.keyboard.press(tecla); time.sleep(0.3)
+        aberto = st(pg)["mode"] == "menu"
+        x = pg.locator(".screen:not(.hidden) > .menu-fechar")
+        vis = x.count() == 1 and x.is_visible()
+        box = x.bounding_box() if vis else None
+        dentro = bool(box) and box["y"] >= 0 and box["y"] + box["height"] <= 800
+        if vis:
+            x.click(); time.sleep(0.3)
+        fechados.append((tecla, aberto, vis, dentro, st(pg)["mode"]))
+    check("menus close with the fixed ✕ (no scrolling)", all(a and v and d and m == "playing" for _, a, v, d, m in fechados), fechados)
+    pg.keyboard.press("KeyI"); time.sleep(0.3)
+    pg.mouse.click(5, 400); time.sleep(0.3)
+    check("click outside the bag panel closes it", st(pg)["mode"] == "playing", st(pg)["mode"])
+    pg.keyboard.press("KeyI"); time.sleep(0.3); pg.keyboard.press("KeyI"); time.sleep(0.3)
+    check("the same key closes the bag", st(pg)["mode"] == "playing", st(pg)["mode"])
     check("no page errors", not errs, errs[:3])
     b.close()
 

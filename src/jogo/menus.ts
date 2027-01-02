@@ -5,7 +5,7 @@ import { ELEMENTS, STAT_LABEL, type ElementId, type StatId } from '../data/eleme
 import { type ActionId } from '../input/bindings';
 import { loadRadiusFor } from '../world/chunks';
 import { bestConsumable } from '../systems/session';
-import { type Screen } from '../ui/dom';
+import { el, type Screen } from '../ui/dom';
 import { type ToastKind } from '../ui/toast';
 import { INVESTIDA } from '../data/spells';
 import { type ActionSlot, type SlotState } from '../ui/actionBar';
@@ -134,6 +134,27 @@ export class MenusPart {
     // A first-time tip never sits on top of a menu (it was already marked as seen).
     this.tipBox.close();
     show();
+    this.ligarFecharDoMenu(screen);
+  }
+
+  /**
+   * Todo menu fecha sem rolar até o "Sair": um ✕ fixo no canto da tela e um toque fora do painel. A conversa e a
+   * evolução ficam de fora (ali fechar sem querer atrapalha). Liga uma vez por tela.
+   */
+  ligarFecharDoMenu(this: Game, screen: Screen): void {
+    if (screen === this.dialog || screen === this.evolutionScreen) return;
+    const root = screen.root;
+    if (root.dataset.fechar) return;
+    root.dataset.fechar = '1';
+    const botao = el('button', { class: 'menu-fechar', type: 'button', 'aria-label': 'Fechar', title: 'Fechar (Esc)' }, '✕');
+    botao.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (this.openMenu === screen) this.closeMenu();
+    });
+    root.append(botao);
+    root.addEventListener('click', (e) => {
+      if (e.target === root && this.openMenu === screen) this.closeMenu();
+    });
   }
 
   /** Pause → a menu, without asking for the pointer lock in between (a late lock would eat the menu's clicks). */

@@ -16,3 +16,6 @@ keystore.properties
 assets/modelos/build/
 __pycache__/
 *.pyc
+
+# Referências de arte do dono (imagens geradas, só para consulta): fora do repositório público.
+REFERENCIAS/
