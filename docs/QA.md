@@ -508,3 +508,12 @@ Página de teste: `efeitos.html` (entrada extra do Vite; `?q=baixa|media|alta`, 
 - [ ] Chefes novos: névoa da Brumagoa (some quando ela aparece), voo e pouso do Altaneiro, guarda quebrada e fúria do Grilhão, escudo em hexágonos e espelhos da Lumiara (cada pilar some quando o reflexo quebra).
 - [ ] Média: 60 FPS com os 8 selvagens e a tempestade; Baixa nunca abaixo de 30.
 - [ ] Alta: ondas de calor perto de labareda, brasa e fúria; na Média não aparecem.
+
+Conferido em jogo (`tests/browser/smoke28_efeitos_jogo.py`, caixa de areia, Média com bloom, Iris Xe):
+
+- [x] O sistema `efeitos` liga sozinho: qualidade do motor igual à das configurações e, na Média, sem passe de calor.
+- [x] Bola de Fogo num Rasteiro: as formas do impacto aparecem no quadro do clipe (7 formas vivas).
+- [x] Reação vapor no selvagem: nuvem de vapor em volta dele.
+- [x] Aparo perfeito, esquiva perfeita (3 fantasmas do monstro e vinheta da câmera lenta) e aviso aparável (anel dourado que fecha).
+- [x] Seis voltas de tudo: depois de 6 s o motor volta a zero; materiais (12) e programas de shader (58) não crescem; sem erro de página.
+- [ ] Na captura da magia o selvagem fica entre a câmera e o herói e tapa o efeito; conferir olhando no jogo.

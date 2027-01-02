@@ -223,12 +223,18 @@ Depois disso, todo evento publicado com `emitirCombate2` é desenhado: `aparoPer
 
 `CombatScene` já usa: `motor.projetil(cor, brilha)` devolve um id; `moverProjetil(id, x, y, z)` a cada quadro; `soltarProjetil(id)` no fim. Núcleo, halo e fita saem do pool (antes: malha, material e `Trail` por projétil).
 
-### 6.6 Passos para o orquestrador
+### 6.6 Ligação ao jogo (feita na onda de integração)
 
-1. Em `src/jogo/*` (onde o `CombatScene` e o `GameRenderer` vivem depois da fase 35): chamar `ligarCombate2` uma vez com o localizador acima; passar `dtReal` no `effects.update`; chamar `gfx.setCalor(effects.motor.calor, t)` no quadro.
-2. Nas opções: `setQualidade` quando o preset muda e `setReduzirMovimento` quando a opção muda.
-3. No `onClipEvent` dos clipes de habilidade: passar `yaw` e `ancora` para `preparo` e `impacto`.
-4. README e CONTRATO (não editados por mim): fase 28 entregue; página `efeitos.html` (entrada extra do Vite) com o catálogo de todos os efeitos; smoke `tests/browser/smoke28_efeitos.py`.
+1. `src/jogo/sistemas/efeitos.ts` (sistema `efeitos`, registrado em `sistemas/index.ts`):
+   - `ligarCombate2` no `init`, com o localizador: heróis pelo corpo (altura 1,4 × estágio), selvagens e chefes pela cena de combate (`CombatScene.efeitoDoSelvagem`), chão pelo mundo, aviso no herói mais perto de quem golpeia;
+   - `setQualidade` e `setReduzirMovimento` no `init` e a cada `aoMudarConfiguracoes` (`Effects.controleExterno = true` desliga a dedução pelas partículas);
+   - relógio: a cena de combate anda o motor com o tempo de jogo (`simDt`, o mesmo da simulação, onde entra a câmera lenta); o sistema passa o tempo real do quadro em `Effects.dtReal` para a vinheta e os fantasmas;
+   - `gfx.setCalor(motor.calor, jogo.time)` a cada quadro (só faz algo na Alta);
+   - `motor.limpar()` ao voltar ao título.
+2. `ligarAnimacaoDeCombate` (`src/jogo/combate.ts`): preparo e impacto com `yaw` (direção do monstro) e `ancora` (segue o corpo); golpe e investida saem 1,1 m à frente.
+3. `__mer.efeitos()` (build de teste): o que está vivo no motor, materiais, qualidade, tela, passes. Os eventos entram por `__mer.combate2` (do SOM).
+4. Smoke de jogo: `tests/browser/smoke28_efeitos_jogo.py`.
+5. README e CONTRATO (não editados por mim): fase 28 entregue e ligada; página `efeitos.html`; smokes 28.
 
 ## 7. Medidas e decisões de desempenho
 
