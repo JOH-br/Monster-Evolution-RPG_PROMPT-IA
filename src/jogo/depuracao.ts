@@ -1,3 +1,4 @@
+import { depuracaoConteudo } from './depuracaoConteudo';
 import { glow } from '../render/effects';
 import { canStartNgPlus, riftUnlocked } from '../systems/endgame';
 import type { EmoteId } from '../render/sculpt/sculptCreature';
@@ -486,5 +487,7 @@ export function installDebugApi(game: Game): void {
       const r = g.audio.voz.say(perfil, texto);
       return { duracao: r.duracao, silabas: r.silabas, truncada: r.truncada, audivel: r.audivel };
     },
+    /** Fases 36 a 38: telas, companheiro, cozinha, cenas e desafios (src/jogo/depuracaoConteudo.ts). */
+    conteudo: depuracaoConteudo(g),
   };
 }

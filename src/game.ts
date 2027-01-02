@@ -97,6 +97,7 @@ import { CoopPart } from './jogo/coop';
 import { RedePart } from './jogo/rede';
 import { ChefesPart } from './jogo/chefes';
 import { PerfilPart } from './jogo/perfil';
+import { ConteudoPart, type EstadoConteudo } from './jogo/conteudo';
 import { instalarPartes } from './jogo/partes';
 import { ListaDeSistemas } from './jogo/sistema';
 import { criarSistemas } from './jogo/sistemas';
@@ -117,7 +118,8 @@ export interface Game
     CoopPart,
     RedePart,
     ChefesPart,
-    PerfilPart {}
+    PerfilPart,
+    ConteudoPart {}
 
 /** Wires world, heroes, camera, rendering, input, audio and menus together. */
 export class Game {
@@ -169,6 +171,8 @@ export class Game {
   /** Phase 15: the Fenda portal and the run in progress. */
   readonly riftModel = buildRiftModel();
   rift: { plan: RiftPlan; wave: number; ids: number[]; left: number } | null = null;
+  /** Fases 36 a 38: telas, cenas, modos de fim de jogo e placar (src/jogo/conteudo.ts). Criado no init do sistema "conteudo". */
+  conteudo!: EstadoConteudo;
   riftPuff = 0;
   readonly confirmBox = new ConfirmBox(() => this.closeMenu());
   lanInvite: LanPeer | null = null;
@@ -589,4 +593,5 @@ instalarPartes(Game, [
   RedePart,
   ChefesPart,
   PerfilPart,
+  ConteudoPart,
 ]);

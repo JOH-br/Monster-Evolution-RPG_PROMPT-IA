@@ -87,6 +87,7 @@ export class MissoesPart {
         for (const done of questTick(s, this.p1.body.x, this.p1.body.z)) this.questReady(done);
         this.refreshQuestHud(this.p1);
         this.saveNow();
+        this.aoAceitarMissao(d);
       },
     );
   }
@@ -99,6 +100,7 @@ export class MissoesPart {
     if (r.skillPoints) parts.push(`${r.skillPoints} ponto${r.skillPoints > 1 ? 's' : ''} de habilidade`);
     if (r.recipe) parts.push(`molde: ${GEAR_BASES[r.recipe].name}`);
     for (const [v, n] of Object.entries(r.rep ?? {})) parts.push(`+${n} reputação (${VILLAGES[v as VillageId].name})`);
+    parts.push(...this.recompensasConteudo(r));
     return parts.join(', ');
   }
 
@@ -109,12 +111,17 @@ export class MissoesPart {
     const ch = d.choice;
     if (ch && pick === undefined) {
       // Phase 22: the conversation asks first; the answer picks the extra reward.
-      this.speak(
-        giver,
-        ch.prompt,
-        ch.options.map((o, i) => ({ label: o.label, action: `c:${i}`, primary: i === 0 })),
-        (a) => this.deliver(giver, d, a.startsWith('c:') ? Number(a.slice(2)) : 0),
-      );
+      // Fase 37: uma opção com condição fechada aparece com o motivo e não pode ser escolhida.
+      const ops = this.opcoesDaEscolha(d);
+      this.speak(giver, ch.prompt, ops.options, (a) => {
+        const i = a.startsWith('c:') ? Number(a.slice(2)) : ops.primeiraAberta;
+        if (ops.fechadas.has(i)) {
+          this.toast(ops.fechadas.get(i)!, 'warn');
+          this.deliver(giver, d);
+          return;
+        }
+        this.deliver(giver, d, i);
+      });
       return;
     }
     const r = turnInQuest(s, d.id, giver, pick ?? 0);
@@ -140,6 +147,8 @@ export class MissoesPart {
     const offers = offersFrom(s, giver).some((o) => !o.block);
     this.speak(giver, r.message, [{ label: more ? 'Tenho mais uma' : offers ? 'Tem mais alguma coisa?' : 'De nada!', action: 'ok', primary: true }], () => {
       const next = deliverableTo(s, giver);
+      // Fase 37: a cena da missão (e, no fim da campanha, a do final) vem antes da próxima conversa.
+      if (this.aoEntregarMissao(d)) return;
       if (next.length) this.deliver(giver, next[0]);
       else if (offers) this.offerQuests(giver);
       else this.closeMenu();

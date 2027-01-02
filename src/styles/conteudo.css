@@ -323,3 +323,139 @@
     grid-template-columns: repeat(6, 1fr);
   }
 }
+
+/* ---------- Cena de câmera (fase 37) ---------- */
+.cena-screen {
+  pointer-events: none;
+  background: none;
+  display: block;
+}
+.cena-screen.hidden {
+  display: none;
+}
+.cena-veu {
+  position: fixed;
+  inset: 0;
+  transition: background 0.4s;
+}
+.cena-faixa {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 13vh;
+  background: #05070c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4vw;
+}
+.cena-cima {
+  top: 0;
+}
+.cena-baixo {
+  bottom: 0;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.cena-nome {
+  margin: 0;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+.cena-fala {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  max-width: 70ch;
+}
+.cena-quem {
+  color: var(--warm);
+}
+.cena-pular {
+  pointer-events: auto;
+  flex: none;
+}
+
+/* ---------- HUD do companheiro (fase 36) ---------- */
+.comp-hud {
+  position: fixed;
+  left: calc(12px + var(--safe-left));
+  top: calc(232px + var(--safe-top));
+  width: 170px;
+  padding: 0.35rem 0.55rem;
+  border-radius: 10px;
+  background: rgba(10, 14, 24, 0.72);
+  border: 1px solid var(--panel-border);
+  font-size: 0.78rem;
+  pointer-events: none;
+}
+.comp-hud.hidden {
+  display: none;
+}
+.comp-hud .v4-meter {
+  height: 6px;
+  margin-top: 0.2rem;
+}
+.comp-hud small {
+  color: var(--muted);
+}
+
+/* ---------- Botões do menu de pausa (fases 36 a 38) ---------- */
+.pausa-v4 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+}
+.pausa-v4 .btn {
+  font-size: 0.85rem;
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+}
+/* Sete telas em duas colunas: a última ocupa a linha inteira. */
+.pausa-v4 .btn:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+.need-tag {
+  font-size: 1.1rem;
+  filter: drop-shadow(0 1px 2px #000);
+}
+
+/* Editor de aparência dentro do jogo: o próprio herói é a prévia 3D, à esquerda; o painel fica à direita. */
+.aparencia-screen.ap-3d {
+  background: linear-gradient(90deg, rgba(6, 10, 18, 0) 0%, rgba(6, 10, 18, 0) 38%, rgba(6, 10, 18, 0.6) 62%);
+  backdrop-filter: none;
+  justify-content: flex-end;
+}
+.aparencia-screen.ap-3d .panel {
+  width: min(620px, 62%);
+}
+.aparencia-screen.ap-3d .v4-cols {
+  grid-template-columns: 1fr;
+}
+.aparencia-screen.ap-3d .ap-preview {
+  display: none;
+}
+.ap-3d-dica {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+@media (max-width: 720px) {
+  .aparencia-screen.ap-3d {
+    align-items: flex-end;
+    background: linear-gradient(180deg, rgba(6, 10, 18, 0) 40%, rgba(6, 10, 18, 0.6) 60%);
+  }
+  .aparencia-screen.ap-3d .panel {
+    width: 100%;
+    max-height: 58vh;
+    overflow-y: auto;
+  }
+}
+
+/* Durante uma cena de câmera o HUD some (só as faixas de cinema e a fala). */
+html[data-cena='1'] .hud,
+html[data-cena='1'] .toasts {
+  visibility: hidden;
+}

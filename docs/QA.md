@@ -320,16 +320,30 @@ Com outra semente (777001), o perfil atento muda no máximo 4,7 pontos (Altaneir
 
 - `npx tsc --noEmit` limpo; `npx vitest run`: 58 arquivos, 725 testes passando + 1 falha esperada (a mesma de antes).
 - Testes novos: `aparencia`, `companheiro`, `culinaria`, `missoesV4` (início e entrega de cada missão nova), `historia` (os quatro finais alcançáveis, escolhas no save, cenas contínuas, campanha sem depender de afinidade), `afinidade`, `lore`, `fimDeJogo` (desafio de uma semana gravado no teste), `placar`, `saveV4` (save da v3 abre com os extras vazios) e `telasV4`.
-- `npx vite build` passa. Smoke `tools/smokes/smoke_conteudo.py` na página `telas-v4.html` (servidor de desenvolvimento, Chrome headless): 31/31.
+- `npx vite build` passa.
 
-**Em jogo (depois da integração; aprovação do dono)**
+**Integração (no jogo de verdade, smoke `tests/browser/smoke27_conteudo.py`, build de teste)**
+
+Verificado pelo smoke, com as fotos olhadas uma a uma:
+
+- [x] Pausa com o bloco das 7 telas novas; cada tela abre no jogo e fecha com Esc; O abre e fecha o livro de receitas.
+- [x] Fogueira interagível; cozinhar dois espetinhos conclui "Cozinha de campo"; comer dá Fartura e a fome cai bem mais devagar (4,0 contra 2,4 em 60 s).
+- [x] Entregar a missão nova à Dona Fivela ensina a receita do prêmio; a mercadora fala com voz (a boca mexe por sílaba).
+- [x] Editor de aparência: o herói aparece à esquerda como prévia 3D, com cor, listras e a coroa de folhas; depois de salvar, tudo fica no modelo.
+- [x] Selvagem com sede perto; E ajuda, ele vira companheiro (modelo e rosto próprios, plaquinha, HUD), conta para "Um amigo selvagem", segue o jogador e luta com um selvagem hostil.
+- [x] Conversar com a Mestra Trigal soma afinidade; a primeira fala tem "Amizade ♥", que abre Moradores; o presente muda a afinidade.
+- [x] Final da campanha: escolhas fechadas aparecem com 🔒 e o motivo; "Deixar o Tomo selar" toca a cena do final (faixas de cinema, fala embaixo, pular) e o epílogo; o final fica gravado.
+- [x] Desafio da semana na arena da Fenda, com a regra da semana; termina com pontos e o recorde vai para o placar.
+- [x] Fenda sem fim desce de andar quando vence e grava o recorde ao sair; a corrida de chefes acorda o primeiro chefe no nível da corrida e, perdendo, fecha sem recorde.
+
+**Em jogo (aprovação do dono)**
 
 - [ ] O editor de aparência muda o modelo 3D (cores, padrão e acessórios) e o rosto continua o do monstro.
-- [ ] Ajudar um selvagem ferido, faminto ou com sede; chamá-lo para o grupo; ele segue, luta, desmaia e volta; nunca há dois.
-- [ ] Cozinhar na fogueira da clareira e no caldeirão do Tomo; o efeito aparece no HUD e dura o tempo do livro.
-- [ ] Atos 4 e 5 até um dos quatro finais, com as cenas de câmera e o epílogo certo para as escolhas.
-- [ ] Presentes, corações e histórias dos moradores; páginas novas no diário de lore.
-- [ ] Desafio da semana, corrida de chefes, Fenda sem fim, resgate do bestiário e o placar local depois de importar um save.
+- [ ] O companheiro desmaia e volta; nunca há dois; trocar pela tela Companheiro.
+- [ ] Cozinhar no caldeirão do Tomo e no forno da Geada; o efeito aparece no HUD e dura o tempo do livro.
+- [ ] Atos 4 e 5 jogados do começo, com as cenas de câmera de cada missão.
+- [ ] Histórias dos moradores nos corações 1, 3 e 5; páginas novas no diário de lore.
+- [ ] Corrida de chefes completa (os quatro), resgate do bestiário e o placar depois de importar um save.
 
 ## Fase 29: sons em camadas
 
