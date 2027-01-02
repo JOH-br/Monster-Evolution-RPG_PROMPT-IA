@@ -216,7 +216,10 @@ export class GameRenderer {
 
   /** Passes da cadeia de pós-processamento (para o teste de custo do bloom). */
   get passes(): string[] {
-    return this.composer ? this.composer.passes.map((p) => p.constructor.name + (p === this.calorPass ? ':calor' : '')) : [];
+    // Nomes fixos (o build minifica os nomes das classes).
+    const nome = (p: unknown): string =>
+      p === this.bloomPass ? 'bloom' : p === this.calorPass ? 'calor' : p instanceof RenderPass ? 'render' : p instanceof OutputPass ? 'saida' : 'outro';
+    return this.composer ? this.composer.passes.map(nome) : [];
   }
 
   /**

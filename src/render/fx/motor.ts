@@ -4,7 +4,7 @@
  * fumaça que não soma), fantasmas e a camada de tela. Nenhum material nem geometria é criado depois do
  * construtor (os fantasmas criam no máximo um material por cópia, uma vez por modelo).
  *
- * Integração (docs/planos/fase-28.md §8): `habilidade(v, fase, ...)` nos quadros do clipe, `ligarCombate2(loc)`
+ * Integração (docs/planos/fase-28.md §6): `habilidade(v, fase, ...)` nos quadros do clipe, `ligarCombate2(loc)`
  * para os eventos do Combate 2.0, `update(dt)` a cada quadro e `calor` para as ondas de calor da Alta.
  */
 import * as THREE from 'three';
@@ -231,6 +231,8 @@ export class MotorDeEfeitos {
   private readonly seguidores: Seguidor[] = [];
   private readonly pendentes: Pendente[] = [];
   private readonly sustentadas = new Set<string>();
+  /** Dono de cada chave sustentada: quando ele some da cena (chefe vencido, fuga), a chave acaba. */
+  private readonly donos = new Map<string, Ancora>();
   /** Fim de chave sustentada por tempo (contra-golpe, postura): chave → segundos que faltam. */
   private readonly prazos = new Map<string, number>();
   private readonly ultimoGolpe = new Map<string, { pesado: boolean; fim: boolean }>();
@@ -362,6 +364,7 @@ export class MotorDeEfeitos {
     this.seguidores.length = 0;
     this.pendentes.length = 0;
     this.sustentadas.clear();
+    this.donos.clear();
     this.prazos.clear();
     this.calor.length = 0;
     this.particulas.clear();
@@ -579,6 +582,7 @@ export class MotorDeEfeitos {
     const chave = `${dono}:${nome}`;
     this.encerrar(chave, true);
     this.sustentadas.add(chave);
+    if (ctx.ancora) this.donos.set(chave, ctx.ancora);
     if (reflexos) {
       for (let k = 0; k < 4; k++) {
         const anc = this.ancoraDoReflexo(ctx, k);
@@ -594,6 +598,7 @@ export class MotorDeEfeitos {
     if (!this.sustentadas.has(chave) && !ja) return;
     this.sustentadas.delete(chave);
     this.prazos.delete(chave);
+    this.donos.delete(chave);
     for (const i of this.insts) if (i.chave === chave && i.saindo < 0) i.saindo = ja ? 0 : 0.4;
     for (const e of this.emissores) if (e.chave === chave) e.vivo = false;
     for (const s of this.seguidores)
@@ -872,6 +877,8 @@ export class MotorDeEfeitos {
         this.camada(pe.c, pe.ctx, pe.chave, false);
       }
     }
+    // Chaves cujo dono saiu da cena.
+    for (const [chave, anc] of this.donos) if (!anc(this.pt)) this.encerrar(chave);
     // Prazos de chaves sustentadas.
     for (const [chave, falta] of this.prazos) {
       if (falta - dt <= 0) this.encerrar(chave);
@@ -880,7 +887,7 @@ export class MotorDeEfeitos {
     // Emissores.
     for (let k = this.emissores.length - 1; k >= 0; k--) {
       const e = this.emissores[k];
-      if (!e.vivo) {
+      if (!e.vivo || (e.ancora && !e.ancora(this.pt))) {
         this.emissores.splice(k, 1);
         continue;
       }
@@ -911,6 +918,10 @@ export class MotorDeEfeitos {
       if (this.calor[k].restante <= 0) this.calor.splice(k, 1);
     }
     this.atualizarFormas(dt);
+    // Chave sustentada que ficou sem nada vivo (o chefe saiu da cena, o último reflexo quebrou) se apaga.
+    for (const chave of this.sustentadas)
+      if (!this.insts.some((i) => i.chave === chave) && !this.emissores.some((e) => e.chave === chave) && !this.seguidores.some((s) => s.chave === chave))
+        this.encerrar(chave, true);
     this.particulas.update(dt);
     this.fumaca.update(dt);
     this.fitas.update(dt);
@@ -946,7 +957,12 @@ export class MotorDeEfeitos {
       let altura = ctx.altura;
       let y = ctx.y;
       if (i.ancora) {
-        if (!i.ancora(pt)) continue;
+        // Quem ela seguia sumiu (morreu, saiu da cena, espelho quebrado): a forma vai junto.
+        if (!i.ancora(pt)) {
+          this.insts.splice(k, 1);
+          this.soltarInst(i);
+          continue;
+        }
         x = pt.x;
         z = pt.z;
         chao = pt.y;
