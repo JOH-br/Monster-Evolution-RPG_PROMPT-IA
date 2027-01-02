@@ -1,6 +1,7 @@
 import { el } from '../ui/dom';
+import type { TouchLayout } from '../core/settings';
 
-import { t, L } from '../i18n';
+import { t, L, idiomaAtual } from '../i18n';
 /** Radians of camera turn per pixel of finger drag at sensitivity 1. */
 const TOUCH_RAD_PER_PX = 0.0065;
 const JOYSTICK_RADIUS = 56;
@@ -163,14 +164,11 @@ export class TouchControls {
    * Rótulo: Pular no chão, Voar (segurar) no ar quando pode, Subir voando. O anel mostra o fôlego.
    */
   setVoo(v: { pode: boolean; voando: boolean; folego: number; corrente: boolean; noChao?: boolean }): void {
-    const rotulo = v.voando
-      ? t('sistemas.touchControls.setVoo.subir')
-      : v.pode && v.noChao === false
-        ? t('sistemas.touchControls.setVoo.voar')
-        : t('sistemas.touchControls.setVoo.pular');
+    const modo = v.voando ? 'subir' : v.pode && v.noChao === false ? 'voar' : 'pular';
+    const rotulo = t(`sistemas.touchControls.setVoo.${modo}`);
     const anel = v.voando || (v.pode && v.folego < 0.999);
     const folego = Math.round(Math.max(0, Math.min(1, v.folego)) * 50) / 50;
-    const chave = `${rotulo}|${anel}|${folego}|${v.corrente}`;
+    const chave = `${rotulo}|${anel}|${folego}|${v.corrente}|${idiomaAtual()}`;
     if (chave === this.vooChave) return;
     this.vooChave = chave;
     const span = this.jumpBtn.querySelector('.tc-rotulo');
@@ -179,7 +177,7 @@ export class TouchControls {
       'aria-label',
       v.voando
         ? t('sistemas.touchControls.setVoo.subir_segure_solte_planar')
-        : rotulo === 'Voar'
+        : modo === 'voar'
           ? t('sistemas.touchControls.setVoo.voar_segure')
           : t('sistemas.touchControls.setVoo.pular'),
     );
@@ -187,6 +185,139 @@ export class TouchControls {
     this.jumpBtn.classList.toggle('tc-corrente', v.corrente);
     this.jumpBtn.style.setProperty('--folego', String(folego));
     this.seloCorrente.classList.toggle('hidden', !v.corrente);
+  }
+
+  // ---------- Fase 39: botões reorganizáveis ----------
+
+  private arranjo: { barra: HTMLElement; arrastando: { b: HTMLElement; id: number } | null; layout: TouchLayout } | null = null;
+
+  /** Classe que identifica um botão no layout salvo (`tc-jump`, `tc-spell1`...). */
+  private static idDe(b: Element): string | null {
+    for (const c of b.classList) if (c.startsWith('tc-') && c !== 'tc-btn' && c !== 'tc-movido' && !/^tc-(voo|corrente)$/.test(c)) return c;
+    return null;
+  }
+
+  private botoes(): HTMLElement[] {
+    return [...this.root.querySelectorAll<HTMLElement>('.tc-btn')];
+  }
+
+  /** Aplica um layout salvo: cada botão com posição vai para ela; os outros voltam ao padrão. */
+  aplicarLayout(layout: TouchLayout): void {
+    for (const b of this.botoes()) {
+      const id = TouchControls.idDe(b);
+      const p = id ? layout[id] : undefined;
+      b.classList.toggle('tc-movido', !!p);
+      b.style.left = p ? `${(p.x * 100).toFixed(2)}%` : '';
+      b.style.top = p ? `${(p.y * 100).toFixed(2)}%` : '';
+    }
+  }
+
+  get arrumando(): boolean {
+    return !!this.arranjo;
+  }
+
+  /**
+   * Modo de arrumar: arrastar qualquer botão muda o lugar dele (os toques não disparam ações).
+   * "Pronto" devolve o layout para quem chamou salvar; "Padrão" limpa tudo.
+   */
+  arrumar(inicial: TouchLayout, aoTerminar: (layout: TouchLayout | null) => void): void {
+    if (this.arranjo) return;
+    const layout: TouchLayout = structuredClone(inicial);
+    let escondidos: HTMLElement[] = [];
+    const fim = (salvar: boolean) => {
+      this.root.removeEventListener('pointerdown', inicio, true);
+      this.root.removeEventListener('pointermove', mover, true);
+      this.root.removeEventListener('pointerup', soltar, true);
+      this.root.removeEventListener('pointercancel', soltar, true);
+      barra.remove();
+      for (const b of escondidos) b.classList.add('hidden');
+      this.root.classList.remove('tc-arranjo');
+      this.arranjo = null;
+      aoTerminar(salvar ? layout : null);
+    };
+    const barra = el(
+      'div',
+      { class: 'tc-arranjo-barra', role: 'dialog', 'aria-label': t('interface.toque.arrumarTitulo') },
+      el('span', {}, t('interface.toque.arrumarDica')),
+      el(
+        'button',
+        {
+          class: 'btn btn-small btn-ghost',
+          type: 'button',
+          'data-action': 'toque-padrao-arranjo',
+          onclick: () => {
+            for (const k of Object.keys(layout)) delete layout[k];
+            this.aplicarLayout(layout);
+          },
+        },
+        t('interface.toque.padrao'),
+      ),
+      el(
+        'button',
+        {
+          class: 'btn btn-small btn-ghost',
+          type: 'button',
+          'data-action': 'toque-cancelar',
+          onclick: () => {
+            this.aplicarLayout(inicial);
+            fim(false);
+          },
+        },
+        t('interface.toque.cancelar'),
+      ),
+      el(
+        'button',
+        { class: 'btn btn-small btn-primary', type: 'button', 'data-action': 'toque-pronto', onclick: () => fim(true) },
+        t('interface.toque.pronto'),
+      ),
+    );
+    const inicio = (e: PointerEvent) => {
+      const b = (e.target as Element | null)?.closest<HTMLElement>('.tc-btn');
+      if (!b || !TouchControls.idDe(b)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      b.setPointerCapture?.(e.pointerId);
+      if (this.arranjo) this.arranjo.arrastando = { b, id: e.pointerId };
+      b.classList.add('tc-arrastando');
+    };
+    const mover = (e: PointerEvent) => {
+      const a = this.arranjo?.arrastando;
+      if (!a || a.id !== e.pointerId) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const r = this.root.getBoundingClientRect();
+      const x = Math.min(0.96, Math.max(0.04, (e.clientX - r.left) / Math.max(1, r.width)));
+      const y = Math.min(0.94, Math.max(0.06, (e.clientY - r.top) / Math.max(1, r.height)));
+      const id = TouchControls.idDe(a.b);
+      if (id) layout[id] = { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 };
+      this.aplicarLayout(layout);
+    };
+    const soltar = (e: PointerEvent) => {
+      const a = this.arranjo?.arrastando;
+      if (!a || a.id !== e.pointerId) return;
+      e.stopImmediatePropagation();
+      a.b.classList.remove('tc-arrastando');
+      if (this.arranjo) this.arranjo.arrastando = null;
+    };
+    this.root.addEventListener('pointerdown', inicio, true);
+    this.root.addEventListener('pointermove', mover, true);
+    this.root.addEventListener('pointerup', soltar, true);
+    this.root.addEventListener('pointercancel', soltar, true);
+    // Os botões escondidos agora (interagir, magias vazias) aparecem para poderem ser arrumados também.
+    escondidos = this.botoes().filter((b) => b.classList.contains('hidden'));
+    for (const b of escondidos) b.classList.remove('hidden');
+    this.root.classList.add('tc-arranjo');
+    this.root.append(barra);
+    this.arranjo = { barra, arrastando: null, layout };
+    this.aplicarLayout(layout);
+  }
+
+  /** Para os testes: move um botão direto para (x, y) em fração da tela, como um arrasto. */
+  moverParaTeste(id: string, x: number, y: number): boolean {
+    if (!this.arranjo) return false;
+    this.arranjo.layout[id] = { x, y };
+    this.aplicarLayout(this.arranjo.layout);
+    return true;
   }
 
   get active(): boolean {

@@ -18,7 +18,7 @@ import { isNight } from '../systems/worldtime';
 import { DODGE } from './comum';
 import type { Game } from '../game';
 
-import { t as tr } from '../i18n';
+import { t as tr, fmtNum } from '../i18n';
 /** Menus e telas: pausa, configurações, controles, habilidades, árvore, equipamento, forja, avisos. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class MenusPart {
   openSkills(this: Game, from: 'pause' | 'play' = 'play'): void {
@@ -48,7 +48,12 @@ export class MenusPart {
     if (!s) return;
     const r = rewardRun(s.monster, id, score, s.clock, element);
     const ups = Object.entries(r.ups).map(([st, n]) => `+${n} ${STAT_LABEL[st as StatId]}`);
-    const aff = r.affinity ? tr('jogo.menus.finishTraining.afinidade', { nome: ELEMENTS[r.affinity.element].name, n: r.affinity.amount.toFixed(1) }) : '';
+    const aff = r.affinity
+      ? tr('jogo.menus.finishTraining.afinidade', {
+          nome: ELEMENTS[r.affinity.element].name,
+          n: fmtNum(r.affinity.amount, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+        })
+      : '';
     const g = GROUNDS[id];
     this.toast(
       tr('jogo.menus.finishTraining.xp', {
@@ -210,8 +215,34 @@ export class MenusPart {
     if (this.session) this.refreshSpells(this.p1, true);
   }
 
+  /**
+   * Fase 39: arrastar os botões de toque para onde o polegar alcança. As Configurações somem enquanto
+   * arruma; "Pronto" salva o layout (vale para o jogo todo, inclusive depois de recarregar).
+   */
+  organizarToque(this: Game): void {
+    const toque = this.input.touch;
+    if (toque.arrumando) return;
+    this.settingsPanel.hide();
+    toque.setVisible(true);
+    toque.arrumar(this.settings.controls.touchLayout, (layout) => {
+      if (layout) {
+        this.applySettings({ ...this.settings, controls: { ...this.settings.controls, touchLayout: layout } });
+        this.toast(tr('interface.toque.salvo'), 'good');
+      }
+      this.refreshTouchVisibility();
+      this.settingsPanel.show();
+    });
+  }
+
+  /** Fase 39: os botões de toque voltam ao lugar de fábrica. */
+  voltarToquePadrao(this: Game): void {
+    this.applySettings({ ...this.settings, controls: { ...this.settings.controls, touchLayout: {} } });
+    this.toast(tr('interface.toque.voltouPadrao'), 'info');
+  }
+
   refreshTouchVisibility(this: Game): void {
     const touch = touchControlsVisible(this.settings, this.device);
+    if (this.input.touch.arrumando) return;
     this.input.touch.setVisible(this.mode === 'playing' && touch);
     this.actionBar.setVisible(this.mode === 'playing' && !touch);
   }

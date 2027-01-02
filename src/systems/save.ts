@@ -480,10 +480,41 @@ export function freeSlot(store: KeyValueStore): SlotId | null {
 /** Export: the same JSON that is stored, pretty enough to read. */
 export const exportSave = (data: SaveData): string => JSON.stringify({ game: 'monster-evolution', ...data });
 
+/** Tamanho máximo de um save importado (um save real fica bem abaixo disso). */
+export const SAVE_IMPORT_MAX = 2_000_000;
+
+/** Por que um arquivo não entrou (fase 39): cada motivo vira uma mensagem clara na tela de slots. */
+export type MotivoImportacao = 'vazio' | 'grande' | 'naoJson' | 'outroJogo' | 'versaoNova' | 'corrompido';
+
+export type ResultadoImportacao = { ok: true; data: SaveData } | { ok: false; motivo: MotivoImportacao };
+
+/**
+ * Confere um arquivo de save antes de importar. Passa pela mesma limpeza de um save guardado
+ * (parseSave); quando falha, diz o motivo: vazio, grande demais, não é JSON, é de outro programa,
+ * veio de uma versão mais nova do jogo ou está sem o monstro.
+ */
+export function validarImportacao(text: string): ResultadoImportacao {
+  const limpo = text.replace(/^\uFEFF/, '').trim();
+  if (!limpo) return { ok: false, motivo: 'vazio' };
+  if (limpo.length > SAVE_IMPORT_MAX) return { ok: false, motivo: 'grande' };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(limpo);
+  } catch {
+    return { ok: false, motivo: 'naoJson' };
+  }
+  if (!isObj(raw)) return { ok: false, motivo: 'outroJogo' };
+  if (raw.game !== undefined && raw.game !== 'monster-evolution') return { ok: false, motivo: 'outroJogo' };
+  if (typeof raw.version !== 'number' || !isObj(raw.session)) return { ok: false, motivo: raw.game === 'monster-evolution' ? 'corrompido' : 'outroJogo' };
+  if (raw.version > SAVE_VERSION) return { ok: false, motivo: 'versaoNova' };
+  const data = parseSave(limpo);
+  return data ? { ok: true, data } : { ok: false, motivo: 'corrompido' };
+}
+
 /** Import: any text; it goes through the same validation as a stored save. */
 export function importSave(text: string): SaveData | null {
-  if (text.length > 2_000_000) return null;
-  return parseSave(text);
+  const r = validarImportacao(text);
+  return r.ok ? r.data : null;
 }
 
 export function saveSummary(data: SaveData | null): SaveSummary | null {

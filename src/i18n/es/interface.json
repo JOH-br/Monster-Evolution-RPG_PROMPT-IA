@@ -862,6 +862,10 @@
     "render": {
       "semana_atual": "Esta semana",
       "semana": "Semana {slice}"
+    },
+    "valor": {
+      "andar": "piso {n}",
+      "pontos": "{n} pts"
     }
   },
   "qrScanner": {
@@ -986,6 +990,23 @@
       "teclas": "Teclas",
       "clique_numa_acao_aperte": "Haz clic en una acción y pulsa la nueva tecla (Esc cancela). Esc siempre pausa.",
       "teclas_padrao": "Teclas por defecto"
+    },
+    "idioma": {
+      "rotulo": "Idioma"
+    },
+    "acesso": {
+      "daltonismo": "Colores para daltonismo",
+      "daltonismoDica": "Cambia los colores de las barras, avisos, elementos, golpes de jefes y el mapa por otros que se distinguen bien en cada tipo.",
+      "modo": {
+        "nenhum": "Normal",
+        "protanopia": "Protanopia",
+        "deuteranopia": "Deuteranopia",
+        "tritanopia": "Tritanopia"
+      },
+      "legendas": "Subtítulos de sonidos (avisos de golpe, jefes, enemigos fuera de pantalla)",
+      "vibracao": "Vibración (control y teléfono)",
+      "organizarToque": "Organizar botones táctiles",
+      "toquePadrao": "Posición predeterminada"
     }
   },
   "shopScreen": {
@@ -1059,8 +1080,7 @@
       "voltar": "Volver"
     },
     "finishImport": {
-      "save_importado_slot": "Partida importada en el espacio {importTarget}.",
-      "esse_arquivo_nao_save": "Ese archivo no es una partida guardada válida."
+      "save_importado_slot": "Partida importada en el espacio {importTarget}."
     },
     "ask": {
       "cancelar": "Cancelar"
@@ -1077,6 +1097,17 @@
       "importar": "Importar",
       "apagar_este_save_sempre": "¿Borrar esta partida para siempre?",
       "apagar": "Borrar"
+    },
+    "importar": {
+      "vazio": "El archivo está vacío.",
+      "grande": "El archivo es demasiado grande para ser una partida (máximo 2 MB).",
+      "naoJson": "No se pudo leer: el archivo no es un .json de partida.",
+      "outroJogo": "Ese .json no es una partida de Monster Evolution.",
+      "versaoNova": "Esa partida viene de una versión más nueva del juego. Actualiza el juego e inténtalo otra vez.",
+      "corrompido": "La partida está incompleta o dañada: falta el monstruo.",
+      "substituir": "El espacio {slot} ya tiene un monstruo. ¿Cambiarlo por {nome} (Nv {level})?",
+      "trocar": "Cambiar",
+      "cancelado": "Importación cancelada. No cambió nada."
     }
   },
   "tipBox": {
@@ -1211,5 +1242,32 @@
       "enxerga_escuro": "ve en la oscuridad",
       "cai_devagar": "cae despacio"
     }
+  },
+  "toque": {
+    "arrumarTitulo": "Organizar botones táctiles",
+    "arrumarDica": "Arrastra los botones adonde tus pulgares lleguen mejor.",
+    "padrao": "Predeterminado",
+    "cancelar": "Cancelar",
+    "pronto": "Listo",
+    "salvo": "Botones táctiles reubicados.",
+    "voltouPadrao": "Botones táctiles en su posición predeterminada."
+  },
+  "pwa": {
+    "versaoNova": "Hay una versión nueva del juego lista.",
+    "atualizar": "Actualizar",
+    "depois": "Después",
+    "atualizado": "Monster Evolution se actualizó a la versión {versao}. ¡Que lo disfrutes!"
+  },
+  "legendas": {
+    "avisoAparavel": "Golpe en camino: puedes pararlo",
+    "avisoEsquivavel": "Golpe en camino: esquívalo",
+    "avisoArea": "Ataque en área: aléjate",
+    "vitoria": "Fanfarria de victoria",
+    "descoberta": "Algo descubierto",
+    "faseChefe": "El jefe cambió de fase",
+    "perigo": "Señal de peligro",
+    "chefe": "Música de jefe",
+    "ataqueForaDaTela": "Ataque fuera de pantalla",
+    "rosnadoForaDaTela": "Gruñido cerca"
   }
 }

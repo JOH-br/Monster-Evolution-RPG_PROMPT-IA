@@ -1,4 +1,5 @@
 import type { ElementId } from '../data/elements';
+import { emitirSom } from './barramento';
 import { superficieDe, type Surface, type SurfaceQuery } from '../data/footsteps';
 import type { SpellKind } from '../data/spells';
 import type { Ambience } from '../systems/music';
@@ -232,6 +233,8 @@ export class AudioEngine {
 
   /** Tema do chefe: nota raiz (Hz) e fase; null volta para a música do lugar. */
   setBattle(root: number | null, phase = 0): void {
+    // A música de chefe começa: a legenda avisa (fase 39).
+    if (root !== null && this.battleRoot === null) emitirSom({ tipo: 'chefe', fase: phase });
     this.battleRoot = root;
     this.mundo.definirChefe(root === null ? null : { raiz: root, fase: phase });
   }
@@ -242,6 +245,7 @@ export class AudioEngine {
 
   /** Marcador musical por evento: `vitoria`, `faseChefe`, `descoberta`. */
   marcador(kind: StingerKind): void {
+    emitirSom({ tipo: 'marcador', kind });
     this.mundo.marcador(kind);
   }
 
@@ -262,7 +266,8 @@ export class AudioEngine {
   }
 
   /** Chamado de criatura pela espécie (`ocioso`, `alerta`, `ataque`, `dor`, `desmaio`, `feliz`). */
-  criatura(id: string, call: CreatureCall, opts: { volume?: number; pan?: number; distancia?: number } = {}): boolean {
+  criatura(id: string, call: CreatureCall, opts: { volume?: number; pan?: number; distancia?: number; x?: number; z?: number } = {}): boolean {
+    emitirSom({ tipo: 'criatura', id, call, pan: opts.pan, distancia: opts.distancia, x: opts.x, z: opts.z });
     const ok = this.voz.criatura(id, call, opts);
     if (ok) this.contar(`criatura:${call}`);
     return ok;
@@ -335,6 +340,7 @@ export class AudioEngine {
 
   /** Som de um evento do Combate 2.0 (golpe, aparo, esquiva, aviso, reação). Devolve se tocou. */
   combate2(som: Combate2Som): boolean {
+    emitirSom({ tipo: 'combate2', som });
     return this.playProfile(COMBATE2_SOUND[som]);
   }
 

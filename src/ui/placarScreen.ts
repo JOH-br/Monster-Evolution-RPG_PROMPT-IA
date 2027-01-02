@@ -3,7 +3,7 @@ import { NOME_MODO, menorMelhor, topo, type Placar } from '../systems/placar';
 import { el, Screen } from './dom';
 import { abas } from './v4comum';
 
-import { t, L } from '../i18n';
+import { t, L, idiomaAtual } from '../i18n';
 /**
  * Placar local (fase 38): os dez melhores de cada modo, só deste aparelho. O placar online (fase 33) foi adiado.
  */
@@ -12,15 +12,14 @@ export const fmtTempo = (seg: number): string => `${Math.floor(seg / 60)}:${Stri
 const fmtData = (ms: number): string => {
   if (!ms) return '';
   const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+  return new Intl.DateTimeFormat(idiomaAtual(), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
 };
 
 /** Valor de um recorde como texto: tempo na corrida de chefes, andar na Fenda sem fim, pontos no resto. */
 export function valorRecorde(modo: string, pontos: number): string {
   if (menorMelhor(modo)) return fmtTempo(pontos);
-  if (modo === 'semFim') return `andar ${pontos}`;
-  return `${pontos.toLocaleString('pt-BR')} pts`;
+  if (modo === 'semFim') return t('interface.placarScreen.valor.andar', { n: pontos });
+  return t('interface.placarScreen.valor.pontos', { n: pontos });
 }
 
 /** A lista de um modo (usada aqui e na aba Placar da tela de fim de jogo). */

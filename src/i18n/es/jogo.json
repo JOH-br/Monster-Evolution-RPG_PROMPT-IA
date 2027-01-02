@@ -899,5 +899,10 @@
     "hit": {
       "imune": "Inmune"
     }
+  },
+  "main": {
+    "mundoDoJogo": "Mundo del juego",
+    "semWebglTitulo": "No se pudo iniciar el 3D",
+    "semWebglTexto": "Este navegador o dispositivo no permitió WebGL. Actualiza el navegador o activa la aceleración por hardware."
   }
 }

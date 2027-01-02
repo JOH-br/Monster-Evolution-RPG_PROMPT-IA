@@ -27,6 +27,13 @@ import { BASE_IDS, PARTS, type BaseId, type PartId } from '../data/body';
 import { FLIGHT } from '../systems/flight';
 import { estadoDoAudio } from './sistemas/audio';
 import { emitirCombate2, ouvirCombate2, type EventoCombate2 } from '../systems/eventosCombate';
+import { idiomaAtual, isIdioma, t as traduzir } from '../i18n';
+import { MODOS_DALTONISMO, type ModoDaltonismo } from '../core/daltonismo';
+import { emitirSom, type SomTocado } from '../audio/barramento';
+import { estadoPwa } from '../platform/pwa';
+import { estadoDasLegendas } from './sistemas/legendas';
+import { vibracoesDe } from './sistemas/vibracao';
+import { trocasDeIdiomaDe } from './sistemas/acessibilidade';
 
 /** O jogo com os ganchos de depuração instalados. */
 export type G = Game & DepuracaoPart;
@@ -576,7 +583,7 @@ export class DepuracaoPart {
   /** Imports save text into the slot screen's chosen slot (no file dialog in tests). */
   debugImport(this: G, slot: SlotId, text: string): boolean {
     this.slotScreen.setImportTarget(slot);
-    this.slotScreen.finishImport(text);
+    this.slotScreen.finishImport(text, true);
     return !!readSave(this.store, slot);
   }
 
@@ -699,5 +706,44 @@ export function installDebugApi(game: Game): void {
     },
     /** Fases 36 a 38: telas, companheiro, cozinha, cenas e desafios (src/jogo/depuracaoConteudo.ts). */
     conteudo: depuracaoConteudo(g),
+    /** Fase 39: idioma, daltonismo, legendas, vibração, botões de toque e PWA. */
+    acesso: {
+      estado: () => ({
+        idioma: idiomaAtual(),
+        idiomaSalvo: g.settings.ui.idioma,
+        lang: document.documentElement.lang,
+        daltonismo: g.settings.access.daltonismo,
+        corVida: getComputedStyle(document.documentElement).getPropertyValue('--cor-vida').trim(),
+        legendasLigadas: g.settings.access.legendas,
+        legendas: estadoDasLegendas(g)?.visiveis() ?? [],
+        totalLegendas: estadoDasLegendas(g)?.total() ?? 0,
+        vibracaoLigada: g.settings.access.vibracao,
+        vibracoes: vibracoesDe(g),
+        trocasDeIdioma: trocasDeIdiomaDe(g),
+        toqueArrumando: g.input.touch.arrumando,
+        touchLayout: { ...g.settings.controls.touchLayout },
+        pwa: { ...estadoPwa },
+        versao: __VERSAO__,
+      }),
+      /** Troca o idioma como o seletor das Configurações (vale na hora). */
+      idioma: (id: string) => {
+        if (!isIdioma(id)) return false;
+        g.applySettings({ ...g.settings, ui: { ...g.settings.ui, idioma: id } });
+        return true;
+      },
+      daltonismo: (m: string) => {
+        if (!(MODOS_DALTONISMO as readonly string[]).includes(m)) return false;
+        g.applySettings({ ...g.settings, access: { ...g.settings.access, daltonismo: m as ModoDaltonismo } });
+        return true;
+      },
+      legendas: (ligadas: boolean) => g.applySettings({ ...g.settings, access: { ...g.settings.access, legendas: ligadas } }),
+      vibracao: (ligada: boolean) => g.applySettings({ ...g.settings, access: { ...g.settings.access, vibracao: ligada } }),
+      /** Um som no barramento, como o motor faria ao tocar (as legendas e a vibração escutam). */
+      som: (s: SomTocado) => emitirSom(s),
+      /** Uma chave traduzida no idioma atual. */
+      t: (chave: string) => traduzir(chave),
+      arrumarToque: () => g.organizarToque(),
+      moverToque: (id: string, x: number, y: number) => g.input.touch.moverParaTeste(id, x, y),
+    },
   };
 }

@@ -126,7 +126,7 @@ export function sistemaDeAudio(): SistemaDoJogo<Game> & { estado(): EstadoDoSist
     const h = jogo.p1;
     const dx = x - h.body.x;
     const dz = z - h.body.z;
-    if (jogo.audio.criatura(voz, call, { pan: panDe(h.rig.yaw, dx, dz), distancia: Math.hypot(dx, dz), volume })) chamados++;
+    if (jogo.audio.criatura(voz, call, { pan: panDe(h.rig.yaw, dx, dz), distancia: Math.hypot(dx, dz), volume, x, z })) chamados++;
   };
 
   const porRef = (jogo: Game, ref: Ref): { voz: string; x: number; z: number } | null => {

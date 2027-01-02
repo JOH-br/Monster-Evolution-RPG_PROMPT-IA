@@ -8,6 +8,7 @@
  * para os eventos do Combate 2.0, `update(dt)` a cada quadro e `calor` para as ondas de calor da Alta.
  */
 import * as THREE from 'three';
+import { trocarCor } from '../../core/daltonismo';
 import { CHEFES, type ChefeId, type GolpeChefe, type GolpeChefeId } from '../../data/chefes';
 import { EFEITO_ELEMENTO, camadasDaFase, indiceDoEstilo, type Camada, type FaseHabilidade, type VisualDeHabilidade } from '../../data/vfx';
 import {
@@ -404,7 +405,8 @@ export class MotorDeEfeitos {
   }
 
   private corDe(c: Camada, ctx: Ctx): number {
-    return c.cor === 'el' ? ctx.el : c.cor === 'el2' ? ctx.el2 : c.cor;
+    // Fase 39: no modo de daltonismo, as cores de sentido (avisos de golpe, elementos) viram as do modo.
+    return trocarCor(c.cor === 'el' ? ctx.el : c.cor === 'el2' ? ctx.el2 : c.cor);
   }
 
   /** Uma camada agora. `loop` = parte de um efeito sustentado. */

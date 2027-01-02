@@ -899,5 +899,10 @@
     "hit": {
       "imune": "Immune"
     }
+  },
+  "main": {
+    "mundoDoJogo": "Game world",
+    "semWebglTitulo": "Couldn't start the 3D view",
+    "semWebglTexto": "This browser or device didn't allow WebGL. Update your browser or turn on hardware acceleration."
   }
 }

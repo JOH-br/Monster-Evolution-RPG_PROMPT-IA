@@ -862,6 +862,10 @@
     "render": {
       "semana_atual": "This week",
       "semana": "Week {slice}"
+    },
+    "valor": {
+      "andar": "floor {n}",
+      "pontos": "{n} pts"
     }
   },
   "qrScanner": {
@@ -986,6 +990,23 @@
       "teclas": "Keys",
       "clique_numa_acao_aperte": "Click an action and press the new key (Esc cancels). Esc always pauses.",
       "teclas_padrao": "Default keys"
+    },
+    "idioma": {
+      "rotulo": "Language"
+    },
+    "acesso": {
+      "daltonismo": "Color-blind colors",
+      "daltonismoDica": "Swaps the colors of bars, alerts, elements, boss attacks and the map for ones that stay distinct for each type.",
+      "modo": {
+        "nenhum": "Normal",
+        "protanopia": "Protanopia",
+        "deuteranopia": "Deuteranopia",
+        "tritanopia": "Tritanopia"
+      },
+      "legendas": "Sound captions (attack warnings, bosses, off-screen enemies)",
+      "vibracao": "Vibration (controller and phone)",
+      "organizarToque": "Arrange touch buttons",
+      "toquePadrao": "Default layout"
     }
   },
   "shopScreen": {
@@ -1059,8 +1080,7 @@
       "voltar": "Back"
     },
     "finishImport": {
-      "save_importado_slot": "Save imported into slot {importTarget}.",
-      "esse_arquivo_nao_save": "That file isn't a valid save."
+      "save_importado_slot": "Save imported into slot {importTarget}."
     },
     "ask": {
       "cancelar": "Cancel"
@@ -1077,6 +1097,17 @@
       "importar": "Import",
       "apagar_este_save_sempre": "Delete this save forever?",
       "apagar": "Delete"
+    },
+    "importar": {
+      "vazio": "The file is empty.",
+      "grande": "That file is too big to be a save (2 MB max).",
+      "naoJson": "Couldn't read it: the file isn't a save .json.",
+      "outroJogo": "That .json isn't a Monster Evolution save.",
+      "versaoNova": "That save comes from a newer version of the game. Update the game and try again.",
+      "corrompido": "The save is incomplete or damaged: the monster is missing.",
+      "substituir": "Slot {slot} already has a monster. Replace it with {nome} (Lv {level})?",
+      "trocar": "Replace",
+      "cancelado": "Import cancelled. Nothing changed."
     }
   },
   "tipBox": {
@@ -1211,5 +1242,32 @@
       "enxerga_escuro": "sees in the dark",
       "cai_devagar": "falls gently"
     }
+  },
+  "toque": {
+    "arrumarTitulo": "Arrange touch buttons",
+    "arrumarDica": "Drag the buttons to where your thumbs reach best.",
+    "padrao": "Default",
+    "cancelar": "Cancel",
+    "pronto": "Done",
+    "salvo": "Touch buttons moved.",
+    "voltouPadrao": "Touch buttons back to the default layout."
+  },
+  "pwa": {
+    "versaoNova": "A new version of the game is ready.",
+    "atualizar": "Update",
+    "depois": "Later",
+    "atualizado": "Monster Evolution updated to version {versao}. Have fun!"
+  },
+  "legendas": {
+    "avisoAparavel": "Attack incoming: you can parry",
+    "avisoEsquivavel": "Attack incoming: dodge it",
+    "avisoArea": "Area attack: get clear",
+    "vitoria": "Victory fanfare",
+    "descoberta": "Something discovered",
+    "faseChefe": "The boss changed phase",
+    "perigo": "Danger signal",
+    "chefe": "Boss music",
+    "ataqueForaDaTela": "Attack off-screen",
+    "rosnadoForaDaTela": "Growl nearby"
   }
 }

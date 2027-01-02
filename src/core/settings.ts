@@ -1,6 +1,8 @@
 import { DEFAULT_BINDINGS, sanitizeBindings, type Bindings } from '../input/bindings';
 import { clamp } from './math';
 import type { KeyValueStore } from './storage';
+import { IDIOMAS, idiomaDoSistema, type Idioma } from '../i18n/i18n';
+import { MODOS_DALTONISMO, type ModoDaltonismo } from './daltonismo';
 
 import { L, ativarTextos } from '../i18n';
 export type Quality = 'baixa' | 'media' | 'alta';
@@ -59,6 +61,8 @@ export interface Settings {
     /** Holding attack or an active repeats it. */
     holdRepeat: boolean;
     bindings: Bindings;
+    /** Fase 39: posição de cada botão de toque arrastado (fração da tela, 0 a 1). Vazio = posição padrão. */
+    touchLayout: TouchLayout;
   };
   access: {
     /** Size of the interface text (1 = normal). */
@@ -70,10 +74,16 @@ export interface Settings {
     assist: boolean;
     /** Solid dark panels, white borders (phase 15). */
     highContrast: boolean;
+    /** Fase 39: paleta para daltonismo (cores de status, barras, elementos, avisos de golpe e mapa). */
+    daltonismo: ModoDaltonismo;
+    /** Fase 39: legenda dos sons importantes (aviso de golpe, chefe, inimigo fora da tela, vitória, descoberta). */
+    legendas: boolean;
+    /** Fase 39: vibração no controle (gamepad) e no celular. */
+    vibracao: boolean;
   };
   game: { difficulty: Difficulty };
   /** Phase 20: HUD layout and first-time tips. */
-  ui: { hud: HudMode; tips: boolean };
+  ui: { hud: HudMode; tips: boolean; idioma: Idioma };
 }
 
 export const SETTINGS_KEY = 'mer.settings.v1';
@@ -82,6 +92,27 @@ export const SENSITIVITY_MAX = 3;
 
 export interface DeviceInfo {
   touch: boolean;
+  /** Fase 39: idiomas preferidos do sistema (navigator.languages), para o idioma da primeira vez. */
+  idiomas?: readonly string[];
+}
+
+/**
+ * Posição dos botões de toque arrastados (fase 39): a chave é a classe do botão (`tc-jump`, `tc-spell1`...)
+ * e a posição é o centro, em fração da tela (0 a 1). Vazio = posição padrão.
+ */
+export type TouchLayout = Record<string, { x: number; y: number }>;
+const TOUCH_KEY = /^tc-[a-z0-9-]{1,24}$/;
+const TOUCH_MAX = 24;
+
+function sanitizeTouchLayout(v: unknown): TouchLayout {
+  const out: TouchLayout = {};
+  if (!isRecord(v)) return out;
+  for (const [b, p] of Object.entries(v).slice(0, TOUCH_MAX)) {
+    if (!TOUCH_KEY.test(b)) continue;
+    if (isRecord(p) && typeof p.x === 'number' && typeof p.y === 'number' && Number.isFinite(p.x) && Number.isFinite(p.y))
+      out[b] = { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) };
+  }
+  return out;
 }
 
 export function defaultSettings(device: DeviceInfo): Settings {
@@ -96,10 +127,11 @@ export function defaultSettings(device: DeviceInfo): Settings {
       lockHold: false,
       holdRepeat: false,
       bindings: structuredClone(DEFAULT_BINDINGS),
+      touchLayout: {},
     },
-    access: { textScale: 1, reduceMotion: false, screenShake: true, assist: false, highContrast: false },
+    access: { textScale: 1, reduceMotion: false, screenShake: true, assist: false, highContrast: false, daltonismo: 'nenhum', legendas: false, vibracao: true },
     game: { difficulty: 'normal' },
-    ui: { hud: 'completo', tips: true },
+    ui: { hud: 'completo', tips: true, idioma: idiomaDoSistema(device.idiomas) },
   };
 }
 
@@ -155,6 +187,7 @@ export function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
       lockHold: bool(c.lockHold, fallback.controls.lockHold),
       holdRepeat: bool(c.holdRepeat, fallback.controls.holdRepeat),
       bindings: c.bindings === undefined ? structuredClone(fallback.controls.bindings) : sanitizeBindings(c.bindings),
+      touchLayout: c.touchLayout === undefined ? structuredClone(fallback.controls.touchLayout) : sanitizeTouchLayout(c.touchLayout),
     },
     access: {
       textScale:
@@ -165,9 +198,13 @@ export function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
       screenShake: bool(ac.screenShake, fallback.access.screenShake),
       assist: bool(ac.assist, fallback.access.assist),
       highContrast: bool(ac.highContrast, fallback.access.highContrast),
+      daltonismo: oneOf(ac.daltonismo, MODOS_DALTONISMO, fallback.access.daltonismo),
+      legendas: bool(ac.legendas, fallback.access.legendas),
+      vibracao: bool(ac.vibracao, fallback.access.vibracao),
     },
     game: { difficulty: oneOf(gm.difficulty, DIFFICULTIES, fallback.game.difficulty) },
-    ui: { hud: oneOf(ui.hud, HUD_MODES, fallback.ui.hud), tips: bool(ui.tips, fallback.ui.tips) },
+    // Um settings antigo (sem idioma) fica com o idioma do sistema: é a "primeira vez" do idioma.
+    ui: { hud: oneOf(ui.hud, HUD_MODES, fallback.ui.hud), tips: bool(ui.tips, fallback.ui.tips), idioma: oneOf(ui.idioma, IDIOMAS, fallback.ui.idioma) },
   };
 }
 

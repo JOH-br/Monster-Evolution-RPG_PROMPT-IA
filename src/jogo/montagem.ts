@@ -38,7 +38,7 @@ import { deviceOfPointer } from '../input/prompts';
 import { ControlsScreen } from '../ui/controlsScreen';
 import { TIPS_KEY } from '../systems/tips';
 import { formHint } from '../systems/evolution';
-import { deleteSave, importSave, listSlots, writeSave } from '../systems/save';
+import { deleteSave, listSlots, writeSave } from '../systems/save';
 import { EvolutionScreen } from '../ui/evolutionScreen';
 import { TreeScreen } from '../ui/treeScreen';
 import { SlotScreen } from '../ui/slotScreen';
@@ -203,14 +203,11 @@ export class MontagemPart {
         this.refreshTitle();
       },
       exportSlot: (slot) => this.exportSlot(slot),
-      importInto: (slot, text) => {
-        const data = importSave(text);
-        if (!data) return false;
+      importInto: (slot, data) => {
         writeSave(this.store, data, slot);
         // Fase 38: os recordes que o save traz entram no placar do aparelho.
         this.mesclarPlacarDoSave(data.session);
         this.refreshTitle();
-        return true;
       },
       back: () => {
         this.slotScreen.hide();
@@ -266,6 +263,8 @@ export class MontagemPart {
       },
       close: () => this.closeSettings(),
       openControls: () => this.openControls('settings'),
+      arrangeTouch: () => this.organizarToque(),
+      resetTouch: () => this.voltarToquePadrao(),
       resetTips: () => {
         this.tipsSeen.clear();
         this.store.set(TIPS_KEY, '[]');

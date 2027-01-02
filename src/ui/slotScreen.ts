@@ -1,18 +1,19 @@
-import type { SaveSummary, SlotId } from '../systems/save';
+import { SAVE_IMPORT_MAX, saveSummary, validarImportacao, type SaveData, type SaveSummary, type SlotId } from '../systems/save';
 import { el, Screen } from './dom';
 
-import { t as tr, L } from '../i18n';
+import { t as tr, L, idiomaAtual } from '../i18n';
 export interface SlotActions {
   list: () => Array<{ slot: SlotId; summary: SaveSummary | null }>;
   play: (slot: SlotId) => void;
   fresh: (slot: SlotId) => void;
   remove: (slot: SlotId) => void;
   exportSlot: (slot: SlotId) => void;
-  importInto: (slot: SlotId, text: string) => boolean;
+  /** Grava um save que já passou pela validação (validarImportacao). */
+  importInto: (slot: SlotId, data: SaveData) => void;
   back: () => void;
 }
 
-const when = (t: number) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const when = (t: number) => new Date(t).toLocaleString(idiomaAtual(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 /** Three save slots: play, start over, delete, export to a file or import one. */
 export class SlotScreen extends Screen {
@@ -53,7 +54,14 @@ export class SlotScreen extends Screen {
       const f = file.files?.[0];
       file.value = '';
       if (!f) return;
-      f.text().then((text) => this.finishImport(text));
+      if (f.size > SAVE_IMPORT_MAX) {
+        this.erro(tr('interface.slotScreen.importar.grande'));
+        return;
+      }
+      f.text().then(
+        (text) => this.finishImport(text),
+        () => this.erro(tr('interface.slotScreen.importar.naoJson')),
+      );
     });
   }
 
@@ -63,18 +71,57 @@ export class SlotScreen extends Screen {
   }
 
   setMessage(text: string): void {
+    this.msg.classList.remove('slot-erro');
     this.msg.textContent = text;
   }
 
-  /** Imports text into the chosen slot (also used by automated checks, without a file dialog). */
-  finishImport(text: string): void {
-    const ok = this.actions.importInto(this.importTarget, text);
-    this.setMessage(
-      ok
-        ? tr('interface.slotScreen.finishImport.save_importado_slot', { importTarget: this.importTarget })
-        : tr('interface.slotScreen.finishImport.esse_arquivo_nao_save'),
+  private erro(text: string): void {
+    this.setMessage(text);
+    this.msg.classList.add('slot-erro');
+  }
+
+  /**
+   * Importa um texto no slot escolhido (também usado pelos testes, sem a janela de arquivo).
+   * Um arquivo ruim mostra o motivo (vazio, grande, não é JSON, outro jogo, versão mais nova,
+   * estragado). Se o slot já tem um monstro, pergunta antes de trocar; `confirmado` pula a pergunta.
+   */
+  finishImport(text: string, confirmado = false): void {
+    const r = validarImportacao(text);
+    if (!r.ok) {
+      this.erro(tr(`interface.slotScreen.importar.${r.motivo}`));
+      return;
+    }
+    const slot = this.importTarget;
+    const gravar = () => {
+      this.actions.importInto(slot, r.data);
+      this.setMessage(tr('interface.slotScreen.finishImport.save_importado_slot', { importTarget: slot }));
+      this.render();
+    };
+    const ocupado = this.actions.list().find((s) => s.slot === slot)?.summary;
+    if (!ocupado || confirmado) {
+      gravar();
+      return;
+    }
+    const novo = saveSummary(r.data);
+    this.msg.classList.remove('slot-erro');
+    this.msg.replaceChildren(
+      el('span', {}, tr('interface.slotScreen.importar.substituir', { slot, nome: novo?.name ?? '', level: novo?.level ?? 1 })),
+      el(
+        'button',
+        {
+          class: 'btn btn-small',
+          type: 'button',
+          'data-action': 'cancelar-importacao',
+          onclick: () => this.setMessage(tr('interface.slotScreen.importar.cancelado')),
+        },
+        tr('interface.slotScreen.ask.cancelar'),
+      ),
+      el(
+        'button',
+        { class: 'btn btn-small btn-danger', type: 'button', 'data-action': 'confirmar-importacao', onclick: gravar },
+        tr('interface.slotScreen.importar.trocar'),
+      ),
     );
-    this.render();
   }
 
   render(): void {

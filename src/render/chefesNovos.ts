@@ -8,6 +8,7 @@
  * nenhum rosto igual). Só geometria simples e poucos triângulos por rosto.
  */
 import * as THREE from 'three';
+import { trocarCor } from '../core/daltonismo';
 import type { RostoDef } from '../data/chefes';
 import type { DefesaGolpe } from '../systems/eventosCombate';
 
@@ -342,7 +343,7 @@ export class CenaChefeNovo {
     this.circulo.visible = !!m && m.forma !== 'linha';
     this.linha.visible = !!m && m.forma === 'linha';
     if (!m) return;
-    const cor = COR_DEFESA[defesa];
+    const cor = trocarCor(COR_DEFESA[defesa]);
     const alvo = m.forma === 'linha' ? this.linha : this.circulo;
     (alvo.material as THREE.MeshBasicMaterial).color.setHex(cor);
     (alvo.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.5 * Math.min(1, Math.max(0, progresso));

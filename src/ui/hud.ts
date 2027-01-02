@@ -6,7 +6,7 @@ import type { Prompt } from '../input/prompts';
 import { el } from './dom';
 import { keyChip } from './keyChip';
 
-import { t as tr, L, ativarTextos } from '../i18n';
+import { t as tr, L, ativarTextos, fmtNum } from '../i18n';
 const THERMAL_LABEL: Record<ThermalState, string> = {
   hipotermia: L('interface.hud.thermalLabel.hipotermia'),
   frio: L('interface.hud.thermalLabel.frio'),
@@ -179,7 +179,7 @@ export class Hud {
   setFolego(visible: boolean, folego: number, max: number, corrente = false): void {
     this.folego.row.classList.toggle('hidden', !visible);
     this.folego.row.classList.toggle('na-corrente', visible && corrente);
-    if (visible) this.setBar(this.folego, folego / Math.max(0.1, max), `${folego.toFixed(1).replace('.', ',')} s`);
+    if (visible) this.setBar(this.folego, folego / Math.max(0.1, max), `${fmtNum(folego, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`);
   }
 
   setMonster(m: MonsterState, conditions: Condition[], buffs: Array<{ label: string; seconds: number }> = []): void {
@@ -196,7 +196,7 @@ export class Hud {
     this.setBar(this.sede, m.survival.sede / 100, `${Math.round(m.survival.sede)}`);
     const th = thermalState(m.survival.temperatura);
     this.temp.dataset.state = th;
-    this.tempValue.textContent = `${m.survival.temperatura.toFixed(1).replace('.', ',')} °C`;
+    this.tempValue.textContent = `${fmtNum(m.survival.temperatura, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C`;
     this.tempState.textContent = THERMAL_LABEL[th];
 
     // Thermal states already show on the body temperature row.

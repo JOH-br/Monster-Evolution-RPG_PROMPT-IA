@@ -18,7 +18,8 @@ import {
 import { ACTION_IDS, ACTION_LABEL, DEFAULT_BINDINGS, GAMEPAD_BUTTONS, GAMEPAD_LABEL, keyName, rebind, type ActionId } from '../input/bindings';
 import { el, Screen } from './dom';
 
-import { t, L, ativarTextos } from '../i18n';
+import { t, L, ativarTextos, IDIOMAS, NOME_DO_IDIOMA } from '../i18n';
+import { MODOS_DALTONISMO, type ModoDaltonismo } from '../core/daltonismo';
 const TOUCH_LABEL: Record<TouchMode, string> = {
   auto: L('interface.settingsPanel.touchLabel.auto'),
   sempre: L('interface.settingsPanel.touchLabel.sempre'),
@@ -34,6 +35,13 @@ export interface SettingsActions {
   /** Phase 20: the controls screen and showing the tips again. */
   openControls?: () => void;
   resetTips?: () => void;
+  /** Fase 39: arrastar os botões de toque e voltar à posição padrão. */
+  arrangeTouch?: () => void;
+  resetTouch?: () => void;
+}
+
+function rotuloDaltonismo(m: ModoDaltonismo): string {
+  return t(`interface.settingsPanel.acesso.modo.${m}`);
 }
 
 /** Settings modal: audio, graphics and controls. Every change applies at once and is saved. */
@@ -140,6 +148,14 @@ export class SettingsPanel extends Screen {
         'section',
         { class: 'settings-group' },
         el('h3', {}, t('interface.settingsPanel.render.interface')),
+        // Fase 39: o nome de cada idioma fica escrito nele mesmo, para quem não lê o idioma atual.
+        this.segmented(
+          t('interface.settingsPanel.idioma.rotulo'),
+          'idioma',
+          IDIOMAS.map((i) => ({ value: i, label: NOME_DO_IDIOMA[i] })),
+          s.ui.idioma,
+          (v) => this.update((n) => (n.ui.idioma = v)),
+        ),
         this.segmented(
           'HUD',
           'hud',
@@ -233,6 +249,32 @@ export class SettingsPanel extends Screen {
         this.toggle(t('interface.settingsPanel.render.reduzir_movimento_sem_giros'), 'reduzir-movimento', s.access.reduceMotion, (v) =>
           this.update((n) => (n.access.reduceMotion = v)),
         ),
+        this.segmented(
+          t('interface.settingsPanel.acesso.daltonismo'),
+          'daltonismo',
+          MODOS_DALTONISMO.map((m) => ({ value: m, label: rotuloDaltonismo(m) })),
+          s.access.daltonismo,
+          (v) => this.update((n) => (n.access.daltonismo = v)),
+        ),
+        el('p', { class: 'hint' }, t('interface.settingsPanel.acesso.daltonismoDica')),
+        this.toggle(t('interface.settingsPanel.acesso.legendas'), 'legendas', s.access.legendas, (v) => this.update((n) => (n.access.legendas = v))),
+        this.toggle(t('interface.settingsPanel.acesso.vibracao'), 'vibracao', s.access.vibracao, (v) => this.update((n) => (n.access.vibracao = v))),
+        this.actions.arrangeTouch
+          ? el(
+              'div',
+              { class: 'panel-actions settings-inline' },
+              el(
+                'button',
+                { class: 'btn btn-small', type: 'button', 'data-action': 'organizar-toque', onclick: () => this.actions.arrangeTouch?.() },
+                t('interface.settingsPanel.acesso.organizarToque'),
+              ),
+              el(
+                'button',
+                { class: 'btn btn-small btn-ghost', type: 'button', 'data-action': 'toque-padrao', onclick: () => this.actions.resetTouch?.() },
+                t('interface.settingsPanel.acesso.toquePadrao'),
+              ),
+            )
+          : null,
         this.toggle(t('interface.settingsPanel.render.tremor_camera_impactos'), 'tremor', s.access.screenShake, (v) =>
           this.update((n) => (n.access.screenShake = v)),
         ),

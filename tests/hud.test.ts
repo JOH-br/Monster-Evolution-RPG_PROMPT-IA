@@ -110,9 +110,9 @@ describe('controller menu navigation', () => {
 describe('interface settings', () => {
   it('defaults to the full HUD with tips, and survives bad data', () => {
     const d = defaultSettings({ touch: false });
-    expect(d.ui).toEqual({ hud: 'completo', tips: true });
-    expect(sanitizeSettings({ ui: { hud: 'minimo', tips: false } }, d).ui).toEqual({ hud: 'minimo', tips: false });
-    expect(sanitizeSettings({ ui: { hud: 'gigante', tips: 'x' } }, d).ui).toEqual({ hud: 'completo', tips: true });
-    expect(sanitizeSettings({}, d).ui).toEqual({ hud: 'completo', tips: true });
+    expect(d.ui).toEqual({ hud: 'completo', tips: true, idioma: 'pt-BR' });
+    expect(sanitizeSettings({ ui: { hud: 'minimo', tips: false } }, d).ui).toEqual({ hud: 'minimo', tips: false, idioma: 'pt-BR' });
+    expect(sanitizeSettings({ ui: { hud: 'gigante', tips: 'x' } }, d).ui).toEqual({ hud: 'completo', tips: true, idioma: 'pt-BR' });
+    expect(sanitizeSettings({}, d).ui).toEqual({ hud: 'completo', tips: true, idioma: 'pt-BR' });
   });
 });

@@ -1,14 +1,45 @@
 import { L, ativarTextos } from '../i18n';
+import { corAtual } from '../core/daltonismo';
 export type ElementId = 'fogo' | 'agua' | 'vento' | 'terra' | 'luz' | 'sombra';
 export const ELEMENT_IDS: readonly ElementId[] = ['fogo', 'agua', 'vento', 'terra', 'luz', 'sombra'];
 
 export const ELEMENTS: Record<ElementId, { name: string; color: string }> = {
-  fogo: { name: L('criaturas.elements.fogo.name'), color: '#ff8a4c' },
-  agua: { name: L('criaturas.elements.agua.name'), color: '#5fb8ff' },
-  vento: { name: L('criaturas.elements.vento.name'), color: '#9be8d0' },
-  terra: { name: L('criaturas.elements.terra.name'), color: '#c9a26b' },
-  luz: { name: L('criaturas.elements.luz.name'), color: '#ffe27a' },
-  sombra: { name: L('criaturas.elements.sombra.name'), color: '#a98bff' },
+  fogo: {
+    name: L('criaturas.elements.fogo.name'),
+    get color() {
+      return corAtual('fogo');
+    },
+  },
+  agua: {
+    name: L('criaturas.elements.agua.name'),
+    get color() {
+      return corAtual('agua');
+    },
+  },
+  vento: {
+    name: L('criaturas.elements.vento.name'),
+    get color() {
+      return corAtual('vento');
+    },
+  },
+  terra: {
+    name: L('criaturas.elements.terra.name'),
+    get color() {
+      return corAtual('terra');
+    },
+  },
+  luz: {
+    name: L('criaturas.elements.luz.name'),
+    get color() {
+      return corAtual('luz');
+    },
+  },
+  sombra: {
+    name: L('criaturas.elements.sombra.name'),
+    get color() {
+      return corAtual('sombra');
+    },
+  },
 };
 
 export type StatId = 'forca' | 'velocidade' | 'defesa' | 'mente';

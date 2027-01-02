@@ -6,6 +6,7 @@
  * são malhas próprias, atualizadas em `sync`.
  */
 import * as THREE from 'three';
+import { trocarCor } from '../core/daltonismo';
 import { PECAS } from '../data/decoracao';
 import type { ElementId } from '../data/elements';
 import { ALTURA_FOSSO, LADRILHO_MASMORRA, placaApertada, portaAberta, type MasmorraEstado } from '../systems/masmorra';
@@ -193,7 +194,7 @@ export class MasmorraView {
         k = achar(this.m.pecas.fontes);
         const el = this.m.def.fontes[k];
         g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 1, 8), lambert(0x7a7468)));
-        const orbe = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35, 1), lambert(COR_ELEMENTO[el], COR_ELEMENTO[el]));
+        const orbe = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35, 1), lambert(trocarCor(COR_ELEMENTO[el]), trocarCor(COR_ELEMENTO[el])));
         orbe.position.y = 1.35;
         orbe.name = 'orbe';
         g.add(orbe);
@@ -422,7 +423,13 @@ export function formaDaPeca(id: string, cor: number, w: number, d: number): THRE
       add(new THREE.BoxGeometry(W, 0.3, D), madeira, 0, 0.15, 0);
       add(new THREE.BoxGeometry(W * 0.94, 0.18, D * 0.94), mat, 0, 0.38, 0);
       const longo = D >= W;
-      add(new THREE.BoxGeometry(longo ? W * 0.7 : 0.35, 0.16, longo ? 0.35 : D * 0.7), lambert(0xf0e6d0), longo ? 0 : -W / 2 + 0.3, 0.52, longo ? -D / 2 + 0.3 : 0);
+      add(
+        new THREE.BoxGeometry(longo ? W * 0.7 : 0.35, 0.16, longo ? 0.35 : D * 0.7),
+        lambert(0xf0e6d0),
+        longo ? 0 : -W / 2 + 0.3,
+        0.52,
+        longo ? -D / 2 + 0.3 : 0,
+      );
       if (id === 'camaPeles') add(new THREE.BoxGeometry(W * 0.96, 0.06, D * 0.5), escuro, 0, 0.5, D * 0.2);
       break;
     }
