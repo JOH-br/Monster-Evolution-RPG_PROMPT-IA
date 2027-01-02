@@ -26,7 +26,7 @@ import {
 } from './mixer';
 import { makeNoiseBuffer, NotePlayer, toAudioBuffer } from './notePlayer';
 import { SampleBank } from './sampleBank';
-import { ATTACK_SOUNDS, ELEMENT_SOUNDS, pickPitch, SOUND, soundForSkill, type SoundProfile } from './soundProfiles';
+import { ATTACK_SOUNDS, COMBATE2_SOUND, ELEMENT_SOUNDS, pickPitch, SOUND, soundForSkill, type Combate2Som, type SoundProfile } from './soundProfiles';
 import { SoundWorld, type WorldSnapshot } from './soundWorld';
 import type { SynthNote } from './synthNotes';
 import { VoiceApi } from './voice';
@@ -67,6 +67,8 @@ export class AudioEngine {
   };
   private readonly stepHandles = new Map<number, () => void>();
   private stepFoot: 0 | 1 = 0;
+  /** Quantas vezes cada perfil tocou (depuração e smokes). */
+  private readonly tocados = new Map<string, number>();
   private readonly random = rng(29);
   /** Mundo sonoro: música em camadas e ambiente. Existe antes do unlock (guarda o estado). */
   readonly mundo = new SoundWorld();
@@ -254,12 +256,20 @@ export class AudioEngine {
     if (!s || !this.ctx) return false;
     this.stepFoot = this.stepFoot === 0 ? 1 : 0;
     const notes = footstepNotes(s, this.random, { pe: this.stepFoot, ...opts });
-    return this.playNotes(notes, 'passos', this.cat.efeitos);
+    const ok = this.playNotes(notes, 'passos', this.cat.efeitos);
+    if (ok) this.contar(`passo:${s}`);
+    return ok;
   }
 
   /** Chamado de criatura pela espécie (`ocioso`, `alerta`, `ataque`, `dor`, `desmaio`, `feliz`). */
   criatura(id: string, call: CreatureCall, opts: { volume?: number; pan?: number; distancia?: number } = {}): boolean {
-    return this.voz.criatura(id, call, opts);
+    const ok = this.voz.criatura(id, call, opts);
+    if (ok) this.contar(`criatura:${call}`);
+    return ok;
+  }
+
+  private contar(chave: string): void {
+    this.tocados.set(chave, (this.tocados.get(chave) ?? 0) + 1);
   }
 
   private playNotes(notes: SynthNote[], group: 'efeitos' | 'interface' | 'passos', out: AudioNode, pitch = 1): boolean {
@@ -280,13 +290,15 @@ export class AudioEngine {
   }
 
   /** Perfil de 3 camadas (transitório, corpo, cauda) com uma das 3 variações de tom. */
-  private playProfile(profile: SoundProfile, bus: Bus = 'sfx'): void {
-    if (!this.ctx) return;
+  private playProfile(profile: SoundProfile, bus: Bus = 'sfx'): boolean {
+    if (!this.ctx) return false;
     const notes: SynthNote[] = profile.layers.flatMap((l) => l.voices.map((v): SynthNote => ({ ...v, t: v.delay })));
     const group = bus === 'ui' ? 'interface' : 'efeitos';
     const out = bus === 'ui' ? this.cat.interface : bus === 'music' ? this.cat.musica : this.cat.efeitos;
-    if (!this.playNotes(notes, group, out, pickPitch(this.random()))) return;
+    if (!this.playNotes(notes, group, out, pickPitch(this.random()))) return false;
+    this.contar(profile.id);
     if (profile.duck) this.duckFor('golpePesado', profile.duck);
+    return true;
   }
 
   click(): void {
@@ -319,6 +331,16 @@ export class AudioEngine {
   /** A hit landing on a wild monster. */
   hit(crit = false): void {
     this.playProfile(crit ? SOUND.critico : SOUND.acerto);
+  }
+
+  /** Som de um evento do Combate 2.0 (golpe, aparo, esquiva, aviso, reação). Devolve se tocou. */
+  combate2(som: Combate2Som): boolean {
+    return this.playProfile(COMBATE2_SOUND[som]);
+  }
+
+  /** Timbre de um elemento sozinho (as duas metades de uma reação). */
+  elemento(id: ElementId): void {
+    this.playProfile(ELEMENT_SOUNDS[id]);
   }
 
   /** The player got bitten. */
@@ -464,6 +486,7 @@ export class AudioEngine {
       vozes: this.voz.ativas(),
       efeitos: this.pools.efeitos.count(now),
       passos: this.pools.passos.count(now),
+      tocados: Object.fromEntries(this.tocados),
       estado: ctx?.state ?? 'sem-contexto',
       latenciaBase: ctx ? (ctx.baseLatency ?? null) : null,
       latenciaSaida: ctx ? ((ctx as AudioContext & { outputLatency?: number }).outputLatency ?? null) : null,
@@ -499,6 +522,8 @@ export interface AudioDebug {
   vozes: number;
   efeitos: number;
   passos: number;
+  /** Quantas vezes tocou cada som com nome (perfil, `passo:superfície`, `criatura:chamado`). */
+  tocados: Record<string, number>;
   estado: AudioContextState | 'sem-contexto';
   latenciaBase: number | null;
   latenciaSaida: number | null;

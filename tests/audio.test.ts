@@ -3,6 +3,7 @@ import { AudioEngine } from '../src/audio/audioEngine';
 import {
   ATTACK_SOUNDS,
   canStartEffect,
+  COMBATE2_SOUND,
   ELEMENT_SOUNDS,
   PITCH_VARIANTS,
   pickPitch,
@@ -22,6 +23,7 @@ const NAMED: Array<[string, SoundProfile]> = [
   ...ELEMENT_IDS.map((id): [string, SoundProfile] => [`elemento ${id}`, ELEMENT_SOUNDS[id]]),
   ...KINDS.map((k): [string, SoundProfile] => [`ataque ${k}`, ATTACK_SOUNDS[k]]),
   ...(Object.entries(SOUND) as Array<[string, SoundProfile]>).map(([k, p]): [string, SoundProfile] => [`som ${k}`, p]),
+  ...(Object.entries(COMBATE2_SOUND) as Array<[string, SoundProfile]>).map(([k, p]): [string, SoundProfile] => [`combate 2.0 ${k}`, p]),
 ];
 const allVoices = (p: SoundProfile): SoundVoice[] => p.layers.flatMap((l) => l.voices);
 
@@ -120,7 +122,16 @@ describe('perfis: faixas dos parâmetros', () => {
 
   it('só golpes pesados têm ducking, e com duração válida', () => {
     const ducking = NAMED.filter(([, p]) => p.duck !== undefined).map(([n]) => n);
-    expect(ducking.sort()).toEqual(['elemento terra', 'ataque area'].sort());
+    // Combate 2.0: o golpe pesado, o aparo perfeito, a postura quebrada e a reação também são momentos pesados.
+    const pesados = [
+      'elemento terra',
+      'ataque area',
+      'combate 2.0 golpePesado',
+      'combate 2.0 aparoPerfeito',
+      'combate 2.0 posturaQuebrada',
+      'combate 2.0 reacao',
+    ];
+    expect(ducking.sort()).toEqual(pesados.sort());
     for (const [, p] of NAMED) {
       if (p.duck !== undefined) {
         expect(p.duck).toBeGreaterThanOrEqual(0.1);

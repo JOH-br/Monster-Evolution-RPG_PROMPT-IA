@@ -151,7 +151,7 @@ camera.fov = FOV_BASE + aj.fov; camera.updateProjectionMatrix();   // só quando
 
 Terreno real do mundo no Planalto dos Ventos (o mesmo `ChunkStreamer`), com os pilares e as correntes desenhadas, e um monstro Bípede com asas (rosto próprio do genoma). Teclado: WASD anda, Espaço pula e, segurado no ar, voa; Shift corre; setas giram a câmera. Toque: os controles do jogo (`TouchControls`). Painel com estado, altura, fôlego, subida, velocidade e FPS. A simulação anda em passos fixos de 1/60 s, então o smoke mede o mesmo em qualquer máquina. API `window.__voo` para o smoke: `estado()`, `entrada({...})`, `ir(x, z)`, `config({...})`, `medidas()`, `zerar()`.
 
-Smoke: `tests/browser/smoke27_voo.py` (padrão do `mer_comum.py`, roda no `run_all.py`). Mede subida, teto, fôlego, recuperação, velocidade horizontal, corrente, bloqueios, pouso suave, câmera e FPS.
+Smoke: `tests/browser/smoke30_voo.py` (padrão do `mer_comum.py`, roda no `run_all.py`). Mede subida, teto, fôlego, recuperação, velocidade horizontal, corrente, bloqueios, pouso suave, câmera e FPS.
 
 ## 10. Critérios de aceite
 
@@ -189,7 +189,7 @@ Meus:
 | Regressão da corrida e do pulo de 1,5 m | ✅ | corrida 10,2 m/s e pulo entre 1,4 e 1,6 m, com e sem permissão de voo; navegador: 1,44 m e andar × 1,7 |
 | Aprovação do dono no roteiro | ⏳ | roteiro em `docs/QA.md` (seção "Voo, fase 30: roteiro completo"); o dono testa no fim |
 | Meus: subida somada, corrente, pouso suave, eventos, câmera | ✅ | `tests/voo30.test.ts` (33 testes) |
-| Smoke de `voo.html` | ✅ | `smoke27_voo.py` 36/36 com GPU (56 a 60 FPS, 57 chamadas de desenho, Intel Iris Xe) e 35/35 sem GPU (`--software`, o FPS não é cobrado); `smoke26_orcamento` 27/27 depois da correção dos props; `smoke22_controles` 24/24 |
+| Smoke de `voo.html` | ✅ | `smoke30_voo.py` 36/36 com GPU (56 a 60 FPS, 57 chamadas de desenho, Intel Iris Xe) e 35/35 sem GPU (`--software`, o FPS não é cobrado); `smoke26_orcamento` 27/27 depois da correção dos props; `smoke22_controles` 24/24 |
 
 Mudança de regra desta passada (registrar no CONTRATO): a subida do vento de encosta (fase 31) agora entra no limite de 3 m/s, e acima do teto (saindo de um penhasco) o monstro desce planando em vez de pairar. Como o teto é medido do chão logo abaixo, voar rápido sobre um chão que desce (ou sair de um terraço) deixa a altura acima de 10 m por um instante: a regra garante que o monstro **nunca sobe** acima do teto e que ali só desce (medido no navegador: maior altura ainda subindo = 10,0 m; maior altura com o chão caindo embaixo = 10,2 m voando rápido e 24 m saindo do terraço). Os testes `tests/vento.test.ts` e `tests/flight.test.ts` foram ajustados para isso.
 

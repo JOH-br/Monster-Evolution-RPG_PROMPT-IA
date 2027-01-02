@@ -1,7 +1,7 @@
 """Fase 30, smoke do voo: dirige a página voo.html (terreno do Planalto dos Ventos, pilares e um monstro
 com asas) e mede no navegador subida, teto, fôlego, recuperação, velocidade no ar, corrente de ar,
 bloqueios, pouso suave, câmera, botão do toque e FPS.
-Uso: python -I tests/browser/smoke27_voo.py http://localhost:PORTA/ pasta_saida [--software]
+Uso: python -I tests/browser/smoke30_voo.py http://localhost:PORTA/ pasta_saida [--software]
 Sempre headless; a trava do ponteiro é trocada por uma falsa antes do primeiro clique.
 As medidas são em tempo de simulação (passos fixos de 1/60 s), então valem sem GPU; o FPS só é
 cobrado com GPU de verdade (fora do modo --software).

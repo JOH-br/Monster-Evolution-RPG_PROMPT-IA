@@ -1,6 +1,8 @@
 import type { Game } from '../../game';
 import type { SistemaDoJogo } from '../sistema';
 import { qualidadeAutomatica } from './qualidadeAutomatica';
+import { sistemaDeAudio } from './audio';
+import { conteudo } from './conteudo';
 import { sistemaDeVoo } from './voo';
 
 /**
@@ -10,5 +12,6 @@ import { sistemaDeVoo } from './voo';
  * Veja docs/planos/fase-35.md.
  */
 export function criarSistemas(): SistemaDoJogo<Game>[] {
-  return [qualidadeAutomatica(), sistemaDeVoo()];
+  // O voo roda antes do áudio: o vento do voo (`Hero.ventoDoVoo`) já vale no mesmo quadro.
+  return [qualidadeAutomatica(), sistemaDeVoo(), sistemaDeAudio(), conteudo()];
 }

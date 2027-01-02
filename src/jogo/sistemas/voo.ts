@@ -7,6 +7,7 @@ import { CameraVoo } from '../../entities/cameraVoo';
 import { CorrentesVisual, RastrosDeVoo } from '../../render/vooVisual';
 import { wrapAngle } from '../../core/math';
 import type { Prop } from '../../world/props';
+import { pesoDoPasso, superficieDoPasso } from './audio';
 
 /** Pouso abaixo desta velocidade vertical (m/s, para baixo) é suave: passo leve em vez do baque. */
 const POUSO_SUAVE = -2.5;
@@ -103,7 +104,7 @@ export function sistemaDeVoo(): SistemaDoJogo<Game> {
         jogo.overlay.float('Sem fôlego', 'float-bad', p.x, p.y + 2 * h.stageScale, p.z, 0.9);
       } else if (e === 'pousou') {
         // O baque forte (`landed`) já soa em playMovementSounds; aqui só o pouso suave ganha o passo leve.
-        if (p.impactoVz > POUSO_SUAVE) jogo.audio.step();
+        if (p.impactoVz > POUSO_SUAVE) jogo.audio.passo(superficieDoPasso(jogo, h), { peso: pesoDoPasso(h) * 0.6 });
         jogo.combat.effects.ring(p.x, chao + 0.05, p.z, p.impactoVz > POUSO_SUAVE ? 0.9 : 1.5, COR_POEIRA, 0.35);
       } else if (e === 'bloqueado') {
         jogo.audio.denied();

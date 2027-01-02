@@ -1,28 +1,18 @@
 """Fase 29 smoke: sala de som (sons.html) e o jogo com o motor de som novo.
 
-Uso: python -I smoke_sons.py http://localhost:<porta>/ <pasta_saida>
-Headless sempre; o script de sem-trava do ponteiro entra antes do primeiro clique.
+Uso: python -I tests/browser/smoke29_sons.py http://localhost:<porta>/ <pasta_saida>
+Roda pelo run_all.py (build de teste). Headless sempre; o mer_comum injeta o sem-trava do ponteiro antes do primeiro clique.
 """
-import sys, time
+import os, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-# --- sem trava real do ponteiro: no Windows o Chrome (até headless) prende o cursor do usuário.
-_NOLOCK_JS = """(() => {
-  let el = null;
-  const fire = () => document.dispatchEvent(new Event('pointerlockchange'));
-  Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get() { return el; } });
-  Element.prototype.requestPointerLock = function () { el = this; setTimeout(fire, 0); return Promise.resolve(); };
-  Document.prototype.exitPointerLock = function () { if (el) { el = null; setTimeout(fire, 0); } };
-})();"""
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mer_comum import RESULTADOS, check, fim, lancar  # noqa: E402  (injeta NOLOCK_JS em toda página)
 
 URL = sys.argv[1].rstrip("/") + "/"
 OUT = Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
-sys.stdout.reconfigure(encoding="utf-8")
-results = []
-def check(name, ok, detail=""):
-    results.append((name, bool(ok)))
-    print(("PASS " if ok else "FAIL ") + name + (f"  [{detail}]" if detail != "" else ""), flush=True)
+results = RESULTADOS
 def wait_until(fn, timeout=6.0, step=0.2):
     end = time.time() + timeout
     while time.time() < end:
@@ -44,9 +34,8 @@ NPCS = ["guia", "mercador", "ferreiro", "trigal", "nevasco", "zaira", "moleiro",
 STINGERS = ["perigo", "vitoria", "amanhecer", "anoitecer", "descoberta", "faseChefe"]
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel="chrome", headless=True, args=["--autoplay-policy=no-user-gesture-required"])
+    b = lancar(p, ["--autoplay-policy=no-user-gesture-required"])
     ctx = b.new_context(viewport={"width": 1280, "height": 900})
-    ctx.add_init_script(_NOLOCK_JS)
     pg = ctx.new_page()
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -188,5 +177,4 @@ with sync_playwright() as p:
     g.screenshot(path=str(OUT / "jogo.png"))
     b.close()
 
-n = sum(1 for _, ok in results if ok)
-print(f"{n}/{len(results)} passed")
+fim(OUT)

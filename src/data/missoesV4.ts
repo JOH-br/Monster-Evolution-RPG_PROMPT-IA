@@ -1,4 +1,8 @@
+import { ARENAS_31, ENTRADAS_MASMORRA, NINHOS } from './lugares31';
+import { TOTEMS } from './places';
 import type { QuestDef } from './quests';
+
+const ninho = (id: string) => NINHOS.find((n) => n.id === id)!;
 
 /**
  * Missões novas da v4 (fase 37) que não são da campanha nem pedidos pessoais: quatro laterais que ensinam
@@ -28,13 +32,17 @@ export const LUGAR_NOVO_PEDIDO: Record<LugarNovoId, string> = {
   masmorraEco: 'Masmorra: a sala mais funda de uma caverna com eco.',
 };
 
+/**
+ * Preenchido na integração com os lugares do MAPA (fase 31): totens de `places.ts` e entradas, ninhos e arenas de
+ * `lugares31.ts`. As masmorras são espaços à parte; as missões contam a chegada na entrada de cada uma.
+ */
 export const LUGARES_NOVOS: Record<LugarNovoId, LugarNovo | null> = {
-  pantanoLuzes: null,
-  pantanoRa: null,
-  planaltoVento: null,
-  planaltoPipas: null,
-  masmorraPorta: null,
-  masmorraEco: null,
+  pantanoLuzes: { x: TOTEMS.brejo.x, z: TOTEMS.brejo.z, label: TOTEMS.brejo.name },
+  pantanoRa: { x: ninho('ninho-juncal').x, z: ninho('ninho-juncal').z, label: 'Pedra do Juncal' },
+  planaltoVento: { x: TOTEMS.planaltoVento.x, z: TOTEMS.planaltoVento.z, label: TOTEMS.planaltoVento.name },
+  planaltoPipas: { x: ARENAS_31.arenaPlanalto.x, z: ARENAS_31.arenaPlanalto.z, label: ARENAS_31.arenaPlanalto.nome },
+  masmorraPorta: { x: ENTRADAS_MASMORRA.grutaMusgo.x, z: ENTRADAS_MASMORRA.grutaMusgo.z, label: ENTRADAS_MASMORRA.grutaMusgo.nome },
+  masmorraEco: { x: ENTRADAS_MASMORRA.fendaVentos.x, z: ENTRADAS_MASMORRA.fendaVentos.z, label: ENTRADAS_MASMORRA.fendaVentos.nome },
 };
 
 const q = (d: QuestDef): QuestDef => d;
@@ -155,7 +163,7 @@ export const QUESTS_V4: QuestDef[] = [
     title: 'O eco na caverna',
     kind: 'lateral',
     giver: 'guia',
-    summary: 'Chegue à sala mais funda da caverna do eco.',
+    summary: 'Chegue à boca da caverna do eco, a Fenda dos Ventos.',
     intro: 'Tem uma caverna onde o eco responde antes de você falar. Isso me lembra uma coisa que eu prefiro esquecer. Vá até o fundo.',
     done: 'Respondeu antes, foi? Então o Vazio passou por lá um dia. Bom saber.',
     objective: { type: 'lugarNovo', lugar: 'masmorraEco', radius: 8 },

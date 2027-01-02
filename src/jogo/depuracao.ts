@@ -1,3 +1,4 @@
+import { depuracaoConteudo } from './depuracaoConteudo';
 import { glow } from '../render/effects';
 import { canStartNgPlus, riftUnlocked } from '../systems/endgame';
 import type { EmoteId } from '../render/sculpt/sculptCreature';
@@ -19,6 +20,8 @@ import type { Game } from '../game';
 import { instalarPartes } from './partes';
 import { BASE_IDS, PARTS, type BaseId, type PartId } from '../data/body';
 import { FLIGHT } from '../systems/flight';
+import { estadoDoAudio } from './sistemas/audio';
+import { emitirCombate2, type EventoCombate2 } from '../systems/eventosCombate';
 
 /** O jogo com os ganchos de depuração instalados. */
 export type G = Game & DepuracaoPart;
@@ -544,5 +547,20 @@ export function installDebugApi(game: Game): void {
     corpo: (patch: { base?: string; costas?: string }) => g.debugCorpo(patch),
     voo: () => g.debugVoo(),
     pilares: (r?: number) => g.debugPilares(r),
+    /** Fase 29: o motor de som (volumes, camadas, paisagem, contagem de sons) e o sistema de áudio. */
+    som: () => ({ motor: g.audio.depuracao(), sistema: estadoDoAudio(g), perfil: g.audio.perfilDeSaida }),
+    /** Fase 29: publica eventos do Combate 2.0, como a cena faria (o som escuta). */
+    combate2: (evs: EventoCombate2[]) => emitirCombate2(evs),
+    /** Fase 29: põe o P1 num espaço interno só para o som (masmorra, casa ou Toca); null volta ao mundo. */
+    espacoSom: (e: { tipo: 'masmorra' | 'casa' | 'toca'; id: string } | null) => {
+      g.espacoAtual = e;
+    },
+    /** Fase 29: a fala de um morador (API do CONTEÚDO). Devolve a duração e as sílabas. */
+    falar: (perfil: string, texto: string) => {
+      const r = g.audio.voz.say(perfil, texto);
+      return { duracao: r.duracao, silabas: r.silabas, truncada: r.truncada, audivel: r.audivel };
+    },
+    /** Fases 36 a 38: telas, companheiro, cozinha, cenas e desafios (src/jogo/depuracaoConteudo.ts). */
+    conteudo: depuracaoConteudo(g),
   };
 }

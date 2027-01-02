@@ -42,7 +42,9 @@ describe('settings', () => {
       },
       fallback,
     );
-    expect(s.audio).toEqual({ master: 1, music: 0, sfx: fallback.audio.sfx });
+    // Os volumes novos da v4 herdam o de efeitos (aqui, o padrão, porque 'alto' não vale).
+    const sfx = fallback.audio.sfx;
+    expect(s.audio).toEqual({ master: 1, music: 0, sfx, ambience: sfx, voice: sfx, ui: sfx, saida: 'auto' });
     expect(s.graphics).toEqual(fallback.graphics);
     expect(s.controls).toMatchObject({ sensitivity: 3, invertY: false, touchControls: 'sempre' });
   });
