@@ -81,7 +81,16 @@ const STAGE: Record<1 | 2 | 3, { f0: number; trato: number; ritmo: number }> = {
   3: { f0: 0.72, trato: 0.88, ritmo: 0.85 },
 };
 
-const WILD_LINEAGE: Record<WildSpeciesId, LineageId> = { rasteiro: 'fera', geadinho: 'mare', escaldante: 'rochedo' };
+const WILD_LINEAGE: Record<WildSpeciesId, LineageId> = {
+  rasteiro: 'fera',
+  geadinho: 'mare',
+  escaldante: 'rochedo',
+  // Fase 31: selvagens do pântano e do planalto.
+  lodoso: 'mare',
+  brumeiro: 'umbra',
+  ventania: 'ventania',
+  rochedo: 'rochedo',
+};
 
 function build(id: string, fam: Family, element: ElementId, stage: 1 | 2 | 3, size: number, extra = { f0: 1, aspereza: 0 }): CreatureVoiceProfile {
   const r = rng(hashText(`voz:${id}`));

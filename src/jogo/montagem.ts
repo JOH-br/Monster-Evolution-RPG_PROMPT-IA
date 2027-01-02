@@ -47,7 +47,7 @@ import { BOARD, BOSS_ARENAS, TOTEM_IDS, TOTEMS, VILLAGE_IDS, VILLAGES } from '..
 import { abandonQuest, questTarget } from '../systems/quests';
 import { profileSummary, timeline } from '../systems/achievements';
 import { AchievementsScreen } from '../ui/achievementsScreen';
-import { biomaMigratorio, setorDe } from '../systems/ecologia';
+import { biomaMigratorioEm } from '../systems/ecologia';
 import { QuestHud } from '../ui/questHud';
 import { JournalScreen } from '../ui/journalScreen';
 import { MapScreen } from '../ui/mapScreen';
@@ -110,7 +110,7 @@ export class MontagemPart {
         heightAt: (x, z) => this.world.heightAt(x, z),
         slopeAt: (x, z) => this.world.slopeAt(x, z),
         biomeAt: (x, z) => this.world.biomeAt(x, z),
-        spawnBiomeAt: (x, z) => biomaMigratorio(this.world.config.seed, this.world.climateAt(x, z), setorDe(x, z), this.session?.clock ?? 0),
+        spawnBiomeAt: (x, z) => biomaMigratorioEm(this.world, x, z, this.session?.clock ?? 0),
         waterLevel: this.world.waterLevel,
         limit: this.world.limit,
         resolve: (x, z, r) => this.grid.resolve(x, z, r),

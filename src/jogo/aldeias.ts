@@ -51,6 +51,8 @@ export class AldeiasPart {
   findInteractable(this: Game, h: Hero): Interactable | null {
     const s = h.session;
     if (!s) return null;
+    // Fase 31: dentro de uma masmorra, casa ou Toca só valem as peças de lá.
+    if (this.dentroDeEspaco()) return this.interagivelDoMapa31(h);
     const p = h.body;
     let best: Interactable | null = null;
     let bestD = Infinity;
@@ -71,6 +73,8 @@ export class AldeiasPart {
       }
     }
     if (best) return best;
+    const porta = this.interagivelDoMapa31(h);
+    if (porta) return porta;
     if (Math.hypot(FORGE.x - p.x, FORGE.z - p.z) < NPC_REACH) return { kind: 'forge', id: 'forja' };
     if (Math.hypot(BOARD.x - p.x, BOARD.z - p.z) < NPC_REACH) return { kind: 'board', id: 'quadro' };
     for (const id of s.world.totems) if (Math.hypot(TOTEMS[id].x - p.x, TOTEMS[id].z - p.z) < TOTEM_REACH) return { kind: 'totem', id };
@@ -82,7 +86,7 @@ export class AldeiasPart {
         if ((s.world.bossWins[id] ?? 0) > 0 && Math.hypot(BOSS_ARENAS[id].x - p.x, BOSS_ARENAS[id].z - p.z) < NPC_REACH + 1.5) return { kind: 'altar', id };
     const ground = this.training?.nearGround(p.x, p.z);
     if (ground) return { kind: 'ground', id: ground };
-    for (const v of [...this.veins, ...this.streamer.veins()]) {
+    for (const v of [...this.veins, ...this.streamer.veins(), ...this.veiosDoMapa31()]) {
       const d = Math.hypot(v.x - p.x, v.z - p.z);
       if (d < VEIN_REACH && d < bestD && veinReady(s, v.id)) {
         best = { kind: 'vein', vein: v };
@@ -110,6 +114,7 @@ export class AldeiasPart {
     if (t.kind === 'duelo') return { desktop: `Começar duelo`, touch: 'Duelo' };
     if (t.kind === 'fenda') return { desktop: `Entrar na Fenda ${nextRiftTier(this.p1.requireSession())}`, touch: 'Fenda' };
     if (t.kind === 'vein') return { desktop: `Minerar`, touch: 'Minerar' };
+    if (t.kind === 'mapa31') return { desktop: t.rotulo, touch: t.toque };
     if (t.kind === 'ground') {
       const g = GROUNDS[t.id];
       return this.training?.active ? { desktop: `Parar o treino`, touch: 'Parar' } : { desktop: `Treino: ${g.name} (${g.trains})`, touch: 'Treinar' };
@@ -142,6 +147,10 @@ export class AldeiasPart {
       } else {
         this.toast('A bolsa está cheia.', 'warn');
       }
+      return;
+    }
+    if (t.kind === 'mapa31') {
+      this.interagirMapa31(t.acao);
       return;
     }
     if (t.kind === 'forge') {

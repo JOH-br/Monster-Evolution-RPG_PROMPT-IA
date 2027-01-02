@@ -94,7 +94,9 @@ export type Interactable =
   | { kind: 'totem'; id: TotemId }
   | { kind: 'altar'; id: BossId }
   | { kind: 'duelo'; id: 'ringue' }
-  | { kind: 'fenda'; id: 'fenda' };
+  | { kind: 'fenda'; id: 'fenda' }
+  /** Fase 31: portas, ovos de ninho e peças dos espaços internos (jogo/mapa31.ts). */
+  | { kind: 'mapa31'; acao: string; rotulo: string; toque: string };
 
 /** Seconds into a day for an hour (the sandbox clock slider). */
 export const clockAtHour = (clock: number, hour: number): number => dayOf(clock) * DAY_SECONDS + (((hour - START_HOUR + 24) % 24) / 24) * DAY_SECONDS;

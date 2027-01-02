@@ -145,3 +145,6 @@ export function biomaDominante(clima: BiomeId, r: PesosRegiao): BiomaId {
   if (r.planalto > 0.5) return 'planalto';
   return clima;
 }
+
+/** Bioma antigo (pai) de um bioma: o pântano e o planalto contam como verdejante nas tabelas da v3. */
+export const biomaPai = (b: BiomaId): BiomeId => BIOMAS[b].pai;
