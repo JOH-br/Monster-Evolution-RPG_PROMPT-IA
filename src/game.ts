@@ -181,6 +181,12 @@ export class Game {
   /** Toasts raised while acting for a remote player go to that player's screen. */
   toastFor: Hero | null = null;
   weather: WeatherId = 'limpo';
+  /**
+   * Fase 31 (MAPA): o espaço interno em que o P1 está (masmorra, casa ou Toca); null no mundo aberto.
+   * Quem liga a entrada e a saída dos espaços preenche; o sistema de áudio lê (ambiente de caverna ou de casa,
+   * passos em pedra ou madeira, marcador de descoberta).
+   */
+  espacoAtual: { tipo: 'masmorra' | 'casa' | 'toca'; id: string } | null = null;
   weatherOverride: WeatherId | null = null;
   worldTimer = 0;
   lastFog = -1;

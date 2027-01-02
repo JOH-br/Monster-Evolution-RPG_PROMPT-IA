@@ -17,6 +17,8 @@ import { hourOf, isNight, type WeatherId } from '../systems/worldtime';
 import { clockAtHour } from './comum';
 import type { Game } from '../game';
 import { instalarPartes } from './partes';
+import { estadoDoAudio } from './sistemas/audio';
+import { emitirCombate2, type EventoCombate2 } from '../systems/eventosCombate';
 
 /** O jogo com os ganchos de depuração instalados. */
 export type G = Game & DepuracaoPart;
@@ -471,5 +473,18 @@ export function installDebugApi(game: Game): void {
     exportSave: (slot: 1 | 2 | 3 | 'sandbox') => g.debugExport(slot),
     /** Fase 35: números do renderizador para o orçamento de desempenho. */
     render: () => g.debugRender(),
+    /** Fase 29: o motor de som (volumes, camadas, paisagem, contagem de sons) e o sistema de áudio. */
+    som: () => ({ motor: g.audio.depuracao(), sistema: estadoDoAudio(g), perfil: g.audio.perfilDeSaida }),
+    /** Fase 29: publica eventos do Combate 2.0, como a cena faria (o som escuta). */
+    combate2: (evs: EventoCombate2[]) => emitirCombate2(evs),
+    /** Fase 29: põe o P1 num espaço interno só para o som (masmorra, casa ou Toca); null volta ao mundo. */
+    espacoSom: (e: { tipo: 'masmorra' | 'casa' | 'toca'; id: string } | null) => {
+      g.espacoAtual = e;
+    },
+    /** Fase 29: a fala de um morador (API do CONTEÚDO). Devolve a duração e as sílabas. */
+    falar: (perfil: string, texto: string) => {
+      const r = g.audio.voz.say(perfil, texto);
+      return { duracao: r.duracao, silabas: r.silabas, truncada: r.truncada, audivel: r.audivel };
+    },
   };
 }
