@@ -240,7 +240,7 @@ export class Combate2Part {
     const l = this.lutadorDe(h);
     const contra = targets.length ? gastarContra(l) : 1;
     if (contra > 1) this.overlay.float('Contra-golpe!', 'float-crit', p.x, p.y + 2.2, p.z, 0.8);
-    const base = meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h) * passoC.dano * contra;
+    const base = meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h) * this.multDanoConteudo(h, 'corpo') * passoC.dano * contra;
     let critico = false;
     for (const w of targets) {
       const hit = rollHit(base, w.defense, this.bossAdapt(w, 'investida'), critChance(stats) + (mods?.crit ?? 0), this.hitRng);

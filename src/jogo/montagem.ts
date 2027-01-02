@@ -200,6 +200,8 @@ export class MontagemPart {
         const data = importSave(text);
         if (!data) return false;
         writeSave(this.store, data, slot);
+        // Fase 38: os recordes que o save traz entram no placar do aparelho.
+        this.mesclarPlacarDoSave(data.session);
         this.refreshTitle();
         return true;
       },

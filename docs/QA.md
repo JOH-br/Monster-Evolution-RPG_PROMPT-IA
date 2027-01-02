@@ -338,22 +338,36 @@ Tudo dentro da faixa: a vida dos guardiões não mudou.
 
 - `npx tsc --noEmit` limpo; `npx vitest run`: 58 arquivos, 725 testes passando + 1 falha esperada (a mesma de antes).
 - Testes novos: `aparencia`, `companheiro`, `culinaria`, `missoesV4` (início e entrega de cada missão nova), `historia` (os quatro finais alcançáveis, escolhas no save, cenas contínuas, campanha sem depender de afinidade), `afinidade`, `lore`, `fimDeJogo` (desafio de uma semana gravado no teste), `placar`, `saveV4` (save da v3 abre com os extras vazios) e `telasV4`.
-- `npx vite build` passa. Smoke `tools/smokes/smoke_conteudo.py` na página `telas-v4.html` (servidor de desenvolvimento, Chrome headless): 31/31.
+- `npx vite build` passa.
 
-**Em jogo (depois da integração; aprovação do dono)**
+**Integração (no jogo de verdade, smoke `tests/browser/smoke27_conteudo.py`, build de teste)**
+
+Verificado pelo smoke, com as fotos olhadas uma a uma:
+
+- [x] Pausa com o bloco das 7 telas novas; cada tela abre no jogo e fecha com Esc; O abre e fecha o livro de receitas.
+- [x] Fogueira interagível; cozinhar dois espetinhos conclui "Cozinha de campo"; comer dá Fartura e a fome cai bem mais devagar (4,0 contra 2,4 em 60 s).
+- [x] Entregar a missão nova à Dona Fivela ensina a receita do prêmio; a mercadora fala com voz (a boca mexe por sílaba).
+- [x] Editor de aparência: o herói aparece à esquerda como prévia 3D, com cor, listras e a coroa de folhas; depois de salvar, tudo fica no modelo.
+- [x] Selvagem com sede perto; E ajuda, ele vira companheiro (modelo e rosto próprios, plaquinha, HUD), conta para "Um amigo selvagem", segue o jogador e luta com um selvagem hostil.
+- [x] Conversar com a Mestra Trigal soma afinidade; a primeira fala tem "Amizade ♥", que abre Moradores; o presente muda a afinidade.
+- [x] Final da campanha: escolhas fechadas aparecem com 🔒 e o motivo; "Deixar o Tomo selar" toca a cena do final (faixas de cinema, fala embaixo, pular) e o epílogo; o final fica gravado.
+- [x] Desafio da semana na arena da Fenda, com a regra da semana; termina com pontos e o recorde vai para o placar.
+- [x] Fenda sem fim desce de andar quando vence e grava o recorde ao sair; a corrida de chefes acorda o primeiro chefe no nível da corrida e, perdendo, fecha sem recorde.
+
+**Em jogo (aprovação do dono)**
 
 - [ ] O editor de aparência muda o modelo 3D (cores, padrão e acessórios) e o rosto continua o do monstro.
-- [ ] Ajudar um selvagem ferido, faminto ou com sede; chamá-lo para o grupo; ele segue, luta, desmaia e volta; nunca há dois.
-- [ ] Cozinhar na fogueira da clareira e no caldeirão do Tomo; o efeito aparece no HUD e dura o tempo do livro.
-- [ ] Atos 4 e 5 até um dos quatro finais, com as cenas de câmera e o epílogo certo para as escolhas.
-- [ ] Presentes, corações e histórias dos moradores; páginas novas no diário de lore.
-- [ ] Desafio da semana, corrida de chefes, Fenda sem fim, resgate do bestiário e o placar local depois de importar um save.
+- [ ] O companheiro desmaia e volta; nunca há dois; trocar pela tela Companheiro.
+- [ ] Cozinhar no caldeirão do Tomo e no forno da Geada; o efeito aparece no HUD e dura o tempo do livro.
+- [ ] Atos 4 e 5 jogados do começo, com as cenas de câmera de cada missão.
+- [ ] Histórias dos moradores nos corações 1, 3 e 5; páginas novas no diário de lore.
+- [ ] Corrida de chefes completa (os quatro), resgate do bestiário e o placar depois de importar um save.
 
 ## Fase 29: sons em camadas
 
 **Automático**
 - `npx vitest run tests/som*.test.ts tests/audio.test.ts`: manifesto, música, ambiente, passos, vozes, balbucio e mixagem.
-- Smoke headless: `python -I tools/smokes/smoke_sons.py http://localhost:<porta>/ <pasta>` (sala de som + jogo).
+- Smokes (build de teste, pelo executor): `python -I tests/browser/run_all.py --only 29` roda `smoke29_sons.py` (sala de som) e `smoke29_som_jogo.py` (o som dentro do jogo).
 
 **Sala de som** (`sons.html`, no build; no PC ou no celular)
 - [ ] "Ligar o som": a música do campo entra devagar; o painel mostra contexto `running`.
@@ -368,12 +382,19 @@ Tudo dentro da faixa: a vida dos guardiões não mudou.
 - [ ] Saída "celular" no telefone: som mais cheio no alto-falante, sem distorcer.
 - [ ] "Medir latência": total (motor + aparelho) até 50 ms no PC do dono e no celular. Anotar os números aqui.
 
-**No jogo**
-- [ ] Campo de dia → noite → outro bioma: a música e o ambiente mudam sem corte.
-- [ ] Um selvagem caçando: tensão e combate entram; depois da luta, saem devagar.
-- [ ] Chefe: o tema do chefe entra e acelera na fase 2; a música abaixa no golpe especial.
-- [ ] Configurações: os volumes de música e de efeitos continuam valendo.
-- Ligações finas (passo por superfície, voz de criatura, balbucio nas falas, marcadores de vitória): passos de integração da próxima onda, listados em `docs/planos/fase-29.md` §8.
+**No jogo** (integração: `src/jogo/sistemas/audio.ts`; [x] = conferido pelo `smoke29_som_jogo.py`, 41/41, headless com GPU; o ouvido do dono ainda confere cada item)
+- [x] Campo de dia: paisagem e tema do campo, sem camada de combate; passos na grama ao andar.
+- [x] Selvagens caçando: o perigo sobe, melodia sai, tensão e combate entram; eles gemem de dor e desmaiam com voz própria; depois da luta, combate e tensão saem devagar e a melodia volta.
+- [x] Pântano: ambiente e tema do pântano (leito renderizado no Worker), vento quase ausente, passos em lama; chuva liga a camada de chuva.
+- [x] Masmorra: ambiente e tema de caverna, sem chuva nem vento, passos em pedra, marcador de descoberta; casa e Toca soam como interior; sair devolve o pântano. (A entrada real das masmorras é do MAPA; o smoke põe o espaço direto em `jogo.espacoAtual`.)
+- [x] Combate 2.0: golpe leve e pesado, aviso de golpe (aparável), aparo perfeito, esquiva perfeita e reação (com os timbres dos dois elementos) tocam; aparo e câmera lenta abaixam a música.
+- [x] Fala de morador (`audio.voz.say`): sílabas, duração até 4 s, e a música e o ambiente abaixam.
+- [x] Chefe: tema do chefe e camada chefe; a troca de fase dá o marcador de fase; vencer dá o marcador de vitória e o tema do lugar volta.
+- [x] Configurações: Ambiente, Vozes, Interface e Saída (Automática, Fones e caixas, Celular) mudam o motor na hora e valem depois de recarregar; um settings da v3 herda o volume de efeitos nos três novos.
+- [ ] No celular de verdade: "Automática" escolhe Celular e o som fica cheio no alto-falante, sem distorcer.
+- [ ] Ouvir: as vozes dos selvagens soam de onde eles estão (esquerda e direita pela câmera) e somem com a distância.
+- [ ] Ouvir: perto da fogueira e da forja entra o crepitar; perto de lago e rio, a água; voando alto, o vento cresce.
+- Pendente de outras áreas: a entrada real das masmorras, casas e Toca (MAPA preenche `jogo.espacoAtual`); a cena publicar os eventos do Combate 2.0 (RPG, `emitirCombate2`); as falas dos moradores chamarem `audio.voz.say` (CONTEÚDO).
 
 ## 19. Mapa maior: biomas novos, masmorras, casas, Toca e eventos (fase 31, terceira passada)
 

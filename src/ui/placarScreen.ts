@@ -50,7 +50,8 @@ export interface PlacarActions {
 export class PlacarScreen extends Screen {
   private readonly tabsEl: HTMLElement;
   private readonly bodyEl: HTMLElement;
-  private modo = 'chefes';
+  /** Vazio: abre na semana atual. */
+  private modo = '';
 
   constructor(private readonly actions: PlacarActions) {
     const tabsEl = el('div', { class: 'forge-tabs', role: 'tablist' });
@@ -95,7 +96,7 @@ export class PlacarScreen extends Screen {
       .sort((a, b) => Number(b.slice(7)) - Number(a.slice(7)))
       .slice(0, 4);
     for (const m of passadas) rotulos[m] = `Semana ${m.slice(7)}`;
-    if (!(this.modo in rotulos)) this.modo = 'chefes';
+    if (!(this.modo in rotulos)) this.modo = semana;
     this.tabsEl.replaceChildren(...abas(rotulos, this.modo, (m) => this.setModo(m)));
     this.bodyEl.replaceChildren(el('h3', { class: 'mini-title' }, NOME_MODO(this.modo)), placarLista(placar, this.modo));
   }

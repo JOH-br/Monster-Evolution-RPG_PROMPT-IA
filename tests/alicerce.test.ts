@@ -143,7 +143,7 @@ describe('API de depuração só no build de teste', () => {
     varrer('.');
     const escrevem = arquivos.filter((f) => /\.__mer\s*=/.test(ler(f)));
     expect(escrevem).toEqual(['jogo/depuracao.ts']);
-  });
+  }, 30_000); // varre todo o src: com a máquina carregada passa dos 5 s padrão
 });
 
 describe('fluxo do GitHub (testes a cada envio)', () => {

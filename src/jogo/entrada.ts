@@ -99,7 +99,10 @@ export class EntradaPart {
         (action === 'diario' && this.openMenu === this.journal) ||
         (action === 'mapa' && this.openMenu === this.mapScreen) ||
         (action === 'sandbox' && this.openMenu === this.sandboxPanel) ||
-        (action === 'foto' && this.openMenu === this.photoMode);
+        (action === 'foto' && this.openMenu === this.photoMode) ||
+        (action === 'receitas' && this.openMenu === this.conteudo.telas.receitas) ||
+        (action === 'lore' && this.openMenu === this.conteudo.telas.lore) ||
+        (action === 'companheiro' && this.openMenu === this.conteudo.telas.companheiro);
       if (code === 'Escape' || closesOwn) {
         e.preventDefault();
         this.closeMenu();
@@ -231,6 +234,11 @@ export class EntradaPart {
         break;
       case 'mapa':
         this.openMenuScreen(this.mapScreen);
+        break;
+      case 'receitas':
+      case 'lore':
+      case 'companheiro':
+        this.abrirTelaConteudo(action as 'receitas' | 'lore' | 'companheiro');
         break;
       case 'sandbox':
         if (this.sandbox) this.openSandboxPanel();

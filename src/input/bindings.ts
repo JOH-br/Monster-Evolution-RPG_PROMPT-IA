@@ -27,6 +27,9 @@ export type ActionId =
   | 'mapa'
   | 'diario'
   | 'codex'
+  | 'receitas'
+  | 'lore'
+  | 'companheiro'
   | 'foto'
   | 'emote'
   | 'sandbox'
@@ -63,6 +66,9 @@ export const ACTION_LABEL: Record<ActionId, string> = {
   mapa: 'Mapa',
   diario: 'Diário de quests',
   codex: 'Bestiário e conquistas',
+  receitas: 'Livro de receitas',
+  lore: 'Diário de lore',
+  companheiro: 'Companheiro',
   foto: 'Modo foto',
   emote: 'Emotes',
   sandbox: 'Painel do sandbox',
@@ -102,6 +108,9 @@ export const DEFAULT_BINDINGS: Bindings = {
   mapa: ['KeyM'],
   diario: ['KeyJ'],
   codex: ['KeyB'],
+  receitas: ['KeyO'],
+  lore: ['KeyL'],
+  companheiro: ['KeyN'],
   foto: ['F2'],
   emote: ['KeyH'],
   sandbox: ['F1'],

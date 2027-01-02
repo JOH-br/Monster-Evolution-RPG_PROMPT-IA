@@ -65,7 +65,8 @@ src/audio/sampleBank.ts   Web Audio: carrega amostras do manifesto com decodeAud
 src/audio/audioEngine.ts  continua a API antiga; agora monta o grafo por categoria e expõe `mundo` e `voz`
 sons.html + src/sons.ts   página de teste de som (entrada extra do Vite)
 tools/render-sons.mjs     exporta os leitos renderizados em WAV para audição
-tools/smokes/smoke_sons.py smoke headless da sala de som e do jogo
+tests/browser/smoke29_sons.py     smoke da sala de som (era tools/smokes/smoke_sons.py)
+tests/browser/smoke29_som_jogo.py smoke do som dentro do jogo (integração)
 ```
 
 Grafo de áudio:
@@ -235,3 +236,25 @@ Estado que alimenta a música: `perigo` (de `perigoDe`, com as ameaças do `thre
 | Mixagem por categoria e compressor para celular | ✅ | `mixer.ts` + testes; smoke troca o perfil para celular |
 
 Testes: 52 arquivos, 695 passando (+1 falha esperada que já existia). Os arquivos novos da fase somam 6 arquivos de teste de som (`audio`, `somManifesto`, `somMusica`, `somAmbiente`, `somPassosVozes`, `somMixer`). `npx tsc --noEmit` e `npx vite build` passam. Smoke `tools/smokes/smoke_sons.py`: 46/46. Smokes antigos de música e chefe (16 e 13): 17/17 e 61/61.
+
+## 10. Integração (onda de integração, depois da divisão do `game.ts`)
+
+O som passou a ser ligado por um **sistema** (`src/jogo/sistemas/audio.ts`, id `audio`), registrado em `criarSistemas()`. As regras puras ficam em `src/audio/ligacaoJogo.ts` (testadas em `tests/somJogo.test.ts`).
+
+| Item do §8 | Como ficou |
+| --- | --- |
+| Estado a cada quadro | `audio.mundo.atualizar({ bioma, hora, lugar, perigo, agua, fogo, chuva, vento })`. Bioma de `world.biomaAt` (5 biomas); dentro de um espaço fica o último bioma de fora. Hora de `hourOf(clock)`. |
+| Lugar | `lugarDoEspaco(jogo.espacoAtual, naAldeia)`: masmorra → caverna; casa e Toca → interior; dentro do raio da aldeia (+6 m) → aldeia; senão aberto. `Game.espacoAtual` é novo e quem liga a entrada dos espaços (MAPA) preenche. |
+| Perigo | `perigoDe` com as ameaças do `threatCount`, a distância do mais perto e a vida do monstro; Fenda ≥ 0,8; defesa de aldeia e duelo ≥ 0,7; enquanto o humor ainda é de combate, ≥ 0,35. |
+| Chefe | já vinha do `setBattle` (partes chefes e rede). O sistema dá o marcador `faseChefe` quando a fase recebida sobe. |
+| Água, fogo, chuva, vento | água: roda de 16 pontos (5 e 11 m) abaixo do nível do mar, ou nado; fogo: fogueira (14 m) e forja (8 m); chuva: clima `chuva`, nunca dentro de espaço; vento: `atmosferaEm` (força da região) + altura de voo + areia e neve. As amostras caras rodam a cada 0,25 s. |
+| Passos | `audio.passo(superficieDoPasso(jogo, h), { peso, correndo })` no lugar de `step()` (mundo.ts, uma linha). Peso pelo estágio da espécie. |
+| Vozes de criatura | `chamadosDosSelvagens`: alerta (começou a caçar), ataque (preparando), dor (perdeu vida, no máximo a cada 0,45 s), desmaio; até 40 m, até 3 por quadro; pan pela câmera e queda com a distância. O monstro do jogador geme quando apanha e fica feliz ao evoluir. |
+| Marcadores | vitória quando sobem vitórias de chefe, chefes novos, aldeias defendidas, recorde da Fenda ou masmorras feitas; descoberta quando sobem totens, aldeias, biomas explorados ou reações, e ao entrar numa masmorra; fase do chefe como acima e pelo evento `chefe/fase`. |
+| Combate 2.0 | `ouvirCombate2` (cancelado no `dispose`): golpe leve/pesado, aparo perfeito, guarda, aparo no vazio, esquiva perfeita, contra-golpe, postura quebrada, reação (perfil + os timbres dos dois elementos do par), aviso por defesa (aparável, esquivável, área) com o chamado de ataque do selvagem, câmera lenta e fúria abaixam a música. 12 perfis novos em `COMBATE2_SOUND`. |
+| Volumes novos | `settings.audio.ambience`, `voice`, `ui` e `saida` (`auto`, `pc`, `celular`), com migração (v3 herda o `sfx`) e testes em `tests/somConfiguracoes.test.ts`; três controles e a escolha de saída na tela de Configurações. |
+| Celular | `aoMudarConfiguracoes`: `saida` automática usa `perfilDeSaidaPadrao` (agente do navegador, ponteiro grosso e largura). |
+| Falas | `audio.voz.say` funciona no jogo (smoke). Quem chama nas caixas de diálogo é o CONTEÚDO. |
+
+Depuração (só no build de teste): `__mer.som()` (motor + sistema), `__mer.combate2(eventos)`, `__mer.espacoSom(espaço)` e `__mer.falar(perfil, texto)`. O motor conta cada som tocado (`tocados`: perfil, `passo:superfície`, `criatura:chamado`).
+
