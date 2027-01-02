@@ -275,7 +275,7 @@ poças, adaptação e fúria. Semente fixa, 1000 combates por chefe e por build.
 
 ## Fase 32: Combate 2.0 e equilíbrio (v4/rpg)
 
-Plano completo, números e API de integração: `docs/planos/fase-32.md`. Os sistemas estão prontos e testados, mas ainda não ligados à cena (o `game.ts` está sendo dividido; a ligação é da próxima onda). Os itens "em jogo" abaixo valem depois dela.
+Plano completo, números e API de integração: `docs/planos/fase-32.md`. Desde a onda de integração (§9 do plano), tudo está ligado ao jogo: `src/jogo/combate2.ts` (ações e respostas) e o sistema `src/jogo/sistemas/combate2.ts` (a cada quadro).
 
 **Troca de golpes contra o selvagem do bioma (contrato):** 1000 lutas por bioma, semente fixa, monstro no nível do selvagem, parado, sem esquiva, sem itens e sem equipamento (`tests/balance.test.ts`).
 
@@ -303,15 +303,30 @@ Com outra semente (777001), o perfil atento muda no máximo 4,7 pontos (Altaneir
 - O jogador fica sempre ao alcance (a simulação não anda); a área é evitada com uma esquiva dentro da janela.
 - Esquiva com a recarga do jogo (1,1 s). Aparar e esquivar passam pelas janelas reais do `combate2`.
 
-**Rostos dos chefes novos:** smoke `tools/smokes/smoke32.py` (Vite de desenvolvimento na porta do agente, página `tools/smokes/chefes.html`): os quatro rostos desenham e são diferentes entre si; fotos em `chefes_rostos_giro0.png` e `chefes_rostos_giro0.35.png` na pasta de saída.
+**Guardiões antigos de novo, com combos e reações** (pendência da primeira onda; `tests/balance.test.ts`, 1000 lutas, mesma semente): o corpo a corpo vira a corrente leve (Patada, Patada dupla, Rodopio) e as ativas reagem por marca.
 
-**Em jogo (aprovação do dono, depois da integração)**
-- [ ] Aparar no tempo certo (aviso amarelo) não tira vida e dá o brilho do contra-golpe; cedo demais, leva metade.
-- [ ] Esquiva perfeita (aviso vermelho) dá a câmera lenta curta; com "Reduzir movimento" ligado, não.
-- [ ] Leve, leve, pesado sai o Quebra-guarda; parar de apertar por mais de meio segundo recomeça a corrente.
-- [ ] Reação entre elementos mostra o nome (Vapor, Lama, Brasa, Tempestade...) e a primeira de cada tipo entra no diário.
+| Guardião | Preparado (faixa 55% a 75%) | 3 níveis abaixo, sem contra-elemento (até 45%) | Repetindo uma habilidade (até 10%) |
+| --- | --- | --- | --- |
+| Guardião do Vale | 65,9% | 18,2% | 0% |
+| Guardião do Gelo | 69,4% | 38,3% | 0,3% |
+| Guardião da Brasa | 68,2% | 25,5% | 1,2% |
+| Vazio | 65,4% | 39,0% | 0% |
+
+Tudo dentro da faixa: a vida dos guardiões não mudou.
+
+**Smoke de jogo** `tests/browser/smoke32_combate2.py` (build de teste, `window.__mer`, GPU): 23/23. Ele aperta as teclas do jogo no quadro certo (de dentro da página) e confere: Z apara a mordida; C no tempo certo dá esquiva perfeita e desacelera o mundo; 1-1-1 fecha o Rodopio e X sai o golpe pesado; a ativa de fogo reage com a marca de água (Vapor), entra no diário e avisa "Reação descoberta"; dois Rasteiros com rostos diferentes; os quatro chefes novos com rostos próprios e diferentes; a Brumagoa acorda na Lagoa Turva, avisa os golpes no chão, a barra aparece, a vitória é anotada e o aviso de vitória fica na tela. Fotos conferidas a olho (rosto do Altaneiro com bico e crista; olhos saltados da Brumagoa; marca amarela do golpe aparável).
+
+**Em jogo**
+- [x] Aparar no tempo certo não tira vida ("Aparou!", selvagem tonto). *(smoke32)*
+- [ ] Cedo demais leva metade ("Guarda"); aviso amarelo apara, vermelho só esquiva. *(a conferir pelo dono)*
+- [x] Esquiva perfeita dá a câmera lenta curta. *(smoke32)* Com "Reduzir movimento" ligado, não (regra testada em `tests/combate2.test.ts`).
+- [x] Leve, leve, leve sai o Rodopio; o golpe pesado sai no X. *(smoke32)* Leve, leve, pesado = Quebra-guarda (regra testada).
+- [x] Reação entre elementos mostra o nome e a primeira de cada tipo entra no diário. *(smoke32: Vapor)*
 - [ ] Bando: só dois mordem ao mesmo tempo (um no assistido); o atirador se afasta; o curandeiro para de curar quando apanha; o escudeiro fica na frente; sem o líder, o bando foge.
-- [ ] Cada chefe novo é vencível com o monstro no nível recomendado, e também no modo assistido sem dominar aparar.
+- [ ] Cada chefe novo é vencível com o monstro no nível recomendado, e também no modo assistido sem dominar aparar. *(simulação: sim; no jogo, a Brumagoa foi vencida pelo smoke com golpes diretos; falta o dono jogar)*
+- [x] Os quatro chefes novos aparecem com rosto próprio, diferente entre si. *(smoke32)*
+- [x] Dois selvagens da mesma espécie têm rostos diferentes (`faceSeed` = id). *(smoke32)*
+- [ ] Grilhão e Lumiara acordam na sala final do Forno Antigo e do Observatório (depende da masmorra do MAPA chamar `acordarChefeDaMasmorra`).
 - [ ] Um selvagem comum já não cai em um segundo: parado trocando golpes, a luta é disputada; esquivando, fica fácil.
 
 ## Fases 36 a 38 (conteúdo): aparência, companheiro, culinária, atos 4 e 5, afinidade, lore e fim de jogo

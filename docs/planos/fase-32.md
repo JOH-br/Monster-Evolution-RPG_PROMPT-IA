@@ -149,7 +149,7 @@ Meus:
 - [x] 15 reações, sem repetir par, cada uma testada (`tests/reacoes.test.ts`).
 - [x] Cada papel testado; tokens nunca passam do limite; o bando foge com 50% quando o líder cai (`tests/bando.test.ts`).
 - [x] Cada chefe novo vencível no nível recomendado: atento 55,1% a 75,8%; casual no assistido 61,3% a 64,4%; quem não usa as mecânicas novas, 0% (`tests/chefes.test.ts`).
-- [x] Rostos distintos: dados (no máximo um traço igual entre dois chefes, nenhum enfeite repetido) e malhas (assinaturas diferentes), mais a foto do smoke `tools/smokes/smoke32.py`.
+- [x] Rostos distintos: dados (no máximo um traço igual entre dois chefes, nenhum enfeite repetido) e malhas (assinaturas diferentes), mais as fotos do smoke de jogo `tests/browser/smoke32_combate2.py` (antes, `tools/smokes/smoke32.py`, removido na integração).
 - [x] `npx tsc --noEmit`, `npx vitest run` e `npx vite build` passam (contagem no relatório).
 
 Medidas completas e premissas: seção da fase 32 no `docs/QA.md`.
@@ -229,7 +229,7 @@ A cena publica com `emitirCombate2(eventos)`; quem escuta usa `ouvirCombate2(fn)
 
 ## 7. Arquivos
 
-Novos: `src/data/combate2.ts`, `src/data/reacoes.ts`, `src/data/papeis.ts`, `src/data/chefes.ts`, `src/systems/combate2.ts`, `src/systems/eventosCombate.ts`, `src/systems/reacoes.ts`, `src/systems/bando.ts`, `src/systems/chefes.ts`, `src/render/chefesNovos.ts`, `tools/smokes/chefes.html`, `tools/smokes/chefesPreview.ts`, `tools/smokes/smoke32.py`, `tests/combate2.test.ts`, `tests/reacoes.test.ts`, `tests/bando.test.ts`, `tests/chefes.test.ts`, `tests/chefesVisual.test.ts`, `tests/save32v4.test.ts`, `tests/helpers/simChefe.ts`.
+Novos: `src/data/combate2.ts`, `src/data/reacoes.ts`, `src/data/papeis.ts`, `src/data/chefes.ts`, `src/systems/combate2.ts`, `src/systems/eventosCombate.ts`, `src/systems/reacoes.ts`, `src/systems/bando.ts`, `src/systems/chefes.ts`, `src/render/chefesNovos.ts`, `tests/combate2.test.ts`, `tests/reacoes.test.ts`, `tests/bando.test.ts`, `tests/chefes.test.ts`, `tests/chefesVisual.test.ts`, `tests/save32v4.test.ts`, `tests/helpers/simChefe.ts`.
 
 Alterados: `src/data/wild.ts` (dureza), `src/systems/combat.ts` (`wildStats`), `src/systems/wild.ts` (elite, `destino` e `semMordida` no contexto), `src/systems/quests.ts` e `src/systems/save.ts` (campos novos), `tests/balance.test.ts`, `tests/combat.test.ts`, `tests/boss.test.ts` (expectativas da dureza nova), `docs/QA.md` (seção nova no fim).
 
@@ -239,3 +239,53 @@ Alterados: `src/data/wild.ts` (dureza), `src/systems/combat.ts` (`wildStats`), `
 - CONTRATO, fase 32: marcar os três critérios como cumpridos (números acima) e anotar que a simulação passou a cumprir a faixa com a dureza nova dos selvagens (vida ×5; mordida ×6,2, ×4 e ×2,7; crescimento 12%, 8% e 0,6).
 - CONTRATO, §14 (complemento da 32): aparar, esquiva perfeita, combos, reações, papéis e os quatro chefes entregues como regra pura com teste; a ligação à cena fica para a onda de integração.
 - Nenhuma dependência nova.
+
+## 9. Onda de integração: o que ficou ligado ao jogo
+
+Base: `v4/integra` @ 7ac71ac (divisão do `game.ts` da fase 35). Ações e respostas em `src/jogo/combate2.ts` (parte `Combate2Part`, métodos com nome único); o que roda a cada quadro no sistema `src/jogo/sistemas/combate2.ts`; o estado (`c2`) é um campo do `Game`.
+
+### 9.1 Os passos da §5
+
+| Passo | Onde | Como ficou |
+| --- | --- | --- |
+| 1. Entrada → `comandar` | `onAction` (entrada.ts) | `atacar` = L, `golpePesado` = P, `aparar`, `esquivar` (a esquiva só conta se o salto sair). O buffer que solta uma esquiva também faz o salto. A Investida (`melee`) fica só como código antigo, sem botão. |
+| 1b. Passo e tempo | sistema `combate2` | `passo(lutador, dt real)`; hitstop e câmera lenta multiplicam só o dt da cena de combate (`escalaDoMundoC2`), o herói anda no tempo real. |
+| 2. Golpe inimigo → `resolverImpacto` | `onBite` (combate.ts) | Mordida e tiro: aparável; especiais dos guardiões antigos: só esquiva; golpes dos chefes novos: a defesa do golpe. Aparado: o selvagem fica tonto; tiro aparado volta para o atirador. |
+| 2b. Esquiva perfeita | `esquivarC2` | Medida no começo da esquiva ("começou até 130 ms antes do impacto"), contra a mordida preparada que ia pegar e contra o golpe do chefe com o herói na marca. Medir no impacto falhava: o salto tira o herói do alcance e a mordida nem sai. |
+| 3. Reações | `spellHit` → `reacaoNoGolpeC2` | `reacaoOuCombo` no lugar de `elementCombo`; área, campo, cura, postura no escudeiro; "Reação descoberta" na primeira vez (`registrarReacao`). |
+| 4. Bandos | ganchos `spawned` e `wildCtx` da cena | 30% dos agressivos que nascem sozinhos chamam o bando (papéis por `composicaoPorNivel`, ícone do papel no nome). Ondas da Fenda e ajudantes dos guardiões viram bando (`vidaEmGrupo` e papéis). |
+| 5. Chefes novos | `acordarChefeNovo` e `passoChefeNovo` | Brumagoa e Altaneiro acordam sozinhos nas arenas do mundo (Lagoa Turva e Mesa do Vendaval). Grilhão e Lumiara: `acordarChefeDaMasmorra('fornoAntigo' / 'observatorio', x, z)` para a sala final (o MAPA chama). Rosto próprio no osso da cabeça (`SculptCreature.usarRostoProprio` + `montarRosto`), marca no chão com a cor da defesa, névoa, voo, escudo e reflexos translúcidos, barra do chefe, música por fase, recompensa e `registrarVitoria`. |
+| 6. Eventos | `emitirCombate2` | Todos os eventos do lutador, das reações, dos bandos e dos chefes novos são publicados (para SOM e EFEITOS). |
+
+Também: `await ativarModelosGlb()` no boot (main.ts, sem travar se faltar arquivo); `genome.faceSeed = w.id` nos selvagens (combatScene.addView); modo assistido com as janelas maiores (o lutador segue `settings.access.assist`; "Reduzir movimento" tira a câmera lenta).
+
+### 9.2 Botões
+
+| Ação | Teclado | Controle | Toque |
+| --- | --- | --- | --- |
+| Golpe leve (combo) | 1 / clique | X | 💥 |
+| Golpe pesado | X / botão do meio | Y quando não há nada para interagir | 🔨 (coluna da esquiva) |
+| Aparar | Z | B parado (sem direção); B com direção esquiva | 🛡 (coluna da esquiva) |
+
+Os 16 botões do controle já tinham dono; por isso os dois golpes novos são de contexto, e a dica do controle diz isso.
+
+### 9.3 Decisões de número da integração
+
+| Decisão | Valor | Por quê |
+| --- | --- | --- |
+| Chance de bando | 30% dos agressivos que nascem sozinhos | O mundo continua com selvagens soltos; o bando é um encontro |
+| Hitstop no mundo | fator 0,04 (quase parado) | Parar de todo travaria a IA; 4% dá o peso sem perder o quadro |
+| Chefe novo em revanche | nível +2 por vitória (até +10) | Mesma ideia dos guardiões |
+| Dica depois de perder | uma das dicas do chefe | Pedido do plano (§3): a dica é o que salva o "casual sem ajuda" |
+| Mordida longe demais | ignorada (mais de 2,4 m + corpo + 2 m) | Um desmaio no meio do quadro levava o herói à clareira e a mordida já preparada derrubava de novo (falha do smoke07) |
+
+### 9.4 Medidas
+
+- Guardiões antigos com combos e reações (1000 lutas): preparado 65,4% a 69,4% (faixa 55% a 75%); 3 níveis abaixo 18% a 39%; repetindo uma habilidade até 1,2%. Vida dos guardiões sem mudança. Números em `docs/QA.md`.
+- Smoke de jogo `tests/browser/smoke32_combate2.py`: 23/23 com GPU.
+
+### 9.5 Pendências
+
+- Grilhão e Lumiara dependem da sala final da masmorra (MAPA) chamar `acordarChefeDaMasmorra`.
+- Acessório do papel no corpo (só o ícone no nome, por enquanto).
+- O nome do lugar no HUD mostra o bioma antigo na Lagoa Turva (leitura do MAPA, `biomeAt`).
