@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { nextRiftTier, recordRift, RIFT, RIFT_WAVES, riftModifierOf, riftPlan, riftSpawnPoints, riftUnlocked } from '../systems/endgame';
+import { nextRiftTier, recordRift, RIFT, riftModifierOf, riftPlan, riftSpawnPoints, riftUnlocked, type RiftPlan } from '../systems/endgame';
 import { ELEMENTS } from '../data/elements';
 import { effectiveAffinity, type Session } from '../systems/session';
 import { type DialogOption } from '../ui/dialogBox';
@@ -74,13 +74,14 @@ export class ChefesPart {
     }
   }
 
-  startBoss(this: Game, h: Hero, id: BossId): void {
+  /** `nivel`: a corrida de chefes (fase 38) acorda o chefe num nível fixo. */
+  startBoss(this: Game, h: Hero, id: BossId, nivel?: number): void {
     const s = h.session;
     if (!s || this.fight) return;
     const def = BOSSES[id];
     const a = BOSS_ARENAS[id];
     const wins = s.world.bossWins[id] ?? 0;
-    const level = bossLevel(id, wins);
+    const level = nivel ?? bossLevel(id, wins);
     // The arena belongs to the boss: ordinary wilds there leave.
     for (const w of this.combat.wilds) if (!w.boss && Math.hypot(w.x - a.x, w.z - a.z) < def.arena + 6) this.combat.despawn(w.id);
     const players = this.players.length;
@@ -285,18 +286,19 @@ export class ChefesPart {
     );
   }
 
-  /** Fenda: waves of wilds around the portal against the clock; win to climb a tier. */
-  startRift(this: Game): void {
+  /** Fenda: waves of wilds around the portal against the clock; win to climb a tier. `especial`: desafio da semana ou Fenda sem fim (fase 38). */
+  startRift(this: Game, especial?: RiftPlan): void {
     const h = this.p1;
     const s = h.session;
-    if (!s || this.rift || this.fight || this.net?.joined || !riftUnlocked(s)) return;
-    const plan = riftPlan(nextRiftTier(s), s.monster.level, s.world.ng, riftModifierOf(dayOf(s.clock)));
+    if (!s || this.rift || this.fight || this.net?.joined || (!especial && !riftUnlocked(s))) return;
+    const plan = especial ?? riftPlan(nextRiftTier(s), s.monster.level, s.world.ng, riftModifierOf(dayOf(s.clock)));
     this.debugClearWilds();
     this.combat.spawnPaused = true;
     this.rift = { plan, wave: -1, ids: [], left: plan.seconds };
     this.nextRiftWave();
+    if (especial) return;
     const rule = plan.modifier ? ` Regra do dia: ${plan.modifier.name}, ${plan.modifier.text}` : '';
-    this.toast(`Fenda ${plan.tier}: ${RIFT_WAVES} ondas em ${plan.seconds} s. Não se afaste do portal.${rule}`, 'warn', 'todos');
+    this.toast(`Fenda ${plan.tier}: ${plan.waves.length} ondas em ${plan.seconds} s. Não se afaste do portal.${rule}`, 'warn', 'todos');
   }
 
   nextRiftWave(this: Game): void {
@@ -312,7 +314,7 @@ export class ChefesPart {
       return w.id;
     });
     this.combat.effects.ring(RIFT.x, y, RIFT.z, 9, RIFT_COLOR, 0.8);
-    if (r.wave > 0) this.toast(`Onda ${r.wave + 1} de ${RIFT_WAVES}!`, 'warn', 'todos');
+    if (r.wave > 0) this.toast(`Onda ${r.wave + 1} de ${r.plan.waves.length}!`, 'warn', 'todos');
   }
 
   updateRift(this: Game, dt: number): void {
@@ -354,8 +356,8 @@ export class ChefesPart {
       return w && w.mode !== 'morto';
     }).length;
     this.bossBar.show({
-      name: `Fenda ${r.plan.tier}`,
-      title: `Onda ${r.wave + 1} de ${RIFT_WAVES} · ${alive} restante(s) · ${Math.ceil(Math.max(0, r.left))} s`,
+      name: this.conteudo.modoFenda ? this.nomeDoModoFenda() : `Fenda ${r.plan.tier}`,
+      title: `Onda ${r.wave + 1} de ${r.plan.waves.length} · ${alive} restante(s) · ${Math.ceil(Math.max(0, r.left))} s`,
       level: r.plan.waves[r.wave][0].level,
       hp: Math.max(0, r.left),
       maxHp: r.plan.seconds,
@@ -369,7 +371,7 @@ export class ChefesPart {
     else if (away) this.endRift(false, 'Você se afastou e a Fenda se fechou.');
     else if (isDown(h.downState)) this.endRift(false, 'Você caiu e a Fenda se fechou.');
     else if (alive === 0) {
-      if (r.wave + 1 >= RIFT_WAVES) this.endRift(true, null);
+      if (r.wave + 1 >= r.plan.waves.length) this.endRift(true, null);
       else this.nextRiftWave();
     }
   }
@@ -384,7 +386,14 @@ export class ChefesPart {
     const h = this.p1;
     const s = h.session;
     if (!s) return;
+    if (this.conteudo.modoFenda) {
+      // Fase 38: desafio da semana e Fenda sem fim têm placar e prêmio próprios.
+      if (!won && why) this.toast(why, 'bad', 'todos');
+      this.fimDoModoFenda(won, won ? r.plan.waves.length : Math.max(0, r.wave), Math.max(0, r.left));
+      return;
+    }
     recordRift(s, r.plan.tier, won);
+    this.questEvents({ type: 'rift', tier: r.plan.tier, won });
     if (won) {
       s.wallet += r.plan.reward.brilhos;
       this.grantXp(h, r.plan.reward.xp);
