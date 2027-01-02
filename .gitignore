@@ -19,3 +19,7 @@ __pycache__/
 
 # Referências de arte do dono (imagens geradas, só para consulta): fora do repositório público.
 REFERENCIAS/
+
+# V5: modelos da Tripo (plano gratuito, uso não comercial) e áudio da ElevenLabs.
+# Ficam fora do repositório público; entram só empacotados no .exe, no .apk e no site.
+assets/externos/
