@@ -12,6 +12,8 @@ export function combate2(): SistemaDoJogo<Game> {
     id: 'combate2',
     update(jogo, dt, quadro) {
       const c = jogo.c2;
+      // Fase 31: dentro de uma masmorra, os selvagens e o chefe da sala final andam no chão do espaço.
+      jogo.combat.usarChao(jogo.mapa31?.espaco?.chao ?? null);
       // Numa sala LAN de outra pessoa, quem decide o combate é o anfitrião.
       if (!quadro.jogando || quadro.congelado || jogo.net?.joined) return;
       const realMs = dt * 1000;

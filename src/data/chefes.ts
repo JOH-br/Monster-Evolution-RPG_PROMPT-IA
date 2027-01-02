@@ -12,6 +12,7 @@ import type { ElementId } from './elements';
 import type { WildSpeciesDef, WildSpeciesId } from './wild';
 import type { DefesaGolpe } from '../systems/eventosCombate';
 import type { Arena31Id, MasmorraId } from './lugares31';
+import type { RuneFamily } from './items';
 
 export type ChefeId = 'brumagoa' | 'altaneiro' | 'grilhao' | 'lumiara';
 export const CHEFE_IDS: readonly ChefeId[] = ['brumagoa', 'altaneiro', 'grilhao', 'lumiara'];
@@ -647,3 +648,13 @@ export function statsDoChefe(id: ChefeId, nivel: number): { vida: number; ataque
     defesa: b.defesa + k * CHEFE_CRESCE.defesa,
   };
 }
+
+/** A família da runa do baú de cada masmorra (pelo tema e pelo que a masmorra pede). */
+export const RUNA_DA_MASMORRA: Record<MasmorraId, RuneFamily> = {
+  grutaMusgo: 'runaForca',
+  cavernaCristal: 'runaMare',
+  fornoAntigo: 'runaBrasa',
+  cisternaBrejo: 'runaCasca',
+  fendaVentos: 'runaVento',
+  observatorio: 'runaMente',
+};

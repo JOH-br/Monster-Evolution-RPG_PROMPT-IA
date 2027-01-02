@@ -225,6 +225,25 @@ with sync_playwright() as p:
     check('a barra do chefe some', page.locator('.boss-bar:not(.hidden)').count() == 0)
     page.screenshot(path=str(OUT / 'c6_vitoria.png'))
 
+    # ---- Fases 31 e 32: o Grilhão acorda na sala final do Forno Antigo, no chão do espaço (gancho do MAPA).
+    page.evaluate('window.__mer.clearWilds()')
+    dentro = page.evaluate("window.__mer.mapa31.entrar('masmorra', 'fornoAntigo')")
+    check('entra no Forno Antigo', dentro)
+    time.sleep(0.5)
+    page.evaluate('window.__mer.mapa31.irPara(0, -8)')
+    fim_t = time.time() + 6
+    while time.time() < fim_t and (c2(page)['chefe'] or {}).get('id') != 'grilhao':
+        time.sleep(0.2)
+    ch = c2(page)['chefe']
+    check('o Grilhão acorda na sala final do Forno Antigo', bool(ch) and ch['id'] == 'grilhao', ch and ch['id'])
+    check('o Grilhão fica dentro da sala (coordenadas do espaço)', bool(ch) and abs(ch['x']) < 8 and abs(ch['z'] + 10) < 8, ch and (ch['x'], ch['z']))
+    page.screenshot(path=str(OUT / 'c7_forno.png'))
+    page.evaluate('window.__mer.mapa31.sair()')
+    fim_t = time.time() + 5
+    while time.time() < fim_t and c2(page)['chefe'] is not None:
+        time.sleep(0.2)
+    check('sair da masmorra encerra a luta', c2(page)['chefe'] is None)
+
     # O som (fase 29) e os efeitos escutam ouvirCombate2: a cena tem de publicar cada momento da luta. A marca
     # elemental aqui é posta pelo depurador (não publica); a regra que a publica está em tests/reacoes.test.ts.
     ev = page.evaluate('window.__mer.eventosC2()')

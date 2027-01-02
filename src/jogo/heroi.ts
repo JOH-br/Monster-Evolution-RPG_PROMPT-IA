@@ -66,7 +66,7 @@ export class HeroiPart {
     const tick = stepSurvival(m, env, dt, {
       affinity: effectiveAffinity(s),
       mods: toleranceMods(s),
-      restRegen: h.resting ? REST.regen : 1,
+      restRegen: h.resting ? REST.regen * this.bonusDescansoAqui(h) : 1,
       restDrain: h.resting ? REST.drain : 1,
     });
     if (this.settings.access.assist) {
@@ -229,15 +229,17 @@ export class HeroiPart {
     p.applyBase(bm);
     this.efeitosNoCorpo(h, s);
     p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival) * bm.speed * Math.max(0.5, 1 + (h.mods?.speed ?? 0));
-    p.flightAllowed = this.podeVoar(h, s);
+    p.flightAllowed = this.podeVoar(h, s) && !this.dentroDeEspaco();
     p.flightCapacity = capacidadeFolego(effectiveStats(s).velocidade);
     const x0 = p.x;
     const z0 = p.z;
     const move = still
       ? { x: 0, y: 0, sprint: false, jump: false, fly: false }
       : { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump, fly: !!inp.fly };
-    p.subidaVento = subidaEmPonto(this.world, this.world.config.seed, p.x, p.z, s.clock);
-    p.update(simDt, move, h.rig.yaw, this.world, (x, z, r) => this.grid.resolve(x, z, r));
+    // Fase 31: dentro de um espaço, o chão e as paredes são os dele (e não há vento).
+    const chao = this.chaoDoHeroi(h);
+    p.subidaVento = chao === this.world ? subidaEmPonto(this.world, this.world.config.seed, p.x, p.z, s.clock) : 0;
+    p.update(simDt, move, h.rig.yaw, chao, this.colisaoDoHeroi(h));
     const metres = Math.hypot(p.x - x0, p.z - z0);
     if (h.resting && (metres > 0.02 || move.jump)) {
       h.resting = false;
@@ -260,7 +262,8 @@ export class HeroiPart {
   /** Camera, model pose and name tag of one player (downed players lie on their side). */
   poseHero(this: Game, h: Hero, animDt: number, dt: number): void {
     const p = h.body;
-    h.rig.update(dt, p.x, p.y, p.z, (x, z) => this.world.heightAt(x, z), this.world.waterLevel);
+    const chao = this.chaoDoHeroi(h);
+    h.rig.update(dt, p.x, p.y, p.z, (x, z) => chao.heightAt(x, z), chao.waterLevel);
     const cam = h === this.p1 ? this.gfx.camera : h.camera;
     if (cam) {
       cam.position.set(h.rig.position.x, h.rig.position.y, h.rig.position.z);

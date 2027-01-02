@@ -75,3 +75,25 @@ describe('chefes novos no jogo', () => {
     expect(dentroDaMarca(m, 13, 10 + MEIA_LARGURA_LINHA + 1)).toBe(false);
   });
 });
+
+describe('ganchos do MAPA (fase 31)', () => {
+  it('cada masmorra dá uma runa de nível 2 que existe, e as famílias não se repetem', async () => {
+    const { RUNA_DA_MASMORRA } = await import('../src/data/chefes');
+    const { MASMORRA_IDS } = await import('../src/data/lugares31');
+    const { ITEMS, runeId } = await import('../src/data/items');
+    for (const id of MASMORRA_IDS) expect(ITEMS[runeId(RUNA_DA_MASMORRA[id], 2)], id).toBeDefined();
+    expect(new Set(MASMORRA_IDS.map((id) => RUNA_DA_MASMORRA[id])).size).toBe(MASMORRA_IDS.length);
+  });
+
+  it('os chefes de masmorra ficam na arena que a masmorra reservou (coordenadas do espaço)', async () => {
+    const { MASMORRAS } = await import('../src/data/masmorras');
+    const { ARENAS_31 } = await import('../src/data/lugares31');
+    for (const id of CHEFE_IDS) {
+      const l = CHEFES[id].local;
+      if (l.tipo !== 'masmorra') continue;
+      const arena = MASMORRAS[l.masmorra].arena;
+      expect(arena, id).toBe(CHEFES[id].arenaId);
+      expect(CHEFES[id].posicao, id).toEqual(expect.objectContaining({ x: ARENAS_31[arena!].x, z: ARENAS_31[arena!].z }));
+    }
+  });
+});

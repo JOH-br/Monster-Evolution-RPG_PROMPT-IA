@@ -2,12 +2,13 @@ import type { Telegraph } from '../systems/boss';
 import * as THREE from 'three';
 import { ELEMENTS } from '../data/elements';
 import { BOSSES, CREATURES, type CreatureId } from '../data/bosses';
-import { CHEFE_IDS, CHEFES, type ChefeId } from '../data/chefes';
+import { CHEFE_IDS, CHEFES, RUNA_DA_MASMORRA, type ChefeId } from '../data/chefes';
 import { JANELAS, passoDe } from '../data/combate2';
 import { PAPEIS, type PapelId } from '../data/papeis';
 import { INVESTIDA, type SpellDef } from '../data/spells';
 import { GEAR_BAG, RARITIES } from '../data/gear';
 import type { MasmorraId } from '../data/lugares31';
+import { runeId, type ItemId } from '../data/items';
 import { MAX_WILDS, sizeOf } from '../combatScene';
 import { CenaChefeNovo } from '../render/chefesNovos';
 import { SculptCreature } from '../render/sculpt/sculptCreature';
@@ -347,9 +348,9 @@ export class Combate2Part {
     const m = this.membroC2(w.id);
     if (res.postura > 0 && m?.postura)
       golpeNoEscudeiro(m, w, { x: w.x + Math.sin(w.facing), z: w.z + Math.cos(w.facing) }, { postura: res.postura }, c.relogio);
-    const y = this.world.heightAt(w.x, w.z) + 2.4 * CREATURES[w.species].size;
+    const y = this.combat.alturaDoChao(w.x, w.z) + 2.4 * CREATURES[w.species].size;
     this.overlay.float(`${res.reacao.nome}!`, 'float-combo', w.x, y, w.z, 1.2);
-    this.combat.effects.ring(w.x, this.world.heightAt(w.x, w.z) + 0.2, w.z, Math.max(2, res.reacao.area?.raio ?? 2.5), res.reacao.cor, 0.6);
+    this.combat.effects.ring(w.x, this.combat.alturaDoChao(w.x, w.z) + 0.2, w.z, Math.max(2, res.reacao.area?.raio ?? 2.5), res.reacao.cor, 0.6);
     c.hitstopAte = Math.max(c.hitstopAte, c.real + 70);
     c.contagem.reacoes++;
     c.ultimaReacao = res.reacao.id;
@@ -367,7 +368,7 @@ export class Combate2Part {
     const g = c.golpeAtual;
     c.golpeAtual = null;
     c.golpeados.add(w.id);
-    const y = this.world.heightAt(w.x, w.z) + 1.8 * sizeOf(w);
+    const y = this.combat.alturaDoChao(w.x, w.z) + 1.8 * sizeOf(w);
     const n = c.chefe;
     if (n && n.wildId === w.id) {
       n.ultimo = by;
@@ -448,7 +449,7 @@ export class Combate2Part {
       const a = (i / extra) * Math.PI * 2 + this.hitRng();
       const x = w.x + Math.cos(a) * 2.6;
       const z = w.z + Math.sin(a) * 2.6;
-      if (this.world.heightAt(x, z) < this.world.waterLevel + 0.1) continue;
+      if (this.combat.alturaDoChao(x, z) < this.world.waterLevel + 0.1) continue;
       grupo.push(this.combat.spawn(w.species, w.level, x, z));
     }
     if (grupo.length > 1) this.formarBandoC2(grupo, papeis);
@@ -499,7 +500,7 @@ export class Combate2Part {
         if (e.tipo !== 'papel' || e.ator.lado !== 'selvagem') continue;
         const w = por.get(e.ator.id);
         if (!w) continue;
-        const y = this.world.heightAt(w.x, w.z) + 2 * sizeOf(w);
+        const y = this.combat.alturaDoChao(w.x, w.z) + 2 * sizeOf(w);
         if (e.acao === 'cura') this.overlay.float('✚ cura', 'float-heal', w.x, y, w.z, 0.8);
         else if (e.acao === 'curaInterrompida') this.overlay.float('cura interrompida', 'float-miss', w.x, y, w.z, 0.8);
         else if (e.acao === 'ordem') this.overlay.float('♛ Ao ataque!', 'float-bad', w.x, y, w.z, 0.9);
@@ -509,7 +510,7 @@ export class Combate2Part {
       for (const imp of r.impactos) {
         const de = por.get(imp.de);
         const h = this.players.find((o) => this.standing(o) && Math.hypot(o.body.x - imp.x, o.body.z - imp.z) < 1.6);
-        this.combat.effects.burst(imp.x, this.world.heightAt(imp.x, imp.z) + 0.8, imp.z, 0xffb347, 0.6);
+        this.combat.effects.burst(imp.x, this.combat.alturaDoChao(imp.x, imp.z) + 0.8, imp.z, 0xffb347, 0.6);
         if (!h || !de) continue;
         this.onBite(h, de, imp.dano, {
           deLonge: true,
@@ -517,7 +518,7 @@ export class Combate2Part {
             c.contagem.disparosAparados++;
             if (de.mode === 'morto') return;
             this.combat.hit(de, rollHit(danoDevolvido(imp), de.defense * 0.5, 1, 0, this.hitRng), { fromX: h.body.x, fromZ: h.body.z, knock: 3 }, h.index);
-            this.overlay.float('Devolvido!', 'float-crit', de.x, this.world.heightAt(de.x, de.z) + 2, de.z, 0.9);
+            this.overlay.float('Devolvido!', 'float-crit', de.x, this.combat.alturaDoChao(de.x, de.z) + 2, de.z, 0.9);
           },
         });
       }
@@ -593,14 +594,29 @@ export class Combate2Part {
     return this.acordarChefeNovo(id, x, z);
   }
 
-  /** As arenas do mundo (pântano e planalto): entrar acorda o chefe, se ele ainda não foi vencido. */
+  /**
+   * O prêmio de combate no baú de cada masmorra (gancho do MAPA em `recompensaDaMasmorra`): uma runa de nível 2
+   * da família da masmorra, para o equipamento de quem chega à sala final.
+   */
+  premioDeCombateDaMasmorra(this: Game, id: MasmorraId): ReadonlyArray<{ item: ItemId; qtd: number }> {
+    return [{ item: runeId(RUNA_DA_MASMORRA[id], 2), qtd: 1 }];
+  }
+
+  /**
+   * As arenas reservadas pelo MAPA: as do mundo (pântano e planalto) e as salas finais das masmorras (Forno Antigo
+   * e Observatório, em coordenadas do espaço). Entrar acorda o chefe, se ele ainda não foi vencido.
+   */
   vigiarArenasC2(this: Game): void {
     const s = this.p1.session;
     if (!s || this.c2.chefe || this.fight || this.rift || this.mode !== 'playing') return;
     const p = this.p1.body;
+    const espaco = this.mapa31?.espaco ?? null;
+    const masmorra = espaco?.masmorra?.id ?? null;
     for (const id of CHEFE_IDS) {
       const def = CHEFES[id];
-      if (def.local.tipo !== 'bioma' || (s.world.chefes[id] ?? 0) > 0) continue;
+      if ((s.world.chefes[id] ?? 0) > 0) continue;
+      const aqui = def.local.tipo === 'bioma' ? !espaco : def.local.masmorra === masmorra;
+      if (!aqui) continue;
       const d = Math.hypot(p.x - def.posicao.x, p.z - def.posicao.z);
       if (d > def.arena + 12) this.c2.avisados.delete(id);
       if (d > def.arena * 0.7) continue;
@@ -630,9 +646,9 @@ export class Combate2Part {
         this.toast(`${def.nome} — fase ${e.fase + 1}: ${def.fases[e.fase].nome}!`, 'warn');
         this.audio.setBattle(def.musica, e.fase);
         this.audio.growl();
-        if (w) this.overlay.float('RUGIDO!', 'float-crit', w.x, this.world.heightAt(w.x, w.z) + 4, w.z, 1.4);
+        if (w) this.overlay.float('RUGIDO!', 'float-crit', w.x, this.combat.alturaDoChao(w.x, w.z) + 4, w.z, 1.4);
       } else if (e.acao === 'escondeu') this.toast(`${def.nome} sumiu na névoa. O bote só se evita com esquiva!`, 'warn');
-      else if (e.acao === 'revelou' && w) this.overlay.float('Revelada!', 'float-good', w.x, this.world.heightAt(w.x, w.z) + 3, w.z, 1);
+      else if (e.acao === 'revelou' && w) this.overlay.float('Revelada!', 'float-good', w.x, this.combat.alturaDoChao(w.x, w.z) + 3, w.z, 1);
       else if (e.acao === 'voou') this.toast(`${def.nome} levantou voo. Esquive o mergulho na hora certa para cravá-lo no chão.`, 'warn');
       else if (e.acao === 'cravou') this.toast(`${def.nome} cravou no chão!`, 'good');
       else if (e.acao === 'escudo') this.toast('Escudo de luz: só uma reação elemental o quebra.', 'warn');
@@ -694,7 +710,7 @@ export class Combate2Part {
   /** Um acerto de golpe do chefe novo: quem está na marca se defende (aparar, esquivar) e a luta responde. */
   impactoDoChefeNovo(this: Game, n: LutaNova, w: WildState, imp: Parameters<typeof responderImpacto>[1]): void {
     const m = n.marca ?? marcaDoGolpe(imp.golpe, w, this.p1.body);
-    const y = this.world.heightAt(m.x, m.z);
+    const y = this.combat.alturaDoChao(m.x, m.z);
     this.combat.effects.ring(m.x, y + 0.2, m.z, m.forma === 'linha' ? 1.6 : m.alcance, 0xffffff, 0.35);
     for (const h of this.players) {
       if (!this.standing(h) || !dentroDaMarca(m, h.body.x, h.body.z)) continue;
@@ -702,7 +718,7 @@ export class Combate2Part {
       const resp = responderImpacto(n.luta, imp, d.resultado);
       this.eventosDoChefeNovo(resp.eventos);
       if (resp.refletido > 0) {
-        this.overlay.float(`-${Math.round(resp.refletido)} devolvido`, 'float-crit', w.x, this.world.heightAt(w.x, w.z) + 3, w.z, 1);
+        this.overlay.float(`-${Math.round(resp.refletido)} devolvido`, 'float-crit', w.x, this.combat.alturaDoChao(w.x, w.z) + 3, w.z, 1);
         w.hp = Math.max(1, Math.min(w.hp, n.luta.vida));
       }
       if (d.danoMult > 0) this.onBite(h, w, imp.dano * d.danoMult, { resolvido: true });
@@ -713,7 +729,7 @@ export class Combate2Part {
   verChefeNovo(this: Game, n: LutaNova, w: WildState): void {
     const l = n.luta;
     const model = this.combat.modelOf(w.id);
-    const gy = this.world.heightAt(w.x, w.z);
+    const gy = this.combat.alturaDoChao(w.x, w.z);
     const alto = l.voo.noAr ? 6 : 0;
     if (model) {
       model.root.position.y = gy + alto;
@@ -722,14 +738,14 @@ export class Combate2Part {
     n.cena.atualizar({
       cx: n.cx,
       cz: n.cz,
-      y: this.world.heightAt(n.cx, n.cz),
+      y: this.combat.alturaDoChao(n.cx, n.cz),
       chefe: { x: w.x, y: gy + alto + 1.2 * CREATURES[w.species].size, z: w.z },
       nevoa: l.nevoa.ativa,
       escudo: l.escudo.ativo,
       ms: l.tempo,
     });
     const g = l.golpe ? golpeDe(l, l.golpe.id) : null;
-    n.cena.marcar(n.marca, g?.defesa ?? 'area', this.world.heightAt(n.marca?.x ?? w.x, n.marca?.z ?? w.z), l.golpe ? 1 - l.golpe.falta / n.avisoMs : 0);
+    n.cena.marcar(n.marca, g?.defesa ?? 'area', this.combat.alturaDoChao(n.marca?.x ?? w.x, n.marca?.z ?? w.z), l.golpe ? 1 - l.golpe.falta / n.avisoMs : 0);
     // Reflexos da Lumiara: cópias translúcidas em volta, girando.
     const quer = l.espelhos.copias;
     while (n.reflexos.length < quer && model?.currentGenome) {
@@ -761,7 +777,7 @@ export class Combate2Part {
       const pos = this.reflexosC2(n, w);
       n.reflexos.forEach((r, i) => {
         const p = pos[i + 1];
-        r.root.position.set(p.x, this.world.heightAt(p.x, p.z), p.z);
+        r.root.position.set(p.x, this.combat.alturaDoChao(p.x, p.z), p.z);
         r.root.rotation.y = w.facing;
         r.animate(0.016, { speedNorm: 0, grounded: true, swimming: false, landed: false, far: false, look: null, mood: 'bravo' });
       });
@@ -832,7 +848,7 @@ export class Combate2Part {
     h.model.celebrate();
     this.grantXp(h, xp);
     this.toast(`${this.who(h)}☠ Vitória sobre ${def.nome}${primeira ? '' : ' (de novo)'}: ${got.join(', ')}`, 'good', null, true);
-    this.overlay.float(`+${xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 3, w.z, 1.6);
+    this.overlay.float(`+${xp} XP`, 'float-good', w.x, this.combat.alturaDoChao(w.x, w.z) + 3, w.z, 1.6);
     this.saveNow();
     return true;
   }

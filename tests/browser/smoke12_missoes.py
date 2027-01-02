@@ -112,7 +112,8 @@ with sync_playwright() as p:
     check("detail shows progress", "Pronto" in page.inner_text(".quest-detail"))
     page.screenshot(path=str(OUT / "q2_journal.png"))
     page.click("[data-tab=bestiario]"); time.sleep(0.2)
-    check("bestiary lists every wild species (3)", page.locator(".beast[data-beast]").count() == 3, page.locator(".beast").count())
+    # Fase 31: as 3 espécies da v1 e as 4 do pântano e do planalto.
+    check("bestiary lists every wild species (7)", page.locator(".beast[data-beast]").count() == 7, page.locator(".beast").count())
     page.click("[data-tab=conquistas]"); time.sleep(0.2)
     check("journal tab sums up the achievements", page.locator("[data-action=abrir-conquistas]").count() == 1 and "conquistas" in page.inner_text(".ach-journal"))
     page.click("[data-tab=aldeias]"); time.sleep(0.2)

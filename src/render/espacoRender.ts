@@ -93,7 +93,8 @@ export class MasmorraView {
             const n = m.def.grade[j + dj]?.[i + di];
             return n !== undefined && n !== '#';
           });
-          if (vizinha) paredes.push({ x: p.x, y: 1.5, z: p.z });
+          // Parede baixa (2 m): a câmera de cima vê o jogador e as peças por cima dela.
+          if (vizinha) paredes.push({ x: p.x, y: 1, z: p.z });
           continue;
         }
         if (c === '~') fundo.push({ x: p.x, y: ALTURA_FOSSO - 0.1, z: p.z });
@@ -102,7 +103,7 @@ export class MasmorraView {
       }
     }
     this.group.add(caixas(chao, L, 0.2, L, lambert(tema.chao)));
-    this.group.add(caixas(paredes, L, 3, L, lambert(tema.parede)));
+    this.group.add(caixas(paredes, L, 2, L, lambert(tema.parede)));
     if (fundo.length) this.group.add(caixas(fundo, L, 0.2, L, lambert(m.def.tema === 'pantano' ? 0x2f4f4a : 0x1a1410)));
     // Blocos: uma malha por bloco (eles andam).
     for (let b = 0; b < m.blocos.length; b++) {
@@ -143,16 +144,16 @@ export class MasmorraView {
       case 'D':
         tipo = 'D';
         k = achar(this.m.pecas.portas);
-        g.add(new THREE.Mesh(new THREE.BoxGeometry(L, 3, L * 0.4), lambert(0x6b4a30)));
-        g.children[0].position.y = 1.5;
+        g.add(new THREE.Mesh(new THREE.BoxGeometry(L, 2.2, L * 0.4), lambert(0x6b4a30)));
+        g.children[0].position.y = 1.1;
         break;
       case 'G':
       case 'V': {
         tipo = 'G';
         k = j * this.m.W + i;
         const mat = c === 'G' ? lambert(0xbfe6ff, 0x203040, { transparent: true, opacity: 0.8 }) : lambert(0x4f7a2a);
-        const mesh = new THREE.Mesh(c === 'G' ? new THREE.BoxGeometry(L, 2.8, L) : new THREE.IcosahedronGeometry(L * 0.62, 1), mat);
-        mesh.position.y = c === 'G' ? 1.4 : 1.1;
+        const mesh = new THREE.Mesh(c === 'G' ? new THREE.BoxGeometry(L, 2, L) : new THREE.IcosahedronGeometry(L * 0.62, 1), mat);
+        mesh.position.y = c === 'G' ? 1 : 1.1;
         g.add(mesh);
         break;
       }
@@ -363,22 +364,170 @@ export function montarToca(t: TocaState, grade: GradeEspaco): THREE.Group {
     const a = centroDoLadrilho(grade, cel[0].i + 1, cel[0].j + 1);
     const cx = a.x + (w - 1) / 2;
     const cz = a.z + (d - 1) / 2;
-    const altura = def.camada === 'tapete' ? 0.03 : def.camada === 'parede' ? 0.8 : def.id.startsWith('cama') ? 0.45 : 0.8;
-    const y = def.camada === 'parede' ? 1.6 : altura / 2;
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, altura, def.camada === 'parede' ? 0.2 : d * 0.9), lambert(def.cor, def.luz ? def.cor : 0));
-    if (def.camada === 'parede' && c.rot) mesh.rotation.y = Math.PI / 2;
-    mesh.position.set(cx, y, cz);
-    mesh.castShadow = def.camada !== 'tapete';
-    mesh.receiveShadow = true;
-    mesh.name = `peca-${def.id}`;
-    g.add(mesh);
+    const peca = formaDaPeca(def.id, def.cor, w, d);
+    peca.position.set(cx, 0, cz);
+    // Peça de parede: encostada na parede mais perto, virada para dentro.
+    if (def.camada === 'parede') {
+      const ci = cel[0].i;
+      const cj = cel[0].j;
+      if (cj === 0) peca.position.z = cz - 0.4;
+      else if (cj + d >= TOCA_H) {
+        peca.position.z = cz + 0.4;
+        peca.rotation.y = Math.PI;
+      } else if (ci === 0) {
+        peca.position.x = cx - 0.4;
+        peca.rotation.y = Math.PI / 2;
+      } else {
+        peca.position.x = cx + 0.4;
+        peca.rotation.y = -Math.PI / 2;
+      }
+    }
+    peca.name = `peca-${def.id}`;
+    g.add(peca);
     if (def.luz && luzes < 3) {
       const l = new THREE.PointLight(def.cor, 4, 6, 1.8);
-      l.position.set(cx, y + 0.8, cz);
+      l.position.set(cx, 1.6, cz);
       g.add(l);
       luzes++;
     }
   }
   g.add(new THREE.AmbientLight(0xffe6c8, 0.5));
+  return g;
+}
+
+/**
+ * Forma de cada peça da Toca (fase 31): cada uma com silhueta própria, feita de poucas primitivas.
+ * `w` e `d`: tamanho já girado, em ladrilhos de 1 m. A origem é o centro da peça, no chão.
+ */
+export function formaDaPeca(id: string, cor: number, w: number, d: number): THREE.Group {
+  const g = new THREE.Group();
+  const mat = lambert(cor);
+  const escuro = lambert(new THREE.Color(cor).multiplyScalar(0.62).getHex());
+  const brilho = lambert(cor, cor);
+  const madeira = lambert(0x7a5434);
+  const pedra = lambert(0x8a8478);
+  const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, sombra = true): THREE.Mesh => {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = sombra;
+    mesh.receiveShadow = true;
+    g.add(mesh);
+    return mesh;
+  };
+  const W = w * 0.9;
+  const D = d * 0.9;
+  switch (id) {
+    case 'camaPalha':
+    case 'camaPeles': {
+      add(new THREE.BoxGeometry(W, 0.3, D), madeira, 0, 0.15, 0);
+      add(new THREE.BoxGeometry(W * 0.94, 0.18, D * 0.94), mat, 0, 0.38, 0);
+      const longo = D >= W;
+      add(new THREE.BoxGeometry(longo ? W * 0.7 : 0.35, 0.16, longo ? 0.35 : D * 0.7), lambert(0xf0e6d0), longo ? 0 : -W / 2 + 0.3, 0.52, longo ? -D / 2 + 0.3 : 0);
+      if (id === 'camaPeles') add(new THREE.BoxGeometry(W * 0.96, 0.06, D * 0.5), escuro, 0, 0.5, D * 0.2);
+      break;
+    }
+    case 'tapeteFibra':
+    case 'tapeteCouro': {
+      const t = add(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 20), mat, 0, 0.02, 0, false);
+      t.scale.set(W, 1, D);
+      const borda = add(new THREE.TorusGeometry(0.47, 0.025, 4, 24), escuro, 0, 0.045, 0, false);
+      borda.rotation.x = -Math.PI / 2;
+      borda.scale.set(W, D, 1);
+      break;
+    }
+    case 'bauMadeira':
+      add(new THREE.BoxGeometry(W, 0.55, D * 0.8), madeira, 0, 0.28, 0);
+      add(new THREE.BoxGeometry(W * 1.02, 0.14, D * 0.84), mat, 0, 0.6, 0);
+      add(new THREE.BoxGeometry(0.16, 0.2, 0.06), lambert(0xd8b050), 0, 0.5, D * 0.42);
+      break;
+    case 'mesaPedra': {
+      add(new THREE.BoxGeometry(W, 0.14, D), pedra, 0, 0.72, 0);
+      for (const [sx, sz] of [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ])
+        add(new THREE.BoxGeometry(0.14, 0.66, 0.14), pedra, sx * (W / 2 - 0.15), 0.33, sz * (D / 2 - 0.15));
+      break;
+    }
+    case 'banquinho':
+      add(new THREE.CylinderGeometry(0.28, 0.24, 0.42, 10), mat, 0, 0.21, 0);
+      break;
+    case 'fogareiro':
+      add(new THREE.CylinderGeometry(0.42, 0.48, 0.3, 10), pedra, 0, 0.15, 0);
+      add(new THREE.ConeGeometry(0.22, 0.55, 7), brilho, 0, 0.55, 0, false);
+      add(new THREE.ConeGeometry(0.12, 0.35, 6), lambert(0xffe08a, 0xffc040), 0.1, 0.5, 0.06, false);
+      break;
+    case 'lanternaAmbar':
+      add(new THREE.CylinderGeometry(0.05, 0.07, 1.3, 6), madeira, 0, 0.65, 0);
+      add(new THREE.SphereGeometry(0.2, 10, 8), brilho, 0, 1.42, 0, false);
+      break;
+    case 'cristalLuz':
+    case 'pedraEstelar': {
+      add(new THREE.CylinderGeometry(0.3, 0.36, 0.2, 8), pedra, 0, 0.1, 0);
+      const k = add(id === 'cristalLuz' ? new THREE.OctahedronGeometry(0.3) : new THREE.DodecahedronGeometry(0.3), brilho, 0, 0.6, 0, false);
+      k.scale.y = id === 'cristalLuz' ? 1.7 : 1;
+      break;
+    }
+    case 'vasoErvas':
+      add(new THREE.CylinderGeometry(0.24, 0.18, 0.4, 10), lambert(0xa85a3a), 0, 0.2, 0);
+      add(new THREE.IcosahedronGeometry(0.32, 0), mat, 0, 0.62, 0);
+      add(new THREE.IcosahedronGeometry(0.2, 0), escuro, 0.16, 0.78, 0.05);
+      break;
+    case 'estanteRaiz': {
+      add(new THREE.BoxGeometry(W, 1.7, D * 0.7), madeira, 0, 0.85, 0);
+      for (let k = 0; k < 3; k++) add(new THREE.BoxGeometry(W * 0.86, 0.3, 0.1), mat, 0, 0.35 + k * 0.5, D * 0.35);
+      break;
+    }
+    case 'cataVento': {
+      add(new THREE.CylinderGeometry(0.05, 0.06, 1.5, 6), madeira, 0, 0.75, 0);
+      for (let k = 0; k < 4; k++) {
+        const pa = add(new THREE.BoxGeometry(0.5, 0.12, 0.02), mat, 0, 1.5, 0.05, false);
+        pa.rotation.z = (k * Math.PI) / 2;
+        pa.position.x = Math.cos((k * Math.PI) / 2) * 0.24;
+        pa.position.y = 1.5 + Math.sin((k * Math.PI) / 2) * 0.24;
+      }
+      break;
+    }
+    case 'ninhoVazio': {
+      const n = add(new THREE.TorusGeometry(0.34, 0.14, 6, 12), mat, 0, 0.14, 0);
+      n.rotation.x = -Math.PI / 2;
+      break;
+    }
+    case 'estatuaMusgo':
+      add(new THREE.BoxGeometry(0.6, 0.3, 0.6), pedra, 0, 0.15, 0);
+      add(new THREE.SphereGeometry(0.34, 10, 8), mat, 0, 0.62, 0);
+      add(new THREE.SphereGeometry(0.22, 10, 8), mat, 0, 1.05, 0);
+      add(new THREE.SphereGeometry(0.06, 6, 4), lambert(0x1a1a1a), -0.08, 1.1, 0.19, false);
+      add(new THREE.SphereGeometry(0.06, 6, 4), lambert(0x1a1a1a), 0.08, 1.1, 0.19, false);
+      break;
+    case 'globoEstelar':
+      add(new THREE.CylinderGeometry(0.08, 0.22, 0.7, 8), madeira, 0, 0.35, 0);
+      add(new THREE.SphereGeometry(0.3, 14, 10), brilho, 0, 0.95, 0, false);
+      break;
+    case 'cortinaJuncos':
+      add(new THREE.BoxGeometry(W, 1.6, 0.06), mat, 0, 1.3, 0);
+      add(new THREE.CylinderGeometry(0.03, 0.03, W * 1.05, 6).rotateZ(Math.PI / 2), madeira, 0, 2.12, 0);
+      break;
+    case 'espelhoAreia': {
+      const e = add(new THREE.CircleGeometry(0.4, 18), lambert(0xd8e8f0, 0x304050), 0, 1.5, 0.03, false);
+      e.scale.y = 1.3;
+      const moldura = add(new THREE.TorusGeometry(0.42, 0.05, 5, 18), mat, 0, 1.5, 0.02, false);
+      moldura.scale.y = 1.3;
+      break;
+    }
+    case 'mapaParede':
+      add(new THREE.BoxGeometry(W * 0.9, 0.8, 0.03), lambert(0xe8d8b0), 0, 1.5, 0.02, false);
+      add(new THREE.BoxGeometry(W * 0.3, 0.2, 0.035), mat, -W * 0.15, 1.6, 0.03, false);
+      break;
+    default:
+      if (id.startsWith('trofeu')) {
+        add(new THREE.CylinderGeometry(0.3, 0.36, 0.6, 8), pedra, 0, 0.3, 0);
+        const t = add(new THREE.IcosahedronGeometry(0.26, 0), brilho, 0, 0.88, 0);
+        t.rotation.set(0.4, 0.6, 0);
+        add(new THREE.TorusGeometry(0.3, 0.03, 4, 16).rotateX(Math.PI / 2), lambert(0xd8b050), 0, 0.62, 0, false);
+      } else add(new THREE.BoxGeometry(W, 0.8, D), mat, 0, 0.4, 0);
+  }
   return g;
 }

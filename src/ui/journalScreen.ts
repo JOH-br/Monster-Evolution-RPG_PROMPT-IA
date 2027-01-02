@@ -8,6 +8,7 @@ import { elementMultiplier } from '../systems/combat';
 import { activeQuests, giverName, progressText, questBlock, questDef, turnInOf } from '../systems/quests';
 import type { Session } from '../systems/session';
 import { BIOMES } from '../world/biomes';
+import { BIOMAS } from '../world/regioes';
 import { el, Screen } from './dom';
 
 export type JournalTab = 'missoes' | 'bestiario' | 'conquistas' | 'aldeias';
@@ -202,13 +203,13 @@ export class JournalScreen extends Screen {
         const d = WILD_SPECIES[id];
         const seen = s.world.seen.includes(id);
         const kills = s.kills[id] ?? 0;
-        if (!seen) return el('div', { class: 'beast unknown', 'data-beast': id }, el('strong', {}, '???'), el('small', {}, `Vive em: ${BIOMES[d.biome].name}`));
+        if (!seen) return el('div', { class: 'beast unknown', 'data-beast': id }, el('strong', {}, '???'), el('small', {}, `Vive em: ${BIOMAS[d.biome].name}`));
         const weak = Object.keys(ELEMENTS).filter((e) => elementMultiplier(e as keyof typeof ELEMENTS, d.element) > 1);
         return el(
           'div',
           { class: 'beast', 'data-beast': id },
           el('strong', {}, d.name),
-          el('small', {}, `${BIOMES[d.biome].name} · ${ELEMENTS[d.element].name} · ${d.temperament === 'agressivo' ? 'agressivo' : 'só revida'}`),
+          el('small', {}, `${BIOMAS[d.biome].name} · ${ELEMENTS[d.element].name} · ${d.temperament === 'agressivo' ? 'agressivo' : 'só revida'}`),
           el('small', {}, `Fraco contra: ${weak.map((e) => ELEMENTS[e as keyof typeof ELEMENTS].name).join(', ') || '—'}`),
           el('small', {}, `Derrotados: ${kills}`),
           kills

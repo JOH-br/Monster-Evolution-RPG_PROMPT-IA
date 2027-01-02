@@ -413,7 +413,7 @@ Testes automáticos (já passam):
 - `tests/masmorra.test.ts`: as 6 masmorras têm solução e nenhuma se resolve pulando o quebra-cabeça; placas, alavancas em sequência, blocos empurrados e cargas de elemento.
 - `tests/toca.test.ts`: regras de decoração, conforto, custo e requisito; a Toca vai no save; um save antigo abre com o jogador no mesmo lugar e a Toca nova.
 
-Smoke headless: `tools/smokes/smoke_mundo.py`, contra a página `mundo.html`. Resultado: 19 de 19 passaram.
+Smoke headless: `tests/browser/smoke31_voo.py` (antes em `tools/smokes/`), contra a página `mundo.html` do build de teste. Resultado: 19 de 19 passaram.
 - O teste roda no Chrome headless com a GPU real (ANGLE Direct3D 11, Intel Iris Xe), em 1366 × 768, na qualidade Média.
 - Ele voa 2,4 km a 30 m/s pelos 5 biomas.
 - Também roda a solução das 6 masmorras, abre 2 casas e a Toca, e leva o jogo real ao pântano, ao planalto e ao anel norte.
@@ -434,26 +434,38 @@ Medições (placa de referência, qualidade Média):
 | Geometrias no pico (voo) | 66 | — |
 | Chamadas numa masmorra, numa casa, na Toca | até 24 | — |
 
-Roteiro no jogo (depende da ligação ao `game.ts`, ainda não feita):
+Fase 31 no jogo (onda de integração): smoke `tests/browser/smoke31_mapa.py`, no jogo de verdade pelo `window.__mer.mapa31`, roda com e sem GPU.
+- Ele anda com o corpo do jogador (entrada, colisão, empurrão de bloco) e usa as peças pela mesma interação da tecla E.
+- Resultado: 30 de 30 passaram depois de juntar o SOM e o CONTEÚDO. Fotos na pasta de saída: `pantano.png`, `planalto.png`, `grutaMusgo_*.png`, `fornoAntigo_*.png`, `cavernaCristal_poco.png`, `toca_tela.png`, `toca_sala.png`, `meteoro.png` e `casa.png`.
 
-- [ ] No Brejo das Brumas (leste), a neblina fecha a vista e fica mais densa à noite; há árvores mortas, cogumelos, juncos e poças que dá para atravessar nadando. O HUD diz "Brejo das Brumas".
-- [ ] No Planalto dos Ventos (oeste), os terraços sobem até cerca de 24 m sem parede impossível; o vento empurra mais forte e ajuda o voo. O HUD diz "Planalto dos Ventos".
+Roteiro no jogo. [x] = conferido pelo smoke no jogo; [ ] = falta o dono jogar.
+
+- [x] No pântano o HUD diz "Brejo das Brumas" e a névoa fecha a vista (neblina até cerca de 120 m); no planalto, "Planalto dos Ventos", sem névoa (cerca de 220 m).
+- [ ] A neblina do brejo fica mais densa à noite; as poças dá para atravessar nadando; no planalto o vento ajuda o voo.
 - [ ] Os totens Brejo das Brumas e Planalto dos Ventos acendem e entram na viagem (12 totens).
-- [ ] Cada masmorra se resolve só com o que tem dentro.
+- [x] A Gruta do Musgo (31 passos) e o Forno Antigo (49 passos, fontes de fogo e terra e alavancas em sequência) se resolvem dentro do jogo, andando e apertando Interagir. Elas ficam concluídas no save.
+- [ ] As outras 4 masmorras jogadas à mão (o resolvedor e a página `mundo.html` já provam que têm solução).
   - Placa solta volta a fechar a porta.
   - Alavanca fora de ordem reinicia a sequência.
   - Bloco empurrado para a parede não se perde.
-- [ ] Sair e entrar de novo numa masmorra feita abre todas as portas; o baú dá o prêmio uma vez só.
-- [ ] Cada casa das aldeias abre um interior diferente, com cama e fonte de calor do bioma.
-- [ ] Na Toca, uma peça não entra sobre outra, na porta ou num lugar que tranque um móvel. A decoração volta igual depois de salvar e carregar.
-- [ ] Numa noite de chuva de meteoros, riscos cruzam o céu das 21 h às 3 h, e no dia seguinte há veio de minério estelar em terra seca.
-- [ ] Um bando de uma espécie vizinha cruza a borda de um bioma durante o dia; um ninho ativo tem guardião e um ovo por ciclo.
+- [x] Sair da masmorra devolve o jogador à porta, com céu, neblina e mundo de volta.
+- [x] Dentro de um espaço, `jogo.espacoAtual` diz o tipo e o id (o som lê daqui); fora, fica vazio.
+- [x] O salão das raízes (Gruta do Musgo) e o poço de cristal (Caverna Cristalina) abrem as páginas de lore deles no diário.
+- [ ] Entrar de novo numa masmorra feita abre todas as portas; o baú dá o prêmio uma vez só.
+- [x] Uma casa da aldeia abre o interior e sai de volta.
+- [ ] Cada casa das aldeias tem um interior diferente, com cama e fonte de calor do bioma.
+- [x] Na Toca, Interagir abre a tela de decoração. Duas peças postas pela tela voltam iguais depois de salvar, recarregar a página e continuar.
+- [ ] Na Toca, a tela recusa uma peça sobre outra, na porta ou num lugar que tranque um móvel, com o motivo escrito.
+- [x] Numa noite de chuva de meteoros fica veio de Minério Estelar em terra seca. Minerar dá o minério, e o veio minerado some.
+- [ ] Os riscos dos meteoros cruzam o céu das 21 h às 3 h.
+- [ ] Um bando de uma espécie vizinha cruza a borda de um bioma durante o dia (aviso na tela).
+- [x] Um ninho ativo tem um guardião; afastado o guardião, o ovo sai uma vez por ciclo.
+- [ ] Descansar na Toca cura mais, conforme o conforto mostrado na tela.
 
-Pendente (não feito nesta passada):
-- A ligação ao `game.ts`, que está sendo dividido por outro agente. A lista de chamadas está na seção 11 do plano.
-- A arte final das peças da Toca, dos móveis e dos 4 selvagens novos, a cargo do agente ARTE.
-- Os chefes das 4 arenas reservadas, a cargo do agente RPG.
-- O som dos biomas novos, a cargo do agente SOM.
+Pendente:
+- A arte final das peças da Toca, dos móveis e dos 4 selvagens novos, a cargo do agente ARTE. Hoje as peças são formas simples, cada uma com silhueta própria.
+- Os chefes das 4 arenas reservadas, a cargo do agente RPG. Gancho para o baú: `recompensaDaMasmorra`.
+- O som dos biomas novos, a cargo do agente SOM (ele lê `jogo.espacoAtual` para o som de dentro).
 
 ## V4: rostos únicos e modelos GLB das 5 bases (fases 25 e 26, ARTE)
 

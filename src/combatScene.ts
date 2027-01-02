@@ -25,6 +25,7 @@ import {
   type SpawnGround,
   type WildContext,
   type WildState,
+  type WildGround,
 } from './systems/wild';
 import { CHEFES, isChefeId } from './data/chefes';
 import { montarRosto } from './render/chefesNovos';
@@ -134,13 +135,44 @@ export class CombatScene {
   levelBonus = 0;
   spawnPaused = false;
 
+  /** O chão de agora: o do mundo, ou o de um espaço interno (masmorra) enquanto o herói está dentro. */
+  private ground: SpawnGround;
+  private chaoAtual: WildGround | null = null;
+
   constructor(
-    private readonly ground: SpawnGround,
+    private readonly mundo: SpawnGround,
     private readonly overlay: WorldOverlay,
     private readonly safe: { x: number; z: number },
     private readonly hooks: CombatHooks,
   ) {
+    this.ground = mundo;
     this.group.add(this.effects.group);
+  }
+
+  /**
+   * Fases 31 e 32: dentro de uma masmorra os selvagens (e o chefe da sala final) andam no chão e batem nas paredes
+   * do espaço (`jogo.mapa31.espaco.chao`); null volta ao mundo. O bioma de nascer continua o do mundo.
+   */
+  usarChao(chao: (WildGround & { slopeAt(x: number, z: number): number }) | null): void {
+    if (chao === this.chaoAtual) return;
+    this.chaoAtual = chao;
+    const m = this.mundo;
+    this.ground = chao
+      ? {
+          heightAt: (x, z) => chao.heightAt(x, z),
+          slopeAt: (x, z) => chao.slopeAt(x, z),
+          waterLevel: chao.waterLevel,
+          limit: chao.limit,
+          resolve: (x, z, r) => chao.resolve(x, z, r),
+          biomeAt: (x, z) => m.biomeAt(x, z),
+          spawnBiomeAt: m.spawnBiomeAt ? (x, z) => m.spawnBiomeAt!(x, z) : undefined,
+        }
+      : m;
+  }
+
+  /** A altura do chão de agora (o do espaço dentro de uma masmorra). */
+  alturaDoChao(x: number, z: number): number {
+    return this.ground.heightAt(x, z);
   }
 
   /** New adventure: fresh RNG and a first batch of wilds around the player. */

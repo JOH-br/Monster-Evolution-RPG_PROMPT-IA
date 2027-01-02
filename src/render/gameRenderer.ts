@@ -46,6 +46,8 @@ export class GameRenderer {
   private readonly baseFog = { near: 0, far: 0 };
   private readonly tmpHorizon = new THREE.Color();
   /** Fase 31: névoa e cor do céu da região (pântano, planalto), misturadas suavemente. */
+  private interior = false;
+  private readonly fundoInterior = new THREE.Color(0x0c0a10);
   private readonly regiao = { nevoa: 0, peso: 0, top: new THREE.Color(), horizon: new THREE.Color(), tmp: new THREE.Color() };
   private readonly biomeColors = BIOME_IDS.map((id) => ({
     top: new THREE.Color(BIOMES[id].skyTop),
@@ -200,6 +202,26 @@ export class GameRenderer {
     r.top.lerp(r.tmp.setHex(a.ceu), r.peso > 0.001 ? blend : 1);
     r.horizon.lerp(r.tmp.setHex(a.horizonte), r.peso > 0.001 ? blend : 1);
     this.applyFog();
+  }
+
+  /**
+   * Fase 31: dentro de um espaço fechado (masmorra, casa, Toca) não há céu nem neblina; o fundo fica
+   * escuro. O mundo em volta é escondido pelo jogo (`jogo/mapa31.ts`).
+   */
+  setInterior(on: boolean): void {
+    this.interior = on;
+    this.scene.fog = on ? null : this.fog;
+    this.sky.visible = !on;
+    this.scene.background = on ? this.fundoInterior : null;
+  }
+
+  get emInterior(): boolean {
+    return this.interior;
+  }
+
+  /** Névoa da região agora (0 a 1) e o alcance da neblina: para os testes. */
+  get nevoaAgora(): { nevoa: number; near: number; far: number } {
+    return { nevoa: this.regiao.nevoa, near: this.fog.near, far: this.fog.far };
   }
 
   /** Neblina de agora: a do clima e da hora vezes a névoa da região. */

@@ -96,6 +96,8 @@ export type Interactable =
   | { kind: 'altar'; id: BossId }
   | { kind: 'duelo'; id: 'ringue' }
   | { kind: 'fenda'; id: 'fenda' }
+  /** Fase 31: portas, ovos de ninho e peças dos espaços internos (jogo/mapa31.ts). */
+  | { kind: 'mapa31'; acao: string; rotulo: string; toque: string }
   /** Fase 36: fogueira, caldeirão ou forno. */
   | { kind: 'estacao'; id: EstacaoId }
   /** Fase 36: um selvagem que precisa de ajuda (id do selvagem). */
