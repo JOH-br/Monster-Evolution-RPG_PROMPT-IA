@@ -26,6 +26,8 @@ import { mulberry32 } from '../core/rng';
 import { wildLevelAt } from '../systems/combat';
 import { abrirCasa, abrirToca, todasAsEntradas, type Entrada } from '../systems/entradas';
 import { eventosAtivos, nomeDoBioma, type EventosAtivos } from '../systems/eventosMundo';
+import { desbloquearLore } from '../systems/lore';
+import { LORE } from '../data/lore';
 import {
   andar,
   chegouAoFim,
@@ -549,6 +551,7 @@ export class Mapa31Part {
     const p = this.p1.body;
     const t = ladrilhoDe(mm.grade, p.x, p.z);
     mm.jogador = dentroDaGrade(mm.grade, t.i, t.j) ? t.j * mm.estado.W + t.i : null;
+    if (mm.jogador !== null) this.loreDaSala(mm, t.i, t.j);
     if (mm.empurrandoAgora && mm.empurrandoAgora === mm.empurrando) mm.empurraoT += dt;
     else {
       mm.empurrando = mm.empurrandoAgora;
@@ -574,6 +577,22 @@ export class Mapa31Part {
         this.toast(`${mm.estado.def.nome} concluída! Abra o baú e volte quando quiser: as portas ficam abertas.`, 'good');
         this.saveNow();
       }
+    }
+  }
+
+  /** Fase 37: entrar numa sala com página de lore (salão das raízes, poço de cristal) abre a página no diário. */
+  loreDaSala(this: Game, mm: MasmorraNoJogo, i: number, j: number): void {
+    const s = this.p1.session;
+    const salas = mm.estado.def.salasLore;
+    if (!s || !salas) return;
+    for (const sala of salas) {
+      if (j < sala.linhas[0] || j > sala.linhas[1] || i < sala.colunas[0] || i > sala.colunas[1]) continue;
+      const d = desbloquearLore(s, sala.lore);
+      if (!d) continue;
+      // Mesmo aviso e contadores que o CONTEÚDO usa para as outras páginas.
+      this.toast(`📜 Página nova no diário de lore: ${d.titulo}${d.receita ? ' (e uma receita!)' : ''}`, 'info');
+      this.count('lore');
+      if (s.extras.lore.length >= LORE.length) this.count('loreCompleto');
     }
   }
 
@@ -684,6 +703,8 @@ export class Mapa31Part {
           // O campo público que o som lê (jogo.espacoAtual), não o estado interno.
           dentro: jogo.espacoAtual ? { ...jogo.espacoAtual } : null,
           dentroInterno: e ? { tipo: e.tipo, id: e.id } : null,
+          // Páginas de lore das masmorras já abertas neste save (fase 37).
+          lore: (s?.extras.lore ?? []).filter((id) => id.startsWith('masmorra:')),
           hud: jogo.lugarDoHud(jogo.p1.body.x, jogo.p1.body.z).name,
           bioma: jogo.world.biomaAt(jogo.p1.body.x, jogo.p1.body.z),
           nevoa: jogo.gfx.nevoaAgora,

@@ -93,3 +93,22 @@ describe('fase 31 no jogo: bocas das entradas', () => {
     }
   });
 });
+
+describe('Fase 31 + 37: salas com página de lore', () => {
+  it('as páginas raiz e cristal têm sala numa masmorra, com chão andável dentro', async () => {
+    const { MASMORRAS } = await import('../src/data/masmorras');
+    const { LORE_MAP } = await import('../src/data/lore');
+    const achadas: string[] = [];
+    for (const def of Object.values(MASMORRAS)) {
+      for (const sala of def.salasLore ?? []) {
+        expect(LORE_MAP.get(sala.lore)?.capitulo).toBe('masmorras');
+        achadas.push(sala.lore);
+        let andavel = 0;
+        for (let j = sala.linhas[0]; j <= sala.linhas[1]; j++)
+          for (let i = sala.colunas[0]; i <= sala.colunas[1]; i++) if ((def.grade[j]?.[i] ?? '#') !== '#') andavel++;
+        expect(andavel).toBeGreaterThan(0);
+      }
+    }
+    expect(achadas.sort()).toEqual(['masmorra:cristal', 'masmorra:raiz']);
+  });
+});

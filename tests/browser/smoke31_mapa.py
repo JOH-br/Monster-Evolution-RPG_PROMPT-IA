@@ -86,10 +86,24 @@ with sync_playwright() as p:
         pg.screenshot(path=str(OUT / f"{mid}_final.png"))
         check(f"{mid}: {len(sol or [])} passos jogados até o final", sol and erro is None and e["masmorra"]["chegou"], erro or e["masmorra"])
         check(f"{mid}: fica concluída no save", e["mundo"]["masmorras"].get(mid, {}).get("feita") is True, e["mundo"]["masmorras"])
+        if mid == "grutaMusgo":
+            check("grutaMusgo: o salão das raízes abre a página de lore", "masmorra:raiz" in e["lore"], e["lore"])
         pg.evaluate(f"{M}.sair()")
         time.sleep(0.8)
         e = est()
         check(f"{mid}: sai pela porta, com o mundo de volta", e["dentro"] is None and not e["interior"], e["hud"])
+
+    # 2b) Caverna Cristalina: três passos ao norte levam ao poço de cristal (página de lore da fase 37).
+    pg.evaluate(f"{M}.entrar('masmorra', 'cavernaCristal')")
+    time.sleep(1.0)
+    sem_pagina = "masmorra:cristal" not in est()["lore"]
+    for _ in range(3):
+        pg.evaluate(f"{M}.andar('n')")
+    e = est()
+    pg.screenshot(path=str(OUT / "cavernaCristal_poco.png"))
+    check("cavernaCristal: o poço de cristal abre a página de lore", sem_pagina and "masmorra:cristal" in e["lore"], (e["masmorra"]["jogador"], e["lore"]))
+    pg.evaluate(f"{M}.sair()")
+    time.sleep(0.8)
 
     # 3) Toca: entra, abre a tela pela tecla de interagir, põe duas peças, salva, recarrega.
     pg.evaluate("window.__mer.give('fibra', 10)")
