@@ -222,6 +222,8 @@ describe('smokes que só rodam com GPU', () => {
       'smoke16_efeitos.py',
       'smoke17_foto.py',
       'smoke22_controles.py',
+      // Fase 32: o aparo tem janela de 160 ms; a ~4 quadros por segundo, sem GPU, o quadro é maior que a janela.
+      'smoke32_combate2.py',
     ]);
   });
 });

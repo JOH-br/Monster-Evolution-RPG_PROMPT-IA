@@ -378,3 +378,44 @@ export function registrarVitoria(w: { chefes: Partial<Record<ChefeId, number>> }
   w.chefes[id] = Math.min(99, n);
   return n === 1;
 }
+
+// ---------- Onde o golpe cai (fase 32, integração) ----------
+
+/** A marca de um golpe no chão, fixada quando o aviso começa: quem estiver dentro no impacto é atingido. */
+export interface MarcaDoGolpe {
+  forma: GolpeChefe['forma'];
+  /** Centro (círculo e alvo) ou começo da linha. */
+  x: number;
+  z: number;
+  /** Direção da linha (normalizada). */
+  dx: number;
+  dz: number;
+  /** Raio (círculo e alvo) ou comprimento (linha). */
+  alcance: number;
+}
+
+/** Raio da marca "alvo" (no jogador) e meia largura da linha, em metros. */
+export const RAIO_ALVO = 2.2;
+export const MEIA_LARGURA_LINHA = 1.3;
+
+/**
+ * Monta a marca de um golpe: "círculo" em volta do chefe, "alvo" em cima do jogador (no momento do aviso) e
+ * "linha" do chefe até o jogador, com o comprimento do alcance.
+ */
+export function marcaDoGolpe(g: GolpeChefe, chefe: { x: number; z: number }, alvo: { x: number; z: number }): MarcaDoGolpe {
+  const d = Math.hypot(alvo.x - chefe.x, alvo.z - chefe.z) || 1;
+  const dx = (alvo.x - chefe.x) / d;
+  const dz = (alvo.z - chefe.z) / d;
+  if (g.forma === 'alvo') return { forma: 'alvo', x: alvo.x, z: alvo.z, dx, dz, alcance: RAIO_ALVO };
+  return { forma: g.forma, x: chefe.x, z: chefe.z, dx, dz, alcance: g.alcance };
+}
+
+/** Quem está no ponto (px, pz) está dentro da marca? `folga` soma o tamanho do corpo. */
+export function dentroDaMarca(m: MarcaDoGolpe, px: number, pz: number, folga = 0.4): boolean {
+  if (m.forma !== 'linha') return Math.hypot(px - m.x, pz - m.z) <= m.alcance + folga;
+  const ax = px - m.x;
+  const az = pz - m.z;
+  const ao = ax * m.dx + az * m.dz;
+  if (ao < -folga || ao > m.alcance + folga) return false;
+  return Math.abs(ax * m.dz - az * m.dx) <= MEIA_LARGURA_LINHA + folga;
+}

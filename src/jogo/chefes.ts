@@ -77,7 +77,7 @@ export class ChefesPart {
   /** `nivel`: a corrida de chefes (fase 38) acorda o chefe num nível fixo. */
   startBoss(this: Game, h: Hero, id: BossId, nivel?: number): void {
     const s = h.session;
-    if (!s || this.fight) return;
+    if (!s || this.fight || this.c2.chefe) return;
     const def = BOSSES[id];
     const a = BOSS_ARENAS[id];
     const wins = s.world.bossWins[id] ?? 0;
@@ -129,8 +129,12 @@ export class ChefesPart {
       targetable: live && this.standing(aim),
       others: others.map((o) => ({ x: o.body.x, z: o.body.z, targetable: live && this.standing(o) })),
     });
-    for (const hit of step.hits) this.onBite(hit.who === 0 ? aim : others[hit.who - 1], w, hit.raw);
-    if (step.started.length) this.audio.growl();
+    // Fase 32: os especiais dos guardiões são marcas no chão: só a esquiva salva (aparar não vale).
+    for (const hit of step.hits) this.onBite(hit.who === 0 ? aim : others[hit.who - 1], w, hit.raw, { defesa: 'esquivavel', deLonge: true });
+    if (step.started.length) {
+      this.audio.growl();
+      this.avisoDoGuardiaoC2(w, step.started);
+    }
     if (step.landed.some((t) => t.attack !== 'invocar')) this.audio.land();
     if (step.summon > 0) this.summonMinions(f, w, step.summon);
     if (step.enraged) this.toast(`${def.name} enfurece! Os golpes especiais vêm mais rápidos.`, 'bad');
@@ -147,12 +151,16 @@ export class ChefesPart {
     const def = BOSSES[f.boss];
     const near = this.combat.wilds.filter((x) => !x.boss && x.mode !== 'morto' && Math.hypot(x.x - f.cx, x.z - f.cz) < def.arena + 4).length;
     const count = Math.max(0, Math.min(n, 4 - near));
+    const chamados: WildState[] = [];
     for (let i = 0; i < count; i++) {
       const a = this.hitRng() * Math.PI * 2;
       const m = this.combat.spawn(def.minion, Math.max(1, boss.level - 4), boss.x + Math.cos(a) * 4, boss.z + Math.sin(a) * 4);
       m.mode = 'perseguir';
       m.angry = 30;
+      chamados.push(m);
     }
+    // Fase 32: os ajudantes chegam em bando (vida em grupo e papéis), não com a dureza de quem anda sozinho.
+    this.ajudantesDoGuardiaoC2(chamados);
     if (count) this.toast(`${def.name} chamou ajuda!`, 'warn');
   }
 
@@ -185,7 +193,7 @@ export class ChefesPart {
     this.audio.defeat();
     h.model.celebrate();
     this.grantXp(h, r.xp);
-    this.toast(`${this.who(h)}☠ ${def.name} derrotado${wins ? ` (revanche ${wins + 1})` : ''}: ${got.join(', ')}`, 'good');
+    this.toast(`${this.who(h)}☠ ${def.name} derrotado${wins ? ` (revanche ${wins + 1})` : ''}: ${got.join(', ')}`, 'good', null, true);
     this.overlay.float(`+${r.xp} XP`, 'float-good', w.x, this.world.heightAt(w.x, w.z) + 3, w.z, 1.6);
     this.saveNow();
     // Guests keep theirs at the altar (their save); only J1 gets the dialog now.
@@ -266,7 +274,8 @@ export class ChefesPart {
     this.bossFx.update(f, (x, z) => this.world.heightAt(x, z), dt);
     for (const a of this.altars.values()) a.update(this.time);
     if (!f || !w || this.mode === 'title' || this.mode === 'creating') {
-      this.bossBar.show(null);
+      // Fase 32: sem guardião, a barra pode ser a de um chefe novo (ou a da Fenda, que vem depois).
+      if (!this.barraDoChefeNovo(dt)) this.bossBar.show(null);
       return;
     }
     const def = BOSSES[f.boss];
@@ -290,7 +299,7 @@ export class ChefesPart {
   startRift(this: Game, especial?: RiftPlan): void {
     const h = this.p1;
     const s = h.session;
-    if (!s || this.rift || this.fight || this.net?.joined || (!especial && !riftUnlocked(s))) return;
+    if (!s || this.rift || this.fight || this.c2.chefe || this.net?.joined || (!especial && !riftUnlocked(s))) return;
     const plan = especial ?? riftPlan(nextRiftTier(s), s.monster.level, s.world.ng, riftModifierOf(dayOf(s.clock)));
     this.debugClearWilds();
     this.combat.spawnPaused = true;
@@ -307,12 +316,16 @@ export class ChefesPart {
     r.wave++;
     const foes = r.plan.waves[r.wave];
     const y = this.world.heightAt(RIFT.x, RIFT.z);
-    r.ids = riftSpawnPoints(foes.length, r.wave).map((pt, i) => {
+    const onda = riftSpawnPoints(foes.length, r.wave).map((pt, i) => {
       const w = this.combat.spawn(foes[i].species, foes[i].level, pt.x, pt.z, foes[i].elite);
       w.angry = 120;
       this.combat.effects.burst(pt.x, this.world.heightAt(pt.x, pt.z) + 1, pt.z, RIFT_COLOR, 1.2);
-      return w.id;
+      return w;
     });
+    // Fase 32: a onda é um bando (vida em grupo e papéis pelo nível); os elites ficam de fora do bando.
+    this.bandoDeOndaC2(onda.filter((w) => !w.elite));
+    for (const w of onda) w.angry = 120;
+    r.ids = onda.map((w) => w.id);
     this.combat.effects.ring(RIFT.x, y, RIFT.z, 9, RIFT_COLOR, 0.8);
     if (r.wave > 0) this.toast(`Onda ${r.wave + 1} de ${r.plan.waves.length}!`, 'warn', 'todos');
   }

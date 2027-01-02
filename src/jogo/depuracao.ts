@@ -7,6 +7,11 @@ import { type ActionId } from '../input/bindings';
 import { addItem } from '../systems/inventory';
 import { type MonsterState } from '../systems/monster';
 import { BOSS_IDS } from '../data/bosses';
+import { CHEFES, isChefeId } from '../data/chefes';
+import { ELEMENTS, type ElementId } from '../data/elements';
+import { alvejavel, golpeDe } from '../systems/chefes';
+import { marcar } from '../systems/reacoes';
+import { assinaturaDoRosto } from '../render/chefesNovos';
 import { type GuestSource } from '../ui/coopScreen';
 import { dayOf } from '../systems/training';
 import { serviceStats } from '../render/sculpt/sculptService';
@@ -21,7 +26,7 @@ import { instalarPartes } from './partes';
 import { BASE_IDS, PARTS, type BaseId, type PartId } from '../data/body';
 import { FLIGHT } from '../systems/flight';
 import { estadoDoAudio } from './sistemas/audio';
-import { emitirCombate2, type EventoCombate2 } from '../systems/eventosCombate';
+import { emitirCombate2, ouvirCombate2, type EventoCombate2 } from '../systems/eventosCombate';
 
 /** O jogo com os ganchos de depuração instalados. */
 export type G = Game & DepuracaoPart;
@@ -375,7 +380,13 @@ export class DepuracaoPart {
       inclinacao: h.model.root.rotation.z,
       clipe: h.model.clipeAtual,
       ventoDoVoo: h.ventoDoVoo,
-      toque: jump ? { rotulo: jump.querySelector('.tc-rotulo')?.textContent ?? '', voo: jump.classList.contains('tc-voo'), corrente: jump.classList.contains('tc-corrente') } : null,
+      toque: jump
+        ? {
+            rotulo: jump.querySelector('.tc-rotulo')?.textContent ?? '',
+            voo: jump.classList.contains('tc-voo'),
+            corrente: jump.classList.contains('tc-corrente'),
+          }
+        : null,
       hudFolego: barra ? { visivel: !barra.classList.contains('hidden'), corrente: barra.classList.contains('na-corrente') } : null,
       sistemas: { ativos: this.sistemas.ids, desligados: [...this.sistemas.desligados] },
     };
@@ -408,6 +419,93 @@ export class DepuracaoPart {
   debugDuel(this: G): boolean {
     this.tryStartDuel();
     return !!this.duel;
+  }
+
+  /** Fase 32: o estado do Combate 2.0 (lutador do J1, contagens, bandos, marcas e a luta do chefe novo). */
+  debugC2(this: G): Record<string, unknown> {
+    const c = this.c2;
+    const l = c.lutadores.get(0);
+    const n = c.chefe;
+    const w = n ? this.combat.find(n.wildId) : null;
+    const rosto = n ? this.combat.modelOf(n.wildId)?.rostoMontado : null;
+    return {
+      lutador: l
+        ? {
+            acao: l.acao?.passo.corrente ?? null,
+            corrente: l.corrente,
+            aparando: l.aparouEm !== null,
+            esquivando: l.esquivouEm !== null,
+            contra: l.contra?.mult ?? null,
+            assistido: l.assistido,
+          }
+        : null,
+      /** Fase 27: o clipe que o corpo do P1 toca agora. */
+      clipe: this.p1.model.clipeAtual,
+      /** Fase 30: a luta do chefe novo bloqueia o voo. */
+      vooBloqueado: this.bloqueiosDeVoo.has('chefe'),
+      contagem: structuredClone(c.contagem),
+      ultimaReacao: c.ultimaReacao,
+      escala: this.escalaDoMundoC2(),
+      relogio: c.relogio,
+      marcas: [...c.marcas.entries()].map(([id, m]) => ({ id, elemento: m.elemento })),
+      campos: c.campos.length,
+      // Leve (o smoke lê a cada quadro): modo e preparo de cada selvagem, e a assinatura do rosto de cada um.
+      selvagens: this.combat.wilds.map((w) => ({ id: w.id, species: w.species, mode: w.mode, windup: w.windup, x: w.x, z: w.z, hp: w.hp })),
+      rostos: this.combat.wilds.map((w) => ({ id: w.id, species: w.species, face: this.combat.modelOf(w.id)?.debugInfo().face ?? '' })),
+      bandos: [...c.bandos.values()].map((b) => ({ id: b.id, membros: b.membros.map((m) => ({ id: m.id, papel: m.papel })), tokens: b.tokens })),
+      chefe: n
+        ? {
+            id: n.luta.id,
+            wildId: n.wildId,
+            vida: n.luta.vida,
+            vidaMax: n.luta.vidaMax,
+            hp: w?.hp ?? null,
+            fase: n.luta.fase,
+            alvejavel: alvejavel(n.luta),
+            nevoa: n.luta.nevoa.ativa,
+            voo: n.luta.voo.noAr,
+            espelhos: n.luta.espelhos.copias,
+            escudo: n.luta.escudo.ativo,
+            golpe: n.luta.golpe ? { id: n.luta.golpe.id, falta: n.luta.golpe.falta, defesa: golpeDe(n.luta, n.luta.golpe.id).defesa } : null,
+            marca: n.marca,
+            x: w?.x ?? null,
+            z: w?.z ?? null,
+            rosto: rosto ? assinaturaDoRosto(rosto) : null,
+            reflexos: n.reflexos.length,
+          }
+        : null,
+    };
+  }
+
+  /**
+   * Fase 32: começa a luta de um chefe novo. Os do mundo: leva o J1 para a beira da arena (a arena acorda o chefe).
+   * Os de masmorra (ou `aqui`): o chefe nasce a 10 m, na frente do J1. null encerra a luta.
+   */
+  debugChefeNovo(this: G, id: string | null, aqui = false): boolean {
+    const s = this.session;
+    if (!s) return false;
+    this.encerrarChefeNovo(false, false);
+    if (id === null) return true;
+    if (!isChefeId(id)) return false;
+    delete s.world.chefes[id];
+    const def = CHEFES[id];
+    const h = this.p1;
+    if (def.local.tipo === 'bioma' && !aqui) {
+      h.body.placeAt(def.posicao.x, def.posicao.z + def.arena * 0.5, this.world, Math.PI);
+      h.rig.snapBehind(Math.PI);
+      this.combat.calmAll();
+      return this.acordarChefeNovo(id, def.posicao.x, def.posicao.z);
+    }
+    const p = h.body;
+    return this.acordarChefeNovo(id, p.x + Math.sin(p.facing) * 10, p.z + Math.cos(p.facing) * 10 + Math.min(6, def.arena * 0.4));
+  }
+
+  /** Fase 32: põe uma marca elemental num selvagem (como se outro golpe tivesse acabado de acertar). */
+  debugMarcar(this: G, id: number, elemento: string): boolean {
+    const w = this.combat.find(id);
+    if (!w || !(elemento in ELEMENTS)) return false;
+    marcar(this.c2.marcas, id, elemento as ElementId, this.c2.relogio);
+    return true;
   }
 
   /** Hits a wild for an exact amount (through the normal hit path: immunity, defeat, rewards). */
@@ -528,6 +626,18 @@ export class DepuracaoPart {
 export function installDebugApi(game: Game): void {
   instalarPartes(game.constructor as { prototype: object }, [DepuracaoPart]);
   const g = game as G;
+  // Fase 32: quantos eventos do Combate 2.0 a cena publicou, por tipo (o que o som e os efeitos escutam).
+  const eventosC2: Record<string, number> = {};
+  // E quantos efeitos da fase 28 estavam vivos no quadro seguinte a cada tipo (o EFEITOS escuta os mesmos eventos).
+  const picoFx: Record<string, number> = {};
+  ouvirCombate2((e) => {
+    eventosC2[e.tipo] = (eventosC2[e.tipo] ?? 0) + 1;
+    requestAnimationFrame(() => {
+      const v = g.combat.effects.motor.vivos as unknown as Record<string, unknown>;
+      const soma = Object.values(v).reduce<number>((a, x) => a + (typeof x === 'number' ? x : 0), 0);
+      picoFx[e.tipo] = Math.max(picoFx[e.tipo] ?? 0, soma);
+    });
+  });
   (window as unknown as { __mer: unknown }).__mer = {
     state: () => g.debugState(),
     teleport: (x: number, z: number) => g.debugTeleport(x, z),
@@ -561,6 +671,11 @@ export function installDebugApi(game: Game): void {
     exportSave: (slot: 1 | 2 | 3 | 'sandbox') => g.debugExport(slot),
     /** Fase 35: números do renderizador para o orçamento de desempenho. */
     render: () => g.debugRender(),
+    c2: () => g.debugC2(),
+    eventosC2: () => ({ ...eventosC2 }),
+    picoEfeitosC2: () => ({ ...picoFx }),
+    chefeNovo: (id: string | null, aqui?: boolean) => g.debugChefeNovo(id, aqui),
+    marcar: (id: number, elemento: string) => g.debugMarcar(id, elemento),
     /** Fase 28: motor de efeitos (o que está vivo, materiais, qualidade, tela). */
     efeitos: () => g.debugEfeitos(),
     /** Fase 30: corpo (base e costas), estado do voo e pilares de vento por perto. */

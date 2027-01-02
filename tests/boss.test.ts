@@ -1,3 +1,4 @@
+import { CHEFE_IDS } from '../src/data/chefes';
 import { describe, expect, it } from 'vitest';
 import { emptyProfile } from '../src/systems/profile';
 import { EXCLUSIVE_PARTS, PART_SLOTS, PARTS } from '../src/data/body';
@@ -101,7 +102,9 @@ describe('boss data', () => {
       expect(CREATURES[id].name).toBe(BOSSES[id].name);
     }
     expect(isBossId('rasteiro')).toBe(false);
-    expect(Object.keys(CREATURES).length).toBe(WILD_IDS.length + BOSS_IDS.length);
+    // Fase 32: os quatro chefes novos também são criaturas (modelo, resistências, bestiário).
+    expect(Object.keys(CREATURES).length).toBe(WILD_IDS.length + BOSS_IDS.length + CHEFE_IDS.length);
+    for (const id of CHEFE_IDS) expect(isWildSpecies(id) || isBossId(id)).toBe(false);
   });
 
   it('a campaign quest asks for every boss', () => {

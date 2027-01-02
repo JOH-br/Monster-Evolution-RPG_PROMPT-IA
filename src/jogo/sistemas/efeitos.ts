@@ -44,6 +44,9 @@ export function efeitos(): SistemaDoJogo<Game> {
         return true;
       },
       chefe(id) {
+        // Fase 32 (RPG): o chefe novo vivo vem da luta (o selvagem dele não tem `boss`, que é dos guardiões antigos).
+        const n = jogo.c2.chefe;
+        if (n && n.luta.id === id) return { lado: 'selvagem', id: n.wildId };
         const w = jogo.combat.wilds.find((s) => (s.boss as string | null) === id && s.mode !== 'morto');
         return w ? { lado: 'selvagem', id: w.id } : null;
       },
@@ -69,7 +72,10 @@ export function efeitos(): SistemaDoJogo<Game> {
         }
         return { lado: 'heroi', id: melhor };
       },
-      chao: (x, z) => jogo.world.heightAt(x, z),
+      // Fase 32 (RPG): o chão de agora (o do espaço, dentro de uma masmorra).
+      chao: (x, z) => jogo.combat.alturaDoChao(x, z),
+      // Fase 32 (RPG): os espelhos vivos da Lumiara, onde estão de verdade.
+      reflexos: (id) => jogo.reflexosDoChefeC2(id),
     };
   }
 

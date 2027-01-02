@@ -126,6 +126,9 @@ export class SculptCreature {
   private skin: THREE.MeshToonMaterial | null = null;
   private outlineMat: THREE.MeshBasicMaterial | null = null;
   private faceRig: FaceRig | null = null;
+  /** Fase 32: rosto próprio (chefes novos), refeito a cada reconstrução no lugar do rosto genérico. */
+  private rostoProprio: ((r: number) => THREE.Object3D) | null = null;
+  private rostoObj: THREE.Object3D | null = null;
   private bones: THREE.Bone[] = [];
   private byRole = new Map<string, THREE.Bone[]>();
   private legs: LegRig[] = [];
@@ -446,6 +449,7 @@ export class SculptCreature {
     this.outlineMat?.dispose();
     this.faceRig?.dispose();
     this.faceRig = null;
+    this.soltarRostoProprio();
     // A textura dos ossos (criada pelo renderer para o esqueleto) só sai da placa com o dispose do esqueleto.
     this.mesh?.skeleton?.dispose();
     if (this.mesh) this.body.remove(this.mesh);
@@ -543,7 +547,8 @@ export class SculptCreature {
       this.body.add(this.outlineMesh);
     }
     if (!ready && g) this.loadDetail(g);
-    this.buildFace(pal, stage, spec, g);
+    if (this.rostoProprio) this.montarRostoProprio(spec);
+    else this.buildFace(pal, stage, spec, g);
     this.buildRigs(spec);
     this.placeAnchors(spec);
     this.buildAcessorios();
@@ -786,6 +791,44 @@ export class SculptCreature {
   /** O rosto montado (testes e galeria). */
   get face(): FaceRig | null {
     return this.faceRig;
+  }
+
+  /**
+   * Fase 32: troca o rosto genérico por um rosto próprio (`criar` recebe o raio da cabeça e devolve o grupo no
+   * espaço da cabeça, frente em +z). Vale também depois de trocar o detalhe ou o genoma.
+   */
+  usarRostoProprio(criar: ((r: number) => THREE.Object3D) | null): void {
+    this.rostoProprio = criar;
+    if (this.spec && this.bones.length) {
+      this.faceRig?.dispose();
+      this.faceRig = null;
+      this.montarRostoProprio(this.spec);
+    }
+  }
+
+  /** O rosto próprio montado agora (testes e depuração). */
+  get rostoMontado(): THREE.Object3D | null {
+    return this.rostoObj;
+  }
+
+  private montarRostoProprio(spec: SculptSpec): void {
+    this.soltarRostoProprio();
+    if (!this.rostoProprio) return;
+    this.rostoObj = this.rostoProprio(spec.face.r);
+    this.bones[spec.face.head].add(this.rostoObj);
+  }
+
+  private soltarRostoProprio(): void {
+    const o = this.rostoObj;
+    if (!o) return;
+    o.removeFromParent();
+    o.traverse((x) => {
+      const m = x as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.geometry.dispose();
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) mat.dispose();
+    });
+    this.rostoObj = null;
   }
 
   // ---------- equipment ----------

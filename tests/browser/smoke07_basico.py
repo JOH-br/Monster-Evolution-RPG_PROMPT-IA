@@ -329,7 +329,8 @@ def run_desktop(p):
     time.sleep(4)
     s = st(page)
     check("wilds roam outside the clearing", len(s["wilds"]) >= 3 and all(((w["x"]) ** 2 + (w["z"] - 4) ** 2) ** 0.5 > 20 for w in s["wilds"]), len(s["wilds"]))
-    check("action bar with 10 slots (phase 9: 4 actives + dodge)", page.locator(".action-bar:visible .ab-slot").count() == 10)
+    # Fase 32: a barra ganhou o golpe pesado e o aparar (12 espaços).
+    check("action bar with 12 slots (phase 9: 4 actives + dodge; phase 32: heavy blow + parry)", page.locator(".action-bar:visible .ab-slot").count() == 12, page.locator(".action-bar:visible .ab-slot").count())
     check("energy bar on HUD", page.locator(".bar-energia").is_visible())
     spells = s["spells"]
     aff = s["monster"]["affinity"]
@@ -351,11 +352,17 @@ def run_desktop(p):
     check("Investida (1) damages the wild", w and w[0]["hp"] < w[0]["maxHp"], w and f"{w[0]['hp']}/{w[0]['maxHp']}")
     check("damage number floats", page.locator(".float-hit, .float-crit").count() >= 1)
     page.screenshot(path=str(OUT / "d14_melee.png"))
-    for _ in range(14):
+    # Fase 32: o selvagem tem 5 vezes mais vida (a dureza da troca de golpes) e o {atacar} é a corrente leve
+    # (Patada, Patada dupla, Rodopio). Bate até ele cair, com limite de 25 s; a vida do monstro fica cheia para o
+    # teste medir o golpe, não a sorte da troca.
+    t_luta = time.time()
+    while time.time() - t_luta < 25:
         if not [x for x in st(page)["wilds"] if x["id"] == wid and x["mode"] != "morto"]:
             break
+        page.evaluate("window.__mer.hero(0, {hp: window.__mer.state().monster.maxHp})")
         page.keyboard.press("Digit1")
-        time.sleep(0.6)
+        time.sleep(0.3)
+    print(f"  (Rasteiro nível 1 caiu em {time.time() - t_luta:.1f} s de golpe leve)", flush=True)
     s = st(page)
     check("wild defeated -> kill counted", s["session"]["kills"].get("rasteiro") == 1, s["session"]["kills"])
     check("rewards: XP and Brilhos", (s["monster"]["xp"] > xp0 or s["monster"]["level"] > lvl0) and s["session"]["wallet"] > wal0, (xp0, s["monster"]["xp"], wal0, s["session"]["wallet"]))

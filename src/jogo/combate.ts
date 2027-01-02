@@ -31,7 +31,9 @@ import {
 import { visualDeHabilidade } from '../data/vfx';
 import type { PontoFx } from '../render/fx/motor';
 import { applyEffect, hasAffix, type WildState } from '../systems/wild';
-import { elementCombo, SPREAD_RADIUS } from '../systems/status';
+import { SPREAD_RADIUS } from '../systems/status';
+import { sizeOf } from '../combatScene';
+import type { DefesaGolpe } from '../systems/eventosCombate';
 import { ensureEquipped, equippedActives, skillMods } from '../systems/skills';
 import { alcancaCorpoACorpo, jogadorAlcancaAlvo } from '../systems/flight';
 import { monsterResists, resistMult, wildResists } from '../systems/resistance';
@@ -201,7 +203,10 @@ export class CombatePart {
     // Phase 32: the wild's numeric resistance to the element (species base; no affinity on wilds).
     if (spell.element) mult *= resistMult(wildResists(w.species)[spell.element]);
     mult *= this.bossAdapt(w, spell.id);
-    const combo = elementCombo(w, spell.element);
+    // Fase 32: primeiro a reação por marca elemental; sem reação, vale a combinação antiga por estado.
+    const rc = this.reacaoNoGolpeC2(h, spell, w, base * spell.power);
+    mult *= rc.mult;
+    const combo = rc.combo;
     if (combo) {
       // Co-op: a status put on by a partner and finished by this player hits harder.
       const pair = pairComboMult(this.combat.statusOwner(w.id), h.index);
@@ -412,7 +417,7 @@ export class CombatePart {
     h.dodgeCd = DODGE.cooldown * (1 - (h.mods?.dodgeCd ?? 0));
     h.resting = false;
     if (h === this.p1) this.count('esquivas');
-    h.model.attack();
+    h.model.esquivar();
     this.audio.jump();
     this.training?.onAction(h, 'esquivar');
   }
@@ -499,9 +504,39 @@ export class CombatePart {
     return DIFFICULTY_MODS[this.settings.game.difficulty].damageTaken * (this.settings.access.assist ? 0.5 : 1);
   }
 
-  onBite(this: Game, h: Hero, w: WildState, raw: number): void {
+  /**
+   * Um golpe inimigo no herói. Fase 32: antes de tudo, aparar, guarda e esquiva perfeita (Combate 2.0).
+   * `o.defesa`: como se defende (mordida e tiro são aparáveis; os especiais dos guardiões, só esquiva).
+   * `o.deLonge`: tiro (não confere a distância da mordida). `o.resolvido`: a defesa já foi resolvida por quem chamou.
+   */
+  onBite(
+    this: Game,
+    h: Hero,
+    w: WildState,
+    raw0: number,
+    o: { defesa?: DefesaGolpe; deLonge?: boolean; resolvido?: boolean; aoAparar?: () => void } = {},
+  ): void {
     const s = h.session;
     if (!s || this.mode !== 'playing' || isDown(h.downState)) return;
+    let raw = raw0;
+    // Uma mordida só pega quem está perto de verdade: depois de um desmaio no mesmo quadro (o herói já acordou
+    // na clareira), a mordida que o selvagem preparou antes não pode derrubá-lo de novo.
+    if (!o.deLonge && !o.resolvido && Math.hypot(w.x - h.body.x, w.z - h.body.z) > 2.4 + sizeOf(w) * 0.8 + 2) return;
+    if (!o.resolvido) {
+      const d = this.defenderC2(h, w, o.defesa ?? 'aparavel');
+      if (d.resultado === 'aparado') {
+        // Mordida aparada: o selvagem fica tonto um instante (a janela do contra-golpe).
+        if (!o.deLonge) applyEffect(w, 'atordoar', 1);
+        o.aoAparar?.();
+        return;
+      }
+      if (d.resultado === 'esquivaPerfeita') return;
+      if (d.resultado === 'esquivou') {
+        this.overlay.float('Esquivou!', 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
+        return;
+      }
+      raw *= d.danoMult;
+    }
     if (h.invuln > 0) {
       this.overlay.float('Esquivou!', 'float-good', h.body.x, h.body.y + 1.8, h.body.z, 0.8);
       return;
@@ -536,6 +571,7 @@ export class CombatePart {
   onDefeated(this: Game, h: Hero, w: WildState): void {
     const s = h.session;
     if (!s) return;
+    if (this.chefeNovoDerrotado(h, w)) return;
     if (w.boss) {
       this.onBossDefeated(h, w, w.boss);
       return;

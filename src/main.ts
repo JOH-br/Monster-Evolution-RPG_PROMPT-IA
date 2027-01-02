@@ -4,13 +4,14 @@ import { Game } from './game';
 import { loadSettings, type DeviceInfo } from './core/settings';
 import { browserStore } from './core/storage';
 import { installDebugApi } from './jogo/depuracao';
+import { ativarModelosGlb } from './render/glb/glbLibrary';
 
 function detectDevice(): DeviceInfo {
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   return { touch: coarse || (navigator.maxTouchPoints > 0 && !window.matchMedia?.('(pointer: fine)').matches) };
 }
 
-function boot(): void {
+async function boot(): Promise<void> {
   const canvas = document.querySelector<HTMLCanvasElement>('#game');
   const ui = document.querySelector<HTMLElement>('#ui');
   if (!canvas || !ui) throw new Error('index.html sem #game ou #ui');
@@ -18,6 +19,14 @@ function boot(): void {
   const store = browserStore();
   const device = detectDevice();
   document.documentElement.classList.toggle('is-touch', device.touch);
+
+  // ARTE (fases 25 e 26): os modelos GLB das bases entram antes do primeiro monstro. Se algum arquivo faltar,
+  // aquela base continua no modelo esculpido; um erro aqui nunca impede o jogo de abrir.
+  try {
+    await ativarModelosGlb();
+  } catch (err) {
+    console.warn('Modelos GLB indisponíveis; seguindo com os esculpidos.', err);
+  }
 
   try {
     const game = new Game(canvas, ui, store, device, loadSettings(store, device));
@@ -37,4 +46,4 @@ function boot(): void {
   }
 }
 
-boot();
+void boot();

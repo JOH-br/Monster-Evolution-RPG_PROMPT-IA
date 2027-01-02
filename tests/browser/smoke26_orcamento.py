@@ -31,7 +31,7 @@ METRICAS = ['calls', 'triangles', 'geometries', 'textures', 'memoryMB']
 
 # Qualidade Média, brilho ligado, sem qualidade automática (ela mudaria a cena no meio da medida) e sem dicas.
 SETUP_JS = """localStorage.setItem('mer.settings.v1', JSON.stringify({graphics: {quality: 'media', showFps: false, bloom: true, autoQuality: false}}));
-localStorage.setItem('mer.tips.v1', JSON.stringify(['mover','camera','falar','selvagem','esquivar','fome','sede','noite','frio','nivel','mapa','emote']));"""
+localStorage.setItem('mer.tips.v1', JSON.stringify(['mover','camera','falar','selvagem','aparar','esquivar','fome','sede','noite','frio','nivel','mapa','emote']));"""
 
 
 def medir(pg, cena, segundos=3.0):

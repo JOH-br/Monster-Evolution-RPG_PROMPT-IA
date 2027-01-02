@@ -8,11 +8,13 @@ export type ActionId =
   | 'pular'
   | 'voar'
   | 'atacar'
+  | 'golpePesado'
   | 'magia1'
   | 'magia2'
   | 'habilidade1'
   | 'habilidade2'
   | 'esquivar'
+  | 'aparar'
   | 'travarAlvo'
   | 'descansar'
   | 'interagir'
@@ -44,12 +46,14 @@ export const ACTION_LABEL: Record<ActionId, string> = {
   correr: 'Correr',
   pular: 'Pular',
   voar: 'Voar (segurar, no ar)',
-  atacar: 'Atacar (Investida)',
+  atacar: 'Golpe leve (combo)',
+  golpePesado: 'Golpe pesado',
   magia1: 'Ativa 1',
   magia2: 'Ativa 2',
   habilidade1: 'Ativa 3',
   habilidade2: 'Ativa 4',
   esquivar: 'Esquivar',
+  aparar: 'Aparar',
   travarAlvo: 'Travar alvo',
   descansar: 'Descansar',
   interagir: 'Interagir',
@@ -85,11 +89,13 @@ export const DEFAULT_BINDINGS: Bindings = {
   pular: ['Space'],
   voar: ['KeyV'],
   atacar: ['Digit1'],
+  golpePesado: ['KeyX'],
   magia1: ['Digit2'],
   magia2: ['Digit3'],
   habilidade1: ['Digit4'],
   habilidade2: ['Digit5'],
   esquivar: ['KeyC', 'AltLeft'],
+  aparar: ['KeyZ'],
   travarAlvo: ['KeyQ'],
   descansar: ['KeyR'],
   interagir: ['KeyE'],

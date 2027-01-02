@@ -96,6 +96,7 @@ import { CoopPart } from './jogo/coop';
 import { RedePart } from './jogo/rede';
 import { ChefesPart } from './jogo/chefes';
 import { PerfilPart } from './jogo/perfil';
+import { Combate2Part, novoEstadoC2 } from './jogo/combate2';
 import { Mapa31Part, type EstadoMapa31 } from './jogo/mapa31';
 import { ConteudoPart, type EstadoConteudo } from './jogo/conteudo';
 import { instalarPartes } from './jogo/partes';
@@ -119,6 +120,7 @@ export interface Game
     RedePart,
     ChefesPart,
     PerfilPart,
+    Combate2Part,
     Mapa31Part,
     ConteudoPart {}
 
@@ -286,6 +288,9 @@ export class Game {
   /** Phase 15: props with level of detail, music mood, automatic quality. */
   propField!: PropField;
   readonly moodTracker = new MoodTracker();
+  /** Fase 32: o Combate 2.0 (lutadores, marcas, bandos, chefe novo). Veja src/jogo/combate2.ts. */
+  readonly c2 = novoEstadoC2();
+
   /** Fase 31: espaços internos, eventos e portas (criado pelo sistema mundo31). */
   mapa31: EstadoMapa31 | null = null;
   /** Fase 35: os sistemas ligados ao jogo (src/jogo/sistemas). */
@@ -497,7 +502,8 @@ export class Game {
     for (const t of this.totems.values()) t.animate(this.time);
     this.updateEscortModel(s, p.x, p.z);
     if (s && this.mode === 'playing') this.refreshQuestHud(h, true);
-    this.combat.update(simDt, this.coopTargets(), this.mode !== 'playing');
+    // Fase 32: hitstop e câmera lenta desaceleram só o mundo (selvagens, chefes, projéteis); o herói segue no tempo real.
+    this.combat.update(simDt * (this.mode === 'playing' ? this.escalaDoMundoC2() : 1), this.coopTargets(), this.mode !== 'playing');
     this.updateMusic(dt);
     this.updateHolds(dt);
     this.emoteBar.update(dt);
@@ -604,6 +610,7 @@ instalarPartes(Game, [
   RedePart,
   ChefesPart,
   PerfilPart,
+  Combate2Part,
   Mapa31Part,
   ConteudoPart,
 ]);

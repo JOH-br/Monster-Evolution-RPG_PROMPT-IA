@@ -20,7 +20,7 @@ with sync_playwright() as p:
     pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
     pg.goto(URL)
     pg.wait_for_function("window.__mer && window.__mer.state().mode === 'title'", timeout=30000)
-    pg.evaluate("localStorage.setItem('mer.tips.v1', JSON.stringify(['mover','camera','falar','selvagem','esquivar','fome','sede','noite','frio','nivel','mapa','emote']))")
+    pg.evaluate("localStorage.setItem('mer.tips.v1', JSON.stringify(['mover','camera','falar','selvagem','aparar','esquivar','fome','sede','noite','frio','nivel','mapa','emote']))")
     pg.click("[data-action=novo-jogo]"); pg.wait_for_selector(".core-screen:not(.hidden)")
     pg.click(".core-card[data-core=rubro]"); pg.wait_for_selector(".hatch-screen:not(.hidden)")
     pg.click("[data-action=comecar]")

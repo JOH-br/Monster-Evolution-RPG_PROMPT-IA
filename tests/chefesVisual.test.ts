@@ -73,3 +73,14 @@ describe('efeitos das mecânicas', () => {
     expect(densidadeDaNevoa(false, 500)).toBe(0);
   });
 });
+
+describe('cena do chefe novo: começo da luta', () => {
+  it('sem névoa no primeiro quadro (a névoa não pisca no começo de toda luta)', async () => {
+    const { CenaChefeNovo } = await import('../src/render/chefesNovos');
+    const cena = new CenaChefeNovo(0x88cc88, 7, 4);
+    const dens = cena.atualizar({ cx: 0, cz: 0, y: 0, chefe: { x: 0, y: 0, z: 0 }, nevoa: false, escudo: false, ms: 0 });
+    expect(dens).toBe(0);
+    expect(cena.nevoa.visible).toBe(false);
+    cena.descartarCena();
+  });
+});
