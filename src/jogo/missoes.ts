@@ -27,7 +27,7 @@ import { type CompassMarker } from '../ui/questHud';
 import { BOARD_SPEAKER } from './comum';
 import type { Game } from '../game';
 
-import { t } from '../i18n';
+import { t, L } from '../i18n';
 /** Missões: ofertas, entrega, recompensas, eventos, rastreio no HUD e a escolta. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class MissoesPart {
   /** "Missões (n)" for a dialog, when the giver has something to offer now. */
@@ -219,7 +219,7 @@ export class MissoesPart {
       look: { x: px, y: y + 0.9, z: pz },
       mood: 'neutro',
     });
-    if (!this.overlay.has('pipo')) this.overlay.set('pipo', el('div', { class: 'place-tag escort-tag' }, t('jogo.missoes.updateEscortModel.pipo')), 40);
+    if (!this.overlay.has('pipo')) this.overlay.set('pipo', el('div', { class: 'place-tag escort-tag' }, L('jogo.missoes.updateEscortModel.pipo')), 40);
     this.overlay.move('pipo', e.x, y + 1.6, e.z);
   }
 

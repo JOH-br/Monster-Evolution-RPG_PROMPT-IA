@@ -30,7 +30,7 @@ import {
 import { CHEFES, isChefeId } from './data/chefes';
 import { montarRosto } from './render/chefesNovos';
 import type { NetFx, NetWild } from './net/protocol';
-import { el } from './ui/dom';
+import { el, textoDe } from './ui/dom';
 import type { WorldOverlay } from './ui/worldOverlay';
 
 import { t as tr } from './i18n';
@@ -314,7 +314,16 @@ export class CombatScene {
     const tag = el(
       'div',
       { class: `wild-tag ${def.temperament === 'agressivo' ? 'hostile' : ''} ${w.elite ? 'elite' : ''} ${big ? 'hidden' : ''}`, 'data-wild': String(w.id) },
-      el('span', { class: 'wild-name' }, `${w.elite ? '★ ' : ''}${def.name} `, el('b', {}, tr('jogo.combatScene.addView.nv', { level: w.level }))),
+      el(
+        'span',
+        { class: 'wild-name' },
+        textoDe(() => `${w.elite ? '★ ' : ''}${def.name} `),
+        el(
+          'b',
+          {},
+          textoDe(() => tr('jogo.combatScene.addView.nv', { level: w.level })),
+        ),
+      ),
       w.elite ? el('small', { class: 'wild-affixes' }, affixes) : null,
       el('span', { class: 'wild-bar' }, fill),
     );

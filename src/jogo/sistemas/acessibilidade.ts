@@ -28,6 +28,8 @@ export function acessibilidade(): SistemaDoJogo<Game> & { trocas(): number } {
     for (const v of Object.values(jogo)) {
       if (v instanceof Screen && v.visible) (v as Screen & { render?: () => void }).render?.();
     }
+    // O HUD se refaz no próximo quadro (nível, lugar, condições), mesmo com o jogo pausado.
+    jogo.hudTimer = 0;
     const h = jogo.p1;
     if (h?.session) {
       jogo.refreshQuestHud(h);

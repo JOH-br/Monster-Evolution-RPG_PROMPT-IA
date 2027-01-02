@@ -8,14 +8,14 @@ type AttrValue = string | number | boolean | null | undefined | ((e: Event) => v
  * atual e o nó (ou o atributo) entra nesta lista. Na troca de idioma, todos são reescritos, sem
  * redesenhar a tela. A lista usa referências fracas: um elemento descartado sai sozinho.
  */
-type Vivo = { no: WeakRef<Text>; chave: string } | { el: WeakRef<Element>; attr: string; chave: string };
+type Vivo = { no: WeakRef<Text>; chave: string } | { el: WeakRef<Element>; attr: string; chave: string } | { no: WeakRef<Text>; f: () => string };
 const vivos = new Set<Vivo>();
 
 aoTrocarIdioma(() => {
   for (const v of vivos) {
     if ('no' in v) {
       const n = v.no.deref();
-      if (n) n.data = t(v.chave);
+      if (n) n.data = 'f' in v ? v.f() : t(v.chave);
       else vivos.delete(v);
     } else {
       const e = v.el.deref();
@@ -29,6 +29,16 @@ aoTrocarIdioma(() => {
 export function textoVivo(chave: string): Text {
   const n = document.createTextNode(t(chave));
   vivos.add({ no: new WeakRef(n), chave });
+  return n;
+}
+
+/**
+ * Um nó de texto montado por uma função (nomes de tabelas de dados, textos com parâmetros), refeito na
+ * troca de idioma. Para placas que ficam no mundo o jogo inteiro (moradores, forja, campos de treino).
+ */
+export function textoDe(f: () => string): Text {
+  const n = document.createTextNode(f());
+  vivos.add({ no: new WeakRef(n), f });
   return n;
 }
 

@@ -5,6 +5,8 @@
 // - activate: apaga os caches das versões antigas do jogo (prefixo "mer-") e assume as abas abertas;
 // - fetch: só GET do próprio endereço. Primeiro o cache; sem cache, a rede (e guarda a cópia); sem rede
 //   numa navegação, a página do jogo guardada. Nada de outro endereço passa por aqui.
+// - ignoreVary: os scripts de módulo pedem com o cabeçalho Origin e o servidor responde "Vary: Origin";
+//   sem isso a cópia guardada na instalação (pedida sem Origin) não serviria sem rede.
 
 export const PREFIXO_CACHE = 'mer-';
 
@@ -37,7 +39,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(
+    caches.match(req, { ignoreSearch: true, ignoreVary: true }).then(
       (achou) =>
         achou ||
         fetch(req)
@@ -48,7 +50,7 @@ self.addEventListener('fetch', (e) => {
             }
             return resp;
           })
-          .catch(() => (req.mode === 'navigate' ? caches.match('./index.html').then((p) => p || caches.match('./')) : Response.error())),
+          .catch(() => (req.mode === 'navigate' ? caches.match('./index.html', { ignoreVary: true }).then((p) => p || caches.match('./', { ignoreVary: true })) : Response.error())),
     ),
   );
 });

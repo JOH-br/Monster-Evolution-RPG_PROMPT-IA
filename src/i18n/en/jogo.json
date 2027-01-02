@@ -625,8 +625,8 @@
       "treino_cancelado": "Training canceled."
     },
     "renderActionBar": {
-      "golpe_leve": "Light attack",
-      "golpe_pesado": "Heavy attack",
+      "golpe_leve": "Light hit",
+      "golpe_pesado": "Heavy hit",
       "vazio": "Empty",
       "esquivar": "Dodge",
       "aparar": "Parry",

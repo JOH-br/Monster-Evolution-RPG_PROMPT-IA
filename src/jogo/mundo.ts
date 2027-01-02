@@ -5,7 +5,7 @@ import { ELEMENTS } from '../data/elements';
 import { CAMPFIRE, NPCS, FORGE, isVillager } from '../data/npcs';
 import { SculptCreature } from '../render/sculpt/sculptCreature';
 import { type Session } from '../systems/session';
-import { el } from '../ui/dom';
+import { el, textoDe } from '../ui/dom';
 import { BIOMES } from '../world/biomes';
 import { BOSS_IDS, BOSSES, CREATURES, isWildSpecies } from '../data/bosses';
 import { buildAltar } from '../render/bossFx';
@@ -24,7 +24,7 @@ import { Totem } from '../render/worldModels';
 import { STEP_DISTANCE, SPAWN, airTemperature } from './comum';
 import type { Game } from '../game';
 
-import { t as tr } from '../i18n';
+import { t as tr, L } from '../i18n';
 /** Mundo e ambiente: construção dos lugares, clima, hora, temperatura, mapa, viagem, música e qualidade. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class MundoPart {
   /** NPCs, the campfire and the bushes block movement like trees do. */
@@ -59,7 +59,21 @@ export class MundoPart {
       this.gfx.scene.add(g);
       const mark = el('span', { class: 'npc-mark', 'aria-hidden': 'true' });
       this.npcMarks.set(npc.id, mark);
-      this.overlay.set(`npc-${npc.id}`, el('div', { class: 'npc-tag' }, mark, npc.name, el('small', {}, npc.role)), 32);
+      this.overlay.set(
+        `npc-${npc.id}`,
+        el(
+          'div',
+          { class: 'npc-tag' },
+          mark,
+          textoDe(() => npc.name),
+          el(
+            'small',
+            {},
+            textoDe(() => npc.role),
+          ),
+        ),
+        32,
+      );
       this.overlay.move(`npc-${npc.id}`, npc.x, g.position.y + 2.5, npc.z);
     }
     this.campfire.group.position.set(CAMPFIRE.x, this.world.heightAt(CAMPFIRE.x, CAMPFIRE.z), CAMPFIRE.z);
@@ -69,7 +83,7 @@ export class MundoPart {
     this.forgeModel.rotation.y = 0.5;
     this.overlay.set(
       'forja',
-      el('div', { class: 'npc-tag forge-tag' }, tr('jogo.mundo.buildVillage.bancada'), el('small', {}, tr('jogo.mundo.buildVillage.forja'))),
+      el('div', { class: 'npc-tag forge-tag' }, L('jogo.mundo.buildVillage.bancada'), el('small', {}, L('jogo.mundo.buildVillage.forja'))),
       24,
     );
     this.overlay.move('forja', FORGE.x, this.forgeModel.position.y + 1.9, FORGE.z);
@@ -101,12 +115,20 @@ export class MundoPart {
       const totem = new Totem(t.x, y, t.z);
       this.totems.set(id, totem);
       this.gfx.scene.add(totem.group);
-      this.overlay.set(`totem-${id}`, el('div', { class: 'place-tag' }, `🔥 ${t.name}`), 26);
+      this.overlay.set(
+        `totem-${id}`,
+        el(
+          'div',
+          { class: 'place-tag' },
+          textoDe(() => `🔥 ${t.name}`),
+        ),
+        26,
+      );
       this.overlay.move(`totem-${id}`, t.x, y + 4, t.z);
     }
     this.boardModel.position.set(BOARD.x, this.world.heightAt(BOARD.x, BOARD.z), BOARD.z);
     this.boardModel.rotation.y = Math.atan2(SPAWN.x - BOARD.x, SPAWN.z - BOARD.z);
-    this.overlay.set('quadro', el('div', { class: 'place-tag' }, tr('jogo.mundo.buildWorldPlaces.quadro_avisos')), 24);
+    this.overlay.set('quadro', el('div', { class: 'place-tag' }, L('jogo.mundo.buildWorldPlaces.quadro_avisos')), 24);
     this.overlay.move('quadro', BOARD.x, this.boardModel.position.y + 2.8, BOARD.z);
     for (const v of VILLAGE_IDS) {
       const b = buildVillageBoard(VILLAGES[v].roof);
@@ -117,7 +139,7 @@ export class MundoPart {
       this.gfx.scene.add(b);
       const mark = el('span', { class: 'npc-mark', 'aria-hidden': 'true' });
       this.boardMarks.set(v, mark);
-      this.overlay.set(`vboard-${v}`, el('div', { class: 'place-tag' }, mark, tr('jogo.mundo.buildWorldPlaces.pedidos')), 22);
+      this.overlay.set(`vboard-${v}`, el('div', { class: 'place-tag' }, mark, L('jogo.mundo.buildWorldPlaces.pedidos')), 22);
       this.overlay.move(`vboard-${v}`, at.x, b.position.y + 2.4, at.z);
     }
     this.pipo.visible = false;
@@ -131,13 +153,21 @@ export class MundoPart {
       altar.group.position.set(a.x, this.world.heightAt(a.x, a.z), a.z);
       this.altars.set(id, altar);
       this.gfx.scene.add(altar.group);
-      this.overlay.set(`altar-${id}`, el('div', { class: 'place-tag boss-place' }, `☠ ${a.name}`), 34);
+      this.overlay.set(
+        `altar-${id}`,
+        el(
+          'div',
+          { class: 'place-tag boss-place' },
+          textoDe(() => `☠ ${a.name}`),
+        ),
+        34,
+      );
       this.overlay.move(`altar-${id}`, a.x, altar.group.position.y + 3.6, a.z);
     }
     this.gfx.scene.add(this.bossFx.group);
     this.duelRing.position.set(DUEL_RING.x, this.world.heightAt(DUEL_RING.x, DUEL_RING.z), DUEL_RING.z);
     this.gfx.scene.add(this.duelRing);
-    this.overlay.set('ringue', el('div', { class: 'place-tag' }, tr('jogo.mundo.buildWorldPlaces.ringue_duelo')), 30);
+    this.overlay.set('ringue', el('div', { class: 'place-tag' }, L('jogo.mundo.buildWorldPlaces.ringue_duelo')), 30);
     this.overlay.move('ringue', DUEL_RING.x, this.duelRing.position.y + 2.6, DUEL_RING.z);
   }
 

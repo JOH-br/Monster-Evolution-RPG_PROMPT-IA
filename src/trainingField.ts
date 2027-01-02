@@ -34,7 +34,7 @@ import {
   type RunesState,
   type TargetsState,
 } from './systems/training';
-import { el } from './ui/dom';
+import { el, textoDe } from './ui/dom';
 import type { WorldOverlay } from './ui/worldOverlay';
 
 import { t as tr, L } from './i18n';
@@ -153,8 +153,16 @@ export class TrainingField {
           el(
             'div',
             { class: 'npc-tag ground-tag' },
-            el('strong', {}, `${g.icon} ${g.name}`),
-            el('span', {}, tr('jogo.trainingField.updateLabels.treino', { trains: g.trains })),
+            el(
+              'strong',
+              {},
+              textoDe(() => `${g.icon} ${g.name}`),
+            ),
+            el(
+              'span',
+              {},
+              textoDe(() => tr('jogo.trainingField.updateLabels.treino', { trains: g.trains })),
+            ),
           ),
           20,
         );
@@ -354,7 +362,11 @@ export class TrainingField {
     const nextAt = g.medals[medal] as number | undefined;
     const score = r.id === 'defesa' ? Math.floor(r.score) : r.score;
     const parts: Array<HTMLElement | string> = [
-      el('strong', {}, `${g.icon} ${g.name}`),
+      el(
+        'strong',
+        {},
+        textoDe(() => `${g.icon} ${g.name}`),
+      ),
       r.prep > 0
         ? el('span', { class: 'tr-count' }, tr('jogo.trainingField.renderHud.comeca', { n: Math.ceil(r.prep) }))
         : el('span', {}, `${Math.max(0, Math.ceil(r.left))} s`),

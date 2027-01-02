@@ -523,8 +523,8 @@ Critérios:
 - Versão instalável pelo navegador (PWA) e aviso de versão nova no PC.
 
 Critérios:
-- [ ] Teste: nenhum texto visível fica fora dos arquivos de tradução; as três línguas têm as mesmas chaves.
-- [ ] Teste: cada modo de daltonismo passa a checagem de contraste das cores de status.
+- [x] Teste: nenhum texto visível fica fora dos arquivos de tradução; as três línguas têm as mesmas chaves.
+- [x] Teste: cada modo de daltonismo passa a checagem de contraste das cores de status.
 - [ ] A fase 34 (fechamento) passa a valer depois desta.
 
 **Ordem final:** 35, depois 25 (em andamento), 26, 27, 28 e 29, 30, 31, 32, 36, 37, 38, 39 e, por último, 34. A fase 33 fica parada até o dono decidir.

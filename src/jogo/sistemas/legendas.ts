@@ -56,7 +56,8 @@ export function legendas(): SistemaDoJogo<Game> & { visiveis(): string[]; total(
     update(jogo, dt) {
       relogio += dt;
       if (!caixa) return;
-      const ligadas = jogo.settings.access.legendas && jogo.mode !== 'title';
+      // Só com o jogo correndo: por cima da pausa e dos menus a legenda só atrapalha.
+      const ligadas = jogo.settings.access.legendas && jogo.mode === 'playing';
       const ativas = ligadas ? fila.ativas(relogio) : [];
       const linhas = ativas.map(texto);
       const chave = linhas.join('|');

@@ -296,3 +296,4 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 36. **Feita:** editor de aparência (cor por parte, padrões, acessórios de conquista), companheiro que segue e luta junto, culinária e poções com efeito.
 37. **Feita:** atos 4 e 5 com final que muda com as escolhas, afinidade com os moradores (presentes, pedidos e histórias), cerca de 30 missões novas e diário de lore.
 38. **Feita:** desafio da semana, corrida de chefes, Fenda sem fim com modificadores, recompensas do bestiário e placar local.
+39. **Feita:** inglês e espanhol (todos os textos em arquivos de tradução, idioma nas Configurações, troca na hora e a língua do sistema na primeira vez), modos para daltonismo, legendas dos sons importantes, botões de toque arrastáveis, vibração, save exportado e importado em arquivo com motivo claro quando falha, e versão instalável pelo navegador que abre sem internet, com aviso de versão nova.

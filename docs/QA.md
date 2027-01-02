@@ -640,3 +640,27 @@ A meta de 60 FPS precisa ser conferida de novo numa máquina sem carga (o dono o
 
 - [ ] Galeria, vista "Clipes (fase 27)": as 5 bases tocando o mesmo golpe; trocar o clipe na lista.
 - [ ] No jogo (depois da integração): golpes L/P, aparo e esquiva com o corpo se mexendo no tempo do som.
+
+## Fase 39: idiomas, acessibilidade, save em arquivo e PWA (IDIOMAS)
+
+Plano, decisões de nomes e exceções em `docs/planos/fase-39.md`.
+
+- [x] Nenhum texto visível no código fora dos arquivos de tradução (varredura de todo o `src`, exceções
+  justificadas, nenhuma em `src/ui` e `src/jogo`): `tests/i18n.test.ts`.
+- [x] pt-BR, inglês e espanhol com as mesmas 3415 chaves, os mesmos `{parâmetros}` e plurais:
+  `tests/i18n.test.ts` e `node tools/i18n/conferir.mjs`.
+- [x] Troca de idioma ao vivo, sem recarregar: tabelas de dados (teste) e telas abertas, HUD, pausa,
+  placas dos moradores no mundo e tela de slots (smoke39).
+- [x] Primeira vez na língua do sistema; configurações antigas ganham os campos novos.
+- [x] Cada modo de daltonismo passa o contraste (WCAG 3:1) e a separação das cores depois da simulação:
+  `tests/daltonismo.test.ts`.
+- [x] Legenda de som aparece quando o motor de som toca o aviso de golpe (smoke39) e não aparece na pausa.
+- [x] Save: exportado em .json e importado de volta por arquivo; arquivo vazio, grande, quebrado, de outro
+  programa ou de versão mais nova mostra o motivo; slot ocupado pergunta antes.
+- [x] Celular em pé (390 px) em inglês e espanhol: título, Configurações e slots sem texto cortado ou fora da tela.
+- [x] Botões de toque arrastados ficam no lugar depois de recarregar.
+- [x] PWA: service worker só com `?sw=1` no build de teste; sem rede (`set_offline`) o jogo abre e roda.
+- [ ] Conferir no aparelho: vibração de verdade num celular Android e num controle com motor (o navegador
+  sem janela não vibra; o teste confere só a decisão de vibrar).
+- [ ] Conferir no aparelho: "Instalar app" no Chrome do celular e o aviso "Versão nova" depois de publicar
+  uma versão seguinte.
