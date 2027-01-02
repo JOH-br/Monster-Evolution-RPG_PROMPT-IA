@@ -389,7 +389,7 @@ export class CombatePart {
     h.dodgeCd = DODGE.cooldown * (1 - (h.mods?.dodgeCd ?? 0));
     h.resting = false;
     if (h === this.p1) this.count('esquivas');
-    h.model.attack();
+    h.model.esquivar();
     this.audio.jump();
     this.training?.onAction(h, 'esquivar');
   }

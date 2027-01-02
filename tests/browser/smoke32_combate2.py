@@ -127,10 +127,19 @@ with sync_playwright() as p:
     time.sleep(0.6)
     wid = um_selvagem(page, 'rasteiro', 30, 1.8)
     hp0 = next(w['hp'] for w in c2(page)['selvagens'] if w['id'] == wid)
-    tecla(page, 'Digit1', 3, 0.42)
+    clipes = set()
+    for _ in range(3):
+        page.keyboard.press('Digit1')
+        # a mesma cadência de antes (cerca de 0,42 s entre os toques), para a corrente não quebrar
+        t0 = time.time()
+        while time.time() - t0 < 0.38:
+            clipes.add(page.evaluate('window.__mer.c2().clipe'))
+            time.sleep(0.06)
     time.sleep(0.7)
     tecla(page, 'KeyX', 1)
     time.sleep(0.9)
+    # Fase 27 (ARTE): o evento 'golpe' toca o clipe do combo no corpo (combo.L, combo.LL, combo.LLL).
+    check('o corpo toca os clipes do combo', any(str(c).startswith('combo.') for c in clipes), clipes)
     k = c2(page)['contagem']['combos']
     w = next((w for w in c2(page)['selvagens'] if w['id'] == wid), None)
     check('1, 1, 1 fecha a corrente leve (Rodopio)', k.get('LLL', 0) >= 1, k)

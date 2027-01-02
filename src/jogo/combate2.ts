@@ -1,4 +1,5 @@
 import type { Telegraph } from '../systems/boss';
+import { ligarClipesDeCombate2 } from '../render/sculpt/animCombate2';
 import * as THREE from 'three';
 import { ELEMENTS } from '../data/elements';
 import { BOSSES, CREATURES, type CreatureId } from '../data/bosses';
@@ -85,6 +86,8 @@ export interface EstadoC2 {
   /** Relógio real (ms): hitstop e câmera lenta. */
   real: number;
   hitstopAte: number;
+  /** Fase 27 (ARTE): desliga os clipes de combate dos corpos (ligarClipesDeCombate2). */
+  desligarCorpos: (() => void) | null;
   lentaAte: number;
   lentaFator: number;
   /** O golpe que está para cair agora (combo ou ativa): postura, elemento e quem bateu. */
@@ -109,6 +112,7 @@ export function novoEstadoC2(): EstadoC2 {
     relogio: 0,
     real: 0,
     hitstopAte: 0,
+    desligarCorpos: null,
     lentaAte: 0,
     lentaFator: 1,
     golpeAtual: null,
@@ -193,11 +197,26 @@ export class Combate2Part {
     }
   }
 
-  /** Aparar: um brilho curto na frente do monstro (a postura de guarda). */
+  /**
+   * Fase 27 (ARTE): os eventos do Combate 2.0 tocam os clipes nos corpos (golpes do combo, aparo perfeito, guarda,
+   * esquiva perfeita, atordoado e as ações dos papéis do bando). Chamado uma vez, pelo sistema combate2. O dano do
+   * combo já cai no `golpeAtivo` da regra, que é o mesmo instante do evento `impacto` do clipe (docs/planos/fase-27.md).
+   */
+  ligarCorposC2(this: Game): void {
+    if (this.c2.desligarCorpos) return;
+    this.c2.desligarCorpos = ligarClipesDeCombate2((ref) => (ref.lado === 'heroi' ? this.heroes[ref.id]?.model : this.combat.modelOf(ref.id)));
+  }
+
+  desligarCorposC2(this: Game): void {
+    this.c2.desligarCorpos?.();
+    this.c2.desligarCorpos = null;
+  }
+
+  /** Aparar: um brilho curto na frente do monstro e o clipe da postura de guarda (aparar não gera evento). */
   mostrarAparoC2(this: Game, h: Hero): void {
     const p = h.body;
     this.combat.effects.ring(p.x + Math.sin(p.facing) * 0.9, p.y + 0.9, p.z + Math.cos(p.facing) * 0.9, 0.9, 0xffd23a, 0.25);
-    h.model.attack();
+    h.model.aparar();
     this.training?.onAction(h, 'esquivar');
   }
 
@@ -220,7 +239,7 @@ export class Combate2Part {
     const near = this.lockTarget(h, range + 1) ?? this.combat.inCone(h.body.x, h.body.z, h.body.facing, range, Math.PI)[0];
     if (near) this.faceTo(h, near.x, near.z);
     s.cooldowns.investida = duracao(p) / 1000;
-    h.model.attack();
+    // O clipe do golpe (combo.L, combo.LLP...) sai do evento 'golpe' (ligarCorposC2).
     this.audio.swing();
     this.c2.contagem.combos[corrente] = (this.c2.contagem.combos[corrente] ?? 0) + 1;
     if (p.fim && h === this.p1) this.overlay.float(p.nome, 'float-combo', h.body.x, h.body.y + 2.1, h.body.z, 0.7);

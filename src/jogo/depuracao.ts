@@ -363,6 +363,8 @@ export class DepuracaoPart {
             assistido: l.assistido,
           }
         : null,
+      /** Fase 27: o clipe que o corpo do P1 toca agora. */
+      clipe: this.p1.model.clipeAtual,
       contagem: structuredClone(c.contagem),
       ultimaReacao: c.ultimaReacao,
       escala: this.escalaDoMundoC2(),

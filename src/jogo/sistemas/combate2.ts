@@ -34,6 +34,12 @@ export function combate2(): SistemaDoJogo<Game> {
       jogo.passoChefeNovo(mundoMs);
       jogo.vigiarArenasC2();
     },
+    init(jogo) {
+      jogo.ligarCorposC2();
+    },
+    dispose(jogo) {
+      jogo.desligarCorposC2();
+    },
     aoEntrarNoMundo(jogo) {
       jogo.limparC2();
     },
