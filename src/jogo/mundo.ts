@@ -1,3 +1,4 @@
+import { pesoDoPasso, superficieDoPasso } from './sistemas/audio';
 import * as THREE from 'three';
 import { ambienceFor, threatCount } from '../systems/music';
 import { ELEMENTS } from '../data/elements';
@@ -291,7 +292,8 @@ export class MundoPart {
       h.stepDistance += p.speed * dt;
       if (h.stepDistance >= STEP_DISTANCE) {
         h.stepDistance = 0;
-        this.audio.step();
+        // Fase 29: o passo soa pela superfície (grama, neve, areia, pedra, madeira, água rasa, lama) e pelo peso.
+        this.audio.passo(superficieDoPasso(this, h), { peso: pesoDoPasso(h), correndo: p.speed > p.walkSpeed * 1.2 });
       }
     }
   }

@@ -23,8 +23,18 @@ export const HUD_MODES: readonly HudMode[] = ['completo', 'compacto', 'minimo'];
 export const HUD_MODE_LABEL: Record<HudMode, string> = { completo: 'Completo', compacto: 'Compacto', minimo: 'Mínimo' };
 export const TOUCH_MODES: readonly TouchMode[] = ['auto', 'sempre', 'nunca'];
 
+/** Perfil de saída do som (fase 29): automático pelo aparelho, PC (fones e caixas) ou alto-falante do celular. */
+export type SaidaDeSom = 'auto' | 'pc' | 'celular';
+export const SAIDAS_DE_SOM: readonly SaidaDeSom[] = ['auto', 'pc', 'celular'];
+export const SAIDA_DE_SOM_LABEL: Record<SaidaDeSom, string> = { auto: 'Automática', pc: 'Fones e caixas', celular: 'Celular' };
+
 export interface Settings {
-  audio: { master: number; music: number; sfx: number };
+  /**
+   * Volumes de 0 a 1. `ambience`, `voice` e `ui` entraram na v4 (fase 29): um settings da v3 não os tem, e a
+   * migração copia o antigo `sfx` para eles, porque antes o volume de efeitos valia também para o ambiente, as
+   * vozes e a interface. `saida` escolhe o perfil de mixagem (o celular ganha compressão e corte de graves).
+   */
+  audio: { master: number; music: number; sfx: number; ambience: number; voice: number; ui: number; saida: SaidaDeSom };
   graphics: { quality: Quality; showFps: boolean; bloom: boolean; autoQuality: boolean };
   controls: {
     sensitivity: number;
@@ -63,7 +73,7 @@ export interface DeviceInfo {
 
 export function defaultSettings(device: DeviceInfo): Settings {
   return {
-    audio: { master: 0.8, music: 0.5, sfx: 0.8 },
+    audio: { master: 0.8, music: 0.5, sfx: 0.8, ambience: 0.8, voice: 0.8, ui: 0.7, saida: 'auto' },
     graphics: { quality: device.touch ? 'baixa' : 'media', showFps: false, bloom: !device.touch, autoQuality: device.touch },
     controls: {
       sensitivity: 1,
@@ -105,11 +115,18 @@ export function sanitizeSettings(raw: unknown, fallback: Settings): Settings {
     typeof c.sensitivity === 'number' && Number.isFinite(c.sensitivity)
       ? Math.round(clamp(c.sensitivity, SENSITIVITY_MIN, SENSITIVITY_MAX) * 20) / 20
       : fallback.controls.sensitivity;
+  const sfx = volume(a.sfx, fallback.audio.sfx);
+  // Migração da v3: sem o campo novo, vale o que o jogador tinha escolhido para os efeitos.
+  const herdado = (v: unknown, padrao: number): number => (v === undefined && a.sfx !== undefined ? sfx : volume(v, padrao));
   return {
     audio: {
       master: volume(a.master, fallback.audio.master),
       music: volume(a.music, fallback.audio.music),
-      sfx: volume(a.sfx, fallback.audio.sfx),
+      sfx,
+      ambience: herdado(a.ambience, fallback.audio.ambience),
+      voice: herdado(a.voice, fallback.audio.voice),
+      ui: herdado(a.ui, fallback.audio.ui),
+      saida: oneOf(a.saida, SAIDAS_DE_SOM, fallback.audio.saida),
     },
     graphics: {
       quality: oneOf(g.quality, QUALITIES, fallback.graphics.quality),
