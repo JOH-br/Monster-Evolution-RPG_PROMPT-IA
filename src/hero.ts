@@ -46,6 +46,10 @@ export class Hero {
   stageScale = 1;
   stepDistance = 0;
   wasInWater = false;
+  /** Voo (fase 30): por que o voo está proibido agora (texto do aviso), ou null. */
+  vooMotivo: string | null = null;
+  /** Voo (fase 30): vento do voo para o som (0 a 1), pela velocidade no ar. O sistema de som lê daqui. */
+  ventoDoVoo = 0;
   /** Seconds of invulnerability left (dodge, revive). */
   invuln = 0;
   /** Co-op (phase 13): the gamepad driving a guest (P1 uses the keyboard, the mouse and any free pad). */
