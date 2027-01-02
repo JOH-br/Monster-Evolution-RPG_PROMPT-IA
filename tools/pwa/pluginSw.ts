@@ -13,6 +13,8 @@ export function pluginServiceWorker(versao: string, publico = 'public'): Plugin 
   return {
     name: 'mer-service-worker',
     apply: 'build',
+    // Depois do plugin de HTML do Vite: o index.html já está no pacote quando a lista é montada.
+    enforce: 'post',
     generateBundle(_opcoes, bundle) {
       const arquivos = new Set<string>();
       for (const nome of Object.keys(bundle)) if (!FORA.test(nome) && !nome.endsWith('.map')) arquivos.add(nome);
