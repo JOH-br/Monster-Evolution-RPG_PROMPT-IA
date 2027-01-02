@@ -104,7 +104,8 @@ with sync_playwright() as p:
     m = med()
     check("horizontal no ar nunca passa de 8 m/s, nem correndo com Velocidade no máximo", 6 < m["maxHorizontalNoAr"] <= 8.001, round(m["maxHorizontalNoAr"], 3))
     check("subida nunca passa de 3 m/s com Velocidade no máximo", m["maxSubida"] <= 3.0001, round(m["maxSubida"], 3))
-    check("teto de 10 m com Velocidade no máximo", m["maxAltura"] <= 10.05, round(m["maxAltura"], 3))
+    # Voando rápido sobre o chão que desce, a altura passa do teto por um instante; ali o monstro só desce.
+    check("teto de 10 m com Velocidade no máximo (nunca sobe acima dele)", m["maxAlturaSubindo"] <= 10.05, (round(m["maxAlturaSubindo"], 3), round(m["maxAltura"], 3)))
     pousar()
     V("config({velocidade: 0})")
 
@@ -181,6 +182,7 @@ with sync_playwright() as p:
     m = med()
     check("do terraço: a queda é alta (beira de pelo menos 8 m)", ter and ter["queda"] > 8, ter)
     check("do terraço: subida nunca passa de 3 m/s e o pouso é suave", m["maxSubida"] <= 3.0001 and m["impactoVz"] > -2.6, (round(m["maxSubida"], 3), round(m["impactoVz"], 2)))
+    check("do terraço: acima do teto (chão lá embaixo) o monstro nunca sobe", m["maxAlturaSubindo"] <= 10.05 and m["maxAltura"] > 12, (round(m["maxAlturaSubindo"], 3), round(m["maxAltura"], 2)))
     soltar()
 
     # 7) Toque: rótulos no chão (espera um passo depois do toque no chão).

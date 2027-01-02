@@ -186,6 +186,8 @@ interface Medidas {
   simT: number;
   maxSubida: number;
   maxAltura: number;
+  /** Maior altura em que o monstro ainda subia (vy > 0): o teto vale para a subida; o chão pode cair embaixo dele. */
+  maxAlturaSubindo: number;
   maxHorizontalNoAr: number;
   tempoNoAr: number;
   decolouEm: number;
@@ -210,6 +212,7 @@ function medidasNovas(): Medidas {
     simT: 0,
     maxSubida: -Infinity,
     maxAltura: 0,
+    maxAlturaSubindo: 0,
     maxHorizontalNoAr: 0,
     tempoNoAr: 0,
     decolouEm: -1,
@@ -268,7 +271,8 @@ function passo(entrada: MoveInput): void {
     }
   }
   medidas.maxAltura = Math.max(medidas.maxAltura, corpo.altitude);
-  if (medidas.pousouEm >= 0 && medidas.cheioEm < 0 && corpo.grounded && corpo.flight.folego >= corpo.flightCapacity) medidas.cheioEm = medidas.simT;
+  if (corpo.vy > 1e-3) medidas.maxAlturaSubindo = Math.max(medidas.maxAlturaSubindo, corpo.altitude);
+  if (medidas.pousouEm >= 0 && medidas.cheioEm < 0 && corpo.grounded && corpo.flight.folego >= corpo.flightCapacity - 1e-6) medidas.cheioEm = medidas.simT;
   for (const e of corpo.vooEventos) tratarEvento(e, pode.motivo);
 }
 

@@ -483,7 +483,7 @@ Smoke: `tests/browser/smoke27_voo.py` (mede na página, em tempo de simulação)
 Automáticos (passam):
 
 - [x] Fôlego só cai no ar, recupera 2 s por segundo no chão e zera em 4 s (Velocidade 0), 8 s (10) e 12 s (20 ou mais). No navegador: 4,0 s para zerar e 2,0 s para encher.
-- [x] Horizontal no ar até 8 m/s, subida somada (batida, vento e corrente) até 3 m/s e teto de 10 m, nas 5 bases, com Velocidade 200 e a corrente mais forte. No navegador: 8,0 m/s, 3,0 m/s e 10,0 m.
+- [x] Horizontal no ar até 8 m/s, subida somada (batida, vento e corrente) até 3 m/s e teto de 10 m (nunca sobe acima dele; sobre chão que desce, só desce), nas 5 bases, com Velocidade 200 e a corrente mais forte. No navegador: 8,0 m/s, 3,0 m/s e 10,0 m.
 - [x] Voo não começa sem asas, em luta de chefe, na Fenda, no ringue nem desmaiado; aparece o aviso uma vez por tentativa (no navegador, os cinco casos).
 - [x] Selvagem de perto acerta o voador até 3 m; golpe no ar ×0,75; magia no ar ×1,25 da energia; o golpe do jogador voando só alcança alvo no chão a até 3 m.
 - [x] Regressão: corrida = andar × 1,7 (10,2 m/s com andar de 6) e um toque no pulo sobe 1,5 m, com ou sem asas.

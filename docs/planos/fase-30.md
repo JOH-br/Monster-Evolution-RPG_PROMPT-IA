@@ -189,9 +189,9 @@ Meus:
 | Regressão da corrida e do pulo de 1,5 m | ✅ | corrida 10,2 m/s e pulo entre 1,4 e 1,6 m, com e sem permissão de voo; navegador: 1,44 m e andar × 1,7 |
 | Aprovação do dono no roteiro | ⏳ | roteiro em `docs/QA.md` (seção "Voo, fase 30: roteiro completo"); o dono testa no fim |
 | Meus: subida somada, corrente, pouso suave, eventos, câmera | ✅ | `tests/voo30.test.ts` (33 testes) |
-| Smoke de `voo.html` | ✅ | `smoke27_voo.py` 35/35 com GPU (60,2 FPS, 57 chamadas de desenho, Intel Iris Xe); `smoke26_orcamento` 27/27 depois da correção dos props |
+| Smoke de `voo.html` | ✅ | `smoke27_voo.py` 36/36 com GPU (56 a 60 FPS, 57 chamadas de desenho, Intel Iris Xe) e 35/35 sem GPU (`--software`, o FPS não é cobrado); `smoke26_orcamento` 27/27 depois da correção dos props; `smoke22_controles` 24/24 |
 
-Mudança de regra desta passada (registrar no CONTRATO): a subida do vento de encosta (fase 31) agora entra no limite de 3 m/s, e acima do teto (saindo de um penhasco) o monstro desce planando em vez de pairar. Os testes `tests/vento.test.ts` e `tests/flight.test.ts` foram ajustados para isso.
+Mudança de regra desta passada (registrar no CONTRATO): a subida do vento de encosta (fase 31) agora entra no limite de 3 m/s, e acima do teto (saindo de um penhasco) o monstro desce planando em vez de pairar. Como o teto é medido do chão logo abaixo, voar rápido sobre um chão que desce (ou sair de um terraço) deixa a altura acima de 10 m por um instante: a regra garante que o monstro **nunca sobe** acima do teto e que ali só desce (medido no navegador: maior altura ainda subindo = 10,0 m; maior altura com o chão caindo embaixo = 10,2 m voando rápido e 24 m saindo do terraço). Os testes `tests/vento.test.ts` e `tests/flight.test.ts` foram ajustados para isso.
 
 **Correção fora da fase, achada pela página de voo:** o `ChunkStreamer` (fase 31) nunca chamava `update` do `PropField` dos blocos, então todo prop fora do miolo de 480 m (pilares do planalto, árvores do pântano, rochas) ficava invisível, mas com colisão (paredes invisíveis no jogo). Agora o streamer atualiza a divisão perto/longe a cada plano (3 linhas). O orçamento de desempenho (`smoke26`) continua dentro do limite: clareira 438 de 555 chamadas, aldeia 576 de 720, oito selvagens 537 de 655, chefe 490 de 605.
 
@@ -200,3 +200,5 @@ Arquivos compartilhados tocados (mudanças pequenas e com padrão neutro):
 - `src/input/touchControls.ts` (`setVoo`; o rótulo do botão Pular virou um `span.tc-rotulo`), `src/ui/hud.ts` (4.º parâmetro opcional) e `src/styles/main.css` (regras novas no fim);
 - `src/render/creatureModel.ts` (`CreaturePose.voo` opcional) e `src/render/sculpt/sculptCreature.ts` (pose das asas);
 - `src/world/props.ts` (`PropGrid.perto`), `src/render/chunkStreamer.ts` (a correção acima) e `vite.config.ts` (entrada `voo`).
+
+**Smoke 07 (pré-existente, não é do voo):** `smoke07_basico` falha 4 verificações ("wild defeated", recompensa, aviso e remoção do selvagem) também no `v4/integra` puro (conferido numa cópia limpa do ramo, 146/150). Causa: a vida dos selvagens ×5 da fase 32 (o Rasteiro Nv 1 tem 150 de vida e leva 13 por Investida), e o smoke só bate 14 vezes. Fica para a integração do Combate 2.0 (ou para o smoke esperar mais golpes).
