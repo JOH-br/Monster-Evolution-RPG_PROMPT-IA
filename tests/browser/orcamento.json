@@ -1,15 +1,63 @@
 {
-  "sobre": "Fase 35: limites por cena na qualidade Média (smoke26_orcamento.py). Medida de 2027-01-01 com GPU + margem de 25% (memória JS: 40%). Para remedir: python -I tests/browser/smoke26_orcamento.py <url> <saida> --medir. Subir um limite pede justificativa no commit.",
+  "sobre": "Limites por cena na qualidade Média (smoke26_orcamento.py). Remedido em 2027-01-02 com o jogo da v4.1 inteiro (todas as fases integradas), maior valor de 3 rodadas com GPU + margem de 25% (memória JS: 40%). A primeira medida (2027-01-01) era só do alicerce; desde então chamadas e triângulos caíram e a memória JS subiu uns 15 MB por igual em todas as cenas (textos dos 3 idiomas, amostras de som geradas no jogo e o conteúdo das fases 36 a 38), estável entre rodadas. Para remedir: python -I tests/browser/smoke26_orcamento.py <url> <saida> --medir. Subir um limite pede justificativa no commit.",
   "medida_base": {
-    "clareira": { "calls": 443, "triangles": 327018, "geometries": 457, "textures": 50, "memoryMB": 55.6 },
-    "aldeia": { "calls": 576, "triangles": 340514, "geometries": 557, "textures": 50, "memoryMB": 57.9 },
-    "oito_selvagens": { "calls": 522, "triangles": 398214, "geometries": 697, "textures": 65, "memoryMB": 62.4 },
-    "chefe": { "calls": 483, "triangles": 297266, "geometries": 630, "textures": 67, "memoryMB": 55.6 }
+    "clareira": {
+      "calls": 390,
+      "triangles": 325969,
+      "geometries": 502,
+      "textures": 56,
+      "memoryMB": 71.3
+    },
+    "aldeia": {
+      "calls": 551,
+      "triangles": 346359,
+      "geometries": 606,
+      "textures": 56,
+      "memoryMB": 76.9
+    },
+    "oito_selvagens": {
+      "calls": 467,
+      "triangles": 377011,
+      "geometries": 759,
+      "textures": 86,
+      "memoryMB": 81.8
+    },
+    "chefe": {
+      "calls": 464,
+      "triangles": 300665,
+      "geometries": 684,
+      "textures": 78,
+      "memoryMB": 84.5
+    }
   },
   "cenas": {
-    "clareira": { "calls": 555, "triangles": 409000, "geometries": 575, "textures": 65, "memoryMB": 80 },
-    "aldeia": { "calls": 720, "triangles": 426000, "geometries": 700, "textures": 65, "memoryMB": 85 },
-    "oito_selvagens": { "calls": 655, "triangles": 498000, "geometries": 875, "textures": 85, "memoryMB": 90 },
-    "chefe": { "calls": 605, "triangles": 372000, "geometries": 790, "textures": 85, "memoryMB": 80 }
+    "clareira": {
+      "calls": 490,
+      "triangles": 408000,
+      "geometries": 630,
+      "textures": 70,
+      "memoryMB": 100
+    },
+    "aldeia": {
+      "calls": 690,
+      "triangles": 433000,
+      "geometries": 760,
+      "textures": 70,
+      "memoryMB": 110
+    },
+    "oito_selvagens": {
+      "calls": 585,
+      "triangles": 472000,
+      "geometries": 950,
+      "textures": 110,
+      "memoryMB": 115
+    },
+    "chefe": {
+      "calls": 580,
+      "triangles": 376000,
+      "geometries": 855,
+      "textures": 100,
+      "memoryMB": 120
+    }
   }
 }

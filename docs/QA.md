@@ -170,6 +170,24 @@ as chamadas de desenho e os triângulos não dependem da máquina.
 Todas as metas foram cumpridas: a Média fica em 60 FPS em todas as cenas, e a Alta não cai
 abaixo de 47 mesmo numa placa integrada.
 
+### Medida do fechamento da v4.1 (2027-01-02, máquina sem outra carga)
+
+`tests/browser/perf_fps.py`, Chrome sem janela com a GPU (Intel Iris Xe, Direct3D 11), 2 rodadas. FPS mediano (mínimo):
+
+| Cena | Baixa | Média, rodada 1 | Média, rodada 2 |
+| --- | --- | --- | --- |
+| Clareira | 60 (50 a 58) | 60 (47) | 60 (56) |
+| Vale com obras | 60 (60) | 49 (47) | 58 (49) |
+| Defesa da aldeia | 60 (60) | 54 (49) | 60 (60) |
+| Chefe | 60 (60) | 52 (41) | 60 (54) |
+| 8 selvagens em volta | 60 (60) | 58 (54) | 58 (50) |
+
+- [x] Baixa nunca abaixo de 30: 60 em todas as cenas.
+- [x] Média na Clareira: 60.
+- [ ] Média com 8 selvagens em volta: 58 de mediana nas duas rodadas, 2 abaixo da meta de 60. A qualidade automática
+  desce um nível se a queda durar. Fica para a passada de desempenho da V5.
+- Chamadas de desenho (Média): 394 a 517, abaixo do limite de 600.
+
 ## 11. Achados desta passada
 
 - **Novo Jogo+ apagava as obras das aldeias.** Agora as obras ficam, como o mapa e os totens, e a linha de missões pode ser jogada de novo.

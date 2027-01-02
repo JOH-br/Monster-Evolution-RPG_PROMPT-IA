@@ -479,7 +479,7 @@
   },
   "fluxo": {
     "newGame": {
-      "tres_slots_estao_uso": "Los tres espacios están ocupados. Elige cuál reemplazar con \"Nueva partida\"."
+      "tres_slots_estao_uso": "Los tres espacios están ocupados. Elige cuál sustituir con \"Nueva partida\"."
     },
     "beginAdventure": {
       "chegou_ao_mundo_linhagem": "{nome} llegó al mundo. Linaje {lineage}.",

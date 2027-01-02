@@ -1,5 +1,5 @@
 """Phase 21 smoke: icons in the page, photo save/share through a stand-in Android bridge, version 3."""
-import sys, time
+import json, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -28,7 +28,8 @@ with sync_playwright() as p:
     pg.wait_for_function("window.__mer && window.__mer.state().mode === 'title'", timeout=30000)
     fav = pg.evaluate("fetch('favicon.png').then(r => r.status + ' ' + r.headers.get('content-type'))")
     check("favicon is served", fav.startswith("200") and "png" in fav, fav)
-    check("title shows v3", "v3.0" in pg.inner_text("body"))
+    version = json.loads((Path(__file__).resolve().parents[2] / "package.json").read_text(encoding="utf-8"))["version"]
+    check("title shows the package version", "v" + ".".join(version.split(".")[:2]) in pg.inner_text("body"), version)
     pg.click("[data-action=novo-jogo]"); pg.wait_for_selector(".core-screen:not(.hidden)")
     pg.click(".core-card[data-core=abissal]"); pg.wait_for_selector(".hatch-screen:not(.hidden)")
     pg.click("[data-action=comecar]")

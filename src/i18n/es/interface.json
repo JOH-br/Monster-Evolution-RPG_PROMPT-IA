@@ -340,7 +340,7 @@
       "tirar": "Quitar",
       "tirar2": "Quitar ({unsocketCost} ✦)",
       "encaixar_runa": "Engarzar runa",
-      "trocando": "Reemplaza {gearName} ({valor})",
+      "trocando": "Sustituye {gearName} ({valor})",
       "vazio": "En {valor} (vacío)",
       "guardar": "Guardar",
       "equipar": "Equipar en {valor}",

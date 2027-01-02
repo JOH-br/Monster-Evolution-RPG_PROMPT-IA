@@ -143,6 +143,7 @@ Resultado: `tests/glbModelos.test.ts` (99% de montagens diferentes, silhueta por
 - [x] Os pés não deslizam mais de 0,05 m por passo, medido no teste de IK.
 - [x] Cada base tem todos os clipes listados.
 - [ ] Na cena "8 selvagens em volta" e na "Clareira, andando" do `docs/QA.md` §10, a Média segue em 60 FPS.
+  Medido no fechamento (2027-01-02, máquina parada): Clareira 60; 8 selvagens 58 de mediana. Não cumprido por 2 FPS; vai para a V5.
 
 Resultado: `tests/animacaoClipes.test.ts`. O FPS foi medido com a máquina carregada (sem diferença acima do ruído); a medida final é a do fechamento (fase 34).
 
@@ -160,6 +161,7 @@ Resultado: `tests/animacaoClipes.test.ts`. O FPS foi medido com a máquina carre
 - [x] Cada efeito de impacto dispara no quadro do evento do clipe (teste com o tempo do clipe).
 - [x] O brilho continua só nas magias (regra da fase 15), sem aumentar o custo do bloom no preset Média.
 - [ ] Média segue em 60 FPS na cena "8 selvagens em volta". Baixa não cai abaixo de 30.
+  Medido no fechamento: Baixa 60 em todas as cenas (cumprido); Média 58 com 8 selvagens (2 abaixo da meta).
 
 Resultado: `docs/planos/fase-28.md` (efeitos em pool, `efeitos.html`, smoke 28).
 
@@ -295,8 +297,8 @@ Três níveis, do mais simples ao mais ambicioso. O primeiro nível já está fe
 - Builds: `.exe` (Electron) e `.apk` (Capacitor). A assinatura do APK continua sendo feita pelo dono, com a chave dele, fora do projeto.
 
 **Critérios de aceite**
-- [ ] `npm test`, `npm run typecheck` e `npm run build` passam, com a contagem exata registrada.
-- [ ] Roteiro de QA passado, com as metas de FPS da seção 10 do `docs/QA.md`.
+- [x] `npm test`, `npm run typecheck` e `npm run build` passam: 87 arquivos e 1224 testes; smokes de navegador 32 de 32 (dois instáveis, o 07 e o 15, passam ao repetir).
+- [ ] Roteiro de QA passado, com as metas de FPS da seção 10 do `docs/QA.md`. Automático: feito, com o FPS da Média em 58 com 8 selvagens. Falta o "Roteiro do dono" no topo do QA.
 - [ ] APK instalado num celular Android, com a câmera do QR testada e a foto como reserva.
 
 ---
