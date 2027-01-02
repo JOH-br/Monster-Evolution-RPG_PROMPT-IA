@@ -86,6 +86,7 @@ export function glbPlan(g: Genome, spec: SculptSpec = recipe(g)): GlbPlan {
     [pal.body, pal.belly, pal.accent, pal.core].join('.'),
     Object.values(boneScale).join('.'),
     faceSignature(face),
+    g.tint ? JSON.stringify(g.tint) : '',
   ].join('|');
   return { base: g.base, pieces, boneScale, face, signature };
 }
