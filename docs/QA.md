@@ -418,7 +418,7 @@ Medições (placa de referência, qualidade Média):
 
 Fase 31 no jogo (onda de integração): smoke `tests/browser/smoke31_mapa.py`, no jogo de verdade pelo `window.__mer.mapa31`, roda com e sem GPU.
 - Ele anda com o corpo do jogador (entrada, colisão, empurrão de bloco) e usa as peças pela mesma interação da tecla E.
-- Resultado: 24 de 24 passaram. Fotos na pasta de saída: `pantano.png`, `planalto.png`, `grutaMusgo_*.png`, `fornoAntigo_*.png`, `toca_tela.png`, `toca_sala.png`, `meteoro.png` e `casa.png`.
+- Resultado: 30 de 30 passaram depois de juntar o SOM e o CONTEÚDO. Fotos na pasta de saída: `pantano.png`, `planalto.png`, `grutaMusgo_*.png`, `fornoAntigo_*.png`, `cavernaCristal_poco.png`, `toca_tela.png`, `toca_sala.png`, `meteoro.png` e `casa.png`.
 
 Roteiro no jogo. [x] = conferido pelo smoke no jogo; [ ] = falta o dono jogar.
 
@@ -431,6 +431,8 @@ Roteiro no jogo. [x] = conferido pelo smoke no jogo; [ ] = falta o dono jogar.
   - Alavanca fora de ordem reinicia a sequência.
   - Bloco empurrado para a parede não se perde.
 - [x] Sair da masmorra devolve o jogador à porta, com céu, neblina e mundo de volta.
+- [x] Dentro de um espaço, `jogo.espacoAtual` diz o tipo e o id (o som lê daqui); fora, fica vazio.
+- [x] O salão das raízes (Gruta do Musgo) e o poço de cristal (Caverna Cristalina) abrem as páginas de lore deles no diário.
 - [ ] Entrar de novo numa masmorra feita abre todas as portas; o baú dá o prêmio uma vez só.
 - [x] Uma casa da aldeia abre o interior e sai de volta.
 - [ ] Cada casa das aldeias tem um interior diferente, com cama e fonte de calor do bioma.
@@ -439,13 +441,13 @@ Roteiro no jogo. [x] = conferido pelo smoke no jogo; [ ] = falta o dono jogar.
 - [x] Numa noite de chuva de meteoros fica veio de Minério Estelar em terra seca. Minerar dá o minério, e o veio minerado some.
 - [ ] Os riscos dos meteoros cruzam o céu das 21 h às 3 h.
 - [ ] Um bando de uma espécie vizinha cruza a borda de um bioma durante o dia (aviso na tela).
-- [ ] Um ninho ativo tem um guardião; afastado o guardião, o ovo sai uma vez por ciclo.
+- [x] Um ninho ativo tem um guardião; afastado o guardião, o ovo sai uma vez por ciclo.
 - [ ] Descansar na Toca cura mais, conforme o conforto mostrado na tela.
 
 Pendente:
 - A arte final das peças da Toca, dos móveis e dos 4 selvagens novos, a cargo do agente ARTE. Hoje as peças são formas simples, cada uma com silhueta própria.
 - Os chefes das 4 arenas reservadas, a cargo do agente RPG. Gancho para o baú: `recompensaDaMasmorra`.
-- O som dos biomas novos, a cargo do agente SOM.
+- O som dos biomas novos, a cargo do agente SOM (ele lê `jogo.espacoAtual` para o som de dentro).
 
 ## V4: rostos únicos e modelos GLB das 5 bases (fases 25 e 26, ARTE)
 

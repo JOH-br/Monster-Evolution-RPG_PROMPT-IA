@@ -275,6 +275,7 @@ const toca = abrirToca(s.mundo);                             // { chao, inicio }
 - O `chao` (`ChaoEspaco`) tem `heightAt`, `waterLevel` e `limit`, como o `Ground` do mundo, e mais `resolve(x, z, raio)`, que empurra o corpo para fora das paredes. Passe-o ao `player` enquanto estiver dentro.
 - Enquanto dentro: esconda o `ChunkStreamer`, a água e o céu; tire a neblina. Na saída, volte o jogador para a entrada (`e.x`, `e.z`), um pouco para fora do raio.
 - Para liberar: `view.dispose()` na masmorra e `liberarGrupo(grupo)` na casa e na Toca.
+- No jogo, `jogo.espacoAtual` fica `{ tipo, id }` enquanto o jogador está dentro e `null` fora (o som lê daqui).
 
 ### Dentro da masmorra, a cada quadro
 
@@ -288,6 +289,7 @@ if (chegouAoFim(estado, jogadorTile)) concluirMasmorra(s.mundo, id);
 
 - `usar` aceita os elementos do monstro (a magia queima cipó, a terra faz ponte, o vento liga turbina, a luz acende cristal) ou a carga de uma fonte da sala. O resolvedor usa só as fontes, então toda masmorra se resolve sem depender do elemento do jogador.
 - O baú: `abrirBauDaMasmorra(s.mundo, id, inventario, recompensa)` dá o prêmio uma vez só; a recompensa de cada baú fica a cargo do agente RPG.
+- Lore (fase 37): `salasLore` de cada masmorra marca um retângulo de ladrilhos. Entrar nele chama `desbloquearLore(s, id)`: o salão das raízes (Gruta do Musgo) abre `masmorra:raiz` e o poço de cristal (Caverna Cristalina) abre `masmorra:cristal`. As páginas `masmorra:porta` e `masmorra:eco` o CONTEÚDO abre na porta.
 - Chefes: as arenas `arenaForno` e `arenaEstelar` (`ARENAS_31`) dão a posição local e o raio na sala final.
 
 ### Salvar
