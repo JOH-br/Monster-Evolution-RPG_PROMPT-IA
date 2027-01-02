@@ -194,7 +194,8 @@ export class Mapa31Part {
 
   /** Prêmio do baú de uma masmorra. Gancho para o agente RPG acrescentar o dele. */
   recompensaDaMasmorra(this: Game, id: MasmorraId): ReadonlyArray<{ item: ItemId; qtd: number }> {
-    return MASMORRAS[id].recompensa;
+    // Fase 32 (RPG): mais uma runa de nível 2 da família da masmorra (src/jogo/combate2.ts).
+    return [...MASMORRAS[id].recompensa, ...this.premioDeCombateDaMasmorra(id)];
   }
 
   // ---------- Interação ----------

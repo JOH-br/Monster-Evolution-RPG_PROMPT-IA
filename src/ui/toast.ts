@@ -7,14 +7,22 @@ export class Toasts {
   readonly root = el('div', { class: 'toasts', 'aria-live': 'polite' });
   private readonly recent = new Map<string, number>();
 
-  show(text: string, kind: ToastKind = 'info', ms = 3200): void {
+  /**
+   * `destaque`: um aviso que não pode sumir empurrado pelos outros (vitória sobre um chefe). Fica mais tempo e,
+   * quando passa de 3 avisos, sai antes o mais velho que não é destaque.
+   */
+  show(text: string, kind: ToastKind = 'info', ms = 3200, destaque = false): void {
     const now = performance.now();
     const last = this.recent.get(text);
     if (last !== undefined && now - last < 8000) return;
     this.recent.set(text, now);
-    const node = el('div', { class: `toast toast-${kind}` }, text);
+    const node = el('div', { class: `toast toast-${kind}${destaque ? ' toast-destaque' : ''}` }, text);
+    if (destaque) ms = Math.max(ms, 6500);
     this.root.append(node);
-    while (this.root.children.length > 3) this.root.firstElementChild?.remove();
+    while (this.root.children.length > 3) {
+      const velho = [...this.root.children].find((c) => !c.classList.contains('toast-destaque')) ?? this.root.firstElementChild;
+      velho?.remove();
+    }
     window.setTimeout(() => {
       node.classList.add('leaving');
       window.setTimeout(() => node.remove(), 400);

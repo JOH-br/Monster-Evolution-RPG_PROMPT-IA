@@ -59,11 +59,14 @@ with sync_playwright() as p:
     # o portal aparece no quadro seguinte: espera por ele (sem GPU um quadro pode levar mais de 0,3 s)
     check("a boss beaten opens the Fenda portal", wait_until(lambda: eg(pg)["unlocked"] and eg(pg)["portal"], 6))
     pg.evaluate("window.__mer.teleport(-38, 36.5)"); time.sleep(0.5)
-    wait_until(lambda: "Entrar na Fenda 1" in pg.inner_text(".hud-prompt"), 6)  # o aviso vem no quadro seguinte
-    check("prompt near the portal", "Entrar na Fenda 1" in pg.inner_text(".hud-prompt"), pg.inner_text(".hud-prompt"))
+    # Fases 36 a 38 (CONTEÚDO): o portal abre um menu (a próxima Fenda ou os desafios); o aviso diz "Fenda 1 e desafios".
+    wait_until(lambda: "Fenda 1" in pg.inner_text(".hud-prompt"), 6)  # o aviso vem no quadro seguinte
+    check("prompt near the portal", "Fenda 1" in pg.inner_text(".hud-prompt"), pg.inner_text(".hud-prompt"))
     pg.screenshot(path=str(OUT / "portal.png"))
     pg.evaluate("window.__mer.setSurvival({hp: 9999})")
-    pg.keyboard.press("e"); time.sleep(0.4)
+    pg.keyboard.press("e")
+    pg.wait_for_selector("[data-dialog=fenda]", timeout=4000)
+    pg.click("[data-dialog=fenda]"); time.sleep(0.4)
     run = eg(pg)["run"]
     check("E starts tier 1, wave 1", run and run["tier"] == 1 and run["wave"] == 0 and len(run["ids"]) >= 1, run)
     check("timer bar on top", pg.locator(".boss-bar:not(.hidden)").count() == 1 and "Fenda 1" in pg.inner_text(".boss-bar"))
@@ -83,9 +86,11 @@ with sync_playwright() as p:
     check("clearing wave 3 wins tier 1", won and e["rift"]["best"] == 1 and e["rift"]["runs"] == 1, e)
     check("reward paid", st(pg)["session"]["wallet"] > wallet and "Fenda 1 vencida" in toasts(pg), toasts(pg)[-200:])
     check("bar gone, natural spawns back", pg.locator(".boss-bar:not(.hidden)").count() == 0)
-    check("next prompt is tier 2", wait_until(lambda: "Entrar na Fenda 2" in pg.inner_text(".hud-prompt"), 3), pg.inner_text(".hud-prompt"))
+    check("next prompt is tier 2", wait_until(lambda: "Fenda 2" in pg.inner_text(".hud-prompt"), 3), pg.inner_text(".hud-prompt"))
     # Leaving the circle loses.
-    pg.keyboard.press("e"); time.sleep(0.3)
+    pg.keyboard.press("e")
+    pg.wait_for_selector("[data-dialog=fenda]", timeout=4000)
+    pg.click("[data-dialog=fenda]"); time.sleep(0.3)
     check("tier 2 starts", eg(pg)["run"] and eg(pg)["run"]["tier"] == 2)
     pg.evaluate("window.__mer.teleport(-38, 90)")
     lost = wait_until(lambda: eg(pg)["run"] is None, 3)

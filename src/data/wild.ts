@@ -148,7 +148,10 @@ const ESPECIES_V1: Record<'rasteiro' | 'geadinho' | 'escaldante', WildSpeciesDef
 };
 
 // Fase 31: as espécies do pântano e do planalto entram na mesma tabela (o campo `bioma` vira `biome`).
-const ESPECIES_31 = Object.fromEntries(WILD31_IDS.map((id) => [id, { ...WILD31[id], id, biome: WILD31[id].bioma }])) as unknown as Record<WildId31, WildSpeciesDef>;
+const ESPECIES_31 = Object.fromEntries(WILD31_IDS.map((id) => [id, { ...WILD31[id], id, biome: WILD31[id].bioma }])) as unknown as Record<
+  WildId31,
+  WildSpeciesDef
+>;
 
 export const WILD_SPECIES: Record<WildSpeciesId, WildSpeciesDef> = { ...ESPECIES_V1, ...ESPECIES_31 };
 
@@ -174,6 +177,15 @@ export const WILD_TUNING: Record<WildSpeciesId, { hp: number; attack: number }> 
 
 /** Crescimento por nível acima do 1 (antes: vida +22%, mordida +16%, defesa +1,2, rápido demais para o monstro). */
 export const WILD_GROWTH = { hp: 0.12, attack: 0.08, defense: 0.6 } as const;
+
+/**
+ * Começo gentil (fase 32, integração): a mordida no nível 1 (índice = nível - 1). Sem isto, o primeiro
+ * Rasteiro era o ponto mais duro da curva dele (49% na troca de golpes, contra 55% a 68% do nível 3 ao 16) e o
+ * jogador novo perdia metade das primeiras lutas; com 0,92 fica em 59% (o bioma inteiro, 65%, dentro dos 40% a 70%
+ * do contrato). Do nível 2 em diante vale a dureza inteira. A outra metade da ajuda é a dica de aparar na primeira
+ * mordida (src/jogo/combate2.ts).
+ */
+export const WILD_COMECO: readonly number[] = [0.92];
 
 export const wildOfBiome = (biome: BiomaId): WildSpeciesDef => WILD_IDS.map((id) => WILD_SPECIES[id]).find((w) => w.biome === biome) ?? WILD_SPECIES.rasteiro;
 

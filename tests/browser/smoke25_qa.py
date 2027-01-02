@@ -15,7 +15,7 @@ window.__osc = 0;
 const P = (window.AudioContext || window.webkitAudioContext).prototype;
 const orig = P.createOscillator;
 P.createOscillator = function () { window.__osc++; return orig.call(this); };
-localStorage.setItem('mer.tips.v1', JSON.stringify(['mover','camera','falar','selvagem','esquivar','fome','sede','noite','frio','nivel','mapa','emote']));
+localStorage.setItem('mer.tips.v1', JSON.stringify(['mover','camera','falar','selvagem','aparar','esquivar','fome','sede','noite','frio','nivel','mapa','emote']));
 """
 def start(pg):
     pg.wait_for_function("window.__mer && window.__mer.state().mode === 'title'", timeout=30000)

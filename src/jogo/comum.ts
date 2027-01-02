@@ -116,6 +116,8 @@ export const GUEST_ACTIONS = new Set<string>([
   'habilidade1',
   'habilidade2',
   'esquivar',
+  'aparar',
+  'golpePesado',
   'travarAlvo',
   'descansar',
   'comer',

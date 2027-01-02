@@ -37,6 +37,11 @@ def boss_wild(page):
     s = st(page)
     return next((w for w in s["wilds"] if w["boss"]), None)
 
+def end_of_roar(page, timeout=6000):
+    # O rugido dura 1,6 s do relógio do MUNDO: com a máquina ocupada (quadros acima de 50 ms), o mundo anda mais devagar
+    # que o relógio de parede e um sleep fixo erra. Espera a barra sair de "imune".
+    page.wait_for_function("!document.querySelector('.boss-bar.immune')", timeout=timeout)
+
 def toasts(page):
     return page.inner_text(".toasts") if page.locator(".toasts").count() else ""
 
@@ -61,7 +66,9 @@ with sync_playwright() as p:
     e = next(w for w in s["wilds"] if w["id"] == wid)
     n = next(w for w in s["wilds"] if w["id"] == normal)
     check("elite spawned with 1-3 affixes", e["elite"] and 1 <= len(e["elite"]) <= 3, e["elite"])
-    check("elite has 3-5x the HP of a normal one", 3 <= e["maxHp"] / n["maxHp"] <= 5.1, round(e["maxHp"] / n["maxHp"], 2))
+    # Fase 32: a vida-base dos selvagens subiu 5x, e a do elite virou 2 + 0,25 por afixo (2,25 a 2,75x o normal).
+    # Com a regra antiga (3 a 5x) um elite passaria de 12x a vida de antes. Ver docs/planos/fase-32.md (§3.6).
+    check("elite has 2.25-2.75x the HP of a normal one", 2.2 <= e["maxHp"] / n["maxHp"] <= 2.8, round(e["maxHp"] / n["maxHp"], 2))
     check("elite tag: gold class and affix line", page.locator(f".wild-tag.elite[data-wild='{wid}'] .wild-affixes").count() == 1)
     page.screenshot(path=str(OUT / "elite.png"))
     page.evaluate(f"window.__mer.clearWilds()")
@@ -121,7 +128,7 @@ with sync_playwright() as p:
     page.evaluate(f"window.__mer.hitWild({bw['id']}, 50)"); time.sleep(0.2)
     check("immune during the roar", boss_wild(page)["hp"] == hp_before, (hp_before, boss_wild(page)["hp"]))
     check("phase toast", "fase 2" in toasts(page), toasts(page)[:160])
-    time.sleep(1.8)
+    end_of_roar(page)
     page.evaluate(f"window.__mer.hitWild({bw['id']}, 100)"); time.sleep(0.2)
     low = boss_wild(page)["hp"]
     check("hurt again after the roar", low < hp_before, (hp_before, low))
@@ -149,7 +156,8 @@ with sync_playwright() as p:
     bw = boss_wild(page)
     pts_before = st(page)["monster"]["skills"]["bonus"]
     bag_before = len(st(page)["gear"]["bag"])
-    page.evaluate(f"window.__mer.hitWild({bw['id']}, {int(bw['hp'] - bw['maxHp'] * 0.45)})"); time.sleep(1.9)
+    page.evaluate(f"window.__mer.hitWild({bw['id']}, {int(bw['hp'] - bw['maxHp'] * 0.45)})"); time.sleep(0.4)
+    end_of_roar(page)
     page.evaluate(f"window.__mer.hitWild({bw['id']}, 999999)"); time.sleep(0.6)
     s = st(page)
     check("victory: fight over", s["boss"] is None)

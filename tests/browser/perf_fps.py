@@ -29,7 +29,7 @@ def opcao(nome, padrao):
 QUALIDADES = opcao('--qualidades', 'baixa,media,alta').split(',')
 RODADAS = int(opcao('--rodadas', '1'))
 GPU = [] if SOFTWARE else ['--enable-gpu', '--ignore-gpu-blocklist'] + (['--use-angle=d3d11'] if sys.platform == 'win32' else [])
-TIPS = "['mover','camera','falar','selvagem','esquivar','fome','sede','noite','frio','nivel','mapa','emote']"
+TIPS = "['mover','camera','falar','selvagem','aparar','esquivar','fome','sede','noite','frio','nivel','mapa','emote']"
 rows = []
 with sync_playwright() as p:
     b = lancar(p, GPU)

@@ -209,13 +209,14 @@ export class MenusPart {
    * `to`: a remote player gets it on their own screen (and not here); 'todos' shows it here and on
    * every remote screen. Without `to`, a toast raised while acting for a remote player goes to them.
    */
-  toast(this: Game, text: string, kind: ToastKind = 'info', to: Hero | 'todos' | null = null): void {
+  /** `destaque`: o aviso não é empurrado para fora pelos outros (vitória sobre chefe). */
+  toast(this: Game, text: string, kind: ToastKind = 'info', to: Hero | 'todos' | null = null, destaque = false): void {
     const target = to ?? this.toastFor;
     if (target instanceof Hero && target.remote) {
       this.remoteLinks.get(target)?.peer.send({ t: 'aviso', text, kind });
       return;
     }
-    this.toasts.show(text, kind);
+    this.toasts.show(text, kind, 3200, destaque);
     if (target === 'todos') for (const l of this.remoteLinks.values()) l.peer.send({ t: 'aviso', text, kind });
   }
 
@@ -273,13 +274,15 @@ export class MenusPart {
     const next = this.p1.spells;
     const slotAction: ActionId[] = ['magia1', 'magia2', 'habilidade1', 'habilidade2'];
     const slots: ActionSlot[] = [
-      { action: 'atacar', key: k('atacar'), icon: INVESTIDA.icon, label: INVESTIDA.name },
+      { action: 'atacar', key: k('atacar'), icon: INVESTIDA.icon, label: 'Golpe leve' },
+      { action: 'golpePesado', key: k('golpePesado'), icon: '🔨', label: 'Golpe pesado' },
       ...next.map((sp, i) =>
         sp
           ? { action: slotAction[i], key: k(slotAction[i]), icon: sp.icon, label: sp.name, cost: sp.cost }
           : { action: slotAction[i], key: k(slotAction[i]), icon: '·', label: 'Vazio' },
       ),
       { action: 'esquivar', key: k('esquivar'), icon: '💨', label: 'Esquivar' },
+      { action: 'aparar', key: k('aparar'), icon: '🛡', label: 'Aparar' },
       { action: 'descansar', key: k('descansar'), icon: '💤', label: 'Descansar' },
       { action: 'comer', key: k('comer'), icon: '🍑', label: 'Comer' },
       { action: 'beber', key: k('beber'), icon: '💧', label: 'Beber' },

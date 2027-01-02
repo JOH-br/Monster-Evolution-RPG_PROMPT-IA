@@ -58,6 +58,8 @@ describe('first-time tips', () => {
     seen.add(t1!.id);
     expect(nextTip(seen, { ...calm, playSeconds: 3 })).toBeNull();
     expect(nextTip(seen, { ...calm, playSeconds: 3, wildNear: true })?.id).toBe('selvagem');
+    // Fase 32: o aparo vem antes da esquiva, logo que um selvagem vem para cima (antes de apanhar).
+    expect(nextTip(new Set([...seen, 'selvagem']), { ...calm, playSeconds: 3, wildNear: true, engaged: true, hpRatio: 0.5 })?.id).toBe('aparar');
     expect(nextTip(seen, { ...calm, playSeconds: 3, fome: 30 })?.id).toBe('fome');
   });
 

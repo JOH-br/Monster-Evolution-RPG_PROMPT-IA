@@ -2,6 +2,7 @@ import type { PartId, PartSlot } from './body';
 import type { ElementId } from './elements';
 import type { GearBaseId } from './gear';
 import { WILD_SPECIES, type WildSpeciesDef, type WildSpeciesId } from './wild';
+import { CRIATURAS_CHEFES, type ChefeId } from './chefes';
 
 // ---------- Elites (phase 12) ----------
 
@@ -302,8 +303,8 @@ export const BOSS_CREATURES: Record<BossId, WildSpeciesDef> = {
  */
 export const BOSS_GROWTH = { hp: 0.1, attack: 0.08, defense: 0.7 } as const;
 
-/** Every creature that can be fought: the wild species and the bosses. */
-export type CreatureId = WildSpeciesId | BossId;
-export const CREATURES: Record<CreatureId, WildSpeciesDef> = { ...WILD_SPECIES, ...BOSS_CREATURES };
+/** Every creature that can be fought: the wild species, the guardians and the new bosses (fase 32). */
+export type CreatureId = WildSpeciesId | BossId | ChefeId;
+export const CREATURES: Record<CreatureId, WildSpeciesDef> = { ...WILD_SPECIES, ...BOSS_CREATURES, ...CRIATURAS_CHEFES };
 export const isBossId = (v: unknown): v is BossId => typeof v === 'string' && (BOSS_IDS as readonly string[]).includes(v);
 export const isWildSpecies = (v: CreatureId): v is WildSpeciesId => v in WILD_SPECIES;
