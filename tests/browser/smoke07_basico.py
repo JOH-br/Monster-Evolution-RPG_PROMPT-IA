@@ -360,6 +360,10 @@ def run_desktop(p):
         if not [x for x in st(page)["wilds"] if x["id"] == wid and x["mode"] != "morto"]:
             break
         page.evaluate("window.__mer.hero(0, {hp: window.__mer.state().monster.maxHp})")
+        # O golpe empurra o selvagem; o monstro vai atrás dele pela mesma linha (a frente continua apontando para ele).
+        page.evaluate("""(id) => { const s = window.__mer.state(); const w = s.wilds.find((x) => x.id === id); if (!w) return;
+          const dx = w.x - s.player.x, dz = w.z - s.player.z, d = Math.hypot(dx, dz);
+          if (d > 2.0) window.__mer.hero(0, {x: w.x - dx / d * 1.5, z: w.z - dz / d * 1.5}); }""", wid)
         page.keyboard.press("Digit1")
         time.sleep(0.3)
     print(f"  (Rasteiro nível 1 caiu em {time.time() - t_luta:.1f} s de golpe leve)", flush=True)
@@ -413,7 +417,7 @@ def run_desktop(p):
     f0 = st(page)["monster"]["care"]["desmaios"]
     page.evaluate("window.__mer.setSurvival({})")
     page.evaluate("(() => { const s = window.__mer.state(); })()")
-    for _ in range(30):
+    for _ in range(50):
         page.evaluate("window.__mer.spawnWild('geadinho', 8, 1.5)") if _ % 10 == 0 else None
         time.sleep(0.5)
         if st(page)["monster"]["care"]["desmaios"] > f0:
@@ -813,8 +817,14 @@ def run_mobile(p, w, h, tag):
     page.evaluate("window.__mer.clearWilds()")
     wid = page.evaluate("window.__mer.spawnWild('rasteiro', 1, 2.2)")
     time.sleep(0.3)
+    # O golpe leve tem preparo (fase 32): dá tempo ao quadro ativo antes de conferir.
     page.tap(".tc-attack")
-    time.sleep(0.3)
+    wait_hit = time.time()
+    while time.time() - wait_hit < 1.5:
+        wl = [x for x in st(page)["wilds"] if x["id"] == wid]
+        if wl and wl[0]["hp"] < wl[0]["maxHp"]:
+            break
+        time.sleep(0.1)
     wl = [x for x in st(page)["wilds"] if x["id"] == wid]
     check(f"{tag}: Atacar button hits", wl and wl[0]["hp"] < wl[0]["maxHp"])
     page.screenshot(path=str(OUT / f"{tag}_combat.png"))

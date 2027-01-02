@@ -17,9 +17,6 @@ const PAD_OTHER: Partial<Record<ActionId, string>> = {
   esquerda: 'Analógico esq.',
   direita: 'Analógico esq.',
   correr: 'L3',
-  // Fase 32: sem botão livre no controle, os dois golpes novos são de contexto.
-  golpePesado: 'Y (sem nada para interagir)',
-  aparar: 'B parado (sem direção)',
   equipamento: 'Start › Equipamento',
   habilidades: 'Start › Habilidades',
   arvore: 'Start › Genealogia',
@@ -31,6 +28,15 @@ const PAD_OTHER: Partial<Record<ActionId, string>> = {
   foto: 'Start › Modo foto',
   emote: 'Start › Emotes',
   sandbox: 'Start › Sandbox',
+};
+
+/**
+ * Fase 32: sem botão livre no controle, os dois golpes novos dividem um botão e valem pelo contexto.
+ * A barra mostra o botão colorido; a regra vai na nota (tela Controles e avisos).
+ */
+const PAD_CONTEXTO: Partial<Record<ActionId, { pad: number; nota: string }>> = {
+  golpePesado: { pad: 3, nota: 'sem nada para interagir' },
+  aparar: { pad: 1, nota: 'parado, sem direção' },
 };
 
 /** How each action is done on a touch screen. */
@@ -76,6 +82,8 @@ export interface Prompt {
   text: string;
   kind: 'key' | 'pad' | 'touch' | 'route';
   pad?: number;
+  /** Quando o botão é dividido com outra ação: em que situação ele faz esta. */
+  nota?: string;
 }
 
 /** The prompt for an action on a device: "E", the pad's "Y", or the touch button. */
@@ -83,6 +91,8 @@ export function promptFor(device: InputDevice, bindings: Bindings, action: Actio
   if (device === 'controle') {
     const b = PAD_BUTTON_OF[action];
     if (b !== undefined) return { text: GAMEPAD_LABEL[b] ?? `B${b}`, kind: 'pad', pad: b };
+    const ctx = PAD_CONTEXTO[action];
+    if (ctx) return { text: GAMEPAD_LABEL[ctx.pad], kind: 'pad', pad: ctx.pad, nota: ctx.nota };
     return { text: PAD_OTHER[action] ?? 'Start', kind: 'route' };
   }
   if (device === 'toque') return { text: TOUCH_HOW[action], kind: 'touch' };
@@ -92,7 +102,8 @@ export function promptFor(device: InputDevice, bindings: Bindings, action: Actio
 /** Plain text of a prompt, for toasts: "R", "botão B", "💤". */
 export function promptText(device: InputDevice, bindings: Bindings, action: ActionId): string {
   const p = promptFor(device, bindings, action);
-  return p.kind === 'pad' ? `botão ${p.text}` : p.text;
+  if (p.kind !== 'pad') return p.text;
+  return p.nota ? `botão ${p.text} (${p.nota})` : `botão ${p.text}`;
 }
 
 /** Device of a DOM event, or null when it says nothing (synthetic clicks). */

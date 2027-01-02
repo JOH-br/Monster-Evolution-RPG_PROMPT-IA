@@ -39,7 +39,9 @@ with sync_playwright() as p:
     m = md(pg)
     check("sculpted player model", m["bones"] >= 10 and m["tris"] > 500, m)
     check("high detail arrives (worker or fallback)", wait_until(lambda: md(pg)["shown"] == md(pg)["detail"], 8), md(pg))
-    check("worker used", md(pg)["service"]["worker"], md(pg)["service"])
+    # Fases 25 e 26: os modelos vêm prontos em GLB; o trabalhador só esculpe o que não tem GLB.
+    sv = md(pg)["service"]
+    check("mesh from GLB or worker (nothing pending)", (sv["worker"] or sv["cached"] > 0) and sv["pending"] == 0, sv)
     pg.screenshot(path=str(OUT / "start.png"))
     # Walk: legs move, then idle.
     pg.keyboard.down("w"); time.sleep(1.2); pg.screenshot(path=str(OUT / "walk.png")); pg.keyboard.up("w")

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ACTION_IDS, actionForCode, DEFAULT_BINDINGS, GAMEPAD_BUTTONS } from '../src/input/bindings';
-import { promptFor } from '../src/input/prompts';
+import { promptFor, promptText } from '../src/input/prompts';
 import { CHEFE_IDS, CHEFES } from '../src/data/chefes';
 import { CREATURES } from '../src/data/bosses';
 import { dentroDaMarca, golpeDe, iniciarLuta, marcaDoGolpe, MEIA_LARGURA_LINHA, RAIO_ALVO } from '../src/systems/chefes';
@@ -26,6 +26,10 @@ describe('botões novos: golpe pesado e aparar', () => {
     expect(Object.values(GAMEPAD_BUTTONS)).not.toContain('aparar');
     expect(promptFor('controle', DEFAULT_BINDINGS, 'aparar').text).toContain('B');
     expect(promptFor('controle', DEFAULT_BINDINGS, 'golpePesado').text).toContain('Y');
+    // A barra mostra só o botão colorido; a regra de contexto vai na nota.
+    expect(promptFor('controle', DEFAULT_BINDINGS, 'golpePesado')).toMatchObject({ text: 'Y', kind: 'pad', pad: 3, nota: 'sem nada para interagir' });
+    expect(promptFor('controle', DEFAULT_BINDINGS, 'aparar')).toMatchObject({ text: 'B', kind: 'pad', pad: 1, nota: 'parado, sem direção' });
+    expect(promptText('controle', DEFAULT_BINDINGS, 'aparar')).toBe('botão B (parado, sem direção)');
     expect(promptFor('toque', DEFAULT_BINDINGS, 'aparar').text).toBe('🛡');
     expect(promptFor('toque', DEFAULT_BINDINGS, 'golpePesado').text).toBe('🔨');
     expect(GUEST_ACTIONS.has('aparar') && GUEST_ACTIONS.has('golpePesado')).toBe(true);
