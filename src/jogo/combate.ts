@@ -241,17 +241,13 @@ export class CombatePart {
    * aqui só se toca o clipe do ramo e se agenda o efeito de impacto para o quadro 'impacto' do clipe.
    */
   ligarAnimacaoDeCombate(this: Game): void {
-    ouvirCombate((e) => {
-      if (e.tipo === 'golpeSofrido') {
-        this.heroes.find((x) => x.index === e.alvo)?.model.hurt();
-        return;
-      }
-      const h = this.heroes.find((x) => x.index === e.ator);
-      if (!h) return;
-      const v = visualDeHabilidade(e.habilidade);
-      const clipe = v.clipe;
-      // Fase 28: golpe e investida acertam na frente do monstro; o rastro da investida segue o corpo.
-      const frente = v.categoria === 'golpe' || v.categoria === 'investida' ? 1.1 * h.stageScale : 0;
+    // Fase 28 + 27: a habilidade em curso de cada herói; os quadros do clipe chegam por `ouvirClipes`
+    // (o som escuta o mesmo clipe ao mesmo tempo; ninguém sobrescreve o `onClipEvent` de ninguém).
+    const emCurso = new Map<Hero, SpellDef>();
+    const ouvindo = new WeakSet<object>();
+    const ouvir = (h: Hero): void => {
+      if (ouvindo.has(h.model)) return;
+      ouvindo.add(h.model);
       const ancora = (out: PontoFx): boolean => {
         out.x = h.body.x;
         out.y = h.body.y;
@@ -259,14 +255,33 @@ export class CombatePart {
         out.altura = 1.4 * h.stageScale;
         return h.model.root.visible;
       };
-      // Preparo e impacto saem dos quadros do clipe, não do momento do comando.
-      h.model.onClipEvent = (nome, ev) => {
-        if (nome !== clipe) return;
+      h.model.ouvirClipes((nome, ev) => {
+        const spell = emCurso.get(h);
+        if (!spell) return;
+        const v = visualDeHabilidade(spell);
+        if (nome !== v.clipe) return;
+        if (ev.nome !== 'preparo' && ev.nome !== 'impacto') return;
+        // Golpe e investida acertam na frente do monstro; o rastro da investida segue o corpo.
+        const frente = v.categoria === 'golpe' || v.categoria === 'investida' ? 1.1 * h.stageScale : 0;
         const yaw = h.body.facing;
         const [x, y, z] = [h.body.x + Math.sin(yaw) * frente, h.body.y + 0.8, h.body.z + Math.cos(yaw) * frente];
-        if (ev.nome === 'preparo') this.combat.skillPrep(e.habilidade, x, y, z, yaw, ancora);
-        else if (ev.nome === 'impacto') this.combat.skillImpact(e.habilidade, x, y, z, yaw, ancora);
-      };
+        if (ev.nome === 'preparo') this.combat.skillPrep(spell, x, y, z, yaw, ancora);
+        else {
+          this.combat.skillImpact(spell, x, y, z, yaw, ancora);
+          emCurso.delete(h);
+        }
+      });
+    };
+    ouvirCombate((e) => {
+      if (e.tipo === 'golpeSofrido') {
+        this.heroes.find((x) => x.index === e.alvo)?.model.hurt();
+        return;
+      }
+      const h = this.heroes.find((x) => x.index === e.ator);
+      if (!h) return;
+      ouvir(h);
+      // Preparo e impacto saem dos quadros do clipe (tabela da fase 27), não do momento do comando.
+      emCurso.set(h, e.habilidade);
       h.model.cast(e.habilidade);
     });
   }
