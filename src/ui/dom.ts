@@ -1,9 +1,51 @@
+import { aoTrocarIdioma, ehMarca, t } from '../i18n';
+
 type Child = Node | string | null | undefined | false;
 type AttrValue = string | number | boolean | null | undefined | ((e: Event) => void);
 
 /**
+ * Textos vivos (fase 39): quando `el()` recebe uma marca de `L('chave')`, o texto é lido no idioma
+ * atual e o nó (ou o atributo) entra nesta lista. Na troca de idioma, todos são reescritos, sem
+ * redesenhar a tela. A lista usa referências fracas: um elemento descartado sai sozinho.
+ */
+type Vivo = { no: WeakRef<Text>; chave: string } | { el: WeakRef<Element>; attr: string; chave: string };
+const vivos = new Set<Vivo>();
+
+aoTrocarIdioma(() => {
+  for (const v of vivos) {
+    if ('no' in v) {
+      const n = v.no.deref();
+      if (n) n.data = t(v.chave);
+      else vivos.delete(v);
+    } else {
+      const e = v.el.deref();
+      if (e) e.setAttribute(v.attr, t(v.chave));
+      else vivos.delete(v);
+    }
+  }
+});
+
+/** Um nó de texto que acompanha o idioma. */
+export function textoVivo(chave: string): Text {
+  const n = document.createTextNode(t(chave));
+  vivos.add({ no: new WeakRef(n), chave });
+  return n;
+}
+
+/** Um atributo que acompanha o idioma. */
+export function atributoVivo(node: Element, attr: string, chave: string): void {
+  node.setAttribute(attr, t(chave));
+  vivos.add({ el: new WeakRef(node), attr, chave });
+}
+
+/** Troca o texto de um elemento por um texto vivo (ou um texto fixo, se não for marca). */
+export function definirTexto(node: Element, texto: string): void {
+  node.replaceChildren(ehMarca(texto) ? textoVivo(texto.slice(1)) : texto);
+}
+
+/**
  * Tiny element builder. `onclick: fn` adds a listener, `class` sets className,
- * `true` adds an empty attribute, `false`/null/undefined skip it.
+ * `true` adds an empty attribute, `false`/null/undefined skip it. Marks from `L()` become live text.
  */
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, AttrValue> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -12,9 +54,10 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<
     if (typeof value === 'function') node.addEventListener(key.slice(2).toLowerCase(), value);
     else if (key === 'class') node.className = String(value);
     else if (value === true) node.setAttribute(key, '');
+    else if (ehMarca(value)) atributoVivo(node, key, value.slice(1));
     else node.setAttribute(key, String(value));
   }
-  for (const child of children) if (child) node.append(child);
+  for (const child of children) if (child) node.append(ehMarca(child) ? textoVivo(child.slice(1)) : child);
   return node;
 }
 
