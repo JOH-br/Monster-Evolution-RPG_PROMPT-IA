@@ -17,6 +17,7 @@ import { hourOf, isNight, type WeatherId } from '../systems/worldtime';
 import { clockAtHour } from './comum';
 import type { Game } from '../game';
 import { instalarPartes } from './partes';
+import { emitirCombate2, type EventoCombate2 } from '../systems/eventosCombate';
 
 /** O jogo com os ganchos de depuração instalados. */
 export type G = Game & DepuracaoPart;
@@ -424,6 +425,26 @@ export class DepuracaoPart {
     };
   }
 
+  /** Fase 28: estado do motor de efeitos (o que está vivo, materiais, qualidade, tela). */
+  debugEfeitos(this: G): Record<string, unknown> {
+    const m = this.combat.effects.motor;
+    return {
+      vivos: m.vivos,
+      materiais: m.materiais,
+      qualidade: m.qualidadeAtual,
+      fantasmasMax: m.fantasmas.max,
+      tela: { ...m.tela.estado },
+      calor: m.calor.length,
+      controleExterno: this.combat.effects.controleExterno,
+      passes: this.gfx.passes,
+    };
+  }
+
+  /** Fase 28: publica eventos do Combate 2.0 como a regra publicaria (aparar, reação, aviso, chefe...). */
+  debugCombate2(this: G, evs: EventoCombate2[]): void {
+    emitirCombate2(evs);
+  }
+
   debugExport(this: G, slot: SlotId): string | null {
     const data = readSave(this.store, slot);
     return data ? exportSave(data) : null;
@@ -471,5 +492,8 @@ export function installDebugApi(game: Game): void {
     exportSave: (slot: 1 | 2 | 3 | 'sandbox') => g.debugExport(slot),
     /** Fase 35: números do renderizador para o orçamento de desempenho. */
     render: () => g.debugRender(),
+    /** Fase 28: motor de efeitos e eventos do Combate 2.0. */
+    efeitos: () => g.debugEfeitos(),
+    combate2: (evs: EventoCombate2[]) => g.debugCombate2(evs),
   };
 }

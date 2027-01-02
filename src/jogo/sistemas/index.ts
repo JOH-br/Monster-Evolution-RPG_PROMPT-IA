@@ -1,5 +1,6 @@
 import type { Game } from '../../game';
 import type { SistemaDoJogo } from '../sistema';
+import { efeitos } from './efeitos';
 import { qualidadeAutomatica } from './qualidadeAutomatica';
 
 /**
@@ -9,5 +10,5 @@ import { qualidadeAutomatica } from './qualidadeAutomatica';
  * Veja docs/planos/fase-35.md.
  */
 export function criarSistemas(): SistemaDoJogo<Game>[] {
-  return [qualidadeAutomatica()];
+  return [qualidadeAutomatica(), efeitos()];
 }

@@ -28,6 +28,7 @@ import {
   ouvirCombate,
 } from '../systems/combat';
 import { visualDeHabilidade } from '../data/vfx';
+import type { PontoFx } from '../render/fx/motor';
 import { applyEffect, hasAffix, type WildState } from '../systems/wild';
 import { elementCombo, SPREAD_RADIUS } from '../systems/status';
 import { ensureEquipped, equippedActives, skillMods } from '../systems/skills';
@@ -244,13 +245,24 @@ export class CombatePart {
       }
       const h = this.heroes.find((x) => x.index === e.ator);
       if (!h) return;
-      const clipe = visualDeHabilidade(e.habilidade).clipe;
+      const v = visualDeHabilidade(e.habilidade);
+      const clipe = v.clipe;
+      // Fase 28: golpe e investida acertam na frente do monstro; o rastro da investida segue o corpo.
+      const frente = v.categoria === 'golpe' || v.categoria === 'investida' ? 1.1 * h.stageScale : 0;
+      const ancora = (out: PontoFx): boolean => {
+        out.x = h.body.x;
+        out.y = h.body.y;
+        out.z = h.body.z;
+        out.altura = 1.4 * h.stageScale;
+        return h.model.root.visible;
+      };
       // Preparo e impacto saem dos quadros do clipe, não do momento do comando.
       h.model.onClipEvent = (nome, ev) => {
         if (nome !== clipe) return;
-        const [x, y, z] = [h.body.x, h.body.y + 0.8, h.body.z];
-        if (ev.nome === 'preparo') this.combat.skillPrep(e.habilidade, x, y, z);
-        else if (ev.nome === 'impacto') this.combat.skillImpact(e.habilidade, x, y, z);
+        const yaw = h.body.facing;
+        const [x, y, z] = [h.body.x + Math.sin(yaw) * frente, h.body.y + 0.8, h.body.z + Math.cos(yaw) * frente];
+        if (ev.nome === 'preparo') this.combat.skillPrep(e.habilidade, x, y, z, yaw, ancora);
+        else if (ev.nome === 'impacto') this.combat.skillImpact(e.habilidade, x, y, z, yaw, ancora);
       };
       h.model.cast(e.habilidade);
     });

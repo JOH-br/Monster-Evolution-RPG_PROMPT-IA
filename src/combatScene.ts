@@ -5,6 +5,7 @@ import { ELEMENTS } from './data/elements';
 import type { SpellDef } from './data/spells';
 import { CREATURES, ELITE_AFFIX, ELITE_CHANCE, ELITE_SIZE, type BossId, type CreatureId } from './data/bosses';
 import { Effects } from './render/effects';
+import type { Ancora } from './render/fx/motor';
 import { visualDeHabilidade } from './data/vfx';
 import { SculptCreature } from './render/sculpt/sculptCreature';
 import { designGenome } from './systems/body';
@@ -126,6 +127,14 @@ export class CombatScene {
 
   get wilds(): WildState[] {
     return [...this.views.values()].map((v) => v.state);
+  }
+
+  /** Fase 28: pés (já no chão), altura, direção e modelo de um selvagem, para os efeitos o seguirem. */
+  efeitoDoSelvagem(id: number): { x: number; y: number; z: number; altura: number; yaw: number; modelo: THREE.Object3D } | null {
+    const v = this.views.get(id);
+    if (!v || v.state.mode === 'morto') return null;
+    const r = v.model.root.position;
+    return { x: r.x, y: r.y, z: r.z, altura: sizeOf(v.state) * 1.3, yaw: v.state.facing, modelo: v.model.root };
   }
 
   /** After the player faints every wild loses interest. */
@@ -318,13 +327,13 @@ export class CombatScene {
   }
 
   /** Preparo da habilidade (início do clipe): carga de cor no ponto de saída. */
-  skillPrep(spell: SpellDef, x: number, y: number, z: number): void {
-    this.effects.preparo(visualDeHabilidade(spell), x, y, z);
+  skillPrep(spell: SpellDef, x: number, y: number, z: number, yaw?: number, ancora?: Ancora | null): void {
+    this.effects.preparo(visualDeHabilidade(spell), x, y, z, yaw, ancora);
   }
 
   /** Impacto da habilidade, no quadro do evento 'impacto' do clipe: forma do elemento e do ramo. */
-  skillImpact(spell: SpellDef, x: number, y: number, z: number): void {
-    this.effects.impacto(visualDeHabilidade(spell), x, y, z);
+  skillImpact(spell: SpellDef, x: number, y: number, z: number, yaw?: number, ancora?: Ancora | null): void {
+    this.effects.impacto(visualDeHabilidade(spell), x, y, z, yaw, ancora);
   }
 
   ring(spell: SpellDef, x: number, y: number, z: number, radius: number): void {

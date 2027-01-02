@@ -77,9 +77,20 @@ export class Effects {
 
   private capVista = -1;
   private densVista = -1;
+  /**
+   * Ligado pelo sistema de efeitos do jogo (src/jogo/sistemas/efeitos.ts): ele chama `setQualidade` e
+   * `setReduzirMovimento` do motor direto, e a dedução pelas partículas fica desligada.
+   */
+  controleExterno = false;
+  /** Segundos reais do último quadro, para quem chama `update` só com o tempo de jogo (câmera lenta). */
+  dtReal: number | null = null;
 
-  update(dt: number, dtReal = dt): void {
+  update(dt: number, dtReal = this.dtReal ?? dt): void {
     this.motor.boost = glow.boost;
+    if (this.controleExterno) {
+      this.motor.update(dt, dtReal);
+      return;
+    }
     // Sem mexer no jogo: o preset e o "Reduzir movimento" já chegam nas partículas (capacidade e densidade).
     if (this.particles.capacity !== this.capVista) {
       this.capVista = this.particles.capacity;
