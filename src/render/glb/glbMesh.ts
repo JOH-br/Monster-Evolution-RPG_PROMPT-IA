@@ -14,7 +14,7 @@
  */
 import * as THREE from 'three';
 import type { Genome } from '../../data/body';
-import { fieldAt, primBounds, primDist, REGION, type Prim, type V3 } from '../sculpt/field';
+import { fieldAt, hexLinear, primBounds, primDist, REGION, type Prim, type V3 } from '../sculpt/field';
 import { recipe, type SculptSpec } from '../sculpt/recipes';
 import { boneNames } from './glbKit';
 import { glbPlan, scaleGroup, type GlbPlan } from './glbPlan';
@@ -193,14 +193,14 @@ export function buildFromGlb(src: GlbSource, g: Genome, spec: SculptSpec = recip
   const jBone = src.joints.map((j) => byName.get(j.name) ?? -1);
   const jScale = jBone.map((b) => (b >= 0 ? plan.boneScale[scaleGroup(spec.bones[b].role)] : 1));
 
-  const chosen: Array<{ name: string; data: GlbPieceData; scale: number }> = [];
+  const chosen: Array<{ name: string; data: GlbPieceData; scale: number; slot: string; from: number }> = [];
   for (const p of plan.pieces) {
     const data = src.pieces.get(sanitize(p.name));
     // Peça que a base não desenha (braços no Quadrúpede, cauda extra na Cauda): o build grava toda peça com
     // geometria, então ausência quer dizer "nada a mostrar" (o teste glbModelos confere que nenhuma falta).
     if (!data) continue;
     for (let i = 0; i < data.ji.length; i++) if (data.jw[i] > 0 && jBone[data.ji[i]] < 0) return null;
-    chosen.push({ name: p.name, data, scale: p.scale });
+    chosen.push({ name: p.name, data, scale: p.scale, slot: p.slot, from: 0 });
   }
 
   let nv = 0;
@@ -223,6 +223,7 @@ export function buildFromGlb(src: GlbSource, g: Genome, spec: SculptSpec = recip
   for (const c of chosen) {
     const d = c.data;
     const n = d.pos.length / 3;
+    c.from = vo;
     for (let i = 0; i < n; i++) {
       let x = 0;
       let y = 0;
@@ -282,6 +283,26 @@ export function buildFromGlb(src: GlbSource, g: Genome, spec: SculptSpec = recip
   geo.computeVertexNormals();
   const nor = geo.attributes.normal.array as Float32Array;
   const { col, mask, glow } = paint(spec, pos, nor, isTube);
+  // Fase 36: a tinta do editor de aparência numa parte (chifres, orelhas, braços, costas, cauda, cabeça). Os tubos já
+  // vêm com a cor da parte da receita; a pele da peça troca de cor mantendo o claro e o escuro da pintura.
+  if (g.tint) {
+    const ref = spec.colors[REGION.accent] ?? spec.colors[0];
+    const refLum = Math.max(0.03, 0.2126 * ref[0] + 0.7152 * ref[1] + 0.0722 * ref[2]);
+    for (const c of chosen) {
+      const hex = g.tint[c.slot as keyof typeof g.tint];
+      if (hex === undefined) continue;
+      const tc = hexLinear(hex);
+      const end = c.from + c.data.pos.length / 3;
+      for (let i = c.from; i < end; i++) {
+        if (isTube[i]) continue;
+        const lum = 0.2126 * col[i * 3] + 0.7152 * col[i * 3 + 1] + 0.0722 * col[i * 3 + 2];
+        const k = Math.min(1.25, Math.max(0.45, lum / refLum));
+        col[i * 3] = tc[0] * k;
+        col[i * 3 + 1] = tc[1] * k;
+        col[i * 3 + 2] = tc[2] * k;
+      }
+    }
+  }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('aMask', new THREE.BufferAttribute(mask, 1));
   geo.setAttribute('aGlow', new THREE.BufferAttribute(glow, 1));

@@ -293,6 +293,8 @@ export interface Genome {
    * O genoma não é salvo (sai do estado do monstro), então este campo não muda o save.
    */
   faceSeed?: number;
+  /** Tinta por parte, do editor de aparência (fase 36). Sai da aparência salva, não do genoma. */
+  tint?: Partial<Record<PartSlot, number>>;
 }
 
 export const gene = (id: PartId, tier = 1, element: ElementId | null = null): PartGene => ({ id, tier, element });

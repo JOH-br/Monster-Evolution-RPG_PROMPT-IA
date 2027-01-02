@@ -152,7 +152,7 @@ export class CombatePart {
     const targets = this.combat.inCone(p.x, p.z, p.facing, range, INVESTIDA.arc);
     for (const w of targets) {
       const hit = rollHit(
-        meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h),
+        meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h) * this.multDanoConteudo(h, 'corpo'),
         w.defense,
         this.bossAdapt(w, 'investida'),
         critChance(stats) + (mods?.crit ?? 0),
@@ -190,7 +190,9 @@ export class CombatePart {
     const mods = h.mods;
     const level = s.monster.level;
     const physical = spell.uses === 'forca';
-    const base = physical ? meleePower(stats, level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h) : spellPower(stats, level) * (1 + (mods?.spell ?? 0));
+    const base =
+      (physical ? meleePower(stats, level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h) : spellPower(stats, level) * (1 + (mods?.spell ?? 0))) *
+      this.multDanoConteudo(h, physical ? 'corpo' : 'magia');
     const elBonus = spell.element ? (mods?.element[spell.element] ?? 0) : 0;
     const sky = spell.element ? (WEATHER[this.weather].element[spell.element] ?? 0) : 0;
     let mult = elementMultiplier(spell.element, CREATURES[w.species].element) * (1 + elBonus) * (1 + sky);
@@ -498,7 +500,7 @@ export class CombatePart {
     const wildEl = CREATURES[w.species].element;
     const mult = elementMultiplier(wildEl, speciesOf(m).element) * resistMult(monsterResists(m)[wildEl]) * this.damageTakenMult();
     // Lesma bodies are tougher (+defense from the base).
-    const def = stats.defesa * (1 + baseMods(m.base).defense + (h.mods?.defense ?? 0));
+    const def = stats.defesa * (1 + baseMods(m.base).defense + (h.mods?.defense ?? 0)) * this.multDefesaConteudo(h);
     const hit = rollHit(raw * (h.casco > 0 ? 0.5 : 1), def, mult, 0.05, this.hitRng);
     h.resting = false;
     emitirCombate({ tipo: 'golpeSofrido', alvo: h.index });

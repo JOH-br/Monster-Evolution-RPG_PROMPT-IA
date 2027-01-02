@@ -2,6 +2,8 @@ import type { Game } from '../../game';
 import type { SistemaDoJogo } from '../sistema';
 import { efeitos } from './efeitos';
 import { qualidadeAutomatica } from './qualidadeAutomatica';
+import { sistemaDeAudio } from './audio';
+import { conteudo } from './conteudo';
 
 /**
  * Os sistemas ligados ao jogo, na ordem em que rodam a cada quadro.
@@ -10,5 +12,5 @@ import { qualidadeAutomatica } from './qualidadeAutomatica';
  * Veja docs/planos/fase-35.md.
  */
 export function criarSistemas(): SistemaDoJogo<Game>[] {
-  return [qualidadeAutomatica(), efeitos()];
+  return [qualidadeAutomatica(), sistemaDeAudio(), conteudo(), efeitos()];
 }

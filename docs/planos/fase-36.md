@@ -117,7 +117,15 @@ Cada tela é uma `Screen` (de `ui/dom.ts`) que recebe um objeto de ações; o jo
 | `ReceitasScreen` | `get → { s, estacao }`, `cozinhar(id) → CozinharResult`, `fechar()`. |
 | `CompanheiroScreen` | `get → { s }`, `convidar(uid, trocar)`, `dispensar()`, `renomear(nome)`, `fechar()`. |
 
-`telas-v4.html` + `src/telasV4.ts`: página de teste de todas as telas da v4 com uma sessão de exemplo e as regras de verdade (só no servidor de desenvolvimento: `npx vite --port 5206 --strictPort`; não entra no build). Smoke: `tools/smokes/smoke_conteudo.py <endereço> <pasta>` (31 verificações, Chrome headless, sem trava do ponteiro).
+A página de teste das telas saiu na integração: as telas agora vivem no jogo (`src/jogo/conteudo.ts` e o sistema `src/jogo/sistemas/conteudo.ts`) e o smoke é `tests/browser/smoke27_conteudo.py`, no jogo de verdade.
+
+### Como ficou ligado no jogo (integração)
+
+- Pausa: bloco "Aventura" logo depois do Diário com Aparência, Companheiro, Receitas, Moradores, Diário de lore, Desafios e Placar. Atalhos: O (receitas), L (lore), N (companheiro); a mesma tecla fecha.
+- Aparência: o próprio herói é a prévia 3D (o painel vai para a direita e a câmera gira devagar na frente do monstro); cores pelo genoma (`heroGenome` chama `aplicarAparencia`), tinta por parte no GLB e nas receitas, padrão no shader da pele e acessórios em malha nos ossos.
+- Companheiro: modelo com o genoma salvo e `faceSeed` = semente do ajudado (cada um com o próprio rosto), plaquinha com o nome, HUD embaixo do painel do monstro, segue, morde com o dano do combate e apanha de quem enfrenta.
+- Selvagens que precisam de ajuda mostram 🩹, 🍖 ou 💧 e quase não saem do lugar; E ajuda (sem companheiro, o ajudado já vem junto).
+- Fogueira da clareira, caldeirão novo ao lado do Tomo e o forno da Geada (construído) abrem as receitas com E. Efeitos: fome, energia, nado, pulo, queda lenta, dano, defesa, regeneração e olho-de-coruja (o céu não escurece de todo).
 
 ## 7. Para o README e o CONTRATO (o orquestrador junta)
 

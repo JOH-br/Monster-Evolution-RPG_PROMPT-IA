@@ -3,7 +3,7 @@
  * tubes, following the art bible (docs/arte.md). Pure code: no three.
  * Axes: y up, +z forward (the face), x to the monster's left. Metres.
  */
-import { EXCLUSIVE_PARTS, renderPart, type Genome, type PartGene } from '../../data/body';
+import { EXCLUSIVE_PARTS, renderPart, type Genome, type PartGene, type PartSlot } from '../../data/body';
 import { ELEMENTS } from '../../data/elements';
 import { postureOf } from '../../systems/body';
 import { faceGenomeOf, type FaceGenome } from './faceGenome';
@@ -66,6 +66,8 @@ export const hexMix = (a: number, b: number, t: number): number => {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
 const elementHex = (g: PartGene, base: number) => (g.element ? hexMix(base, parseInt(ELEMENTS[g.element].color.slice(1), 16), 0.55) : base);
+/** Cor de uma parte: a tinta do editor de aparência (fase 36), se houver; senão o detalhe com o elemento da parte. */
+const partHex = (g: Genome, slot: PartSlot, gene: PartGene) => g.tint?.[slot] ?? elementHex(gene, g.palette.accent);
 export const tierScale = (g: PartGene) => (1 + (Math.min(4, Math.max(1, g.tier)) - 1) * 0.14) * (EXCLUSIVE_PARTS.includes(g.id) ? 1.3 : 1);
 
 export class Builder {
@@ -384,7 +386,7 @@ function buildHead(B: Builder, g: Genome, bone: number, c: V3, r: number, P: num
       break;
     }
     case 'bico': {
-      const accent = hexLinear(elementHex(headGene, g.palette.accent));
+      const accent = hexLinear(partHex(g, 'cabeca', headGene));
       const L = 0.8 + 0.3 * fg.nose.size;
       const hook = (fg.eyes.tilt + 0.3) * 0.3;
       B.tube(
@@ -405,7 +407,7 @@ function buildHead(B: Builder, g: Genome, bone: number, c: V3, r: number, P: num
       break;
     }
     case 'elmo': {
-      const accent = hexLinear(elementHex(headGene, g.palette.accent));
+      const accent = hexLinear(partHex(g, 'cabeca', headGene));
       B.tube(bone, [at(-0.85 * ts, 0.42, 0.2), at(0, 0.7, 0.55), at(0.85 * ts, 0.42, 0.2)], [r * 0.16, r * 0.24, r * 0.16], accent, { sides: 10, round: true });
       B.ball(bone, at(0, 0.62, 0.1), r * 0.74, REGION.accent, 0.08, [1.12, 0.5, 1.05], 0);
       break;
@@ -475,7 +477,7 @@ export function faceShapes(
 function horns(B: Builder, g: Genome, bone: number, at: (x: number, y: number, z: number) => V3, r: number, P: number): void {
   const gene = g.parts.chifres;
   const s = tierScale(gene);
-  const col = hexLinear(elementHex(gene, g.palette.accent));
+  const col = hexLinear(partHex(g, 'chifres', gene));
   const tip = B.colors[REGION.dark];
   switch (renderPart(gene.id)) {
     case 'chifres':
@@ -550,7 +552,7 @@ function buildArms(B: Builder, g: Genome, chest: number, sx: number, sy: number,
   const shape = g.shape ?? { head: 1, limbs: 1, tail: 1 };
   const len = (0.24 + 0.3 * P) * shape.limbs;
   const r = torsoR * 0.3 * (style === 'punhos' ? 1.25 : 1);
-  const accent = hexLinear(elementHex(g.parts.bracos, g.palette.accent));
+  const accent = hexLinear(partHex(g, 'bracos', g.parts.bracos));
   for (const side of [1, -1]) {
     const sh: V3 = [side * sx, sy, sz];
     const el: V3 = add(sh, [side * len * 0.28, -len * 0.48, -0.02]);
@@ -636,7 +638,7 @@ function buildTail(B: Builder, g: Genome, hips: number, base: V3, dir: V3, torso
 function tailTip(B: Builder, g: Genome, bone: number, p: V3, dir: V3, r: number, P: number): void {
   const style = renderPart(g.parts.cauda.id);
   const s = tierScale(g.parts.cauda);
-  const col = hexLinear(elementHex(g.parts.cauda, g.palette.accent));
+  const col = hexLinear(partHex(g, 'cauda', g.parts.cauda));
   switch (style) {
     case 'clava': {
       B.ball(bone, p, r * 2.6 * s, REGION.accent, 0.06, undefined, 0);
@@ -674,7 +676,7 @@ function buildBack(B: Builder, g: Genome, chest: number, hips: number, torsoR: n
   const gene = g.parts.costas;
   const style = renderPart(gene.id);
   const s = tierScale(gene);
-  const col = hexLinear(elementHex(gene, g.palette.accent));
+  const col = hexLinear(partHex(g, 'costas', gene));
   // Spine line on the back, from the neck to the tail root.
   const back = (t: number): V3 => {
     const p = lerp3(neckBase, tailBase, t);
