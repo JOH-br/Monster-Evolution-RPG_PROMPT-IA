@@ -264,7 +264,7 @@ with sync_playwright() as p:
     pico = page.evaluate('window.__mer.picoEfeitosC2()')
     check('os efeitos da fase 28 aparecem no aparo, na esquiva perfeita e na reação', all(pico.get(t, 0) > 0 for t in ('aparoPerfeito', 'esquivaPerfeita', 'reacao')), pico)
     tocados = page.evaluate('window.__mer.som().motor.tocados')
-    check('o som da fase 29 toca o aparo e a esquiva perfeita', tocados.get('aparoPerfeito', 0) > 0 and tocados.get('esquivaPerfeita', 0) > 0, {k: v for k, v in tocados.items() if 'apar' in k or 'esquiv' in k})
+    check('o som da fase 29 toca o aparo e a esquiva perfeita', tocados.get('combate2:aparoPerfeito', 0) > 0 and tocados.get('combate2:esquivaPerfeita', 0) > 0, {k: v for k, v in tocados.items() if 'apar' in k or 'esquiv' in k})
     check('sem erro na página', not erros, erros[:3])
     b.close()
 

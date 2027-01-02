@@ -281,13 +281,15 @@ Os 16 botões do controle já tinham dono; por isso os dois golpes novos são de
 | Começo gentil (`WILD_COMECO`) | mordida ×0,92 no nível 1 | O primeiro Rasteiro era o ponto mais duro da curva (49%); agora 59%, o bioma 64,8% (contrato 40% a 70%) |
 | Dica "Aparar" | na primeira vez que um selvagem vem para cima | Aparando, o jogador novo vence quase todas as primeiras lutas |
 | Clipes do corpo (ARTE, fase 27) | `ligarClipesDeCombate2` uma vez, no `init` do sistema combate2 | O evento 'golpe' toca o clipe do combo; aparar e esquivar tocam os seus; o dano do combo fica no `golpeAtivo` da regra, o mesmo instante do `impacto` do clipe |
+| Voo na luta do chefe novo (VOO) | `bloqueiosDeVoo.add('chefe')` ao acordar, `delete` em `encerrarChefeNovo` | Todo fim de luta passa por ali (vitória, derrota, fuga, saída da masmorra, título) |
+| Efeitos da fase 28 (EFEITOS) | localizador: chefe novo pela luta, espelhos reais (`reflexosDoChefeC2`), chão de agora | O estouro do aparo, a área da reação e o brilho do disparo saíram da cena: são do motor, pelos eventos (sem efeito em dobro) |
 | Chão do espaço (MAPA) | `CombatScene.usarChao` a cada quadro | Dentro da masmorra, selvagens e chefe pisam no chão e batem nas paredes do espaço |
 | Aviso do bote e das marcas antigas | evento `aviso` (aparável / esquivável) | O som e os efeitos escutam `ouvirCombate2`; os avisos do bando e dos chefes novos já saíam das regras |
 
 ### 9.4 Medidas
 
 - Guardiões antigos com combos e reações (1000 lutas): preparado 65,4% a 69,4% (faixa 55% a 75%); 3 níveis abaixo 18% a 39%; repetindo uma habilidade até 1,2%. Vida dos guardiões sem mudança. Números em `docs/QA.md`.
-- Smoke de jogo `tests/browser/smoke32_combate2.py`: 29/29 com GPU (inclui os eventos publicados, os clipes do combo e o Grilhão no Forno Antigo).
+- Smoke de jogo `tests/browser/smoke32_combate2.py`: 33/33 com GPU (inclui os eventos publicados, os clipes do combo, o Grilhão no Forno Antigo, o bloqueio do voo e o som e os efeitos no aparo, na esquiva perfeita e na reação).
 - Primeira luta de um jogo novo (`tests/balance.test.ts`): 65,5% sem defesa, 79,9% com um quarto das mordidas defendidas, mediana de 3,7 s.
 - smoke07 batia 14 vezes num Rasteiro com 5 vezes a vida: agora bate até ele cair (limite de 25 s). smoke13 dormia 1,9 s para um rugido de 1,6 s de tempo do mundo (que anda devagar com a máquina ocupada, quadros acima de 50 ms): agora espera a barra sair de "imune". O elite fica entre 2,25 e 2,75 vezes a vida (a base já é 5 vezes mais dura).
 
