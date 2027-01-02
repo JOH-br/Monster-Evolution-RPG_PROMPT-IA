@@ -532,3 +532,7 @@ Critérios:
 **Ordem final:** 35, depois 25 (em andamento), 26, 27, 28 e 29, 30, 31, 32, 36, 37, 38, 39 e, por último, 34. A fase 33 fica parada até o dono decidir.
 
 **Sobre o lançamento v4.0.0:** a versão publicada em 2027-01-01 traz só a fase 24 e o começo da 25. Ela foi marcada como versão de teste no GitHub, e a v3.0.0 segue como a versão estável até a fase 34 fechar.
+
+## 15. Contrato V5 (aprovado pelo dono em 2027-01-02)
+
+Fases 40 a 56, versão 5.0.0. O texto completo, com orçamento e decisões, está em `docs/planos/contrato-v5.md`.
