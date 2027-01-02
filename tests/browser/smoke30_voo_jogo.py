@@ -112,7 +112,9 @@ with sync_playwright() as p:
     voando = [a for a in am if a["estado"] in ("decolagem", "voo")]
     check("câmera de voo: afasta e abaixa o olhar no ar", any(a["camera"]["distanciaExtra"] > 1 for a in voando), [round(a["camera"]["distanciaExtra"], 2) for a in voando[-3:]])
     check("toque: no ar o botão vira Subir", any(a["toque"] and a["toque"]["rotulo"] == "Subir" and a["toque"]["voo"] for a in voando), voando[-1]["toque"] if voando else None)
-    check("subida nunca passa de 3 m/s", max(a["vy"] for a in am) <= 3.001, round(max(a["vy"] for a in am), 3))
+    # No estado "salto" ainda vale o impulso do pulo (8,5 m/s); o limite de 3 m/s é do voo.
+    vys = [a["vy"] for a in am if a["estado"] == "voo"]
+    check("voando, a subida nunca passa de 3 m/s", vys and max(vys) <= 3.001, round(max(vys or [0]), 3))
     pg.screenshot(path=str(OUT / "jogo_decolou.png"))
     no_chao()
 
@@ -162,9 +164,9 @@ with sync_playwright() as p:
     check("pousa no chão", v is not None, voo()["estado"])
     v = voo()
     check("o pouso planando é suave (sem o baque do pulo)", v["impactoVz"] > -2.6, round(v["impactoVz"], 2))
-    time.sleep(0.5 * K)
+    esperar(lambda: voo()["camera"]["distanciaExtra"] < 0.1, 4)
     v = voo()
-    check("no chão a câmera volta ao normal", v["camera"]["distanciaExtra"] < 0.3 and abs(v["camera"]["fov"] - 60) < 0.5, v["camera"])
+    check("no chão a câmera volta ao normal", v["camera"]["distanciaExtra"] < 0.1 and abs(v["camera"]["fov"] - 60) < 0.2, v["camera"])
     check("toque: no chão o botão volta a Pular", v["toque"]["rotulo"] == "Pular", v["toque"])
     check("no chão o fôlego recupera", esperar(lambda: voo()["folego"] >= voo()["capacidade"] - 1e-6, 10), round(voo()["folego"], 2))
     pg.screenshot(path=str(OUT / "jogo_pousou.png"))
