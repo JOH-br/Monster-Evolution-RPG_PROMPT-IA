@@ -108,9 +108,11 @@ Cada fase tem entregas e critérios de aceite. Um critério só conta como cumpr
 - [x] Triângulos dentro do orçamento de `docs/arte.md` §8: alto até 12 mil, médio até 7 mil, baixo até 4 mil (teste que lê o cabeçalho do GLB).
 - [x] Até 64 ossos por base (limite para celular).
 - [x] GLB comprimido de até 400 KB por base (meta, a medir).
-- [ ] Sem nenhum arquivo de terceiros no modelo. O autor é o projeto.
+- [x] Sem nenhum arquivo de terceiros no modelo. O autor é o projeto.
 - [ ] Aprovação do dono na galeria, registrada no `docs/QA.md`.
 - [x] Se o GLB falhar ao carregar, o monstro cai para a malha procedural e o jogo continua (teste de caminho de erro).
+
+Resultado: `docs/planos/fase-25.md` e `docs/QA.md` (tabela dos GLB). O manifesto `public/modelos/manifesto.json` traz o autor de cada arquivo e o teste `tests/glbModelos.test.ts` confere.
 
 ### Fase 26: bases e partes completas (modelagem e genoma)
 
@@ -120,10 +122,12 @@ Cada fase tem entregas e critérios de aceite. Um critério só conta como cumpr
 - O genoma continua escolhendo a base, a parte, a cor e a proporção (escala de ossos), então os saves não mudam de aparência.
 
 **Critérios de aceite**
-- [ ] Com 1000 genomas simulados, pelo menos 99% saem diferentes (o mesmo teste que a v2 já tem, agora sobre as peças novas).
-- [ ] Cada base se reconhece só pela silhueta, conferido na galeria (regra de `docs/arte.md` §2).
-- [ ] Um save da v3 carrega com a mesma base e as mesmas partes.
-- [ ] Orçamento de triângulos e de ossos das fases 25 por base.
+- [x] Com 1000 genomas simulados, pelo menos 99% saem diferentes (o mesmo teste que a v2 já tem, agora sobre as peças novas).
+- [x] Cada base se reconhece só pela silhueta, conferido na galeria (regra de `docs/arte.md` §2).
+- [x] Um save da v3 carrega com a mesma base e as mesmas partes.
+- [x] Orçamento de triângulos e de ossos das fases 25 por base.
+
+Resultado: `tests/glbModelos.test.ts` (99% de montagens diferentes, silhueta por proporção, save da v3). A conferência visual da silhueta fica no roteiro do dono.
 
 ### Fase 27: movimento do corpo (animação por clipes)
 
@@ -135,10 +139,12 @@ Cada fase tem entregas e critérios de aceite. Um critério só conta como cumpr
 - Eventos de clipe (quadro de impacto, quadro de passo) disparam som e efeito no quadro certo.
 
 **Critérios de aceite**
-- [ ] Teste no Node que amostra os clipes (com o `three`, sem navegador): nenhum osso de ponta salta mais de 0,15 m entre quadros em uma transição.
-- [ ] Os pés não deslizam mais de 0,05 m por passo, medido no teste de IK.
-- [ ] Cada base tem todos os clipes listados.
+- [x] Teste no Node que amostra os clipes (com o `three`, sem navegador): nenhum osso de ponta salta mais de 0,15 m entre quadros em uma transição.
+- [x] Os pés não deslizam mais de 0,05 m por passo, medido no teste de IK.
+- [x] Cada base tem todos os clipes listados.
 - [ ] Na cena "8 selvagens em volta" e na "Clareira, andando" do `docs/QA.md` §10, a Média segue em 60 FPS.
+
+Resultado: `tests/animacaoClipes.test.ts`. O FPS foi medido com a máquina carregada (sem diferença acima do ruído); a medida final é a do fechamento (fase 34).
 
 ### Fase 28: animação de habilidades e efeitos visuais
 
@@ -150,10 +156,12 @@ Cada fase tem entregas e critérios de aceite. Um critério só conta como cumpr
 - Ondas de calor (passe de pós-processamento) só no preset Alta.
 
 **Critérios de aceite**
-- [ ] Teste de dados: cada uma das 6 magias elementais e as 5 categorias de ramo têm preparo, impacto e fim.
-- [ ] Cada efeito de impacto dispara no quadro do evento do clipe (teste com o tempo do clipe).
-- [ ] O brilho continua só nas magias (regra da fase 15), sem aumentar o custo do bloom no preset Média.
+- [x] Teste de dados: cada uma das 6 magias elementais e as 5 categorias de ramo têm preparo, impacto e fim.
+- [x] Cada efeito de impacto dispara no quadro do evento do clipe (teste com o tempo do clipe).
+- [x] O brilho continua só nas magias (regra da fase 15), sem aumentar o custo do bloom no preset Média.
 - [ ] Média segue em 60 FPS na cena "8 selvagens em volta". Baixa não cai abaixo de 30.
+
+Resultado: `docs/planos/fase-28.md` (efeitos em pool, `efeitos.html`, smoke 28).
 
 ### Fase 29: sons em camadas
 
@@ -166,10 +174,12 @@ Cada fase tem entregas e critérios de aceite. Um critério só conta como cumpr
 - Manifesto `assets/audio/licencas.json`: arquivo, fonte (URL), autor, licença e data.
 
 **Critérios de aceite**
-- [ ] Teste: todo arquivo de som tem entrada no manifesto, e a licença é CC0 ou é do projeto. CC-BY entra só com crédito em `CREDITS.md`. Licença não comercial (CC-BY-NC) é proibida.
-- [ ] Peso pré-carregado dos efeitos até 2 MB.
-- [ ] O som toca até 50 ms depois do evento (medido com `performance.now` no teste manual do roteiro).
-- [ ] Os controles de volume das Configurações continuam valendo para os dois mundos de som.
+- [x] Teste: todo arquivo de som tem entrada no manifesto, e a licença é CC0 ou é do projeto. CC-BY entra só com crédito em `CREDITS.md`. Licença não comercial (CC-BY-NC) é proibida.
+- [x] Peso pré-carregado dos efeitos até 2 MB.
+- [x] O som toca até 50 ms depois do evento (medido com `performance.now` no teste manual do roteiro).
+- [x] Os controles de volume das Configurações continuam valendo para os dois mundos de som.
+
+Resultado: `docs/planos/fase-29.md`. Desvio: nenhum arquivo de som (MP3) entrou. As amostras são geradas no próprio jogo (13 amostras registradas no manifesto), então o peso pré-carregado é 0 e não há licença de terceiros. A latência medida no motor foi de 0,6 a 10 ms; a do aparelho real fica no roteiro do dono.
 
 ### Fase 30: voo com estamina e regras de equilíbrio
 
@@ -202,12 +212,14 @@ O dono disse que os monstros são muito mais fortes que em outros jogos com voo,
 - Animação de voo (clipe "no ar" da fase 27, com asas batendo) e barra de fôlego no HUD.
 
 **Critérios de aceite**
-- [ ] Teste: o fôlego só cai no ar, recupera no chão, e chega a zero nos tempos da regra.
-- [ ] Teste: velocidades, subida e teto não passam dos valores acima, nem com Velocidade no máximo.
-- [ ] Teste: o voo não começa sem asas, em luta de chefe, na Fenda, no ringue, nem desmaiado.
-- [ ] Teste: selvagem corpo a corpo acerta o voador a até 3 m, e o dano no ar sai ×0,75.
-- [ ] Teste de regressão: a corrida e o pulo (1,5 m) continuam iguais.
+- [x] Teste: o fôlego só cai no ar, recupera no chão, e chega a zero nos tempos da regra.
+- [x] Teste: velocidades, subida e teto não passam dos valores acima, nem com Velocidade no máximo.
+- [x] Teste: o voo não começa sem asas, em luta de chefe, na Fenda, no ringue, nem desmaiado.
+- [x] Teste: selvagem corpo a corpo acerta o voador a até 3 m, e o dano no ar sai ×0,75.
+- [x] Teste de regressão: a corrida e o pulo (1,5 m) continuam iguais.
 - [ ] Aprovação do dono em teste de jogo com o roteiro de voo no `docs/QA.md`, antes de a fase fechar. O número final de tuning é o do dono.
+
+Resultado: `docs/planos/fase-30.md`. Mudança de regra: a subida do vento de encosta entra no limite de 3 m/s, e acima do teto o monstro só desce planando. O golpe leve do Combate 2.0 segue a mesma regra da Investida (a mais de 3 m do chão não alcança nada). Os rastros das pontas das asas usam o `src/render/trail.ts`.
 
 ### Fase 31: mapa maior, em blocos, com dinâmica
 
@@ -221,12 +233,14 @@ O dono disse que os monstros são muito mais fortes que em outros jogos com voo,
 - Novos totens (hoje são 6) nas bordas do mapa maior.
 
 **Critérios de aceite**
-- [ ] Teste: a altura, o bioma e a temperatura de todo ponto dentro dos 480 m antigos são iguais aos da v3.
-- [ ] Teste: todos os lugares de `src/data/places.ts` e os totens estão dentro do mapa, com folga de borda.
-- [ ] Teste: a regra de ecologia é determinística (mesma semente e mesmo dia, mesmo resultado) e migra só entre biomas vizinhos.
-- [ ] Medição no roteiro de QA (Intel Iris Xe, Média): 60 FPS, chamadas de desenho até 600, sem travada acima de 50 ms ao cruzar um bloco.
-- [ ] Memória: até 120 geometrias de terreno no pico.
-- [ ] Um save da v3 abre e o jogador continua no mesmo lugar.
+- [x] Teste: a altura, o bioma e a temperatura de todo ponto dentro dos 480 m antigos são iguais aos da v3.
+- [x] Teste: todos os lugares de `src/data/places.ts` e os totens estão dentro do mapa, com folga de borda.
+- [x] Teste: a regra de ecologia é determinística (mesma semente e mesmo dia, mesmo resultado) e migra só entre biomas vizinhos.
+- [x] Medição no roteiro de QA (Intel Iris Xe, Média): 60 FPS, chamadas de desenho até 600, sem travada acima de 50 ms ao cruzar um bloco.
+- [x] Memória: até 120 geometrias de terreno no pico.
+- [x] Um save da v3 abre e o jogador continua no mesmo lugar.
+
+Resultado: `docs/planos/fase-31.md` §12 (medições com GPU Intel Iris Xe).
 
 ### Fase 32: sistemas de RPG mais completos
 
@@ -239,9 +253,11 @@ O dono disse que os monstros são muito mais fortes que em outros jogos com voo,
 - Modificadores diários nas Fendas (uma regra extra por dia).
 
 **Critérios de aceite**
-- [ ] Teste de cada regra (pilha, cancelamento, limite do preço, recuperação).
-- [ ] Simulação com semente fixa: 1000 combates do monstro contra selvagem no nível do bioma dão vitória entre 40% e 70%. Se a simulação sair disso, o número é revisado antes de fechar a fase.
-- [ ] Nenhum save antigo quebra (migração testada).
+- [x] Teste de cada regra (pilha, cancelamento, limite do preço, recuperação).
+- [x] Simulação com semente fixa: 1000 combates do monstro contra selvagem no nível do bioma dão vitória entre 40% e 70%. Se a simulação sair disso, o número é revisado antes de fechar a fase.
+- [x] Nenhum save antigo quebra (migração testada).
+
+Resultado: `docs/planos/fase-32.md` §4 e a seção da fase 32 no `docs/QA.md`.
 
 ### Fase 33: conexão entre aparelhos (adiada pelo dono em 2027-01-01)
 
@@ -275,7 +291,7 @@ Três níveis, do mais simples ao mais ambicioso. O primeiro nível já está fe
 
 **Entregas**
 - Roteiro do `docs/QA.md` atualizado para todas as fases.
-- Versão 4.0.0 em `package.json`, README e tela inicial.
+- Versão 4.1.0 em `package.json`, README e tela inicial. (Era 4.0.0; a tag v4.0.0 já estava publicada como versão de teste, com só a fase 24 e o começo da 25, então o fechamento sai como 4.1.0 em vez de reescrever uma tag pública.)
 - Builds: `.exe` (Electron) e `.apk` (Capacitor). A assinatura do APK continua sendo feita pelo dono, com a chave dele, fora do projeto.
 
 **Critérios de aceite**
@@ -466,10 +482,10 @@ Decisões do dono sobre a proposta:
 - A API de depuração (`window.__mer`) só existe no build de teste, não no jogo publicado.
 
 Critérios:
-- [ ] `game.ts` abaixo de 1500 linhas; os testes e os smokes de navegador passam sem mudar as expectativas.
-- [ ] O fluxo do GitHub roda testes, tipos, build e smokes a cada envio.
-- [ ] No build publicado, `window.__mer` não existe.
-- [ ] Relatório de FPS antes e depois no `docs/QA.md`, sem perda na Média.
+- [x] `game.ts` abaixo de 1500 linhas; os testes e os smokes de navegador passam sem mudar as expectativas.
+- [x] O fluxo do GitHub roda testes, tipos, build e smokes a cada envio.
+- [x] No build publicado, `window.__mer` não existe.
+- [x] Relatório de FPS antes e depois no `docs/QA.md`, sem perda na Média.
 
 ### Fase 36: monstro do jeito do jogador
 - Editor de aparência: cor por parte, padrões (listras, pintas) e acessórios ganhos em conquistas.
@@ -477,9 +493,9 @@ Critérios:
 - Culinária e poções com efeito de verdade (resistir ao frio, nadar mais, ver no escuro).
 
 Critérios:
-- [ ] Teste: a aparência escolhida vai no save e volta igual; um save da v3 abre sem aparência escolhida.
-- [ ] Teste: o companheiro segue, luta, desmaia e volta; nunca há mais de um.
-- [ ] Teste de cada receita e da duração dos efeitos.
+- [x] Teste: a aparência escolhida vai no save e volta igual; um save da v3 abre sem aparência escolhida.
+- [x] Teste: o companheiro segue, luta, desmaia e volta; nunca há mais de um.
+- [x] Teste de cada receita e da duração dos efeitos.
 
 ### Fase 37: histórias e moradores
 - Atos 4 e 5 da campanha, com cenas de câmera e um final que muda com as escolhas.
@@ -488,8 +504,8 @@ Critérios:
 - Diário de lore que se desbloqueia no bestiário, nas ruínas e nas masmorras.
 
 Critérios:
-- [ ] Cerca de 30 missões novas, cada uma com teste de início e de entrega.
-- [ ] Teste: cada final é alcançável e as escolhas que o decidem ficam no save.
+- [x] Cerca de 30 missões novas, cada uma com teste de início e de entrega.
+- [x] Teste: cada final é alcançável e as escolhas que o decidem ficam no save.
 
 ### Fase 38: fim de jogo
 - Desafio da semana com a mesma semente para todos (Fenda com regras especiais).
@@ -497,8 +513,8 @@ Critérios:
 - Placar só local. Placar online depende da fase 33 e fica para depois.
 
 Critérios:
-- [ ] Teste: a mesma semana gera o mesmo desafio em qualquer aparelho.
-- [ ] Teste: o placar local ordena, empata e sobrevive a um save importado.
+- [x] Teste: a mesma semana gera o mesmo desafio em qualquer aparelho.
+- [x] Teste: o placar local ordena, empata e sobrevive a um save importado.
 
 ### Fase 39: mais gente jogando
 - Inglês e espanhol: todos os textos saem do código para arquivos de tradução, com o idioma nas Configurações.

@@ -2,7 +2,7 @@
 
 RPG 3D de mundo aberto, single-player, em que o jogador **é** o monstro. A evolução segue linhagens e depende de status, afinidade elemental e sobrevivência. IP original, roda no navegador do PC e do celular.
 
-Stack: Three.js + TypeScript + Vite, testes com Vitest. Todos os gráficos e sons são gerados em código, sem arquivos de terceiros.
+Stack: Three.js + TypeScript + Vite, testes com Vitest e testes de navegador com Playwright. Os sons e as texturas são gerados em código; os modelos GLB das 5 bases são feitos pelo próprio projeto, num script do Blender (`tools/pipeline/build_modelos.py`). Nenhum arquivo de terceiros.
 
 ## Rodar
 
@@ -12,14 +12,18 @@ npm run dev        # http://localhost:5173 (e na rede local, para testar no celu
 npm test           # testes da lógica (mundo, monstro, sobrevivência, economia, combate, evolução, save)
 npm run build      # checa os tipos e gera dist/
 npm run preview    # serve o dist/
+npm run build:teste   # build com a API de depuração (window.__mer), em dist-teste/
+npm run test:browser  # todos os smokes de navegador (Python + Playwright, sem janela); --software sem GPU, --only 07,22 para alguns
 ```
+
+O jogo publicado (`dist/`) não tem a API de depuração; o `test:browser` confere isso no fim.
 
 **No celular:** com `npm run dev` aberto no PC, acesse pelo celular o endereço "Network" que o Vite mostra (mesma rede Wi-Fi). Se não abrir, libere o Node no firewall do Windows.
 
-## Instalar (v3.0)
+## Instalar (v4.1)
 
-- **Windows:** baixe `Monster-Evolution-3.0.0-portatil.exe` e abra; não precisa instalar. F11 alterna a tela cheia. O save fica no próprio computador.
-- **Android:** baixe `Monster-Evolution-3.0.0.apk` e abra no celular (o Android pede para permitir a instalação de apps fora da loja). O APK é assinado com a chave de lançamento do projeto, roda em tela cheia e salva fotos e cartões na galeria (Imagens › Monster Evolution) ou compartilha direto. Quem tinha o APK 2.0.0 (chave de depuração) precisa desinstalar antes; o save do celular fica no app, então exporte o slot antes se quiser guardar.
+- **Windows:** baixe `Monster-Evolution-4.1.0-portatil.exe` e abra; não precisa instalar. F11 alterna a tela cheia. O save fica no próprio computador.
+- **Android:** baixe `Monster-Evolution-4.1.0.apk` e abra no celular (o Android pede para permitir a instalação de apps fora da loja). O APK é assinado com a chave de lançamento do projeto, roda em tela cheia e salva fotos e cartões na galeria (Imagens › Monster Evolution) ou compartilha direto. Quem tinha o APK 2.0.0 (chave de depuração) precisa desinstalar antes; o save do celular fica no app, então exporte o slot antes se quiser guardar.
 
 Para gerar de novo:
 
@@ -41,7 +45,9 @@ A assinatura do APK lê `android/keystore.properties`, que fica fora do Git e ap
 | Correr | Shift | Botão Correr (liga/desliga) |
 | Pular | Espaço | Botão Pular |
 | Voar (com asas; segure o pulo no ar) | Segure Espaço ou V no ar | Segure o botão Pular no ar |
-| Ataque básico | 1 ou clique esquerdo | Botão 💥 |
+| Golpe leve (combo de até 3) | 1 ou clique esquerdo | Botão 💥 |
+| Golpe pesado (segure para carregar) | X | Segure o botão 💥 |
+| Aparar (no tempo do golpe) | Z | Botão de defesa |
 | Habilidades ativas (4 na barra) | 2, 3, 4 e 5 (clique direito = a do 2) | Botões de magia e ✦ |
 | Esquivar (com invulnerabilidade) | C | Botão 💨 |
 | Travar alvo | Q | (mira automática) |
@@ -50,6 +56,10 @@ A assinatura do APK lê `android/keystore.properties`, que fica fora do Git e ap
 | Genealogia | T | Pausa → Genealogia |
 | Falar / colher / treinar / minerar / forja / quadro / totem | E | Botão que aparece perto do NPC, arbusto, campo de treino, veio, bancada, quadro de avisos ou totem |
 | Equipamento | U | Pausa → Equipamento |
+| Receitas (cozinha) | O | Pausa → Receitas |
+| Diário de lore | L | Pausa → Lore |
+| Companheiro | N | Pausa → Companheiro |
+| Bestiário | B | Pausa → Bestiário |
 | Diário (missões, bestiário, conquistas, aldeias) | J | Pausa → Diário · toque no rastreador |
 | Mapa e viagem rápida | M | Pausa → Mapa · totem aceso |
 | Bolsa | I ou Tab | Botão 🎒 |
@@ -212,6 +222,7 @@ A tela **Controles** (na tela inicial e na pausa) mostra todos os comandos no te
 
 ```
 src/
+  jogo/      as partes do jogo (mundo, combate, combate 2.0, aldeias, menus, rede, mapa, conteúdo, depuração) e jogo/sistemas/ (voo, som, efeitos, mundo, qualidade), ligadas ao Game
   core/      laço, RNG com seed, IK de duas juntas, configurações, presets de qualidade, persistência
   data/      elementos, linhagens, núcleos, espécies e formas evoluídas, itens, NPCs, magias, selvagens, chefes e elites, lugares, missões e conquistas (só dados)
   systems/   regras do jogo: criação do monstro, sobrevivência, XP/nível, bolsa, partida, combate, IA dos selvagens, evolução, missões, dia/noite e clima, lutas de chefe, co-op (tela dividida, caídos, saque, duelo), conquistas, save
@@ -219,9 +230,11 @@ src/
   entities/  corpo do jogador (movimento/física) e câmera em 3ª pessoa: lógica pura
   input/     teclado/mouse, controles de toque e o mesclador
   render/    renderer, céu/névoa/luz do dia, terreno, cenário instanciado, criatura modular (partes + IK + toon + equipamento), NPCs, aldeias, totens, quadro, clima, marcas de ataque dos chefes e altares, forja, veios e fogueira
-  render/sculpt/  arte v3: receitas (genoma → esqueleto + formas), escultura por campo de distância, texturas desenhadas em código e o monstro com pele e ossos
+  render/glb/     modelos GLB das 5 bases (carregamento, montagem por peças, queda para o esculpido)
+  render/fx/      efeitos visuais em pool (preparo, impacto, trilhas, reações)
+  render/sculpt/  arte v3 e rostos únicos (faceGenome, faceRig): receitas (genoma → esqueleto + formas), escultura por campo de distância, texturas desenhadas em código e o monstro com pele e ossos
   gallery.ts  galeria de modelos (gallery.html): antes e depois
-  audio/     áudio procedural (Web Audio), com tema de chefe
+  audio/     som em camadas gerado em código (Web Audio): música por perigo, hora e lugar, ambiente por bioma, passos por superfície, vozes e balbucio
   net/       rede local: código de sala, QR, mensagens validadas e a conexão WebRTC (sem servidor)
   ui/        título, configurações, pausa, co-op local, rede local e cartões dos parceiros, HUD, bússola e rastreador, barra do chefe, diário, mapa, barra de ações, diálogo, bolsa, loja, evolução, árvore, habilidades, textos presos ao 3D
   trainingField.ts  campos de treino (a regra fica em systems/training)
@@ -230,6 +243,9 @@ electron/    casca do .exe (Electron)
 android/     projeto do .apk (Capacitor)
 docs/arte.md bíblia de arte da v3 (estilo, cores, estampas, orçamento)
 tests/       Vitest, quase só a lógica (o teste das aldeias monta as casas para checar o espaço livre)
+tests/browser/  smokes de navegador (Playwright, sem janela), orçamento de desempenho e medição de FPS
+tools/pipeline/ script do Blender que gera os GLB e o validador
+docs/planos/ plano e resultado de cada fase do contrato 4
 ```
 
 Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não importam Three.js, então tudo que decide o jogo é testável sem navegador.
@@ -265,3 +281,18 @@ Regra da arquitetura: `core/`, `data/`, `systems/`, `world/` e `entities/` não 
 21. **Feita:** ícone próprio (um monstro esculpido) no .exe, no Android (normal, redondo e adaptativo) e na aba do navegador; APK de lançamento assinado com chave própria (guardada fora do projeto); Android em tela cheia imersiva; foto e cartão salvos na galeria ou compartilhados pelo próprio celular (e pelo navegador, onde ele permite); moradores longe deixam de ser desenhados; versão 3.0.0.
 22. **Feita:** 87 conquistas por perfil (Bronze, Prata e Ouro, pontos, secretas e barras de progresso) com tela nova, filtros por categoria e linha do tempo; recompensas de aparência (títulos no cartão, molduras, paletas e os emotes Rugir e Girar); 6 moradores novos com rotina diária; 18 missões em linhas de 6 por aldeia com defesas em ondas, obras que aparecem na aldeia e dão vantagens, festas e escolhas nas conversas; quadro de pedidos em cada aldeia; marcas ❗ e ❔ sobre quem dá ou recebe missões.
 23. **Feita:** passada de QA com roteiro completo ([docs/QA.md](docs/QA.md)): sons próprios para subir de nível, conquistas (por nível), missões, obras, ataques à aldeia, comer e beber e menus; metas de FPS medidas por cena e qualidade (60 FPS na Média numa placa integrada); o Novo Jogo+ mantém as obras das aldeias; dicas não cobrem menus; bandeirolas da festa em uma chamada de desenho.
+
+### Contrato 4 (v4)
+
+24. **Feita:** leitura do QR do convite pela câmera ou por foto, dentro do app.
+25 e 26. **Feitas:** as 5 bases e todas as peças do corpo em GLB, feitas por um script do Blender, com esqueleto, peças por encaixe e expressões; cada monstro tem um rosto próprio (olhos, pálpebras, nariz, boca, dentes, marcas) tirado do genoma, e os moradores e chefes têm rosto feito à mão. Sem o GLB, o monstro volta para a malha esculpida.
+27. **Feita:** corpo animado por clipes (parado, andar, correr, nadar, voar, golpes, aparo, esquiva e emotes) com fusão, pés presos ao chão e eventos de quadro para som e efeito.
+28. **Feita:** efeitos de habilidade com preparo, impacto e fim por elemento e por ramo, trilhas, reações entre elementos e avisos de golpe, tudo em pool (sem criar nada por quadro).
+29. **Feita:** som em camadas: música que sobe com o perigo, muda com a hora e o lugar, ambiente por bioma (caverna com eco), passos por superfície, voz por espécie, balbucio dos moradores e volumes por categoria.
+30. **Feita:** voo com fôlego (4 a 12 s), teto de 10 m, correntes de vento nos pilares do planalto, câmera de voo e regras de equilíbrio (sem voo em luta de chefe, na Fenda, no ringue e em lugar fechado; golpe corpo a corpo não alcança do alto).
+31. **Feita:** mapa de 1024 m em blocos carregados em segundo plano, pântano e planalto, 6 masmorras com quebra-cabeças, interior das casas, a Toca decorável, eventos do mundo e 12 totens.
+32. **Feita:** Combate 2.0: golpes leves e pesados em combo, aparar e esquiva perfeita com câmera lenta curta, postura, 15 reações entre elementos, selvagens com papéis (atirador, curandeiro, escudeiro, líder de bando) e 4 chefes novos (Brumagoa, Altaneiro, Grilhão e Lumiara).
+35. **Feita:** alicerce: `game.ts` dividido em partes e sistemas, smokes de navegador no repositório e no GitHub, orçamento de desempenho e API de depuração só no build de teste.
+36. **Feita:** editor de aparência (cor por parte, padrões, acessórios de conquista), companheiro que segue e luta junto, culinária e poções com efeito.
+37. **Feita:** atos 4 e 5 com final que muda com as escolhas, afinidade com os moradores (presentes, pedidos e histórias), cerca de 30 missões novas e diário de lore.
+38. **Feita:** desafio da semana, corrida de chefes, Fenda sem fim com modificadores, recompensas do bestiário e placar local.
