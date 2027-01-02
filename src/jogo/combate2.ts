@@ -595,6 +595,8 @@ export class Combate2Part {
     const cena = new CenaChefeNovo(new THREE.Color(ELEMENTS[def.elemento].color).getHex(), def.arena, 1.6 * CREATURES[id as CreatureId].size);
     this.combat.group.add(cena.group);
     this.c2.chefe = { luta, wildId: w.id, cx: x, cz: z, marca: null, avisoMs: 1, cena, reflexos: [], ultimo: 0 };
+    // Fase 30 (VOO): sem voar durante a luta do chefe novo (a regra é do VOO; o fim da luta solta).
+    this.bloqueiosDeVoo.add('chefe');
     this.audio.setBattle(def.musica, 0);
     this.toast(`☠ ${def.intro}`, 'bad');
     this.toast(`${def.nome}, ${def.titulo.toLowerCase()} (Nv ${nivel}).`, 'warn');
@@ -810,6 +812,13 @@ export class Combate2Part {
     });
   }
 
+  /** Fase 28 (EFEITOS): onde estão os espelhos vivos do chefe (a Lumiara), para o motor desenhar neles. */
+  reflexosDoChefeC2(this: Game, id: ChefeId): ReadonlyArray<{ x: number; z: number }> {
+    const n = this.c2.chefe;
+    if (!n || n.luta.id !== id) return [];
+    return n.reflexos.map((r) => ({ x: r.root.position.x, z: r.root.position.z }));
+  }
+
   /** A barra do topo para o chefe novo (no lugar da dos guardiões). Devolve false sem luta. */
   barraDoChefeNovo(this: Game, dt: number): boolean {
     const n = this.c2.chefe;
@@ -876,6 +885,7 @@ export class Combate2Part {
     const n = this.c2.chefe;
     if (!n) return;
     this.c2.chefe = null;
+    this.bloqueiosDeVoo.delete('chefe');
     if (!venceu) {
       this.combat.despawn(n.wildId);
       const dicas = n.luta.def.dicas;

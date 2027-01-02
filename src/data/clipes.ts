@@ -98,6 +98,42 @@ const noAr = loop('noAr', 1.2, (t) => {
   });
 });
 
+/**
+ * Voar (fase 30): subindo com as asas batendo. Um ciclo por batida (0,42 s, o ritmo do som de asa): os braços
+ * acompanham as asas (descem juntos no golpe e voltam dobrados), o peito vai para a frente e volta a cada golpe,
+ * a cabeça olha para a frente (compensa o peito) e a cauda fica esticada para trás, de leme. As asas em si são
+ * a mola de código (`pose.voo`), somada depois.
+ */
+const voar = loop('voar', 0.42, (t) => {
+  const f = (TAU * t) / 0.42;
+  const golpe = Math.sin(f); // 1 no fim do golpe para baixo
+  return bracos(rot(0.15 + golpe * 0.25, 0, 0.55 - golpe * 0.3), rot(-0.5 - golpe * 0.25), rot(0.15 + golpe * 0.25, 0, -0.55 + golpe * 0.3), rot(-0.5 - golpe * 0.25), {
+    peito: rot(0.18 + golpe * 0.06, 0, 0),
+    pescoco: rot(-0.08, 0, 0),
+    cabeca: rot(-0.18 - Math.sin(f - 0.6) * 0.04, 0, 0),
+    mandibula: rot(0.04),
+    cauda: rot(-0.1 + Math.sin(f - 1) * 0.06, 0, 0),
+  });
+});
+
+/**
+ * Planar (fase 30): asas abertas paradas, braços abertos quase esticados como uma segunda envergadura, o corpo
+ * deitado para a frente e a cabeça erguida olhando o caminho. Um balanço lento de 2,4 s (o vento no corpo) e a
+ * cauda fazendo de leme, de um lado para o outro.
+ */
+const planar = loop('planar', 2.4, (t) => {
+  const f = (TAU * t) / 2.4;
+  const ar = Math.sin(f);
+  return bracos(rot(-0.1 + ar * 0.04, 0, 1.0 + ar * 0.05), rot(-0.12), rot(-0.1 - ar * 0.04, 0, -1.0 + ar * 0.05), rot(-0.12), {
+    peito: rot(0.28, 0, ar * 0.05),
+    quadril: rot(0.1, 0, ar * 0.03),
+    pescoco: rot(-0.12, 0, 0),
+    cabeca: rot(-0.2, 0, -ar * 0.04),
+    olhos: rot(0, 0.1, 0),
+    cauda: rot(-0.15, Math.sin(f - 0.8) * 0.15, 0),
+  });
+});
+
 // ---------- Estados pontuais (tocam uma vez) ----------
 
 /** Cair: desmaio, braços que perdem a força, a cabeça tomba por último (continuação). */
@@ -369,7 +405,7 @@ const buff = umaVez(
 );
 
 /** Os clipes de estado e de habilidade (a base dos outros). */
-const BASICOS: Clip[] = [andar, correr, parado, nadar, noAr, cair, levantar, ataque, tranco, comemorar, golpe, investida, area, projetil, buff];
+const BASICOS: Clip[] = [andar, correr, parado, nadar, noAr, voar, planar, cair, levantar, ataque, tranco, comemorar, golpe, investida, area, projetil, buff];
 
 /** Toda a biblioteca, pelo nome. Cada base do monstro tem a sua versão (`clipesDaBase`), feita desta. */
 export const CLIPES: Readonly<Record<string, Clip>> = Object.freeze(
@@ -377,7 +413,7 @@ export const CLIPES: Readonly<Record<string, Clip>> = Object.freeze(
 );
 
 /** Nomes que o estado do monstro precisa poder tocar (a regra de escolha usa estes). */
-export const CLIPES_DE_ESTADO = ['parado', 'andar', 'correr', 'nadar', 'noAr', 'cair', 'levantar', 'ataque', 'tranco', 'comemorar'] as const;
+export const CLIPES_DE_ESTADO = ['parado', 'andar', 'correr', 'nadar', 'noAr', 'voar', 'planar', 'cair', 'levantar', 'ataque', 'tranco', 'comemorar'] as const;
 /** Os cinco clipes de habilidade, um por ramo (golpe, investida, área, projétil, buff). */
 export const CLIPES_DE_HABILIDADE = ['golpe', 'investida', 'area', 'projetil', 'buff'] as const;
 export { CLIPES_DE_COMBATE, CLIPES_DE_EMOTE };
@@ -398,8 +434,12 @@ export function clipeDeLocomocao(e: {
   noAr: boolean;
   andando: boolean;
   correndo: boolean;
-}): 'nadar' | 'noAr' | 'correr' | 'andar' | 'parado' {
+  /** Voo (fase 30): asas batendo (subindo) ou abertas (planando). Sem isso, no ar é o clipe do pulo. */
+  voo?: 'bater' | 'planar' | null;
+}): 'nadar' | 'voar' | 'planar' | 'noAr' | 'correr' | 'andar' | 'parado' {
   if (e.nadando) return 'nadar';
+  if (e.voo === 'bater') return 'voar';
+  if (e.voo === 'planar') return 'planar';
   if (e.noAr) return 'noAr';
   if (e.andando) return e.correndo ? 'correr' : 'andar';
   return 'parado';

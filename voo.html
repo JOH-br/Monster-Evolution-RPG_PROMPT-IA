@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d1220" />
+    <title>Monster Evolution · Teste do voo</title>
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #0d1220; color: #e8ecf4; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; touch-action: none; }
+      canvas#view { display: block; width: 100%; height: 100%; }
+      .painel { position: fixed; top: 12px; left: 12px; width: 280px; background: rgba(13, 18, 32, 0.85); border: 1px solid #2a3552; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; z-index: 5; }
+      .painel h1 { font-size: 15px; margin: 0 0 6px; }
+      .painel .linha { white-space: pre-line; }
+      .folego { height: 8px; border-radius: 4px; background: #1c2640; overflow: hidden; margin: 6px 0; }
+      .folego > i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #3fb6a8, #9ff0e2); transition: none; }
+      .folego.corrente > i { background: linear-gradient(90deg, #7fe0ff, #e6fbff); box-shadow: 0 0 6px rgba(127, 224, 255, 0.8); }
+      .eventos { margin-top: 6px; color: #9fb0d4; font-size: 11.5px; min-height: 3.2em; }
+      .aviso { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); background: rgba(40, 18, 18, 0.88); border: 1px solid #a45; border-radius: 10px; padding: 6px 14px; font-weight: 700; opacity: 0; transition: opacity 0.2s; z-index: 6; }
+      .aviso.visivel { opacity: 1; }
+      .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .btns button, .btns label { background: #1c2640; color: #e8ecf4; border: 1px solid #33406a; border-radius: 8px; padding: 4px 8px; cursor: pointer; font: inherit; font-size: 12px; }
+      .ajuda { margin-top: 6px; color: #9fb0d4; font-size: 11.5px; }
+      .back { position: fixed; top: 12px; right: 12px; background: #1c2640; color: #e8ecf4; border: 1px solid #33406a; border-radius: 8px; padding: 7px 12px; text-decoration: none; font-size: 13px; z-index: 5; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view" aria-label="Teste do voo no Planalto dos Ventos"></canvas>
+    <div class="painel" id="painel">
+      <h1>Voo: teste no Planalto dos Ventos</h1>
+      <div class="linha" id="estado"></div>
+      <div class="folego" id="barra" role="progressbar" aria-label="Fôlego" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <div class="eventos" id="eventos" aria-live="polite"></div>
+      <div class="btns">
+        <button type="button" data-acao="pilar">Ir ao pilar</button>
+        <button type="button" data-acao="terraco">Beira do terraço</button>
+        <button type="button" data-acao="asas">Asas: sim</button>
+        <button type="button" data-acao="velocidade">Velocidade: 0</button>
+        <button type="button" data-acao="combate">Em combate: não</button>
+        <button type="button" data-acao="reduzir">Reduzir movimento: não</button>
+      </div>
+      <div class="ajuda">WASD anda · Shift corre · Espaço pula; segurado no ar, voa; solto, plana · Setas giram a câmera · No celular: joystick e botão Pular.</div>
+    </div>
+    <div class="aviso" id="aviso" role="status"></div>
+    <a class="back" href="./index.html">Voltar ao jogo</a>
+    <script type="module" src="/src/vooTeste.ts"></script>
+  </body>
+</html>

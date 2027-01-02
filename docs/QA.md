@@ -548,6 +548,66 @@ Conferido em jogo (`tests/browser/smoke28_efeitos_jogo.py`, caixa de areia, Méd
 - [x] Seis voltas de tudo: depois de 6 s o motor volta a zero; materiais (12) e programas de shader (58) não crescem; sem erro de página.
 - [ ] Na captura da magia o selvagem fica entre a câmera e o herói e tapa o efeito; conferir olhando no jogo.
 
+## Voo, fase 30: roteiro completo (segunda passada, VOO)
+
+Plano e números em `docs/planos/fase-30.md`. Regras em `src/systems/flight.ts` e `src/systems/correntes.ts`;
+câmera em `src/entities/cameraVoo.ts`. Testes: `tests/flight.test.ts` e `tests/voo30.test.ts`.
+Página de teste: `voo.html` (Planalto dos Ventos, pilares com correntes, monstro Bípede com asas).
+Smoke: `tests/browser/smoke30_voo.py` (mede na página, em tempo de simulação).
+
+Automáticos (passam):
+
+- [x] Fôlego só cai no ar, recupera 2 s por segundo no chão e zera em 4 s (Velocidade 0), 8 s (10) e 12 s (20 ou mais). No navegador: 4,0 s para zerar e 2,0 s para encher.
+- [x] Horizontal no ar até 8 m/s, subida somada (batida, vento e corrente) até 3 m/s e teto de 10 m (nunca sobe acima dele; sobre chão que desce, só desce), nas 5 bases, com Velocidade 200 e a corrente mais forte. No navegador: 8,0 m/s, 3,0 m/s e 10,0 m.
+- [x] Voo não começa sem asas, em luta de chefe, na Fenda, no ringue nem desmaiado; aparece o aviso uma vez por tentativa (no navegador, os cinco casos).
+- [x] Selvagem de perto acerta o voador até 3 m; golpe no ar ×0,75; magia no ar ×1,25 da energia; o golpe do jogador voando só alcança alvo no chão a até 3 m.
+- [x] Regressão: corrida = andar × 1,7 (10,2 m/s com andar de 6) e um toque no pulo sobe 1,5 m, com ou sem asas.
+- [x] Corrente do pilar: planando, o monstro sobe sozinho e fica entre 8 e 10 m sem gastar fôlego; em combate, gasta 1 s por segundo; com fôlego zero, não segura.
+- [x] Pouso suave: toca o chão a 0,8 m/s (com fôlego) ou 2 m/s (sem fôlego), sem o baque do pulo.
+- [x] Câmera: afasta até 4 m e abre o campo de visão até 8° com a velocidade; com "Reduzir movimento", campo de visão e inclinação zerados.
+- [x] Toque: segurar o botão Pular decola; o botão mostra Voar/Subir e o anel de fôlego.
+
+Integração no jogo de verdade (smoke `tests/browser/smoke30_voo_jogo.py`, 50 verificações, build de teste), conferido no jogo:
+
+- [x] Jogo novo, monstro sem asas no Planalto dos Ventos: o voo não é permitido, segurar o pulo só pula e a barra de fôlego fica escondida.
+- [x] Asas entram pelo caminho da mutação (modelo, escala e barra de ações refeitos): a barra de fôlego aparece e segurar o pulo decola (salto, decolagem, voo); voando, a subida não passa de 3 m/s e o fôlego cai.
+- [x] Câmera de voo no jogo: afasta no ar e volta ao normal no chão (campo de visão de volta a 60°); o botão do toque vira Subir no ar e volta a Pular no chão.
+- [x] Corrente de um pilar de verdade (blocos carregados pelo mundo): o monstro decola ao lado do pilar, solta o botão e sobe sozinho até ficar planando entre 8 e 10 m; subindo, nunca passa de 10 m; fora de combate o fôlego não cai; a barra de fôlego e o botão do toque ganham o selo da corrente.
+- [x] Lá em cima, um selvagem caçando por perto põe o voo em combate (a corrente passa a gastar fôlego) e o golpe (tecla 1) não alcança o selvagem lá embaixo (vida igual).
+- [x] Saindo da coluna, plana até o chão e o pouso é suave (sem o baque do pulo); no chão o fôlego enche de novo; o modelo inclina no máximo 0,35 rad; o vento do voo para o som fica entre 0 e 1.
+- [x] Luta de chefe (Guardião do Vale): voo proibido com o aviso "Sem voo em luta de chefe." e segurar o pulo não decola; no fim da luta o voo volta.
+- [x] Fenda 1: voo proibido com o aviso "Sem voo na Fenda." e segurar o pulo não decola.
+- [x] Pose (clipes da fase 27): subindo, o modelo toca o clipe "voar" (braços no ritmo das asas); planando, o clipe "planar" (braços abertos); no pulo comum continua o "noAr".
+- [x] O sistema de voo (`src/jogo/sistemas/voo.ts`) fica ligado o começo ao fim, sem erro na página.
+- [x] Dentro da Toca (lugar fechado da fase 31): voo proibido com o aviso "Sem voo em lugar fechado." e segurar o pulo não decola; saindo, o voo volta.
+
+Em jogo, com o dono (o número final de tuning é dele). Abra o jogo (ou `voo.html` para as medidas). No jogo, um monstro precisa de asas nas costas (mutação ou evolução) e de base que voe (Bípede ou Nuvem):
+
+1. Chão: ande e corra. Nada mudou no chão (corrida e pulo iguais aos da v3).
+2. Decolar: pule e segure Espaço (ou A no controle, ou o botão Pular no celular). Em 0,25 s no ar o monstro decola com uma batida e um anel de poeira; a barra de fôlego começa a esvaziar.
+   - [ ] A decolagem é clara e não sai num pulo comum (um toque rápido só pula).
+3. Subir até o teto: segure. Sobe a 3 m/s e para a 10 m do chão.
+   - [ ] O teto parece um limite natural, não uma parede.
+4. Planar: solte. As asas abrem e param de bater; desce devagar (1,5 m/s). Segure de novo: volta a subir.
+   - [ ] Planar é gostoso de controlar; 8 m/s na horizontal parece bom.
+5. Fôlego: voe até acabar. Aviso "Sem fôlego"; desce a 4 m/s e pousa sem dano. No chão, enche em metade do tempo do voo.
+   - [ ] 4 s de base é pouco ou muito? Anote o número que achar melhor (hoje: 4 s + 0,4 s por Velocidade, teto 12 s).
+6. Pouso: toque o chão planando. O monstro amacia no último metro, sem o baque do pulo.
+   - [ ] O pouso parece suave.
+7. Corrente: no planalto, vá até um pilar de pedra (a espiral de poeira mostra a coluna). Decole perto dele e solte o botão.
+   - [ ] O monstro sobe sozinho até perto do teto, a barra fica azul e não gasta.
+   - [ ] Com um selvagem perto (em combate), a corrente ainda sobe, mas a barra gasta.
+8. Beira do terraço (botão "Beira do terraço" na página): saia voando. O monstro plana até voltar a 10 m do chão de baixo.
+   - [ ] Dá vontade de pular de terraço em terraço.
+9. Câmera: voando rápido, a câmera se afasta e o campo de visão abre um pouco; nas curvas, inclina de leve.
+   - [ ] Ligue "Reduzir movimento" (Configurações, ou o botão da página): sem campo de visão que pulsa, sem inclinação, sem rastros nas asas. Nada enjoa.
+10. Bloqueios: em luta de chefe, na Fenda, no ringue, na água e caído, segurar o pulo no ar mostra o aviso e o monstro só cai.
+11. Combate: voando a mais de 3 m, o selvagem de perto erra ("Voou alto!"); abaixo disso, acerta. O golpe no ar sai mais fraco e a magia custa mais.
+    - [ ] O voo não vira fuga fácil nem esconderijo.
+12. Celular: o botão Pular mostra "Voar" no ar, "Subir" voando, o anel de fôlego e o selo "Corrente".
+    - [ ] Dá para voar com um dedo só no botão e o outro no joystick.
+13. Desempenho: voando pelo planalto, 60 FPS na Média (medido: 60,2 FPS, 57 chamadas de desenho na página de voo, Intel Iris Xe).
+
 ## 20. Movimento do corpo por clipes e troca de modelo sem vazamento (fase 27, ARTE)
 
 Plano e tabela de clipes e eventos em `docs/planos/fase-27.md`.

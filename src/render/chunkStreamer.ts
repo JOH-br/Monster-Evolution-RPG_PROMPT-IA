@@ -119,6 +119,8 @@ export class ChunkStreamer {
   /** Plans the loaded set for the player at (px, pz). Call every frame; it only works when the player has moved. */
   update(px: number, pz: number): void {
     if (this.contentDirty) this.flushContent();
+    // Os props dos blocos só aparecem depois da divisão perto/longe (o PropField não se atualiza sozinho).
+    this.props.update(px, pz);
     if (!this.backlog && !Number.isNaN(this.lastX) && Math.hypot(px - this.lastX, pz - this.lastZ) < REPLAN_METERS) return;
     // The direction walked since the last plan: blocks ahead load first.
     const heading = Number.isNaN(this.lastX) ? undefined : { x: px - this.lastX, z: pz - this.lastZ };
@@ -156,6 +158,7 @@ export class ChunkStreamer {
       }
     }
     this.flushContent();
+    this.props.update(px, pz);
   }
 
   /** Frees everything the streamer made (GPU buffers, materials, collisions). */

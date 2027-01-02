@@ -245,6 +245,7 @@ with sync_playwright() as p:
         time.sleep(0.2)
     ch = c2(page)['chefe']
     check('o Grilhão acorda na sala final do Forno Antigo', bool(ch) and ch['id'] == 'grilhao', ch and ch['id'])
+    check('sem voar durante a luta do chefe novo (bloqueio do VOO)', c2(page)['vooBloqueado'])
     check('o Grilhão fica dentro da sala (coordenadas do espaço)', bool(ch) and abs(ch['x']) < 8 and abs(ch['z'] + 10) < 8, ch and (ch['x'], ch['z']))
     page.screenshot(path=str(OUT / 'c7_forno.png'))
     page.evaluate('window.__mer.mapa31.sair()')
@@ -252,12 +253,18 @@ with sync_playwright() as p:
     while time.time() < fim_t and c2(page)['chefe'] is not None:
         time.sleep(0.2)
     check('sair da masmorra encerra a luta', c2(page)['chefe'] is None)
+    check('o voo volta a valer depois da luta (bloqueio do chefe solto)', not c2(page)['vooBloqueado'])
 
     # O som (fase 29) e os efeitos escutam ouvirCombate2: a cena tem de publicar cada momento da luta. A marca
     # elemental aqui é posta pelo depurador (não publica); a regra que a publica está em tests/reacoes.test.ts.
     ev = page.evaluate('window.__mer.eventosC2()')
     faltam = [t for t in ('golpe', 'golpeAtivo', 'hitstop', 'aparoPerfeito', 'esquivaPerfeita', 'cameraLenta', 'reacao', 'aviso', 'chefe') if not ev.get(t)]
     check('a cena publica os eventos do Combate 2.0 (golpe, aparo, esquiva, reação, aviso, chefe)', not faltam, (faltam, ev))
+    # Som (fase 29) e efeitos (fase 28) aparecem sozinhos quando a cena publica os eventos.
+    pico = page.evaluate('window.__mer.picoEfeitosC2()')
+    check('os efeitos da fase 28 aparecem no aparo, na esquiva perfeita e na reação', all(pico.get(t, 0) > 0 for t in ('aparoPerfeito', 'esquivaPerfeita', 'reacao')), pico)
+    tocados = page.evaluate('window.__mer.som().motor.tocados')
+    check('o som da fase 29 toca o aparo e a esquiva perfeita', tocados.get('aparoPerfeito', 0) > 0 and tocados.get('esquivaPerfeita', 0) > 0, {k: v for k, v in tocados.items() if 'apar' in k or 'esquiv' in k})
     check('sem erro na página', not erros, erros[:3])
     b.close()
 

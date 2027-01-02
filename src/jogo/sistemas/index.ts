@@ -6,6 +6,7 @@ import { combate2 } from './combate2';
 import { mundo31 } from './mundo31';
 import { sistemaDeAudio } from './audio';
 import { conteudo } from './conteudo';
+import { sistemaDeVoo } from './voo';
 
 /**
  * Os sistemas ligados ao jogo, na ordem em que rodam a cada quadro.
@@ -14,5 +15,7 @@ import { conteudo } from './conteudo';
  * Veja docs/planos/fase-35.md.
  */
 export function criarSistemas(): SistemaDoJogo<Game>[] {
-  return [qualidadeAutomatica(), sistemaDeAudio(), conteudo(), mundo31(), combate2(), efeitos()];
+  // O voo roda antes do áudio: o vento do voo (`Hero.ventoDoVoo`) já vale no mesmo quadro. O combate2 roda antes
+  // dos efeitos: os eventos do quadro saem antes de o motor andar.
+  return [qualidadeAutomatica(), sistemaDeVoo(), sistemaDeAudio(), conteudo(), mundo31(), combate2(), efeitos()];
 }

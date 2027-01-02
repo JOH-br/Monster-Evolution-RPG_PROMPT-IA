@@ -23,6 +23,8 @@ export interface CreaturePose {
   mood?: string;
   /** Lying down (fainted or downed): falls over, then gets back up. */
   fainted?: boolean;
+  /** Voo (fase 30): asas batendo (subindo) ou abertas (planando). Sem valor, a pose de pulo de sempre. */
+  voo?: 'bater' | 'planar' | null;
 }
 
 /** Points where equipment attaches (phase 10). */
