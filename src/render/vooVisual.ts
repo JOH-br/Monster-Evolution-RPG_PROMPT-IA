@@ -12,6 +12,24 @@ export interface PilarVisivel {
   scale: number;
 }
 
+/** Ponto redondo e macio (gerado em código, sem arquivo de imagem). */
+function pontoMacio(): THREE.DataTexture {
+  const n = 32;
+  const data = new Uint8Array(n * n * 4);
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const d = Math.hypot(i - n / 2 + 0.5, j - n / 2 + 0.5) / (n / 2);
+      const a = Math.max(0, 1 - d) ** 1.6;
+      const k = (j * n + i) * 4;
+      data[k] = data[k + 1] = data[k + 2] = 255;
+      data[k + 3] = Math.round(a * 255);
+    }
+  }
+  const t = new THREE.DataTexture(data, n, n);
+  t.needsUpdate = true;
+  return t;
+}
+
 /** Colunas desenhadas ao mesmo tempo (as mais perto da câmera). */
 const MAX_COLUNAS = 12;
 /** Pontos por coluna. */
@@ -28,6 +46,7 @@ export class CorrentesVisual {
   private readonly pos: Float32Array;
   private readonly geo = new THREE.BufferGeometry();
   private readonly mat: THREE.PointsMaterial;
+  private readonly textura: THREE.DataTexture;
   private readonly fase: Float32Array;
   private colunas: PilarVisivel[] = [];
   private tempo = 0;
@@ -41,7 +60,16 @@ export class CorrentesVisual {
     for (let i = 0; i < n; i++) this.fase[i] = ((i * 2654435761) % 1000) / 1000;
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     this.geo.setDrawRange(0, 0);
-    this.mat = new THREE.PointsMaterial({ color: 0xf2e6c4, size: 0.22, transparent: true, opacity: 0.6, depthWrite: false, sizeAttenuation: true });
+    this.textura = pontoMacio();
+    this.mat = new THREE.PointsMaterial({
+      color: 0xf2e6c4,
+      size: 0.3,
+      map: this.textura,
+      transparent: true,
+      opacity: 0.6,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
     this.points = new THREE.Points(this.geo, this.mat);
     this.points.frustumCulled = false;
     this.points.name = 'correntes-de-ar';
@@ -98,6 +126,7 @@ export class CorrentesVisual {
   dispose(): void {
     this.geo.dispose();
     this.mat.dispose();
+    this.textura.dispose();
   }
 }
 
