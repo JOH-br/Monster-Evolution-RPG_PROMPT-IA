@@ -309,7 +309,7 @@ export class Combate2Part {
     if (r.resultado === 'aparado') {
       this.c2.contagem.aparos++;
       this.overlay.float('Aparou!', 'float-crit', p.x, p.y + 1.9, p.z, 0.9);
-      this.combat.effects.burst(p.x + Math.sin(p.facing) * 0.8, p.y + 1, p.z + Math.cos(p.facing) * 0.8, 0xfff3b0, 1);
+      // O estouro do aparo é da fase 28 (EFEITOS escuta 'aparoPerfeito').
       this.c2.hitstopAte = Math.max(this.c2.hitstopAte, this.c2.real + 110);
       if (h === this.p1) this.count('aparos');
     } else if (r.resultado === 'guarda') {
@@ -369,7 +369,7 @@ export class Combate2Part {
       golpeNoEscudeiro(m, w, { x: w.x + Math.sin(w.facing), z: w.z + Math.cos(w.facing) }, { postura: res.postura }, c.relogio);
     const y = this.combat.alturaDoChao(w.x, w.z) + 2.4 * CREATURES[w.species].size;
     this.overlay.float(`${res.reacao.nome}!`, 'float-combo', w.x, y, w.z, 1.2);
-    this.combat.effects.ring(w.x, this.combat.alturaDoChao(w.x, w.z) + 0.2, w.z, Math.max(2, res.reacao.area?.raio ?? 2.5), res.reacao.cor, 0.6);
+    // A área da reação é desenhada pela fase 28 (EFEITOS escuta 'reacao', com x, z e raio).
     c.hitstopAte = Math.max(c.hitstopAte, c.real + 70);
     c.contagem.reacoes++;
     c.ultimaReacao = res.reacao.id;
@@ -524,7 +524,6 @@ export class Combate2Part {
         else if (e.acao === 'curaInterrompida') this.overlay.float('cura interrompida', 'float-miss', w.x, y, w.z, 0.8);
         else if (e.acao === 'ordem') this.overlay.float('♛ Ao ataque!', 'float-bad', w.x, y, w.z, 0.9);
         else if (e.acao === 'moralQuebrada') this.overlay.float('fogem!', 'float-good', w.x, y, w.z, 0.9);
-        else if (e.acao === 'disparo') this.combat.effects.burst(w.x, y - 0.6, w.z, 0xffb347, 0.5);
       }
       for (const imp of r.impactos) {
         const de = por.get(imp.de);

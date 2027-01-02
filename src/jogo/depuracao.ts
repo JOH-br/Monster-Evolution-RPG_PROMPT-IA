@@ -519,6 +519,21 @@ export class DepuracaoPart {
     };
   }
 
+  /** Fase 28: estado do motor de efeitos (o que está vivo, materiais, qualidade, tela). */
+  debugEfeitos(this: G): Record<string, unknown> {
+    const m = this.combat.effects.motor;
+    return {
+      vivos: m.vivos,
+      materiais: m.materiais,
+      qualidade: m.qualidadeAtual,
+      fantasmasMax: m.fantasmas.max,
+      tela: { ...m.tela.estado },
+      calor: m.calor.length,
+      controleExterno: this.combat.effects.controleExterno,
+      passes: this.gfx.passes,
+    };
+  }
+
   debugExport(this: G, slot: SlotId): string | null {
     const data = readSave(this.store, slot);
     return data ? exportSave(data) : null;
@@ -575,6 +590,8 @@ export function installDebugApi(game: Game): void {
     eventosC2: () => ({ ...eventosC2 }),
     chefeNovo: (id: string | null, aqui?: boolean) => g.debugChefeNovo(id, aqui),
     marcar: (id: number, elemento: string) => g.debugMarcar(id, elemento),
+    /** Fase 28: motor de efeitos (o que está vivo, materiais, qualidade, tela). */
+    efeitos: () => g.debugEfeitos(),
     /** Fase 31: espaços, masmorra, Toca e eventos (jogo/mapa31.ts). */
     mapa31: g.apiMapa31(),
     /** Fase 29: o motor de som (volumes, camadas, paisagem, contagem de sons) e o sistema de áudio. */
