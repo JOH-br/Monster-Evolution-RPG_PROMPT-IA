@@ -19,6 +19,7 @@ import { ativarModelosGlb, desativarModelosGlb, estadoModelos } from './render/g
 import { SCULPT_RES, type SculptDetail } from './render/sculpt/sculptModel';
 import { EMOTES, EXPRESSIONS, SculptCreature, type EmoteId, type Expression } from './render/sculpt/sculptCreature';
 import { acquireNow, release } from './render/sculpt/sculptService';
+import { CLIPES, TODOS_OS_CLIPES } from './data/clipes';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const panel = document.getElementById('panel') as HTMLDivElement;
@@ -67,7 +68,10 @@ interface State {
   core: (typeof CORE_IDS)[number];
   detail: SculptDetail;
   parts: Partial<Record<PartSlot, string>>;
-  view: 'comparar' | 'todas' | 'rostos' | 'glb';
+  view: 'comparar' | 'todas' | 'rostos' | 'glb' | 'clipes';
+  /** Fase 27: clipe que todos tocam ('' = o jogo escolhe) e o tempo do quadro parado (−1 = tocando, repete). */
+  clipe: string;
+  clipeT: number;
   /** Rostos: página 0 = monstros sorteados, 1 = moradores e chefes. */
   facePage: number;
   faceSeed: number;
@@ -92,6 +96,8 @@ const S: State = {
   detail: 'alto',
   parts: {},
   view: 'comparar',
+  clipe: '',
+  clipeT: -1,
   facePage: 0,
   faceSeed: 7,
   painel: true,
@@ -179,6 +185,24 @@ function rebuild(): void {
     const di = neu.debugInfo();
     const dg = glb.debugInfo();
     info = `v2: ${Math.round(oldTris).toLocaleString('pt-BR')} triângulos\nEsculpido: ${di.tris.toLocaleString('pt-BR')} triângulos · ${di.bones} ossos\nNíveis → ${lv.join(' · ')}\nGLB: ${dg.tris.toLocaleString('pt-BR')} triângulos · ${dg.bones} ossos · ${dg.source}`;
+  } else if (S.view === 'clipes') {
+    // Fase 27: as 5 bases tocando o mesmo clipe, cada uma com a sua versão dele.
+    camera.position.set(0, 2.4, 10.5);
+    controls.target.set(0, 0.8, 0);
+    BASE_IDS.forEach((b, i) => {
+      const x = (i - 2) * 2.2;
+      const n = new SculptCreature(genomeFor(b), { outline: S.outline, role: 'player', detail: S.detail });
+      n.wireframe = S.wire;
+      place(n.root, x, 0);
+      news.push(n);
+      tag(`${BASES[b].name} · ${n.source === 'glb' ? 'GLB · mixer' : 'esculpido · puro'}`, x, true, 0);
+    });
+    const c = CLIPES[S.clipe];
+    info = c
+      ? `Clipe ${c.nome} · ${c.duracao.toFixed(2).replace('.', ',')} s${c.loop ? ' (loop)' : ''}\nEventos: ${
+          c.eventos.map((e) => `${e.nome} ${e.t.toFixed(2).replace('.', ',')} s`).join(' · ') || 'nenhum'
+        }${S.clipeT >= 0 ? `\nQuadro parado em ${S.clipeT.toFixed(2).replace('.', ',')} s` : ''}`
+      : 'Escolha um clipe na lista.';
   } else if (S.view === 'glb') {
     camera.position.set(0, 4.2, 11.5);
     controls.target.set(0, 0.8, -1.2);
@@ -369,6 +393,7 @@ function renderPanel(): void {
         ['comparar', 'Comparar', S.view === 'comparar'],
         ['todas', 'Todas as bases', S.view === 'todas'],
         ['glb', 'GLB: 5 bases', S.view === 'glb'],
+        ['clipes', 'Clipes: 5 bases', S.view === 'clipes'],
         ['rostos', 'Rostos', S.view === 'rostos' && S.facePage === 0],
         ['moradores', 'Moradores e chefes', S.view === 'rostos' && S.facePage === 1],
       ],
@@ -439,6 +464,19 @@ function renderPanel(): void {
       },
     ),
   );
+  // Fase 27: qualquer clipe da biblioteca, nas criaturas da vista.
+  const clipBox = document.createElement('div');
+  clipBox.innerHTML = '<div class="row">Clipe (fase 27)</div>';
+  const clipSel = document.createElement('select');
+  clipSel.setAttribute('aria-label', 'clipe');
+  clipSel.innerHTML =
+    `<option value="">o jogo escolhe</option>` + TODOS_OS_CLIPES.map((n) => `<option value="${n}" ${S.clipe === n ? 'selected' : ''}>${n}</option>`).join('');
+  clipSel.onchange = () => {
+    S.clipe = clipSel.value;
+    S.clipeT = -1;
+    rebuild();
+  };
+  clipBox.appendChild(clipSel);
   const partsBox = document.createElement('div');
   partsBox.innerHTML = '<div class="row">Partes</div>';
   for (const slot of slotOrder) {
@@ -480,6 +518,7 @@ function renderPanel(): void {
   };
   partsBox.appendChild(rollFaces);
   panel.append(
+    clipBox,
     partsBox,
     check('Animação de repouso', S.anim, (v) => (S.anim = v)),
     check('Girar sozinho', S.spin, (v) => (S.spin = v)),
@@ -529,6 +568,7 @@ function frame(): void {
   }
   if (S.anim) {
     for (const n of news) {
+      n.fixarClipe(S.clipe || null, S.clipeT);
       // Na grade de rostos cada um olha para a própria câmera de retrato.
       const look = S.view === 'rostos' ? { x: n.root.position.x + 0.5, y: 1.2, z: n.root.position.z + 8 } : lookAt;
       n.animate(dt, { ...IDLE_POSE, speedNorm: S.walk, mood: S.mood, look });
@@ -571,6 +611,8 @@ function frame(): void {
     signatures: news.map((n) => n.debugInfo().face),
     count: news.length,
     faces: news.map((n) => n.debugInfo()),
+    clipes: news.map((n) => n.debugInfo().clipe),
+    motores: news.map((n) => n.debugInfo().motor),
     sources: news.map((n) => n.source),
     modelos: estadoModelos(),
   }),
@@ -579,8 +621,11 @@ function frame(): void {
     controls.target.set(tx, ty, 0);
   },
   set: (patch: Partial<State>) => {
+    // Ligar ou desligar o GLB carrega ou solta os modelos (como a caixa do painel).
+    const glb = patch.glb !== undefined && patch.glb !== S.glb;
     Object.assign(S, patch);
-    rebuild();
+    if (glb) setGlb(S.glb);
+    else rebuild();
   },
 };
 

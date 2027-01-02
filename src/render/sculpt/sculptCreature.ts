@@ -8,14 +8,25 @@
  *  - springs on tail, ears and wings; lean into turns; squash and stretch,
  *  - attacks in three beats, hit flinch, faint and get-up, celebrate,
  *  - facial expressions (lids, brows, mouth, tongue, teeth) driven by mood.
- *  - clip layer (phase 27-28): idle, walk, run, swim, air, fall, get up, attack, hurt, celebrate and the
- *    five skill clips, with crossfade; its arms replace the procedural ones and its body adds to them.
+ *  - clip layer (phase 27-28): idle, walk, run, swim, air, fall, get up, attack, hurt, celebrate, the
+ *    five skill clips, the Combat 2.0 clips (combo steps, parry, dodge, stun, pack roles) and the 6 emotes,
+ *    with crossfade; its arms replace the procedural ones and its body adds to them. Each base has its own
+ *    version of every clip (`clipesDaBase`). GLB meshes play through THREE.AnimationMixer, sculpted ones through
+ *    the pure Crossfader (same pose). Order in a frame: procedural → clip → foot IK → springs.
+ *  - natural motion (phase 27): breath that speeds up after effort, head that steadies the gaze, a blink when
+ *    the gaze jumps far, weight on each step (squash on 'passo'), follow-through of ears and tail on impacts,
+ *    and feet that stay planted (stride sized from the real root speed).
  */
 import * as THREE from 'three';
-import type { ClipEvent } from '../../core/clips';
+import type { Clip, ClipEvent } from '../../core/clips';
+import { pePlano } from '../../core/ik';
 import type { Genome } from '../../data/body';
 import type { SpellDef } from '../../data/spells';
 import { clipeDeLocomocao } from '../../data/clipes';
+import { clipesDaBase } from '../../data/clipesBase';
+import { ATORDOADO_S, clipeDoCombo } from '../../data/clipesCombate';
+import { clipeDoEmote } from '../../data/clipesEmotes';
+import type { BaseId } from '../../data/body';
 import { visualDeHabilidade } from '../../data/vfx';
 import { gearPieces, gemMat, glowGeo, type AnchorId, type CreaturePose, type GearVisual } from '../creatureModel';
 import { type V3 } from './field';
@@ -151,6 +162,23 @@ export class SculptCreature {
   private readonly tmpQ = new THREE.Quaternion();
   private readonly clips = new ClipRig();
   private wasFainted = false;
+  private base: BaseId = 'bipede';
+  /** Até quando (this.time) o monstro está atordoado (postura quebrada). */
+  private atordoadoAte = -1;
+  /** Fôlego gasto (0 a 1): sobe correndo e lutando, e a respiração acelera; volta devagar. */
+  private folego = 0;
+  private respT = 0;
+  /** Velocidade para a frente da raiz (unidades da malha por segundo), medida pelo movimento real. */
+  private velFrente = 0;
+  private posPrev: THREE.Vector3 | null = null;
+  /** Maior passada que as pernas alcançam sem esticar demais (unidades da malha). */
+  private maxCurso = 1;
+  private cadencia = 0;
+  /** Velocidade pedida, suavizada: parar de repente não dá tranco na inclinação, na passada nem nos braços. */
+  private moveS = 0;
+  /** Clipe preso pela galeria (nome e tempo), para quadros parados. */
+  private fixo: { nome: string; t: number } | null = null;
+  private readonly ouvintes = new Set<(clipe: string, e: ClipEvent) => void>();
   /** Quadro de um clipe (ex.: 'impacto' de uma habilidade). Quem usa decide o efeito; o tempo vem do clipe. */
   onClipEvent: ((clipe: string, e: ClipEvent) => void) | null = null;
 
@@ -224,6 +252,10 @@ export class SculptCreature {
     face: string;
     /** De onde veio a malha: 'glb' (modelo do Blender, fase 26) ou 'esculpido' (campo de distância). */
     source: 'glb' | 'esculpido';
+    /** Clipe tocando e o motor (mixer no GLB, puro no esculpido). */
+    clipe: string | null;
+    motor: 'puro' | 'mixer';
+    base: BaseId;
   } {
     return {
       detail: this.detail,
@@ -239,6 +271,9 @@ export class SculptCreature {
       eyes: this.faceRig?.eyeCount ?? 0,
       face: this.faceRig ? faceSignature(this.faceRig.gene) : '',
       source: this.source,
+      clipe: this.clips.atual,
+      motor: this.clips.tipoMotor,
+      base: this.base,
     };
   }
 
@@ -288,10 +323,96 @@ export class SculptCreature {
     this.clips.tocar(visualDeHabilidade(spell).clipe, true);
   }
 
-  /** Plays an emote; any movement cancels it. */
+  /** Plays an emote (as a clip); any movement cancels it. */
   playEmote(id: EmoteId): void {
     this.emoteId = id;
     this.emoteT = 0;
+    this.clips.tocar(clipeDoEmote(id), true);
+  }
+
+  // ---------- Combate 2.0 (fase 32) e papéis do bando ----------
+
+  /**
+   * Passo de uma corrente de golpes ('L', 'LL', 'LLL', 'P', 'LP', 'LLP', 'PP'). O evento 'impacto' do clipe cai no
+   * mesmo instante do 'golpeAtivo' da regra (os tempos vêm de COMBOS).
+   */
+  golpeCombo(corrente: string): boolean {
+    return this.tocarClipe(clipeDoCombo(corrente));
+  }
+
+  /** Apertou aparar: a guarda sobe e fica durante a janela. */
+  aparar(): boolean {
+    return this.tocarClipe('aparar');
+  }
+
+  /** Aparo perfeito: desvia o golpe abrindo os braços (faísca no evento 'aparo'). */
+  aparoPerfeito(): boolean {
+    return this.tocarClipe('aparoPerfeito');
+  }
+
+  /** O golpe bateu na guarda (aparo cedo): segura e é empurrado. */
+  bloquear(): boolean {
+    return this.tocarClipe('guarda');
+  }
+
+  /** Esquiva (salto de lado) ou esquiva perfeita (abaixa e gira meia volta). */
+  esquivar(perfeita = false): boolean {
+    return this.tocarClipe(perfeita ? 'esquivaPerfeita' : 'esquiva');
+  }
+
+  /** Postura quebrada: atordoado por `ms` (a cabeça roda e os olhos giram), depois volta sozinho. */
+  atordoar(ms = ATORDOADO_S * 1000): void {
+    this.emoteId = null;
+    this.atordoadoAte = this.time + ms / 1000;
+    this.clips.tocar('atordoado');
+  }
+
+  get atordoado(): boolean {
+    return this.time < this.atordoadoAte;
+  }
+
+  /** Ação de papel do bando (evento 'papel' do Combate 2.0). */
+  acaoDePapel(acao: 'disparo' | 'cura' | 'curaInterrompida' | 'proteger' | 'ordem' | 'fuga' | 'moralQuebrada'): boolean {
+    if (acao === 'curaInterrompida') {
+      this.hurt();
+      return true;
+    }
+    return this.tocarClipe(acao === 'fuga' || acao === 'moralQuebrada' ? 'susto' : acao);
+  }
+
+  /** Toca um clipe da biblioteca pelo nome (cancela o emote). Devolve false se o nome não existe. */
+  tocarClipe(nome: string, reiniciar = true): boolean {
+    if (!this.clips.biblioteca[nome]) return false;
+    this.emoteId = null;
+    return this.clips.tocar(nome, reiniciar);
+  }
+
+  /** Nome do clipe que está tocando. */
+  get clipeAtual(): string | null {
+    return this.clips.atual;
+  }
+
+  /** A biblioteca de clipes desta criatura (a da sua base). */
+  get clipes(): Readonly<Record<string, Clip>> {
+    return this.clips.biblioteca;
+  }
+
+  /**
+   * Passa a receber os eventos dos clipes (passo, preparo, impacto, aparo, esquiva, disparo, cura, ordem...), no
+   * quadro em que acontecem. Vários ouvintes podem escutar (som e efeitos). Devolve a função que cancela.
+   */
+  ouvirClipes(fn: (clipe: string, e: ClipEvent) => void): () => void {
+    this.ouvintes.add(fn);
+    return () => {
+      this.ouvintes.delete(fn);
+    };
+  }
+
+  /** Galeria: prende um clipe num tempo (quadro parado, t ≥ 0) ou em repetição (t < 0); null solta. */
+  fixarClipe(nome: string | null, t = -1): void {
+    const antes = this.fixo;
+    this.fixo = nome && this.clips.biblioteca[nome] ? { nome, t } : null;
+    if (!this.fixo && antes) this.clips.tocar('parado', true);
   }
 
   set wireframe(on: boolean) {
@@ -343,6 +464,7 @@ export class SculptCreature {
   private buildFrom(spec: SculptSpec, pal: Genome['palette'], stage: number, g: Genome | null, key: string): void {
     this.clear();
     this.spec = spec;
+    this.base = g?.base ?? 'bipede';
     this.detail = this.forced ?? detailFor(this.role);
     // Skin material (pattern tint leans to the accent, rim and glow from the core).
     const body = new THREE.Color(pal.body);
@@ -355,7 +477,8 @@ export class SculptCreature {
       pattern: patternTexture(spec.pattern),
       patternScale: spec.pattern === 'escamas' ? 1.0 : spec.pattern === 'pintas' ? 1.1 : 1.3,
       patternTint: spec.pattern === 'nenhum' ? new THREE.Color(0.94, 0.94, 0.99) : tint,
-      bump: spec.pattern === 'escamas' ? 0.1 : 0,
+      // As escamas levam o relevo pintado na textura (canal B); o relevo pela normal serrilhava no sombreado.
+      bump: 0,
       mode: spec.pattern === 'listras' ? 1 : 0,
       rim: this.aura !== null ? new THREE.Color(this.aura) : new THREE.Color(pal.core).lerp(new THREE.Color(0xffffff), 0.55),
       rimStrength: this.rimBase,
@@ -409,13 +532,21 @@ export class SculptCreature {
       () => {
         if (this.key !== key || this.detail !== want || !this.mesh) return;
         const got = acquireNow(g, want, this.plain);
+        const eraGlb = !!this.geo?.userData.glb;
         if (this.geo) release(this.geo);
         this.geo = got.geo;
         this.tris = got.tris;
         this.shownDetail = want;
         this.mesh.geometry = got.geo;
         this.mesh.updateMorphTargets();
+        this.escolherMotor();
         if (this.outlineMesh) this.outlineMesh.geometry = got.geo;
+        // O rosto do GLB encaixa os olhos na pele lisa e o do esculpido na órbita: trocou a fonte, refaz o rosto.
+        if (eraGlb !== !!got.geo.userData.glb && this.spec) {
+          this.faceRig?.dispose();
+          this.faceRig = null;
+          this.buildFace(g.palette, g.stage, this.spec, g);
+        }
       },
       this.plain,
     );
@@ -470,14 +601,33 @@ export class SculptCreature {
     // Clip joints: the left arm is side > 0 (E), the right arm side < 0 (D), as in the procedural arms.
     const bracoE = this.arms.find((a) => a.side > 0);
     const bracoD = this.arms.find((a) => a.side < 0);
+    const cauda = spec.bones
+      .map((b, i) => [b, this.bones[i]] as const)
+      .filter(([b]) => b.role === 'tail')
+      .sort((a, b) => (a[0].chain ?? 1) - (b[0].chain ?? 1))
+      .map(([, o]) => o);
+    const head = this.bones[spec.face.head];
     this.clips.ligar({
+      raiz: this.mesh,
+      quadrilPos: this.byRole.get('hips')?.[0],
+      giro: this.body,
       quadril: this.byRole.get('hips')?.[0],
       peito: this.byRole.get('chest')?.[0],
+      pescoco: this.byRole.get('neck')?.[0],
+      cabeca: head,
+      mandibula: this.byRole.get('jaw')?.[0],
       bracoE: bracoE?.u,
-      cotoveloE: bracoE?.l ?? undefined,
+      cotoveloE: bracoE?.l,
+      maoE: bracoE?.h,
       bracoD: bracoD?.u,
-      cotoveloD: bracoD?.l ?? undefined,
+      cotoveloD: bracoD?.l,
+      maoD: bracoD?.h,
+      cauda,
     });
+    // Os canais de posição foram escritos para um monstro de ~1,1 m até o alto da cabeça.
+    this.clips.escalaPos = clamp((spec.bones[spec.face.head].pos[1] + spec.dims.headR) / 1.1, 0.45, 1.8);
+    this.maxCurso = this.legs.length ? Math.min(...this.legs.map((l) => l.len)) * 0.9 : 1;
+    this.escolherMotor();
     // Springs: tail chain sways and lags, ears and wings bounce.
     spec.bones.forEach((b, i) => {
       const bone = this.bones[i];
@@ -488,6 +638,11 @@ export class SculptCreature {
       if (b.role === 'ear') this.springs.push({ bone, axis: 'z', a: 0, v: 0, k: 110, c: 7, gain: 1, side: b.side, chain: 1 });
       if (b.role === 'wing') this.springs.push({ bone, axis: 'z', a: 0, v: 0, k: 50, c: 6, gain: 1, side: b.side, chain: 1 });
     });
+  }
+
+  /** Biblioteca da base e motor da malha (mixer no GLB, puro no esculpido). */
+  private escolherMotor(): void {
+    this.clips.usar(clipesDaBase(this.base), this.geo?.userData.glb ? 'mixer' : 'puro');
   }
 
   private placeAnchors(spec: SculptSpec): void {
@@ -611,11 +766,13 @@ export class SculptCreature {
     dt = Math.min(dt, 0.1);
     this.time += dt;
     const t = this.time;
-    const move = clamp(pose.speedNorm, 0, 2.4);
+    const pedido = clamp(pose.speedNorm, 0, 2.4);
+    this.moveS += (pedido - this.moveS) * damp(9, dt);
+    const move = this.moveS;
     const grounded = pose.grounded || pose.swimming;
-    if (move > 0.25 && this.emoteId && this.emoteId !== 'girar') this.emoteId = null;
+    if (pedido > 0.25 && this.emoteId && this.emoteId !== 'girar') this.emoteId = null;
 
-    // Root motion bookkeeping: turn rate and vertical speed (for lean and springs).
+    // Root motion bookkeeping: turn rate, vertical speed and forward speed (for lean, springs and planted feet).
     this.root.updateWorldMatrix(true, false);
     const e = this.root.matrixWorld.elements;
     const yaw = Math.atan2(e[8], e[10]);
@@ -624,14 +781,25 @@ export class SculptCreature {
     if (this.yPrev !== null && dt > 0) this.vy += (clamp((wy - this.yPrev) / dt, -20, 20) - this.vy) * damp(12, dt);
     this.yawPrev = yaw;
     this.yPrev = wy;
+    if (dt > 0) {
+      // Escala do mundo (a raiz pode estar escalada): o pé anda em unidades da malha.
+      const sc = Math.hypot(e[8], e[9], e[10]) || 1;
+      if (this.posPrev) {
+        const vf = ((e[12] - this.posPrev.x) * e[8] + (e[14] - this.posPrev.z) * e[10]) / (sc * sc) / dt;
+        this.velFrente += (clamp(vf, -30, 30) - this.velFrente) * damp(14, dt);
+      }
+      (this.posPrev ??= new THREE.Vector3()).set(e[12], e[13], e[14]);
+    }
 
     // Locomotion weights (blended, never popping).
-    const walking = move > 0.08 && grounded;
+    const walking = pedido > 0.08 && grounded;
     this.walkW += ((walking ? 1 : 0) - this.walkW) * damp(8, dt);
-    this.runW += ((walking ? clamp(move - 1, 0, 1) : 0) - this.runW) * damp(6, dt);
+    this.runW += ((walking ? clamp(pedido - 1, 0, 1) : 0) - this.runW) * damp(6, dt);
     this.airW += ((!grounded ? 1 : 0) - this.airW) * damp(10, dt);
     this.swimW += ((pose.swimming ? 1 : 0) - this.swimW) * damp(6, dt);
-    this.phase += dt * (walking ? 5.5 + move * 4.2 : 0);
+    // Cadência: a de sempre, ou mais rápida se a passada mais longa não alcança a velocidade real (pé sem deslizar).
+    this.cadencia = walking ? Math.max(5.5 + move * 4.2, (Math.abs(this.velFrente) * Math.PI) / Math.max(0.05, this.maxCurso)) : 0;
+    this.phase += dt * this.cadencia;
     if (pose.landed) this.squash = 1;
     this.squash += (0 - this.squash) * damp(9, dt);
     this.pulse = Math.max(0, this.pulse - dt * 0.8);
@@ -653,11 +821,18 @@ export class SculptCreature {
     const flinch = this.hitT < 0.6 ? Math.exp(-this.hitT * 7) * Math.sin(Math.min(Math.PI, this.hitT * 14) + 0.3) : 0;
     const windup = pose.windup ? 1 : 0;
 
+    // Fôlego: correr e lutar cansam; a respiração acelera e a boca abre um pouco (ofegar).
+    const lutando = this.clips.emUso && !(this.clips.atual ?? '').startsWith('emote.');
+    const esforco = Math.max(this.runW * 0.85, lutando ? 0.6 : 0);
+    this.folego = clamp(esforco > this.folego ? this.folego + (esforco - this.folego) * damp(0.9, dt) : this.folego - dt / 8, 0, 1);
+
     // Expression from the moment, then from mood.
     let want: Expression = (pose.mood as Expression | undefined) ?? 'neutro';
     if (!FACES[want]) want = 'neutro';
     if (this.emoteId) want = EMOTES[this.emoteId].face;
     if (this.pulse > 0.2) want = 'feliz';
+    const rostoDoClipe = this.clips.clipe?.rosto as Expression | undefined;
+    if (rostoDoClipe && FACES[rostoDoClipe] && (this.clips.emUso || this.atordoado)) want = rostoDoClipe;
     if (strike > 0.1 || windup) want = 'bravo';
     if (this.hitT < 0.6) want = 'dor';
     if (this.fall > 0.4) want = 'desmaio';
@@ -665,7 +840,6 @@ export class SculptCreature {
 
     const far = !!pose.far;
     const emote = this.emoteId;
-    const et = this.emoteT;
     const hips = this.byRole.get('hips')?.[0];
     const chest = this.byRole.get('chest')?.[0];
     const neck = this.byRole.get('neck')?.[0];
@@ -678,9 +852,7 @@ export class SculptCreature {
       Math.sin(t * 1.7) * 0.006 -
       this.swimW * 0.1 +
       (spec.hover ? Math.sin(t * 1.4) * 0.05 : 0);
-    let jump = Math.abs(Math.sin(this.pulse * Math.PI * 3)) * 0.22 * this.pulse;
-    if (emote === 'pular') jump += Math.abs(Math.sin(et * Math.PI * 2.4)) * 0.3 * (1 - smooth(1.4, 1.8, et));
-    if (emote === 'dancar') jump += Math.abs(Math.sin(et * Math.PI * 4)) * 0.06;
+    const jump = Math.abs(Math.sin(this.pulse * Math.PI * 3)) * 0.22 * this.pulse;
     const lean = this.walkW * move * 0.07 + this.runW * 0.08 - wind * 0.25 + strike * 0.3 - windup * 0.35 - flinch * 0.3;
     const bank = clamp(-this.turnRate * move * 0.05, -0.28, 0.28);
     if (hips) {
@@ -688,23 +860,26 @@ export class SculptCreature {
       hips.position.set(rp.x, rp.y + bob, rp.z);
       hips.rotation.set(
         lean * 0.5,
-        emote === 'dancar' ? Math.sin(et * 6) * 0.3 : this.legs.length === 2 ? Math.sin(this.phase) * 0.08 * this.walkW : 0,
-        bank + (this.legs.length === 2 ? Math.cos(this.phase) * 0.05 * this.walkW : 0) + (emote === 'dancar' ? Math.sin(et * 6 + 1) * 0.12 : 0),
+        this.legs.length === 2 ? Math.sin(this.phase) * 0.08 * this.walkW : 0,
+        bank + (this.legs.length === 2 ? Math.cos(this.phase) * 0.05 * this.walkW : 0),
       );
     }
+    const ritmo = emote === 'dormir' ? 1.1 : 1.8 + this.folego * 2.6;
+    this.respT += dt * ritmo;
+    const ar = Math.sin(this.respT);
     if (chest) {
-      const breathe = Math.sin(t * (emote === 'dormir' ? 1.1 : 1.8)) * (emote === 'dormir' ? 0.05 : 0.025);
-      chest.rotation.set(lean * 0.6 + breathe + (emote === 'rugir' ? smooth(0, 0.3, et) * 0.35 : 0), hips ? -hips.rotation.y * 0.6 : 0, -bank * 0.4);
+      const breathe = ar * (emote === 'dormir' ? 0.05 : 0.025 + this.folego * 0.035);
+      chest.rotation.set(lean * 0.6 + breathe, hips ? -hips.rotation.y * 0.6 : 0, -bank * 0.4);
     }
     this.body.position.y = jump;
     const sx = 1 + this.squash * 0.13 - this.airW * 0.03;
     const sy = 1 - this.squash * 0.16 + this.airW * 0.06;
     this.body.scale.set(sx, sy, sx);
-    this.body.rotation.set(0, emote === 'girar' ? smooth(0, 1.1, et) * Math.PI * 2 : 0, this.fall * 1.35);
+    this.body.rotation.set(0, 0, this.fall * 1.35);
     if (this.fall > 0.01) this.body.position.y += Math.sin(clamp(this.fall, 0, 1) * Math.PI) * 0.15 - this.fall * spec.dims.torsoR * 0.3;
-    this.mesh.position.z = strike * 0.22 - flinch * 0.12;
+    this.mesh.position.set(0, 0, strike * 0.22 - flinch * 0.12);
 
-    // Head and eyes: look at the target, or glance around now and then.
+    // Head and eyes: look at the target, or glance around now and then. The eyes lead, the head follows.
     let ty = this.glanceYaw;
     let tp = this.glancePitch;
     this.glanceT -= dt;
@@ -729,15 +904,17 @@ export class SculptCreature {
       ty = 0;
       tp = -0.45;
     }
+    // Quando o olhar salta para longe, pisca no caminho (como gente e bicho fazem).
+    if (Math.abs(ty - this.lookYaw) > 0.6 && this.blinkT > 0.4 && this.blink === 0) this.blinkT = 0.14;
     this.lookYaw += (ty - this.lookYaw) * damp(far ? 4 : 7, dt);
     this.lookPitch += (tp - this.lookPitch) * damp(far ? 4 : 7, dt);
-    const nod = emote === 'rugir' ? -0.3 * smooth(0.1, 0.4, et) : 0;
     if (neck) neck.rotation.set(-this.lookPitch * 0.3 + strike * 0.2 - wind * 0.15, this.lookYaw * 0.4, 0);
     if (head)
       head.rotation.set(
-        -this.lookPitch * 0.5 - lean * 0.4 + flinch * -0.35 + nod + (this.legs.length === 4 ? strike * 0.35 : 0) + Math.sin(t * 1.3) * 0.02,
+        // A cabeça desfaz parte da inclinação do corpo (o olhar fica nivelado) e balança de leve com a respiração.
+        -this.lookPitch * 0.5 - lean * 0.4 + flinch * -0.35 + (this.legs.length === 4 ? strike * 0.35 : 0) + Math.sin(t * 1.3) * 0.02 - ar * 0.012,
         this.lookYaw * 0.6,
-        emote === 'dancar' ? Math.sin(et * 6) * 0.15 : Math.sin(t * 0.8) * 0.03,
+        Math.sin(t * 0.8) * 0.03,
       );
 
     // Face.
@@ -753,8 +930,7 @@ export class SculptCreature {
       this.saccX = (Math.random() - 0.5) * 0.12;
       this.saccY = (Math.random() - 0.5) * 0.08;
     }
-    if (!far) this.poseFace(dt, ty - this.lookYaw, tp - this.lookPitch);
-    if (jaw) jaw.rotation.x = this.faceState.open * (spec.face.beak ? 0.45 : 0.15) + (emote === 'rugir' ? 0.3 : 0);
+    if (jaw) jaw.rotation.set(this.faceState.open * (spec.face.beak ? 0.45 : 0.15) + this.folego * 0.1 * Math.max(0, ar), 0, 0);
 
     // Glow pulses when celebrating; red flash on hits.
     const u = this.skin?.userData.uniforms as { uFlash: { value: number }; uRimStrength: { value: number } } | undefined;
@@ -763,22 +939,35 @@ export class SculptCreature {
       u.uRimStrength.value = this.rimBase * (this.aura !== null ? 0.8 + Math.sin(this.time * 3) * 0.2 : 1) + this.pulse * 0.6;
     }
 
-    // Clips: pick the state clip. One-shot clips (attack, hurt, cheer, skills) run to the end first.
-    if (pose.fainted) this.clips.tocar('cair');
+    // Clips: pick the state clip. One-shot clips (attack, hurt, cheer, skills, combat, emotes) run to the end first.
+    const lib = this.clips.biblioteca;
+    const locomocao = clipeDeLocomocao({ nadando: pose.swimming, noAr: !grounded, andando: walking, correndo: this.runW > 0.5 });
+    // Os ciclos de passada entram na fase em que as pernas já estão (o 'passo' cai com o pé no chão).
+    const faseDe = (nome: string) => (nome === 'andar' || nome === 'correr' ? (((this.phase / (Math.PI * 2)) % 1) + 1) % 1 : 0) * lib[nome].duracao;
+    if (this.fixo && this.fixo.t >= 0) this.clips.tocar(this.fixo.nome, true, this.fixo.t, 0);
+    else if (this.fixo) {
+      // Repetição: recomeça quando acaba (clipe de uma vez) ou quando outro entrou.
+      if (this.clips.atual !== this.fixo.nome || (!this.clips.emUso && !this.clips.clipe?.loop)) this.clips.tocar(this.fixo.nome, true);
+    } else if (pose.fainted) this.clips.tocar('cair');
     else if (this.wasFainted) this.clips.tocar('levantar', true);
-    else if (!this.clips.emUso) this.clips.tocar(clipeDeLocomocao({ nadando: pose.swimming, noAr: !grounded, andando: walking, correndo: this.runW > 0.5 }));
+    else if (!emote && (this.clips.atual ?? '').startsWith('emote.')) this.clips.tocar(locomocao, true, faseDe(locomocao));
+    else if (!this.clips.emUso) {
+      if (this.atordoado) this.clips.tocar('atordoado');
+      else this.clips.tocar(locomocao, false, faseDe(locomocao));
+    }
     this.wasFainted = !!pose.fainted;
     // Walk and run cycles follow the leg phase, so arms and feet stay in step.
     const cyclic = this.clips.atual === 'andar' || this.clips.atual === 'correr';
-    const escala = cyclic ? (5.5 + move * 4.2) / (Math.PI * 2) : 1;
-    for (const e of this.clips.avancar(dt, escala, emote ? 0 : 1)) this.onClipEvent?.(this.clips.atual ?? '', e);
+    const escala = this.fixo && this.fixo.t >= 0 ? 0 : cyclic && !this.fixo ? this.cadencia / (Math.PI * 2) : 1;
+    for (const ev of this.clips.avancar(dt, escala, 1)) this.reagirAoEvento(this.clips.atual ?? '', ev);
 
-    // Arms: swing against the legs, three-beat attack, cheer, wave, dance.
+    // Arms: swing against the legs and the three-beat attack (the clip replaces them where it has a pose).
     const atkSide = 1;
     for (const arm of this.arms) {
       const s = Math.sin(this.phase + (arm.side > 0 ? Math.PI : 0)) * (0.45 + this.runW * 0.35) * this.walkW * Math.min(1, move);
       let x = -s;
-      let z = -arm.side * 0.08 + arm.side * this.airW * 0.5;
+      // Os braços ficam um pouco para trás nas curvas (inércia).
+      let z = -arm.side * 0.08 + arm.side * this.airW * 0.5 + clamp(this.turnRate * 0.04, -0.15, 0.15);
       let elbow = -0.2 - Math.max(0, s) * 0.35 - this.runW * 0.7;
       if (arm.side === atkSide) {
         x += wind * 0.9 - strike * 1.7;
@@ -787,31 +976,25 @@ export class SculptCreature {
       x -= windup * 0.7;
       z += arm.side * this.pulse * 2.2;
       if (this.swimW > 0.5) x = Math.sin(t * 3 + (arm.side > 0 ? 0 : Math.PI)) * 0.9 - 0.6;
-      if (emote === 'acenar' && arm.side === atkSide) {
-        z = arm.side * 2.5;
-        elbow = 0;
-      }
-      if (emote === 'dancar') {
-        z = arm.side * (1.2 + Math.sin(et * 6 + (arm.side > 0 ? 0 : Math.PI)) * 0.9);
-        elbow = -0.6;
-      }
-      if (emote === 'rugir') x = -0.6 * smooth(0, 0.3, et);
-      if (emote === 'dormir') x = 0.15;
       if (this.fall > 0.3) z = arm.side * 1.1 * this.fall;
       arm.u.rotation.set(x, 0, z);
-      if (arm.l) {
-        arm.l.rotation.set(elbow, 0, emote === 'acenar' && arm.side === atkSide ? Math.sin(et * 12) * 0.6 : 0);
-      }
+      if (arm.l) arm.l.rotation.set(elbow, 0, 0);
       if (arm.h) arm.h.rotation.set(strike && arm.side === atkSide ? -0.3 : 0, 0, 0);
     }
 
-    // Clip pose over the procedural arms and body (weight drops during an emote).
+    // As molas partem do repouso a cada quadro: o clipe soma a intenção e a mola soma por cima.
+    for (const sp of this.springs) sp.bone.rotation.set(0, 0, 0);
+    // Clip pose over the procedural arms and body.
     this.clips.aplicar();
+    if (!far) {
+      const ol = this.clips.valor('olhos');
+      this.poseFace(dt, ty - this.lookYaw + ol[0], tp - this.lookPitch + ol[1]);
+    }
 
-    // Legs: foot IK on the ground plane (cheap swing when far).
+    // Legs: foot IK on the ground plane (cheap swing when far). Runs after the clip, so the feet stay put.
     this.poseLegs(dt, move, far);
 
-    // Springs (tail, ears, wings) driven by turning, vertical speed and walking.
+    // Springs (tail, ears, wings) driven by turning, vertical speed and walking, added after the clip.
     if (!far) {
       for (const sp of this.springs) {
         let target = 0;
@@ -822,7 +1005,7 @@ export class SculptCreature {
             target =
               -this.turnRate * 0.06 * sp.chain +
               Math.sin(t * 2.2 + this.phase * 0.6 - sp.chain * 0.8) * (serpent ? 0.1 + 0.2 * this.walkW : 0.12 + move * 0.06);
-          else target = clamp(this.vy * 0.03, -0.3, 0.3) + (serpent ? 0 : -this.walkW * 0.05) + (emote === 'dancar' ? Math.sin(et * 6) * 0.2 : 0);
+          else target = clamp(this.vy * 0.03, -0.3, 0.3) + (serpent ? 0 : -this.walkW * 0.05);
         } else if (role === 'ear') {
           target =
             sp.side * (clamp(-this.vy * 0.04, -0.35, 0.35) + Math.sin(t * 0.6 + sp.side) * 0.04 - this.faceState.brow * 0.1 + (want === 'triste' ? 0.35 : 0));
@@ -831,9 +1014,26 @@ export class SculptCreature {
         }
         sp.v += ((target - sp.a) * sp.k - sp.v * sp.c) * dt;
         sp.a = clamp(sp.a + sp.v * dt, -1.2, 1.2);
-        sp.bone.rotation[sp.axis] = sp.a;
+        sp.bone.rotation[sp.axis] += sp.a;
       }
     }
+  }
+
+  /**
+   * Um evento de clipe neste quadro: dá peso ao passo (achata um pouco o corpo), chicoteia as molas no impacto
+   * (continuação das orelhas e da cauda) e no preparo (recuo), e avisa quem escuta (som e efeitos).
+   */
+  private reagirAoEvento(clipe: string, e: ClipEvent): void {
+    const n = e.nome;
+    if (n === 'passo') this.squash = Math.max(this.squash, 0.1 + this.runW * 0.08);
+    else if (n === 'impacto' || n === 'aparo' || n === 'disparo' || n === 'ordem' || n === 'rugido') this.chutarMolas(2.4);
+    else if (n === 'preparo' || n === 'esquiva') this.chutarMolas(-1.3);
+    this.onClipEvent?.(clipe, e);
+    for (const fn of this.ouvintes) fn(clipe, e);
+  }
+
+  private chutarMolas(forca: number): void {
+    for (const sp of this.springs) sp.v += forca * (sp.side || 1) * (sp.axis === 'y' ? 0.4 : 1);
   }
 
   private poseFace(_dt: number, gazeYaw: number, gazePitch: number): void {
@@ -855,21 +1055,33 @@ export class SculptCreature {
     if (!this.legs.length) return;
     this.mesh!.updateMatrixWorld(true);
     const stride = Math.min(1.3, move);
+    // Passada (m, na malha) que deixa o pé de apoio parado no mundo: a raiz anda `velFrente` enquanto o pé está no
+    // chão (meia volta da fase, π / cadência). Sem movimento real da raiz (galeria, esteira), vale a passada de sempre.
+    const real = Math.abs(this.velFrente) > 0.05 && this.cadencia > 0;
     for (const leg of this.legs) {
       const tt = this.phase + leg.off;
       const swing = this.walkW;
-      const S = leg.len * 0.42 * stride * swing;
-      const H = leg.len * 0.2 * swing * (this.swimW > 0.5 ? 0.3 : 1);
-      if (far || this.swimW > 0.5 || this.fall > 0.2) {
-        const a = Math.sin(tt) * 0.5 * swing + (this.swimW > 0.5 ? Math.sin(this.time * 3 + leg.off) * 0.5 : 0);
-        leg.u.rotation.set(-a, 0, this.fall * -leg.side * 0.3);
-        leg.l.rotation.set(Math.max(0, a) * 0.6, 0, 0);
+      const S = real
+        ? Math.min(leg.len * 0.9, (Math.abs(this.velFrente) * Math.PI) / this.cadencia) * Math.sign(this.velFrente) * swing
+        : leg.len * 0.42 * stride * swing;
+      const H = leg.len * 0.2 * swing * (1 - 0.7 * clamp(this.swimW, 0, 1));
+      // Perna solta (nadando, caída, ou longe da câmera): balanço simples. Entre os dois, mistura (sem tranco).
+      const solta = far ? 1 : clamp(Math.max((this.swimW - 0.3) / 0.4, (this.fall - 0.1) / 0.2), 0, 1);
+      const a = Math.sin(tt) * 0.5 * swing + Math.sin(this.time * 3 + leg.off) * 0.5 * clamp(this.swimW, 0, 1);
+      const su = -a;
+      const sz = this.fall * -leg.side * 0.3;
+      const sl = Math.max(0, a) * 0.6;
+      if (solta >= 1) {
+        leg.u.rotation.set(su, 0, sz);
+        leg.l.rotation.set(sl, 0, 0);
         leg.f.rotation.set(0, 0, 0);
         continue;
       }
       // Target ankle in model space, then in the leg parent's space.
-      const lift = Math.max(0, Math.sin(tt)) * H + this.airW * leg.len * 0.28;
-      this.tmpV.set(leg.ankle.x, leg.ankle.y + lift, leg.ankle.z - Math.cos(tt) * S * 0.5 + this.airW * 0.04);
+      // Pé de passo (core/ik): no ar sobe e vai para a frente; no chão volta em velocidade constante.
+      const pe = pePlano(tt, S, H);
+      const lift = pe.y + this.airW * leg.len * 0.28;
+      this.tmpV.set(leg.ankle.x, leg.ankle.y + lift, leg.ankle.z + pe.z + this.airW * 0.04);
       this.mesh!.localToWorld(this.tmpV);
       (leg.u.parent as THREE.Object3D).worldToLocal(this.tmpV);
       const hy = leg.u.position.y;
@@ -887,10 +1099,11 @@ export class SculptCreature {
       const dl = wrap(shin - leg.restL);
       const pu = -du;
       const pl = -(dl - du);
-      leg.u.rotation.set(pu, 0, 0);
-      leg.l.rotation.set(pl, 0, 0);
+      const pf = -(pu + pl) - (pe.y > 0 ? Math.sin(tt) : 0) * 0.35 * swing;
+      leg.u.rotation.set(pu + (su - pu) * solta, 0, sz * solta);
+      leg.l.rotation.set(pl + (sl - pl) * solta, 0, 0);
       // Foot stays level; toes push off as it lifts.
-      leg.f.rotation.set(-(pu + pl) - Math.max(0, Math.sin(tt)) * 0.35 * swing, 0, 0);
+      leg.f.rotation.set(pf * (1 - solta), 0, 0);
     }
     void dt;
   }

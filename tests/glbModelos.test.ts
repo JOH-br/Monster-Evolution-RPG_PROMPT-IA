@@ -14,7 +14,7 @@ import { createSession } from '../src/systems/session';
 import { baseKit, boneNames, EMPTY_OF, GLB_NOSES, glbPartsOf } from '../src/render/glb/glbKit';
 import { glbPlan, GLB_FILE, noseName, pieceName, type GlbLod } from '../src/render/glb/glbPlan';
 import { buildFromGlb, MORPHS, readGlb, type GlbSource } from '../src/render/glb/glbMesh';
-import { carregarBase, desativarModelosGlb, esquecerModelos, registrarBase, ativarModelosGlb, estadoModelos } from '../src/render/glb/glbLibrary';
+import { carregarBase, desativarModelosGlb, esquecerModelos, registrarBase, ativarModelosGlb, estadoModelos, lodFor } from '../src/render/glb/glbLibrary';
 import { recipe } from '../src/render/sculpt/recipes';
 import { faceSignature } from '../src/render/sculpt/faceGenome';
 import { SculptCreature } from '../src/render/sculpt/sculptCreature';
@@ -333,6 +333,35 @@ describe('No jogo: rosto, expressões e caminho de erro', () => {
         glb.dispose();
         sc.dispose();
       }
+    } finally {
+      desativarModelosGlb();
+    }
+  });
+
+  it('fase 27: com o GLB, os clipes tocam pelo AnimationMixer; longe da câmera fica o esculpido (orçamento de 1,8 mil)', { timeout: 60000 }, async () => {
+    await ativarModelosGlb({ carregar: false });
+    for (const [b, l] of ALL) registrarBase(b, l, SRC.get(GLB_FILE(b, l))!);
+    try {
+      for (const base of BASE_IDS) {
+        const g = genomeOf(hatch(CORE_IDS[1 % CORE_IDS.length], 17, base));
+        const glb = new SculptCreature(g, { detail: 'alto' });
+        expect(glb.source, base).toBe('glb');
+        expect(glb.debugInfo().motor, base).toBe('mixer');
+        const vistos: string[] = [];
+        glb.ouvirClipes((c, e) => vistos.push(`${c}:${e.nome}`));
+        const pose = { speedNorm: 0, grounded: true, swimming: false, landed: false };
+        glb.golpeCombo('PP');
+        for (let i = 0; i < 80; i++) glb.animate(1 / 60, pose);
+        expect(vistos, base).toContain('combo.PP:impacto');
+        glb.dispose();
+        const longe = new SculptCreature(g, { detail: 'longe' });
+        expect(longe.source, base).toBe('esculpido');
+        expect(longe.debugInfo().motor).toBe('puro');
+        expect(longe.debugInfo().tris).toBeLessThan(1800);
+        longe.dispose();
+      }
+      expect(lodFor('longe')).toBeNull();
+      expect(lodFor('medio')).toBe('baixo');
     } finally {
       desativarModelosGlb();
     }

@@ -73,6 +73,9 @@ vObjPos = position; vObjN = normal; vMask = aMask; vGlow = aGlow;`,
         '#include <common>',
         `#include <common>
 uniform sampler2D uPattern;
+// Altura do padrão em 16 bits (R alto, G baixo); B é o relevo iluminado de cima (0,5 = plano).
+float patH(vec2 uv) { vec4 c = texture2D(uPattern, uv); return c.r * (65280.0 / 65535.0) + c.g * (255.0 / 65535.0); }
+float patR(vec2 uv) { return texture2D(uPattern, uv).b - 128.0 / 255.0; }
 uniform float uPatScale;
 uniform vec3 uPatTint;
 uniform float uBump;
@@ -93,10 +96,13 @@ vec3 tw = pow(abs(normalize(vObjN)), vec3(4.0));
 tw /= (tw.x + tw.y + tw.z);
 vec3 tp = vObjPos * uPatScale;
 float pat = uMode > 0.5
-  ? texture2D(uPattern, vec2(tp.z, tp.y * 0.35 + abs(tp.x) * 0.2)).r
-  : texture2D(uPattern, tp.zy).r * tw.x + texture2D(uPattern, tp.xz).r * tw.y + texture2D(uPattern, tp.xy).r * tw.z;
+  ? patH(vec2(tp.z, tp.y * 0.35 + abs(tp.x) * 0.2))
+  : patH(tp.zy) * tw.x + patH(tp.xz) * tw.y + patH(tp.xy) * tw.z;
 float patM = pat * max(vMask, 0.0);
 diffuseColor.rgb *= mix(vec3(1.0), uPatTint, patM);
+// Relevo pintado (liso, sem derivada na tela): só as escamas têm B fora de 0,5.
+float rel = uMode > 0.5 ? 0.0 : (patR(tp.zy) * tw.x + patR(tp.xz) * tw.y + patR(tp.xy) * tw.z);
+diffuseColor.rgb *= 1.0 + rel * 1.8 * max(vMask, 0.0);
 // Belly plates: soft grooves across the belly, following the body from chest to tail.
 float plate = smoothstep(0.8, 0.97, fract((vObjPos.y - vObjPos.z) * 9.0));
 diffuseColor.rgb *= 1.0 - plate * max(-vMask, 0.0) * 0.22;`,
@@ -125,7 +131,7 @@ outgoingLight = mix(outgoingLight, vec3(1.0, 0.35, 0.3), uFlash * 0.6);
 #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => 'sculpt-skin-v3';
+  mat.customProgramCacheKey = () => 'sculpt-skin-v4';
   return mat;
 }
 
