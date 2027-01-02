@@ -201,7 +201,7 @@ if (ev.nome === 'impacto') effects.impacto(v, x, y, z, yaw, ancora); // agenda o
 
 `y` é o peito (pés + 0,8). `yaw` vira o corte do golpe para a frente do monstro (sem ele, o corte fica de frente para a câmera). `ancora` (opcional) é `(out) => boolean` com os pés e a altura de quem faz: a fita da investida segue o corpo. Não chame a fase `fim` à mão depois de `impacto` (sairia duas vezes); `habilidade(v, 'fim', ...)` existe para quem usa só a agenda.
 
-Fase 27 (ARTE): os clipes novos só precisam manter, em cada ramo, os eventos `preparo` e `impacto` (qualquer evento chamado `impacto` serve).
+Fase 27 (ARTE, já integrada): os clipes de cada ramo trazem `preparo` e `impacto` (tabela em `docs/planos/fase-27.md`); o teste da agenda usa esses tempos.
 
 ### 6.4 Combate 2.0, reações, avisos e chefes
 
@@ -231,7 +231,7 @@ Depois disso, todo evento publicado com `emitirCombate2` é desenhado: `aparoPer
    - relógio: a cena de combate anda o motor com o tempo de jogo (`simDt`, o mesmo da simulação, onde entra a câmera lenta); o sistema passa o tempo real do quadro em `Effects.dtReal` para a vinheta e os fantasmas;
    - `gfx.setCalor(motor.calor, jogo.time)` a cada quadro (só faz algo na Alta);
    - `motor.limpar()` ao voltar ao título.
-2. `ligarAnimacaoDeCombate` (`src/jogo/combate.ts`): preparo e impacto com `yaw` (direção do monstro) e `ancora` (segue o corpo); golpe e investida saem 1,1 m à frente.
+2. `ligarAnimacaoDeCombate` (`src/jogo/combate.ts`): um ouvinte `model.ouvirClipes` por herói (fase 27; o som escuta o mesmo clipe, ninguém sobrescreve o `onClipEvent`). A habilidade em curso decide o efeito; `preparo` e `impacto` saem nos quadros da tabela da fase 27 (ex.: golpe 0,200 e 0,300 s; buff 0,350 e 0,450 s), com `yaw` (direção do monstro) e `ancora` (segue o corpo); golpe e investida saem 1,1 m à frente.
 3. `__mer.efeitos()` (build de teste): o que está vivo no motor, materiais, qualidade, tela, passes. Os eventos entram por `__mer.combate2` (do SOM).
 4. Smoke de jogo: `tests/browser/smoke28_efeitos_jogo.py`.
 5. README e CONTRATO (não editados por mim): fase 28 entregue e ligada; página `efeitos.html`; smokes 28.
