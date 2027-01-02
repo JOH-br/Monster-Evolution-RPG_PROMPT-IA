@@ -156,6 +156,39 @@ export interface FonteDeCalor {
   total: number;
 }
 
+/**
+ * Os tamanhos das partículas nos dados são em metros; o shader da fase 15 desenha o ponto com `420 / distância`
+ * pixels por unidade, que numa tela de 720 linhas dá uns 45% do tamanho real. Este fator acerta a conta.
+ */
+export const TAM_PARTICULA = 2.2;
+
+/**
+ * Quanto do `boost` do bloom cada coisa usa. O boost (2,4 com bloom) é o da fase 15, pensado para faíscas
+ * pequenas; numa forma grande (anel de área, pilar) ele estourava a tela em branco e a cor do elemento sumia.
+ * Formas: 1 + (boost − 1) × 0,5 (1,7 com bloom). Partículas de magia: cor × 0,7 (o boost delas é do jogo).
+ */
+export const FATOR_BRILHO_FORMA = 0.5;
+export const BRILHO_PARTICULA = 0.7;
+/**
+ * Teto do canal mais forte de uma forma de magia depois do realce. Passa do limiar do bloom (1,05), mas sem
+ * levar os três canais ao branco: um amarelo continua amarelo e um azul continua azul.
+ */
+export const TETO_FORMA = 1.3;
+/**
+ * Teto das formas de área cheia (esfera, pilar, disco): elas cobrem muita tela, então ficam logo abaixo do
+ * limiar e só brilham onde se somam a outra camada. Sem isso uma bolha de luz virava uma mancha branca.
+ */
+export const TETO_CORPO = 0.95;
+const CORPO_CHEIO: ReadonlySet<string> = new Set(['esfera', 'pilar', 'disco']);
+
+/** Cor hex multiplicada por k (0..1). */
+function escurecer(hex: number, k: number): number {
+  const r = Math.round(((hex >> 16) & 255) * k);
+  const g = Math.round(((hex >> 8) & 255) * k);
+  const b = Math.round((hex & 255) * k);
+  return (r << 16) | (g << 8) | b;
+}
+
 const ZERO_ANCORA: PontoFx = { x: 0, y: 0, z: 0, altura: 1.6 };
 const GOLPES: Partial<Record<GolpeChefeId, GolpeChefe>> = {};
 for (const d of Object.values(CHEFES)) for (const g of Object.values(d.golpes) as GolpeChefe[]) GOLPES[g.id] = g;
@@ -176,6 +209,18 @@ export class MotorDeEfeitos {
   readonly calor: FonteDeCalor[] = [];
   /** Multiplica as cores de magia (o mesmo `glow.boost` da fase 15: 2,4 com bloom, 1 sem). */
   boost = 1;
+  /** Multiplicador das formas de magia (ver FATOR_BRILHO_FORMA). */
+  /** Realce de uma cor de forma de magia: multiplica pelo brilho e corta no teto, mantendo o matiz. */
+  realcar(c: THREE.Color, teto = TETO_FORMA): THREE.Color {
+    c.multiplyScalar(this.brilhoForma);
+    const m = Math.max(c.r, c.g, c.b);
+    if (m > teto) c.multiplyScalar(teto / m);
+    return c;
+  }
+
+  get brilhoForma(): number {
+    return 1 + (this.boost - 1) * FATOR_BRILHO_FORMA;
+  }
   reduzirMovimento = false;
   private qualidade: QualidadeFx = 'media';
   private limiteFormas = ORCAMENTO_FX.media.formas;
@@ -190,6 +235,9 @@ export class MotorDeEfeitos {
   private readonly prazos = new Map<string, number>();
   private readonly ultimoGolpe = new Map<string, { pesado: boolean; fim: boolean }>();
   private tempo = 0;
+  /** Shaders já compilados (sem travada no primeiro efeito). */
+  aquecido = false;
+  private paraAquecer: { r: THREE.WebGLRenderer; sc: THREE.Scene; c: THREE.Camera } | null = null;
   private readonly cor = new THREE.Color();
   private readonly m = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
@@ -211,16 +259,22 @@ export class MotorDeEfeitos {
     if (opts.tela === false) this.tela.dispose();
     this.group.add(this.fumaca.points, this.particulas.points, this.fitas.mesh, this.fantasmas.group);
     for (const p of PRIMITIVAS_FORMA) this.group.add(this.formas[p].mesh);
-    // A câmera chega de graça: o three chama isto antes de desenhar as partículas.
+    // Sentinela: malha vazia, sempre "visível" e sem desenho (0 vértices). O three chama onBeforeRender dela
+    // a cada quadro: daí vêm a câmera (lado padrão do corte) e o renderizador para aquecer os shaders.
+    const sentinela = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    sentinela.frustumCulled = false;
+    sentinela.name = 'fx-sentinela';
     const cam = this.camera;
     const dir = new THREE.Vector3();
-    this.particulas.points.onBeforeRender = (_r, _s, c) => {
+    sentinela.onBeforeRender = (r, sc, c) => {
       c.getWorldDirection(dir);
       cam.yaw = Math.atan2(dir.x, dir.z);
       cam.x = c.position.x;
       cam.z = c.position.z;
       cam.tem = true;
+      if (!this.aquecido) this.paraAquecer = { r, sc, c };
     };
+    this.group.add(sentinela);
     // Pool de instâncias: tudo alocado aqui.
     const total = MAX_FORMAS * PRIMITIVAS_FORMA.length;
     for (let i = 0; i < total; i++) this.livres.push(this.novaInst());
@@ -274,7 +328,16 @@ export class MotorDeEfeitos {
 
   // ---------- Contagens (teste e depuração) ----------
 
-  get vivos(): { formas: number; particulas: number; fumaca: number; fitas: number; emissores: number; pendentes: number; fantasmas: number; sustentadas: number } {
+  get vivos(): {
+    formas: number;
+    particulas: number;
+    fumaca: number;
+    fitas: number;
+    emissores: number;
+    pendentes: number;
+    fantasmas: number;
+    sustentadas: number;
+  } {
     return {
       formas: this.insts.length,
       particulas: this.particulas.count,
@@ -357,14 +420,14 @@ export class MotorDeEfeitos {
         const a = anc ?? ctx.ancora;
         if (!a) return;
         const cor = this.cor.setHex(this.corDe(c, ctx));
-        if (ctx.brilha) cor.multiplyScalar(this.boost);
+        if (ctx.brilha) this.realcar(cor);
         const f = this.fitas.abrir('rastro', cor, c.r1 ?? 0.3, 0.3, ctx.brilha);
         this.seguidores.push({ vivo: true, fita: f, ancora: a, restante: loop ? Infinity : vida, dy: c.y ?? 0.8, chave });
         return;
       }
       case 'raio': {
         const cor = this.cor.setHex(this.corDe(c, ctx));
-        if (ctx.brilha) cor.multiplyScalar(this.boost);
+        if (ctx.brilha) this.realcar(cor);
         const n = c.n ?? 1;
         const r = (c.r1 ?? 0) * (c.escala ? ctx.raio : 1);
         for (let k = 0; k < n; k++) {
@@ -372,7 +435,18 @@ export class MotorDeEfeitos {
           const d = n === 1 ? 0 : r * (0.3 + 0.7 * Math.random());
           const bx = ctx.x + Math.cos(a) * d;
           const bz = ctx.z + Math.sin(a) * d;
-          this.fitas.raio(cor, bx + (Math.random() - 0.5) * 2, ctx.chao + (c.alt ?? 8), bz + (Math.random() - 0.5) * 2, bx, ctx.chao + 0.1, bz, 0.22, vida, ctx.brilha);
+          this.fitas.raio(
+            cor,
+            bx + (Math.random() - 0.5) * 2,
+            ctx.chao + (c.alt ?? 8),
+            bz + (Math.random() - 0.5) * 2,
+            bx,
+            ctx.chao + 0.1,
+            bz,
+            0.22,
+            vida,
+            ctx.brilha,
+          );
         }
         return;
       }
@@ -391,7 +465,7 @@ export class MotorDeEfeitos {
           i.idade = 0;
           i.vida = Math.max(0.01, vida);
           this.cor.setHex(this.corDe(c, ctx));
-          if (ctx.brilha) this.cor.multiplyScalar(this.boost);
+          if (ctx.brilha) this.realcar(this.cor, CORPO_CHEIO.has(prim) ? TETO_CORPO : TETO_FORMA);
           i.r = this.cor.r;
           i.g = this.cor.g;
           i.b = this.cor.b;
@@ -413,7 +487,8 @@ export class MotorDeEfeitos {
     if (i) return i;
     // Pool cheio: o mais velho cede o lugar (nunca cresce).
     let velho = 0;
-    for (let k = 1; k < this.insts.length; k++) if (!this.insts[k].loop && this.insts[k].idade / this.insts[k].vida > this.insts[velho].idade / this.insts[velho].vida) velho = k;
+    for (let k = 1; k < this.insts.length; k++)
+      if (!this.insts[k].loop && this.insts[k].idade / this.insts[k].vida > this.insts[velho].idade / this.insts[velho].vida) velho = k;
     const v = this.insts[velho];
     this.insts.splice(velho, 1);
     return v;
@@ -445,7 +520,7 @@ export class MotorDeEfeitos {
       x,
       y: base + (c.y ?? 0),
       z,
-      color: this.corDe(c, ctx),
+      color: pool === this.particulas ? escurecer(this.corDe(c, ctx), BRILHO_PARTICULA) : this.corDe(c, ctx),
       count: n,
       speed: c.vel ?? 0,
       shape: c.forma ?? 'esfera',
@@ -453,7 +528,7 @@ export class MotorDeEfeitos {
       gravity: c.grav ?? 0,
       drag: c.arrasto ?? 0,
       life: c.vidaP ?? [0.4, 0.8],
-      size: c.tam ?? [0.12, 0.25],
+      size: c.tam ? [c.tam[0] * TAM_PARTICULA, c.tam[1] * TAM_PARTICULA] : [0.25, 0.5],
       sprite: sp.base,
       frames: sp.quadros,
       grow: c.cresce ?? 1,
@@ -462,7 +537,14 @@ export class MotorDeEfeitos {
   }
 
   /** Fase de uma habilidade em (x, y, z) (y = peito, 0,8 m acima dos pés). O impacto agenda o fim. */
-  habilidade(v: VisualDeHabilidade, fase: FaseHabilidade, x: number, y: number, z: number, opts: { yaw?: number; ancora?: Ancora | null; chao?: number } = {}): void {
+  habilidade(
+    v: VisualDeHabilidade,
+    fase: FaseHabilidade,
+    x: number,
+    y: number,
+    z: number,
+    opts: { yaw?: number; ancora?: Ancora | null; chao?: number } = {},
+  ): void {
     const ctx = this.ctx(x, y, z, {
       chao: opts.chao ?? y - 0.8,
       yaw: opts.yaw,
@@ -541,7 +623,14 @@ export class MotorDeEfeitos {
     this.efeito(EFEITO_REACAO[id], x, chao, z, { raio, altura });
   }
 
-  aviso(defesa: DefesaFx, golpe: Pick<GolpeChefe, 'forma' | 'alcance'> | null, origem: PontoFx, alvo: PontoFx, ms: number, ancoraOrigem: Ancora | null = null): void {
+  aviso(
+    defesa: DefesaFx,
+    golpe: Pick<GolpeChefe, 'forma' | 'alcance'> | null,
+    origem: PontoFx,
+    alvo: PontoFx,
+    ms: number,
+    ancoraOrigem: Ancora | null = null,
+  ): void {
     const e = EFEITO_AVISO[defesa];
     const dur = ms / 1000;
     const forma = golpe?.forma ?? 'circulo';
@@ -549,7 +638,10 @@ export class MotorDeEfeitos {
     // O lampejo vai sobre a cabeça de quem vai golpear; a marca vai onde o golpe cai.
     const lampejo = e.camadas.filter((c) => c.topo);
     const marca = e.camadas.filter((c) => !c.topo);
-    this.disparar(lampejo, this.ctx(origem.x, origem.y + origem.altura * 0.5, origem.z, { chao: origem.y, altura: origem.altura, brilha: false, ancora: ancoraOrigem }));
+    this.disparar(
+      lampejo,
+      this.ctx(origem.x, origem.y + origem.altura * 0.5, origem.z, { chao: origem.y, altura: origem.altura, brilha: false, ancora: ancoraOrigem }),
+    );
     if (defesa === 'aparavel' || forma === 'alvo') {
       this.disparar(marca, this.ctx(alvo.x, alvo.y + 0.9, alvo.z, { chao: alvo.y, raio: alcance, dur, brilha: false }));
       return;
@@ -564,7 +656,10 @@ export class MotorDeEfeitos {
     const yaw = Math.atan2(dx, dz);
     const cx = origem.x + Math.sin(yaw) * alcance * 0.5;
     const cz = origem.z + Math.cos(yaw) * alcance * 0.5;
-    this.disparar(marca, this.ctx(cx, origem.y + 0.9, cz, { chao: (origem.y + alvo.y) / 2, raio: 1, dur, brilha: false, yaw, ret: { comp: alcance * 0.5, larg: 1.2 } }));
+    this.disparar(
+      marca,
+      this.ctx(cx, origem.y + 0.9, cz, { chao: (origem.y + alvo.y) / 2, raio: 1, dur, brilha: false, yaw, ret: { comp: alcance * 0.5, larg: 1.2 } }),
+    );
   }
 
   /** Esquiva perfeita: fantasmas do modelo, fita e anel. */
@@ -596,6 +691,7 @@ export class MotorDeEfeitos {
         return true;
       };
     }
+    this.loc = loc;
     return ouvirCombate2((ev) => this.evento(ev, loc));
   }
 
@@ -709,7 +805,61 @@ export class MotorDeEfeitos {
 
   // ---------- Quadro ----------
 
+  /**
+   * Compila de uma vez todos os shaders do motor (formas, fitas, partículas e o fantasma), sem esperar o
+   * primeiro efeito: sem isso, o primeiro uso de cada primitiva travava o quadro (medido: 0,7 s numa placa
+   * integrada). Chamado sozinho no primeiro quadro desenhado; `compileAsync` não trava quando o navegador tem
+   * compilação em paralelo.
+   */
+  aquecer(r: THREE.WebGLRenderer, cena: THREE.Scene, camera: THREE.Camera): void {
+    this.aquecido = true;
+    this.paraAquecer = null;
+    this.gl = { r, cena, camera };
+    const modelo = this.fantasmas.modeloParaAquecer();
+    this.group.add(modelo);
+    this.compilar(this.group, () => this.group.remove(modelo));
+  }
+
+  /** Renderizador, cena e câmera do último aquecimento (para compilar os fantasmas quando o modelo chegar). */
+  private gl: { r: THREE.WebGLRenderer; cena: THREE.Scene; camera: THREE.Camera } | null = null;
+
+  private compilar(obj: THREE.Object3D, fim: () => void = () => {}): void {
+    const gl = this.gl;
+    if (!gl) return fim();
+    try {
+      // Duas versões de cada shader: desenhando direto na tela (saída sRGB) e dentro do pós-processamento
+      // (bloom, calor: alvo intermediário, saída linear). A chave do programa muda entre as duas.
+      const alvo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+      const antes = gl.r.getRenderTarget();
+      gl.r.setRenderTarget(alvo);
+      gl.r.compile(obj, gl.camera, gl.cena);
+      gl.r.setRenderTarget(antes);
+      alvo.dispose();
+      gl.r.compileAsync(obj, gl.camera, gl.cena).then(fim, fim);
+    } catch {
+      fim();
+    }
+  }
+
+  /**
+   * Clona o monstro para os fantasmas da esquiva perfeita antes da primeira vez (sem isso, a primeira esquiva
+   * pagava o clone e o shader: 0,2 s medidos). O motor chama sozinho para o herói 0 do localizador.
+   */
+  prepararFantasmas(modelo: THREE.Object3D): void {
+    if (this.fantasmas.preparar(modelo, this.cor.setHex(0x9fd8ff))) this.compilar(this.fantasmas.group);
+  }
+
+  private loc: LocalizadorFx | null = null;
+  private proximaPreparacao = 0;
+
   update(dt: number, dtReal = dt): void {
+    if (this.paraAquecer) this.aquecer(this.paraAquecer.r, this.paraAquecer.sc, this.paraAquecer.c);
+    if (this.loc?.modelo && this.gl && this.tempo >= this.proximaPreparacao) {
+      // A cada 2 s confere se o monstro do jogador mudou (evolução): aí refaz os clones fora da hora da esquiva.
+      this.proximaPreparacao = this.tempo + 2;
+      const m = this.loc.modelo({ lado: 'heroi', id: 0 });
+      if (m) this.prepararFantasmas(m);
+    }
     this.tempo += dt;
     tempoDosEfeitos.value = this.tempo;
     this.fumaca.density = this.particulas.density;
@@ -894,7 +1044,7 @@ export class MotorDeEfeitos {
       }
       this.m.compose(this.p, this.q, this.s);
       const aspecto = ctx.ret ? ctx.ret.comp / ctx.ret.larg : 1;
-      pool.escrever(this.m, i.r, i.g, i.b, c.alfa ?? 1, t, alfa, i.semente, i.estilo, modo, ret, aspecto, ctx.brilha ? 1 : 0);
+      pool.escrever(this.m, i.r, i.g, i.b, c.alfa ?? 1, t, alfa, i.semente, i.estilo, modo, ret, aspecto, ctx.brilha && i.prim !== 'lascas' ? 1 : 0);
     }
     for (const p of PRIMITIVAS_FORMA) this.formas[p].fechar();
   }
@@ -931,7 +1081,7 @@ export class MotorDeEfeitos {
     let fita = -1;
     if (comFita) {
       const c = this.cor.setHex(cor);
-      if (brilha) c.multiplyScalar(this.boost);
+      if (brilha) this.realcar(c);
       fita = this.fitas.abrir('rastro', c, 0.22, 0.25, brilha);
     }
     this.projeteis.set(id, { nucleo: a, halo: b, fita, pos });

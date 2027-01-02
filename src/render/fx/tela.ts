@@ -24,7 +24,8 @@ export class TelaFx {
     this.vinheta = document.createElement('div');
     this.vinheta.className = 'fx-vinheta';
     this.vinheta.style.cssText =
-      base + 'background:radial-gradient(ellipse at center, rgba(120,190,255,0) 45%, rgba(60,120,210,0.35) 75%, rgba(20,40,90,0.75) 100%);mix-blend-mode:normal;';
+      base +
+      'background:radial-gradient(ellipse at center, rgba(120,190,255,0) 45%, rgba(60,120,210,0.35) 75%, rgba(20,40,90,0.75) 100%);mix-blend-mode:normal;';
     this.clarao = document.createElement('div');
     this.clarao.className = 'fx-clarao';
     this.clarao.style.cssText = base + 'background:#fff;';

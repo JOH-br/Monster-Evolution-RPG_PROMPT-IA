@@ -226,7 +226,15 @@ export class PoolDeFitas {
       for (let k = 0; k < this.pontos; k++) {
         const v0 = o + 2 * k;
         if (k >= n || n < 2) {
-          // Fita parada: largura zero (triângulo degenerado, não desenha nada).
+          // Sobra da fita: encolhe no último ponto vivo, com largura zero (senão o último segmento esticava
+          // até a posição velha do vértice, uma lasca comprida no meio da tela).
+          const ul = Math.max(0, n - 1);
+          for (let s2 = 0; s2 < 2; s2++) {
+            const v = v0 + s2;
+            P[v * 3] = f.px[ul];
+            P[v * 3 + 1] = f.py[ul];
+            P[v * 3 + 2] = f.pz[ul];
+          }
           I[v0 * 2] = 0;
           I[v0 * 2 + 2] = 0;
           C[v0 * 4 + 3] = 0;

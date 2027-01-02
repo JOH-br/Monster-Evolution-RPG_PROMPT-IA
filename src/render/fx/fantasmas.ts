@@ -43,9 +43,28 @@ export class Fantasmas {
     this.group.name = 'fx-fantasmas';
   }
 
-  private novaCopia(fonte: THREE.Object3D, cor: THREE.Color): Copia {
-    const raiz = clonarComEsqueleto(fonte);
-    const material = new THREE.ShaderMaterial({
+  private modelo: THREE.SkinnedMesh | null = null;
+  /** Uma malha com esqueleto mínimo e o material de fantasma, só para compilar o shader antes do primeiro uso. */
+  modeloParaAquecer(): THREE.Object3D {
+    if (!this.modelo) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0], 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 4));
+      g.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+      const osso = new THREE.Bone();
+      const m = new THREE.SkinnedMesh(g, this.materialDeFantasma(new THREE.Color(0xffffff)));
+      m.add(osso);
+      m.bind(new THREE.Skeleton([osso]));
+      m.frustumCulled = false;
+      m.visible = false;
+      this.modelo = m;
+    }
+    return this.modelo;
+  }
+
+  private materialDeFantasma(cor: THREE.Color): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
       uniforms: { uCor: { value: cor.clone() }, uAlfa: { value: 0 } },
       vertexShader: FANTASMA_VERTEX,
       fragmentShader: FANTASMA_FRAGMENT,
@@ -56,6 +75,11 @@ export class Fantasmas {
       blendSrc: THREE.OneFactor,
       blendDst: THREE.OneMinusSrcAlphaFactor,
     });
+  }
+
+  private novaCopia(fonte: THREE.Object3D, cor: THREE.Color): Copia {
+    const raiz = clonarComEsqueleto(fonte);
+    const material = this.materialDeFantasma(cor);
     raiz.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
@@ -74,19 +98,7 @@ export class Fantasmas {
   /** Deixa `n` fantasmas da pose atual de `fonte`, um atrás do outro (o primeiro já, os outros em sequência). */
   soltar(fonte: THREE.Object3D, cor: THREE.Color, n: number, vida = 0.5): number {
     fonte.updateMatrixWorld(true);
-    const chave = chaveDoModelo(fonte);
-    let reg = this.porFonte.get(fonte);
-    if (reg && reg.chave !== chave) {
-      for (const c of reg.copias) {
-        this.group.remove(c.raiz);
-        c.material.dispose();
-      }
-      reg = undefined;
-    }
-    if (!reg) {
-      reg = { chave, copias: [], proxima: 0 };
-      this.porFonte.set(fonte, reg);
-    }
+    const reg = this.registro(fonte);
     const quantos = Math.max(0, Math.min(this.max, n));
     const ossosFonte = ossosDe(fonte);
     for (let k = 0; k < quantos; k++) {
@@ -111,6 +123,35 @@ export class Fantasmas {
       c.raiz.visible = false;
     }
     return quantos;
+  }
+
+  private registro(fonte: THREE.Object3D): { chave: string; copias: Copia[]; proxima: number } {
+    const chave = chaveDoModelo(fonte);
+    let reg = this.porFonte.get(fonte);
+    if (reg && reg.chave !== chave) {
+      for (const c of reg.copias) {
+        this.group.remove(c.raiz);
+        c.material.dispose();
+      }
+      reg = undefined;
+    }
+    if (!reg) {
+      reg = { chave, copias: [], proxima: 0 };
+      this.porFonte.set(fonte, reg);
+    }
+    return reg;
+  }
+
+  /**
+   * Clona o modelo de antemão (as `max` cópias, escondidas), para a primeira esquiva perfeita não pagar o clone.
+   * Devolve true quando criou algo novo (aí vale compilar o grupo). Modelo sem malha ainda: não faz nada.
+   */
+  preparar(fonte: THREE.Object3D, cor: THREE.Color): boolean {
+    if (!chaveDoModelo(fonte)) return false;
+    const reg = this.registro(fonte);
+    if (reg.copias.length >= this.max) return false;
+    while (reg.copias.length < this.max) reg.copias.push(this.novaCopia(fonte, cor));
+    return true;
   }
 
   /** Move todos os fantasmas vivos de uma fonte (para a fila seguir o corpo um pouco). */

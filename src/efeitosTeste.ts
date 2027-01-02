@@ -58,7 +58,10 @@ const troncoMat = new THREE.MeshStandardMaterial({ color: fundo === 'pantano' ? 
 for (let i = 0; i < 40; i++) {
   const a = i * 2.39996;
   const d = 12 + (i % 7) * 4;
-  const m = i % 3 === 0 ? new THREE.Mesh(new THREE.ConeGeometry(1.4, 4 + (i % 4), 6), troncoMat) : new THREE.Mesh(new THREE.DodecahedronGeometry(0.6 + (i % 3) * 0.4), pedraMat);
+  const m =
+    i % 3 === 0
+      ? new THREE.Mesh(new THREE.ConeGeometry(1.4, 4 + (i % 4), 6), troncoMat)
+      : new THREE.Mesh(new THREE.DodecahedronGeometry(0.6 + (i % 3) * 0.4), pedraMat);
   m.position.set(Math.cos(a) * d, i % 3 === 0 ? 2 : 0.3, Math.sin(a) * d);
   m.castShadow = true;
   scene.add(m);
@@ -284,7 +287,12 @@ const NOME_EL: Record<ElementId, string> = { fogo: 'Fogo', agua: 'Água', vento:
 const NOME_CAT: Record<CategoriaHabilidade, string> = { golpe: 'Golpe', investida: 'Investida', area: 'Área', projetil: 'Projétil', buff: 'Buff' };
 for (const el of ELEMENT_IDS)
   for (const cat of Object.keys(EFEITO_RAMO) as CategoriaHabilidade[])
-    CATALOGO[`magia:${el}:${cat}`] = { grupo: `Magia · ${NOME_EL[el]}`, rotulo: NOME_CAT[cat], camera: cat === 'projetil' ? 'geral' : 'perto', rodar: () => magia(el, cat) };
+    CATALOGO[`magia:${el}:${cat}`] = {
+      grupo: `Magia · ${NOME_EL[el]}`,
+      rotulo: NOME_CAT[cat],
+      camera: cat === 'projetil' ? 'geral' : 'perto',
+      rodar: () => magia(el, cat),
+    };
 for (const cat of Object.keys(EFEITO_RAMO) as CategoriaHabilidade[])
   CATALOGO[`corpo:${cat}`] = { grupo: 'Ramo de corpo (sem elemento)', rotulo: NOME_CAT[cat], camera: 'perto', rodar: () => magia(null, cat) };
 for (const id of REACAO_IDS) CATALOGO[`reacao:${id}`] = { grupo: 'Reações', rotulo: REACOES[id].nome, camera: 'geral', rodar: () => reacao(id) };
@@ -297,7 +305,12 @@ for (const [k, r] of Object.entries({
   marcaElemental: 'Marcas',
   combo: 'Combo L-L-L',
 }))
-  CATALOGO[`combate:${k}`] = { grupo: 'Combate 2.0', rotulo: r, camera: k === 'esquivaPerfeita' || k === 'contraGolpe' || k === 'combo' ? 'perto' : 'geral', rodar: () => combate(k) };
+  CATALOGO[`combate:${k}`] = {
+    grupo: 'Combate 2.0',
+    rotulo: r,
+    camera: k === 'esquivaPerfeita' || k === 'contraGolpe' || k === 'combo' ? 'perto' : 'geral',
+    rodar: () => combate(k),
+  };
 CATALOGO['aviso:aparavel'] = { grupo: 'Aviso do chefe', rotulo: 'Aparável', camera: 'chefe', rodar: () => aviso('aparavel', 'corrente') };
 CATALOGO['aviso:esquivavel'] = { grupo: 'Aviso do chefe', rotulo: 'Esquivável (linha)', camera: 'chefe', rodar: () => aviso('esquivavel', 'lingua') };
 CATALOGO['aviso:esquivavelAlvo'] = { grupo: 'Aviso do chefe', rotulo: 'Esquivável (no alvo)', camera: 'chefe', rodar: () => aviso('esquivavel', 'bote') };
@@ -308,7 +321,8 @@ const ACOES: Record<ChefeId, AcaoChefeFx[]> = {
   grilhao: ['guardaQuebrada', 'exposto', 'furia'],
   lumiara: ['escudo', 'escudoQuebrado', 'espelhos', 'espelhoQuebrado', 'marca'],
 };
-for (const id of CHEFE_IDS) for (const a of ACOES[id]) CATALOGO[`chefe:${id}:${a}`] = { grupo: `Chefe · ${CHEFES[id].nome}`, rotulo: a, camera: 'chefe', rodar: () => acaoChefe(id, a) };
+for (const id of CHEFE_IDS)
+  for (const a of ACOES[id]) CATALOGO[`chefe:${id}:${a}`] = { grupo: `Chefe · ${CHEFES[id].nome}`, rotulo: a, camera: 'chefe', rodar: () => acaoChefe(id, a) };
 
 // ---------- Câmera ----------
 
@@ -531,5 +545,6 @@ requestAnimationFrame(quadro);
   zerar,
   medidas,
   foto: (on: boolean) => document.body.classList.toggle('foto', on),
+  motor: effects.motor,
   pronto: true,
 };

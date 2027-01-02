@@ -11,7 +11,21 @@ const bright = (color: number, k = 1): THREE.Color => new THREE.Color(color).mul
 /** Anel antigo (fase 15): onda no chão até `raio`, com faíscas em anel. Tamanho e vida vêm da chamada. */
 const ANEL: Camada[] = [
   { p: 'anel', cor: 'el', vida: 'evento', estilo: 'onda', em: 'chao', r0: 0.1, r1: 1, escala: true },
-  { p: 'particulas', cor: 'el', vida: 0, sprite: 'brilho', forma: 'anel', raioE: 0.4, n: 18, vel: 3.5, arrasto: 2.5, tam: [0.14, 0.26], vidaP: [0.35, 0.6], em: 'chao', y: 0.2 },
+  {
+    p: 'particulas',
+    cor: 'el',
+    vida: 0,
+    sprite: 'brilho',
+    forma: 'anel',
+    raioE: 0.4,
+    n: 18,
+    vel: 3.5,
+    arrasto: 2.5,
+    tam: [0.14, 0.26],
+    vidaP: [0.35, 0.6],
+    em: 'chao',
+    y: 0.2,
+  },
 ];
 /** Explosão antiga: núcleo que estoura e faíscas. */
 const EXPLOSAO: Camada[] = [

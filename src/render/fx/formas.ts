@@ -39,7 +39,13 @@ function geometriaDe(p: PrimitivaForma): THREE.BufferGeometry {
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+      g.setAttribute(
+        'normal',
+        new THREE.Float32BufferAttribute(
+          new Array(pos.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)),
+          3,
+        ),
+      );
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.setIndex(idx);
       return g;
@@ -107,7 +113,21 @@ export class PoolDeFormas {
   }
 
   /** Escreve uma instância. Devolve false se o pool já está cheio neste quadro. */
-  escrever(m: THREE.Matrix4, r: number, g: number, b: number, alfaMax: number, t: number, alfa: number, semente: number, estilo: number, modo: number, ret: number, aspecto: number, aditivo: number): boolean {
+  escrever(
+    m: THREE.Matrix4,
+    r: number,
+    g: number,
+    b: number,
+    alfaMax: number,
+    t: number,
+    alfa: number,
+    semente: number,
+    estilo: number,
+    modo: number,
+    ret: number,
+    aspecto: number,
+    aditivo: number,
+  ): boolean {
     if (this.n >= this.capacidade) return false;
     const i = this.n++;
     this.mesh.setMatrixAt(i, m);
