@@ -1,7 +1,7 @@
 import { actionForCode, type ActionId } from '../input/bindings';
 import { GamepadSource } from '../input/gamepad';
 import { bestConsumable, consume } from '../systems/session';
-import { isDown } from '../systems/coop';
+import { inRing, isDown } from '../systems/coop';
 import { promptFor, promptText, type InputDevice, type Prompt } from '../input/prompts';
 import { Hero } from '../hero';
 import { GUEST_ACTIONS } from './comum';
@@ -139,14 +139,14 @@ export class EntradaPart {
           jump: live && f.jump,
           fly: live && f.fly,
         });
-        if (live) for (const a of f.pressed) this.onGuestAction(guest, a);
+        if (live) for (const a of f.pressed) this.onGuestAction(guest, this.acaoDoControleC2(a, f.moveX, f.moveY, inRing(guest.body.x, guest.body.z)));
         // Start pauses and resumes for everyone; menus stay with J1.
         else if (f.buttons.includes(9)) this.back();
         continue;
       }
       if (f.buttons.length || Math.hypot(f.moveX, f.moveY) > 0.4 || Math.abs(f.rightY) > 0.4) this.setInputDevice('controle');
       if (this.mode === 'playing') {
-        for (const a of f.pressed) this.onAction(a);
+        for (const a of f.pressed) this.onAction(this.acaoDoControleC2(a, f.moveX, f.moveY, !!this.interactTarget));
         if (f.moveX || f.moveY || f.lookX || f.lookY || f.jump) out = f;
         else out ??= f;
       } else {
@@ -190,7 +190,13 @@ export class EntradaPart {
         this.openMenuScreen(this.inventoryScreen);
         break;
       case 'atacar':
-        this.melee(h);
+        this.comandarC2(h, 'L');
+        break;
+      case 'golpePesado':
+        this.comandarC2(h, 'P');
+        break;
+      case 'aparar':
+        this.comandarC2(h, 'aparar');
         break;
       case 'magia1':
       case 'magia2':
@@ -199,7 +205,7 @@ export class EntradaPart {
         this.cast(h, ['magia1', 'magia2', 'habilidade1', 'habilidade2'].indexOf(action));
         break;
       case 'esquivar':
-        this.dodge(h);
+        this.comandarC2(h, 'esquivar');
         break;
       case 'travarAlvo':
         this.toggleLock(h);
@@ -249,6 +255,16 @@ export class EntradaPart {
       default:
         break;
     }
+  }
+
+  /**
+   * Fase 32 no controle (todos os 16 botões já têm dono): B parado apara e B com direção esquiva;
+   * Y sem nada para interagir é o golpe pesado.
+   */
+  acaoDoControleC2(this: Game, a: ActionId, moveX: number, moveY: number, temInteracao: boolean): ActionId {
+    if (a === 'esquivar' && Math.hypot(moveX, moveY) < 0.25) return 'aparar';
+    if (a === 'interagir' && !temInteracao) return 'golpePesado';
+    return a;
   }
 
   /** Accessibility (phase 15): hold-to-lock releases with the key; holding an attack repeats it. */

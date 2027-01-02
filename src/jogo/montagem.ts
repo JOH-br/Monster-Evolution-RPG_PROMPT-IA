@@ -128,6 +128,10 @@ export class MontagemPart {
         fx: (fx) => {
           if (this.remoteLinks.size && this.lanFx.length < 80) this.lanFx.push(fx);
         },
+        // Fase 32 (Combate 2.0): bandos, chefes novos e a guarda do escudeiro.
+        wildCtx: (w, base) => this.contextoDaIaC2(w, base),
+        beforeHit: (w, hit, by) => this.antesDoGolpeC2(w, hit, by),
+        spawned: (w) => this.aoNascerC2(w),
       },
     );
     this.gfx.scene.add(this.combat.group);
@@ -144,15 +148,18 @@ export class MontagemPart {
       ['tc-skill1', '✦', 'habilidade1'],
       ['tc-skill2', '✦', 'habilidade2'],
       ['tc-dodge', '💨', 'esquivar'],
+      ['tc-parry', '🛡', 'aparar'],
+      ['tc-heavy', '🔨', 'golpePesado'],
       ['tc-rest', '💤', 'descansar'],
       ['tc-emote', '😀', 'emote'],
     ] as const) {
       this.touchButtons.set(action, touch.addButton(cls, label, action));
     }
-    // Mouse buttons while the pointer is captured: left = Investida, right = first spell.
+    // Mouse buttons while the pointer is captured: left = golpe leve, middle = golpe pesado, right = first spell.
     canvas.addEventListener('mousedown', (e) => {
       if (this.mode !== 'playing' || !this.input.keyboardMouse.locked) return;
       if (e.button === 0) this.onAction('atacar');
+      else if (e.button === 1) this.onAction('golpePesado');
       else if (e.button === 2) this.onAction('magia1');
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());

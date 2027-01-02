@@ -292,3 +292,85 @@ export function criarNevoa(raio: number): THREE.Group {
 export function densidadeDaNevoa(escondida: boolean, msDesdeAMudanca: number): number {
   return escondida ? Math.min(1, msDesdeAMudanca / 600) : Math.max(0, 1 - msDesdeAMudanca / 400);
 }
+
+// ---------- Na cena do jogo (integração) ----------
+
+/**
+ * O que a luta de um chefe novo põe na cena além do corpo: a marca do golpe no chão (cor pela defesa),
+ * a névoa, o escudo e o contorno da arena. Uma instância por luta; `descartarCena` solta tudo.
+ */
+export class CenaChefeNovo {
+  readonly group = new THREE.Group();
+  private readonly circulo: THREE.Mesh;
+  private readonly linha: THREE.Mesh;
+  private readonly borda: THREE.Mesh;
+  readonly nevoa: THREE.Group;
+  readonly escudo: THREE.Mesh;
+  private nevoaDesde = 0;
+  private nevoaAntes = false;
+
+  constructor(
+    corElemento: number,
+    readonly arena: number,
+    raioDoCorpo: number,
+  ) {
+    this.group.name = 'cenaChefeNovo';
+    const mat = (cor: number, op: number) =>
+      new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+    this.circulo = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), mat(0xffffff, 0.75));
+    this.linha = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), mat(0xffffff, 0.4));
+    this.borda = new THREE.Mesh(new THREE.RingGeometry(arena - 0.25, arena, 96).rotateX(-Math.PI / 2), mat(corElemento, 0.35));
+    this.circulo.visible = this.linha.visible = false;
+    this.nevoa = criarNevoa(arena);
+    this.nevoa.visible = false;
+    this.escudo = criarEscudo(corElemento, raioDoCorpo);
+    this.escudo.visible = false;
+    this.group.add(this.circulo, this.linha, this.borda, this.nevoa, this.escudo);
+  }
+
+  /** A marca do golpe em andamento (null apaga). `falta` de 0 a 1 faz a marca pulsar mais perto do impacto. */
+  marcar(
+    m: { forma: 'alvo' | 'circulo' | 'linha'; x: number; z: number; dx: number; dz: number; alcance: number } | null,
+    defesa: DefesaGolpe,
+    y: number,
+    progresso: number,
+  ): void {
+    this.circulo.visible = !!m && m.forma !== 'linha';
+    this.linha.visible = !!m && m.forma === 'linha';
+    if (!m) return;
+    const cor = COR_DEFESA[defesa];
+    const alvo = m.forma === 'linha' ? this.linha : this.circulo;
+    (alvo.material as THREE.MeshBasicMaterial).color.setHex(cor);
+    (alvo.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.5 * Math.min(1, Math.max(0, progresso));
+    alvo.position.set(m.x, y + 0.08, m.z);
+    if (m.forma === 'linha') {
+      alvo.rotation.y = Math.atan2(m.dx, m.dz);
+      alvo.scale.set(2.6, 1, m.alcance);
+    } else alvo.scale.setScalar(m.alcance);
+  }
+
+  /** Arena, névoa e escudo a cada quadro. `ms` é o relógio da luta. */
+  atualizar(o: { cx: number; cz: number; y: number; chefe: { x: number; y: number; z: number }; nevoa: boolean; escudo: boolean; ms: number }): number {
+    this.borda.position.set(o.cx, o.y + 0.06, o.cz);
+    this.nevoa.position.set(o.cx, o.y, o.cz);
+    if (o.nevoa !== this.nevoaAntes) {
+      this.nevoaAntes = o.nevoa;
+      this.nevoaDesde = o.ms;
+    }
+    const dens = densidadeDaNevoa(o.nevoa, o.ms - this.nevoaDesde);
+    this.nevoa.visible = dens > 0.01;
+    this.nevoa.children.forEach((c, i) => {
+      ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = dens * (0.34 - i * 0.03);
+      c.rotation.y = o.ms * 0.00005 * (i % 2 ? 1 : -1);
+    });
+    this.escudo.visible = o.escudo;
+    this.escudo.position.set(o.chefe.x, o.chefe.y, o.chefe.z);
+    if (o.escudo) this.escudo.rotation.y = o.ms * 0.0008;
+    return dens;
+  }
+
+  descartarCena(): void {
+    this.group.removeFromParent();
+    descartar(this.group);
+  }
+}

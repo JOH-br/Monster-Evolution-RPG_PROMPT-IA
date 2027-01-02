@@ -11,6 +11,7 @@ import type { GearBaseId } from './gear';
 import type { ElementId } from './elements';
 import type { WildSpeciesDef, WildSpeciesId } from './wild';
 import type { DefesaGolpe } from '../systems/eventosCombate';
+import type { Arena31Id, MasmorraId } from './lugares31';
 
 export type ChefeId = 'brumagoa' | 'altaneiro' | 'grilhao' | 'lumiara';
 export const CHEFE_IDS: readonly ChefeId[] = ['brumagoa', 'altaneiro', 'grilhao', 'lumiara'];
@@ -73,8 +74,8 @@ export interface FaseChefe {
   mecanicas: MecanicasFase;
 }
 
-/** Onde o chefe mora: bioma novo (arena reservada pelo MAPA) ou masmorra. A posição é dado a preencher. */
-export type LocalChefe = { tipo: 'bioma'; bioma: 'pantano' | 'planalto' } | { tipo: 'masmorra'; masmorra: string };
+/** Onde o chefe mora: bioma novo (arena reservada pelo MAPA) ou a sala final de uma masmorra. */
+export type LocalChefe = { tipo: 'bioma'; bioma: 'pantano' | 'planalto' } | { tipo: 'masmorra'; masmorra: MasmorraId };
 
 /** Rosto próprio (pedido do dono: nenhum rosto igual). A malha sai de render/chefesNovos. */
 export interface RostoDef {
@@ -109,8 +110,10 @@ export interface ChefeDef {
   nivel: number;
   minNivel: number;
   local: LocalChefe;
-  /** Centro da arena: o MAPA preenche (null até lá). */
-  posicao: { x: number; z: number } | null;
+  /** A arena reservada pelo MAPA (fase 31). */
+  arenaId: Arena31Id;
+  /** Centro da arena (o de `ARENAS_31`): coordenadas do mapa num bioma, locais do espaço numa masmorra. */
+  posicao: { x: number; z: number };
   arena: number;
   base: { vida: number; ataque: number; defesa: number };
   postura: number;
@@ -163,8 +166,9 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     nivel: 12,
     minNivel: 11,
     local: { tipo: 'bioma', bioma: 'pantano' },
-    posicao: null,
-    arena: 22,
+    arenaId: 'arenaPantano',
+    posicao: { x: 420, z: -142 },
+    arena: 18,
     base: { vida: 1320, ataque: 19.5, defesa: 9 },
     postura: 120,
     marcaCada: 6000,
@@ -284,8 +288,9 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     nivel: 18,
     minNivel: 17,
     local: { tipo: 'bioma', bioma: 'planalto' },
-    posicao: null,
-    arena: 24,
+    arenaId: 'arenaPlanalto',
+    posicao: { x: -400, z: 10 },
+    arena: 18,
     base: { vida: 1200, ataque: 27, defesa: 10 },
     postura: 110,
     marcaCada: 6000,
@@ -402,9 +407,10 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     elemento: 'terra',
     nivel: 10,
     minNivel: 9,
-    local: { tipo: 'masmorra', masmorra: 'carcereDeMusgo' },
-    posicao: null,
-    arena: 18,
+    local: { tipo: 'masmorra', masmorra: 'fornoAntigo' },
+    arenaId: 'arenaForno',
+    posicao: { x: 0, z: -10 },
+    arena: 7,
     base: { vida: 1050, ataque: 21.5, defesa: 12 },
     postura: 100,
     marcaCada: 6000,
@@ -518,9 +524,10 @@ export const CHEFES: Record<ChefeId, ChefeDef> = {
     elemento: 'luz',
     nivel: 20,
     minNivel: 19,
-    local: { tipo: 'masmorra', masmorra: 'galeriaDosEspelhos' },
-    posicao: null,
-    arena: 20,
+    local: { tipo: 'masmorra', masmorra: 'observatorio' },
+    arenaId: 'arenaEstelar',
+    posicao: { x: 0, z: -8 },
+    arena: 7,
     base: { vida: 1350, ataque: 29.7, defesa: 11 },
     postura: 110,
     marcaCada: 5000,

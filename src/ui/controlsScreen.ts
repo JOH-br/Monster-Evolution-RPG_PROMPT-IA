@@ -19,9 +19,11 @@ const GROUPS: Array<{ title: string; rows: Row[] }> = [
   {
     title: 'Combate',
     rows: [
-      { label: 'Investida', actions: ['atacar'] },
+      { label: 'Golpe leve (combo)', actions: ['atacar'] },
+      { label: 'Golpe pesado', actions: ['golpePesado'] },
       { label: 'Ativas 1 a 4', actions: ['magia1', 'magia2', 'habilidade1', 'habilidade2'] },
       { label: 'Esquivar', actions: ['esquivar'] },
+      { label: 'Aparar', actions: ['aparar'] },
       { label: 'Travar alvo', actions: ['travarAlvo'] },
     ],
   },

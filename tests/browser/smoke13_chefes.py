@@ -61,7 +61,9 @@ with sync_playwright() as p:
     e = next(w for w in s["wilds"] if w["id"] == wid)
     n = next(w for w in s["wilds"] if w["id"] == normal)
     check("elite spawned with 1-3 affixes", e["elite"] and 1 <= len(e["elite"]) <= 3, e["elite"])
-    check("elite has 3-5x the HP of a normal one", 3 <= e["maxHp"] / n["maxHp"] <= 5.1, round(e["maxHp"] / n["maxHp"], 2))
+    # Fase 32: a vida-base dos selvagens subiu 5x, e a do elite virou 2 + 0,25 por afixo (2,25 a 2,75x o normal).
+    # Com a regra antiga (3 a 5x) um elite passaria de 12x a vida de antes. Ver docs/planos/fase-32.md (§3.6).
+    check("elite has 2.25-2.75x the HP of a normal one", 2.2 <= e["maxHp"] / n["maxHp"] <= 2.8, round(e["maxHp"] / n["maxHp"], 2))
     check("elite tag: gold class and affix line", page.locator(f".wild-tag.elite[data-wild='{wid}'] .wild-affixes").count() == 1)
     page.screenshot(path=str(OUT / "elite.png"))
     page.evaluate(f"window.__mer.clearWilds()")

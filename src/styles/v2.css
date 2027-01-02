@@ -741,6 +741,26 @@ html.reduce-motion *::after {
   height: 54px;
   font-size: 1.3rem;
 }
+/* Fase 32: aparar e golpe pesado, na coluna da esquiva (o polegar sobe da esquiva para o aparo). */
+.tc-parry {
+  right: calc(268px + var(--safe-right));
+  bottom: calc(104px + var(--safe-bottom));
+  width: 54px;
+  height: 54px;
+  font-size: 1.3rem;
+  border-color: rgba(255, 210, 58, 0.75);
+}
+.tc-heavy {
+  right: calc(268px + var(--safe-right));
+  bottom: calc(168px + var(--safe-bottom));
+  width: 54px;
+  height: 54px;
+  font-size: 1.3rem;
+  border-color: rgba(255, 140, 60, 0.75);
+}
+.wild-role {
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
 .tc-btn.empty {
   opacity: 0.35;
 }

@@ -30,6 +30,9 @@ import { hatch, speciesOf, type MonsterState } from '../src/systems/monster';
 import { addXp, xpToNext } from '../src/systems/progression';
 import { monsterResists, resistMult, wildResists } from '../src/systems/resistance';
 import { elementCombo } from '../src/systems/status';
+import { passoDe } from '../src/data/combate2';
+import { duracao } from '../src/systems/combate2';
+import { novoRegistro, reacaoOuCombo } from '../src/systems/reacoes';
 import { createWild, damageWild, stepWild, type WildContext, type WildGround, type WildState } from '../src/systems/wild';
 
 /** Distance from the clearing to the middle of each biome (the wild level follows it: wildLevelAt). */
@@ -117,6 +120,11 @@ export interface BossBuild {
   preparado: boolean;
   /** 'rodizio': troca de habilidade quando pode. 'spam': repete a primeira habilidade escolhida. */
   policy: 'rodizio' | 'spam';
+  /**
+   * Fase 32 (integração): o corpo a corpo é a corrente de golpes leves (Patada, Patada dupla, Rodopio) no lugar
+   * da Investida, e as ativas disparam reações por marca elemental (a primeira marca, a segunda reage).
+   */
+  combate2?: boolean;
 }
 
 interface Option {
@@ -153,6 +161,12 @@ export function bossFight(boss: BossId, build: BossBuild, seed: number): boolean
   let energy = maxEnergyFor(stats);
   let hp = m.maxHp;
   let p = { x: PLAYER_START, z: 0 };
+  // Combate 2.0: a corrente leve e o registro de marcas (relógio em ms).
+  const corrente = ['L', 'LL', 'LLL'].map((c) => passoDe(c)!);
+  let elo = 0;
+  const marcas = novoRegistro();
+  let relogio = 0;
+  const golpeDoCombo = () => (build.combate2 ? corrente[elo] : null);
   let last: string | null = null;
   let fixed: string | null = null;
   /** Um golpe no monstro: defesa, depois o elemento do chefe contra a resistência do monstro. False quando desmaia. */
@@ -164,6 +178,7 @@ export function bossFight(boss: BossId, build: BossBuild, seed: number): boolean
 
   const steps = Math.round(BOSS_LIMIT_S / DT);
   for (let i = 0; i < steps; i++) {
+    relogio += DT * 1000;
     energy = Math.min(maxEnergyFor(stats), energy + ENERGY_REGEN * DT);
     meleeCd = Math.max(0, meleeCd - DT);
     for (const k of Object.keys(cd)) cd[k] = Math.max(0, cd[k] - DT);
@@ -172,8 +187,9 @@ export function bossFight(boss: BossId, build: BossBuild, seed: number): boolean
     const d = Math.hypot(p.x - w.x, p.z - w.z);
     const options: Option[] = [];
     if (meleeCd <= 0 && d <= meleeReach) {
-      const dmg = mitigate(meleePower(stats, level), w.defense) * bossSkillMult(f, 'investida');
-      options.push({ key: 'investida', dps: dmg / INVESTIDA.cooldown, spell: null });
+      const pc = golpeDoCombo();
+      const dmg = mitigate(meleePower(stats, level) * (pc ? pc.dano : 1), w.defense) * bossSkillMult(f, 'investida');
+      options.push({ key: 'investida', dps: dmg / (pc ? duracao(pc) / 1000 : INVESTIDA.cooldown), spell: null });
     }
     for (const sp of spells) {
       const reach = sp.kind === 'area' || sp.kind === 'cura' ? sp.radius : sp.range;
@@ -197,17 +213,25 @@ export function bossFight(boss: BossId, build: BossBuild, seed: number): boolean
         cd[sp.id] = sp.cooldown;
         noteBossSkill(f, sp.id);
         let mult = elementMultiplier(sp.element, creature.element) * resistMult(bossResist[sp.element as ElementId]) * bossSkillMult(f, sp.id);
-        const combo = elementCombo(w, sp.element);
-        if (combo) mult *= combo.mult;
+        if (build.combate2) {
+          const rc = reacaoOuCombo(marcas, w, sp.element ?? null, relogio);
+          if (rc.reacao) mult *= rc.reacao.mult;
+          else if (rc.combo) mult *= rc.combo.mult;
+        } else {
+          const combo = elementCombo(w, sp.element);
+          if (combo) mult *= combo.mult;
+        }
         const hit = rollHit(spellPower(stats, level) * sp.power, w.defense, mult, critChance(stats), rng);
         damageWild(w, hit.amount, { effect: sp.effect, power: sp.power * 20 });
         if (sp.kind === 'dreno') hp = Math.min(m.maxHp, hp + hit.amount * (sp.heal ?? 0));
         if (sp.kind === 'cura') hp = Math.min(m.maxHp, hp + m.maxHp * (sp.heal ?? 0));
       } else {
-        meleeCd = INVESTIDA.cooldown;
+        const pc = golpeDoCombo();
+        meleeCd = pc ? duracao(pc) / 1000 : INVESTIDA.cooldown;
         noteBossSkill(f, 'investida');
-        const hit = rollHit(meleePower(stats, level), w.defense, bossSkillMult(f, 'investida'), critChance(stats), rng);
+        const hit = rollHit(meleePower(stats, level) * (pc ? pc.dano : 1), w.defense, bossSkillMult(f, 'investida'), critChance(stats), rng);
         damageWild(w, hit.amount, {});
+        if (pc) elo = (elo + 1) % corrente.length;
       }
       last = pick.key;
     }
@@ -319,4 +343,31 @@ describe('balance: boss fights, 1000 fights per guardian, fixed seed', () => {
       expect(rate, id).toBeLessThanOrEqual(0.1);
     }
   }, 120_000);
+});
+
+// Fase 32 (integração): os guardiões antigos foram medidos com a Investida. Com a corrente leve no lugar dela e as
+// reações por marca ligadas, a mesma medida tem de continuar na faixa (a pendência do relatório da fase 32).
+describe('balance: guardians again with the Combat 2.0 light chain and elemental reactions', () => {
+  it('prepared build with combos and reactions: 55% to 75% against each guardian', () => {
+    const rates: string[] = [];
+    for (const id of BOSS_IDS) {
+      const rate = bossWinRate(id, { level: BOSSES[id].level, preparado: true, policy: 'rodizio', combate2: true });
+      rates.push(`${id}=${rate}`);
+      expect(rate, id).toBeGreaterThanOrEqual(0.55);
+      expect(rate, id).toBeLessThanOrEqual(0.75);
+    }
+    if (process.env.MER_MEDIR) console.log('combate2', rates.join(' '));
+  }, 180_000);
+
+  it('unprepared (3 levels under) still loses most, and spamming one skill still fails, with combos and reactions', () => {
+    const rates: string[] = [];
+    for (const id of BOSS_IDS) {
+      const fraco = bossWinRate(id, { level: BOSSES[id].level - 3, preparado: false, policy: 'rodizio', combate2: true });
+      const spam = bossWinRate(id, { level: BOSSES[id].level, preparado: true, policy: 'spam', combate2: true });
+      rates.push(`${id}: fraco=${fraco} spam=${spam}`);
+      expect(fraco, id).toBeLessThanOrEqual(0.45);
+      expect(spam, id).toBeLessThanOrEqual(0.1);
+    }
+    if (process.env.MER_MEDIR) console.log('combate2', rates.join(' | '));
+  }, 240_000);
 });

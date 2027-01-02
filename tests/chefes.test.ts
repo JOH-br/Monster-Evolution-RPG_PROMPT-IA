@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../src/core/rng';
 import { BOSSES, BOSS_IDS } from '../src/data/bosses';
 import { CHEFE_IDS, CHEFES, CRIATURAS_CHEFES, isChefeId, statsDoChefe, type ChefeId } from '../src/data/chefes';
+import { ARENAS_31 } from '../src/data/lugares31';
 import { JANELAS, POSTURA } from '../src/data/combate2';
 import { PART_SLOTS, PARTS } from '../src/data/body';
 import { avisoDe, exposto, golpeDe, golpeNoChefe, iniciarLuta, passoChefe, responderImpacto, RUGIDO_MS, type LutaChefe } from '../src/systems/chefes';
@@ -37,7 +38,7 @@ function proximoImpacto(l: LutaChefe, reg: RegistroMarcas, id: string, limite = 
 }
 
 describe('dados dos chefes novos', () => {
-  it('quatro chefes: dois de bioma novo (pântano e planalto) e dois de masmorra, com a posição a preencher', () => {
+  it('quatro chefes: dois de bioma novo (pântano e planalto) e dois de masmorra, cada um na arena do MAPA', () => {
     expect(CHEFE_IDS).toHaveLength(4);
     const locais = CHEFE_IDS.map((id) => CHEFES[id].local);
     expect(
@@ -47,7 +48,15 @@ describe('dados dos chefes novos', () => {
         .sort(),
     ).toEqual(['pantano', 'planalto']);
     expect(locais.filter((l) => l.tipo === 'masmorra')).toHaveLength(2);
-    for (const id of CHEFE_IDS) expect(CHEFES[id].posicao).toBeNull();
+    for (const id of CHEFE_IDS) {
+      const a = ARENAS_31[CHEFES[id].arenaId];
+      expect(CHEFES[id].posicao).toEqual({ x: a.x, z: a.z });
+      expect(CHEFES[id].arena).toBe(a.raio);
+      const l = CHEFES[id].local;
+      if (l.tipo === 'masmorra') expect(a.masmorra).toBe(l.masmorra);
+      else expect(a.onde === 'mundo' && a.bioma === l.bioma).toBe(true);
+    }
+    expect(new Set(CHEFE_IDS.map((id) => CHEFES[id].arenaId)).size).toBe(4);
     expect(isChefeId('lumiara')).toBe(true);
     expect(isChefeId('guardiaoVale')).toBe(false);
   });

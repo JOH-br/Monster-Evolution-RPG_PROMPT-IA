@@ -6,6 +6,11 @@ import { type ActionId } from '../input/bindings';
 import { addItem } from '../systems/inventory';
 import { type MonsterState } from '../systems/monster';
 import { BOSS_IDS } from '../data/bosses';
+import { CHEFES, isChefeId } from '../data/chefes';
+import { ELEMENTS, type ElementId } from '../data/elements';
+import { alvejavel, golpeDe } from '../systems/chefes';
+import { marcar } from '../systems/reacoes';
+import { assinaturaDoRosto } from '../render/chefesNovos';
 import { type GuestSource } from '../ui/coopScreen';
 import { dayOf } from '../systems/training';
 import { serviceStats } from '../render/sculpt/sculptService';
@@ -335,6 +340,89 @@ export class DepuracaoPart {
     return !!this.duel;
   }
 
+  /** Fase 32: o estado do Combate 2.0 (lutador do J1, contagens, bandos, marcas e a luta do chefe novo). */
+  debugC2(this: G): Record<string, unknown> {
+    const c = this.c2;
+    const l = c.lutadores.get(0);
+    const n = c.chefe;
+    const w = n ? this.combat.find(n.wildId) : null;
+    const rosto = n ? this.combat.modelOf(n.wildId)?.rostoMontado : null;
+    return {
+      lutador: l
+        ? {
+            acao: l.acao?.passo.corrente ?? null,
+            corrente: l.corrente,
+            aparando: l.aparouEm !== null,
+            esquivando: l.esquivouEm !== null,
+            contra: l.contra?.mult ?? null,
+            assistido: l.assistido,
+          }
+        : null,
+      contagem: structuredClone(c.contagem),
+      ultimaReacao: c.ultimaReacao,
+      escala: this.escalaDoMundoC2(),
+      relogio: c.relogio,
+      marcas: [...c.marcas.entries()].map(([id, m]) => ({ id, elemento: m.elemento })),
+      campos: c.campos.length,
+      // Leve (o smoke lê a cada quadro): modo e preparo de cada selvagem, e a assinatura do rosto de cada um.
+      selvagens: this.combat.wilds.map((w) => ({ id: w.id, species: w.species, mode: w.mode, windup: w.windup, x: w.x, z: w.z, hp: w.hp })),
+      rostos: this.combat.wilds.map((w) => ({ id: w.id, species: w.species, face: this.combat.modelOf(w.id)?.debugInfo().face ?? '' })),
+      bandos: [...c.bandos.values()].map((b) => ({ id: b.id, membros: b.membros.map((m) => ({ id: m.id, papel: m.papel })), tokens: b.tokens })),
+      chefe: n
+        ? {
+            id: n.luta.id,
+            wildId: n.wildId,
+            vida: n.luta.vida,
+            vidaMax: n.luta.vidaMax,
+            hp: w?.hp ?? null,
+            fase: n.luta.fase,
+            alvejavel: alvejavel(n.luta),
+            nevoa: n.luta.nevoa.ativa,
+            voo: n.luta.voo.noAr,
+            espelhos: n.luta.espelhos.copias,
+            escudo: n.luta.escudo.ativo,
+            golpe: n.luta.golpe ? { id: n.luta.golpe.id, falta: n.luta.golpe.falta, defesa: golpeDe(n.luta, n.luta.golpe.id).defesa } : null,
+            marca: n.marca,
+            x: w?.x ?? null,
+            z: w?.z ?? null,
+            rosto: rosto ? assinaturaDoRosto(rosto) : null,
+            reflexos: n.reflexos.length,
+          }
+        : null,
+    };
+  }
+
+  /**
+   * Fase 32: começa a luta de um chefe novo. Os do mundo: leva o J1 para a beira da arena (a arena acorda o chefe).
+   * Os de masmorra (ou `aqui`): o chefe nasce a 10 m, na frente do J1. null encerra a luta.
+   */
+  debugChefeNovo(this: G, id: string | null, aqui = false): boolean {
+    const s = this.session;
+    if (!s) return false;
+    this.encerrarChefeNovo(false, false);
+    if (id === null) return true;
+    if (!isChefeId(id)) return false;
+    delete s.world.chefes[id];
+    const def = CHEFES[id];
+    const h = this.p1;
+    if (def.local.tipo === 'bioma' && !aqui) {
+      h.body.placeAt(def.posicao.x, def.posicao.z + def.arena * 0.5, this.world, Math.PI);
+      h.rig.snapBehind(Math.PI);
+      this.combat.calmAll();
+      return this.acordarChefeNovo(id, def.posicao.x, def.posicao.z);
+    }
+    const p = h.body;
+    return this.acordarChefeNovo(id, p.x + Math.sin(p.facing) * 10, p.z + Math.cos(p.facing) * 10 + Math.min(6, def.arena * 0.4));
+  }
+
+  /** Fase 32: põe uma marca elemental num selvagem (como se outro golpe tivesse acabado de acertar). */
+  debugMarcar(this: G, id: number, elemento: string): boolean {
+    const w = this.combat.find(id);
+    if (!w || !(elemento in ELEMENTS)) return false;
+    marcar(this.c2.marcas, id, elemento as ElementId, this.c2.relogio);
+    return true;
+  }
+
   /** Hits a wild for an exact amount (through the normal hit path: immunity, defeat, rewards). */
   debugHitWild(this: G, id: number, amount: number): boolean {
     const w = this.combat.find(id);
@@ -471,5 +559,8 @@ export function installDebugApi(game: Game): void {
     exportSave: (slot: 1 | 2 | 3 | 'sandbox') => g.debugExport(slot),
     /** Fase 35: números do renderizador para o orçamento de desempenho. */
     render: () => g.debugRender(),
+    c2: () => g.debugC2(),
+    chefeNovo: (id: string | null, aqui?: boolean) => g.debugChefeNovo(id, aqui),
+    marcar: (id: number, elemento: string) => g.debugMarcar(id, elemento),
   };
 }

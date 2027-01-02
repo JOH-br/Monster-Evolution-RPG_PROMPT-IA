@@ -12,7 +12,22 @@ import { designGenome } from './systems/body';
 import type { Hit } from './systems/combat';
 import { setupBoss } from './systems/boss';
 import { nearestTarget, type CoopTarget } from './systems/coop';
-import { canBeElite, createWild, damageWild, makeElite, pickSpawnPoint, rollAffixes, spawnWildAt, stepWild, type SafeZone, type SpawnGround, type WildState } from './systems/wild';
+import {
+  canBeElite,
+  createWild,
+  damageWild,
+  makeElite,
+  pickSpawnPoint,
+  rollAffixes,
+  spawnWildAt,
+  stepWild,
+  type SafeZone,
+  type SpawnGround,
+  type WildContext,
+  type WildState,
+} from './systems/wild';
+import { CHEFES, isChefeId } from './data/chefes';
+import { montarRosto } from './render/chefesNovos';
 import type { NetFx, NetWild } from './net/protocol';
 import { el } from './ui/dom';
 import type { WorldOverlay } from './ui/worldOverlay';
@@ -37,6 +52,15 @@ export interface CombatHooks {
   heroHit?(spell: SpellDef, owner: number, target: number): void;
   /** LAN host (phase 14): something remote players should see too (numbers, projectiles, bursts). */
   fx?(fx: NetFx): void;
+  /**
+   * Fase 32 (Combate 2.0): o contexto da IA de um selvagem neste passo. O bando troca o destino e tira a mordida
+   * de quem está sem token; o chefe novo não morde (os golpes dele são da luta). null: fica parado este passo.
+   */
+  wildCtx?(w: WildState, base: WildContext): WildContext | null;
+  /** Fase 32: um golpe vai cair num selvagem. Devolve o golpe ajustado (escudeiro, chefe novo) ou null (não entra). */
+  beforeHit?(w: WildState, hit: Hit, by: number): Hit | null;
+  /** Fase 32: um selvagem nasceu sozinho no mundo (pode chamar o bando). */
+  spawned?(w: WildState): void;
 }
 
 /** Elites are a size bigger. */
@@ -188,6 +212,20 @@ export class CombatScene {
     if (this.levelBonus > 0) w = createWild(w.id, w.species, w.level + this.levelBonus, w.x, w.z, this.rng);
     if (canBeElite(w.level) && this.rng() < ELITE_CHANCE) makeElite(w, rollAffixes(w.level, this.rng));
     this.addView(w);
+    this.hooks.spawned?.(w);
+  }
+
+  /** Fase 32: o ícone do papel do bando no nome do selvagem (e a dica no título). */
+  markRole(id: number, icon: string, hint: string): void {
+    const v = this.views.get(id);
+    const name = v?.tag.querySelector('.wild-name');
+    if (!v || !name || v.tag.querySelector('.wild-role')) return;
+    name.prepend(el('span', { class: 'wild-role', title: hint, 'aria-label': hint }, `${icon} `));
+  }
+
+  /** O modelo de um selvagem (efeitos dos chefes novos: rosto, reflexos). */
+  modelOf(id: number): SculptCreature | null {
+    return this.views.get(id)?.model ?? null;
   }
 
   /** Sandbox: red rings showing how close an attack has to land. */
@@ -215,19 +253,27 @@ export class CombatScene {
     }
     // Bosses keep their designed colours; elites wear the rare palette; one in four common wilds
     // the variant one, so a herd is not all clones.
-    const palette = w.boss ? 0 : w.elite ? 2 : w.id % 4 === 3 ? 1 : 0;
+    const chefe = isChefeId(w.species) ? w.species : null;
+    const big = !!w.boss || !!chefe;
+    const palette = big ? 0 : w.elite ? 2 : w.id % 4 === 3 ? 1 : 0;
     const genome = designGenome(def.look, def.body.base, def.body.stage, def.body.parts, palette);
+    // Cada selvagem com o próprio rosto (ARTE, fase 25): a semente é o id, então dois da mesma espécie não são iguais.
+    if (!big) genome.faceSeed = w.id;
     // Elites grow their parts a size up; bosses and elites glow at the edges.
-    if (w.elite) for (const slot of Object.keys(genome.parts) as Array<keyof typeof genome.parts>) genome.parts[slot] = { ...genome.parts[slot], tier: Math.min(4, genome.parts[slot].tier + 1) };
-    const model = new SculptCreature(genome, { role: w.boss ? 'boss' : 'wild', aura: w.boss ? 0xb48cff : w.elite ? 0xffc43d : undefined });
-    model.root.name = w.boss ? `boss-${w.boss}` : `wild-${w.id}`;
+    if (w.elite)
+      for (const slot of Object.keys(genome.parts) as Array<keyof typeof genome.parts>)
+        genome.parts[slot] = { ...genome.parts[slot], tier: Math.min(4, genome.parts[slot].tier + 1) };
+    const model = new SculptCreature(genome, { role: big ? 'boss' : 'wild', aura: big ? 0xb48cff : w.elite ? 0xffc43d : undefined });
+    // Chefe novo (fase 32): rosto próprio, montado no osso da cabeça no lugar do rosto genérico.
+    if (chefe) model.usarRostoProprio((r) => montarRosto(CHEFES[chefe].rosto, r));
+    model.root.name = w.boss ? `boss-${w.boss}` : chefe ? `chefe-${chefe}` : `wild-${w.id}`;
     model.root.scale.setScalar(sizeOf(w));
     this.group.add(model.root);
     let aura: THREE.Mesh | null = null;
-    if (w.elite || w.boss) {
+    if (w.elite || big) {
       aura = new THREE.Mesh(
         new THREE.RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: w.boss ? 0xb48cff : 0xffc43d, transparent: true, opacity: 0.65, depthWrite: false }),
+        new THREE.MeshBasicMaterial({ color: big ? 0xb48cff : 0xffc43d, transparent: true, opacity: 0.65, depthWrite: false }),
       );
       aura.scale.setScalar(sizeOf(w) * 1.1);
       this.group.add(aura);
@@ -236,7 +282,7 @@ export class CombatScene {
     const affixes = w.elite ? w.elite.map((a) => `${ELITE_AFFIX[a].icon} ${ELITE_AFFIX[a].name}`).join(' · ') : '';
     const tag = el(
       'div',
-      { class: `wild-tag ${def.temperament === 'agressivo' ? 'hostile' : ''} ${w.elite ? 'elite' : ''} ${w.boss ? 'hidden' : ''}`, 'data-wild': String(w.id) },
+      { class: `wild-tag ${def.temperament === 'agressivo' ? 'hostile' : ''} ${w.elite ? 'elite' : ''} ${big ? 'hidden' : ''}`, 'data-wild': String(w.id) },
       el('span', { class: 'wild-name' }, `${w.elite ? '★ ' : ''}${def.name} `, el('b', {}, `Nv ${w.level}`)),
       w.elite ? el('small', { class: 'wild-affixes' }, affixes) : null,
       el('span', { class: 'wild-bar' }, fill),
@@ -286,7 +332,7 @@ export class CombatScene {
   // ---------- Hits ----------
 
   /** Applies a hit: number in the air, red flash, status effect, fainting. */
-  hit(w: WildState, hit: Hit, opts: Parameters<typeof damageWild>[2] = {}, by = 0): void {
+  hit(w: WildState, hit0: Hit, opts: Parameters<typeof damageWild>[2] = {}, by = 0): void {
     const v = this.views.get(w.id);
     const y = this.ground.heightAt(w.x, w.z) + 1.6 * sizeOf(w);
     if (w.invulnT > 0) {
@@ -294,6 +340,9 @@ export class CombatScene {
       this.hooks.fx?.({ k: 'float', text: 'Imune', cls: 'float-miss', x: w.x, y, z: w.z });
       return;
     }
+    // Fase 32: o golpe pode mudar (guarda do escudeiro, mecânicas do chefe novo) ou não entrar (o gancho avisa na tela).
+    const hit = this.hooks.beforeHit ? this.hooks.beforeHit(w, hit0, by) : hit0;
+    if (!hit) return;
     const tag = hit.mult > 1 ? ' !' : hit.mult < 1 ? ' …' : '';
     const cls = hit.crit ? 'float-crit' : 'float-hit';
     this.overlay.float(`${hit.amount}${tag}`, cls, w.x, y, w.z);
@@ -462,13 +511,19 @@ export class CombatScene {
         const ti = nearestTarget(w.x, w.z, targets);
         const t = ti >= 0 ? targets[ti] : home;
         const rooted = w.boss ? (this.hooks.bossStep?.(w, dt) ?? false) : false;
-        const r = rooted
-          ? {}
-          : stepWild(
-              w,
-              { px: t.x, pz: t.z, playerTargetable: ti >= 0, safeX: this.safe.x, safeZ: this.safe.z, zones: this.zones, aggroMult: this.aggroMult, dt, rng: this.rng },
-              this.ground,
-            );
+        const base: WildContext = {
+          px: t.x,
+          pz: t.z,
+          playerTargetable: ti >= 0,
+          safeX: this.safe.x,
+          safeZ: this.safe.z,
+          zones: this.zones,
+          aggroMult: this.aggroMult,
+          dt,
+          rng: this.rng,
+        };
+        const ctx = rooted ? null : this.hooks.wildCtx ? this.hooks.wildCtx(w, base) : base;
+        const r = ctx ? stepWild(w, ctx, this.ground) : {};
         if ('died' in r && r.died) this.hooks.defeated(w, this.lastHitBy.get(w.id) ?? 0);
         if ('windup' in r && r.windup) this.hooks.windup(w);
         if ('bite' in r && r.bite) this.hooks.bite(w, r.bite, Math.max(0, ti));
@@ -517,7 +572,8 @@ export class CombatScene {
         this.fxBurst(p.x, p.y, p.z, p.color, 0.8);
       }
       // Duel: the other players are targets too.
-      const hero = !target && this.heroTargets ? this.heroTargets.find((t) => t.index !== p.owner && Math.hypot(t.x - p.x, t.z - p.z) < p.spell.radius + 0.7) : undefined;
+      const hero =
+        !target && this.heroTargets ? this.heroTargets.find((t) => t.index !== p.owner && Math.hypot(t.x - p.x, t.z - p.z) < p.spell.radius + 0.7) : undefined;
       if (hero) {
         this.hooks.heroHit?.(p.spell, p.owner, hero.index);
         this.fxBurst(p.x, p.y, p.z, p.color, 0.8);
