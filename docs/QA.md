@@ -320,22 +320,36 @@ Com outra semente (777001), o perfil atento muda no máximo 4,7 pontos (Altaneir
 
 - `npx tsc --noEmit` limpo; `npx vitest run`: 58 arquivos, 725 testes passando + 1 falha esperada (a mesma de antes).
 - Testes novos: `aparencia`, `companheiro`, `culinaria`, `missoesV4` (início e entrega de cada missão nova), `historia` (os quatro finais alcançáveis, escolhas no save, cenas contínuas, campanha sem depender de afinidade), `afinidade`, `lore`, `fimDeJogo` (desafio de uma semana gravado no teste), `placar`, `saveV4` (save da v3 abre com os extras vazios) e `telasV4`.
-- `npx vite build` passa. Smoke `tools/smokes/smoke_conteudo.py` na página `telas-v4.html` (servidor de desenvolvimento, Chrome headless): 31/31.
+- `npx vite build` passa.
 
-**Em jogo (depois da integração; aprovação do dono)**
+**Integração (no jogo de verdade, smoke `tests/browser/smoke27_conteudo.py`, build de teste)**
+
+Verificado pelo smoke, com as fotos olhadas uma a uma:
+
+- [x] Pausa com o bloco das 7 telas novas; cada tela abre no jogo e fecha com Esc; O abre e fecha o livro de receitas.
+- [x] Fogueira interagível; cozinhar dois espetinhos conclui "Cozinha de campo"; comer dá Fartura e a fome cai bem mais devagar (4,0 contra 2,4 em 60 s).
+- [x] Entregar a missão nova à Dona Fivela ensina a receita do prêmio; a mercadora fala com voz (a boca mexe por sílaba).
+- [x] Editor de aparência: o herói aparece à esquerda como prévia 3D, com cor, listras e a coroa de folhas; depois de salvar, tudo fica no modelo.
+- [x] Selvagem com sede perto; E ajuda, ele vira companheiro (modelo e rosto próprios, plaquinha, HUD), conta para "Um amigo selvagem", segue o jogador e luta com um selvagem hostil.
+- [x] Conversar com a Mestra Trigal soma afinidade; a primeira fala tem "Amizade ♥", que abre Moradores; o presente muda a afinidade.
+- [x] Final da campanha: escolhas fechadas aparecem com 🔒 e o motivo; "Deixar o Tomo selar" toca a cena do final (faixas de cinema, fala embaixo, pular) e o epílogo; o final fica gravado.
+- [x] Desafio da semana na arena da Fenda, com a regra da semana; termina com pontos e o recorde vai para o placar.
+- [x] Fenda sem fim desce de andar quando vence e grava o recorde ao sair; a corrida de chefes acorda o primeiro chefe no nível da corrida e, perdendo, fecha sem recorde.
+
+**Em jogo (aprovação do dono)**
 
 - [ ] O editor de aparência muda o modelo 3D (cores, padrão e acessórios) e o rosto continua o do monstro.
-- [ ] Ajudar um selvagem ferido, faminto ou com sede; chamá-lo para o grupo; ele segue, luta, desmaia e volta; nunca há dois.
-- [ ] Cozinhar na fogueira da clareira e no caldeirão do Tomo; o efeito aparece no HUD e dura o tempo do livro.
-- [ ] Atos 4 e 5 até um dos quatro finais, com as cenas de câmera e o epílogo certo para as escolhas.
-- [ ] Presentes, corações e histórias dos moradores; páginas novas no diário de lore.
-- [ ] Desafio da semana, corrida de chefes, Fenda sem fim, resgate do bestiário e o placar local depois de importar um save.
+- [ ] O companheiro desmaia e volta; nunca há dois; trocar pela tela Companheiro.
+- [ ] Cozinhar no caldeirão do Tomo e no forno da Geada; o efeito aparece no HUD e dura o tempo do livro.
+- [ ] Atos 4 e 5 jogados do começo, com as cenas de câmera de cada missão.
+- [ ] Histórias dos moradores nos corações 1, 3 e 5; páginas novas no diário de lore.
+- [ ] Corrida de chefes completa (os quatro), resgate do bestiário e o placar depois de importar um save.
 
 ## Fase 29: sons em camadas
 
 **Automático**
 - `npx vitest run tests/som*.test.ts tests/audio.test.ts`: manifesto, música, ambiente, passos, vozes, balbucio e mixagem.
-- Smoke headless: `python -I tools/smokes/smoke_sons.py http://localhost:<porta>/ <pasta>` (sala de som + jogo).
+- Smokes (build de teste, pelo executor): `python -I tests/browser/run_all.py --only 29` roda `smoke29_sons.py` (sala de som) e `smoke29_som_jogo.py` (o som dentro do jogo).
 
 **Sala de som** (`sons.html`, no build; no PC ou no celular)
 - [ ] "Ligar o som": a música do campo entra devagar; o painel mostra contexto `running`.
@@ -350,12 +364,19 @@ Com outra semente (777001), o perfil atento muda no máximo 4,7 pontos (Altaneir
 - [ ] Saída "celular" no telefone: som mais cheio no alto-falante, sem distorcer.
 - [ ] "Medir latência": total (motor + aparelho) até 50 ms no PC do dono e no celular. Anotar os números aqui.
 
-**No jogo**
-- [ ] Campo de dia → noite → outro bioma: a música e o ambiente mudam sem corte.
-- [ ] Um selvagem caçando: tensão e combate entram; depois da luta, saem devagar.
-- [ ] Chefe: o tema do chefe entra e acelera na fase 2; a música abaixa no golpe especial.
-- [ ] Configurações: os volumes de música e de efeitos continuam valendo.
-- Ligações finas (passo por superfície, voz de criatura, balbucio nas falas, marcadores de vitória): passos de integração da próxima onda, listados em `docs/planos/fase-29.md` §8.
+**No jogo** (integração: `src/jogo/sistemas/audio.ts`; [x] = conferido pelo `smoke29_som_jogo.py`, 41/41, headless com GPU; o ouvido do dono ainda confere cada item)
+- [x] Campo de dia: paisagem e tema do campo, sem camada de combate; passos na grama ao andar.
+- [x] Selvagens caçando: o perigo sobe, melodia sai, tensão e combate entram; eles gemem de dor e desmaiam com voz própria; depois da luta, combate e tensão saem devagar e a melodia volta.
+- [x] Pântano: ambiente e tema do pântano (leito renderizado no Worker), vento quase ausente, passos em lama; chuva liga a camada de chuva.
+- [x] Masmorra: ambiente e tema de caverna, sem chuva nem vento, passos em pedra, marcador de descoberta; casa e Toca soam como interior; sair devolve o pântano. (A entrada real das masmorras é do MAPA; o smoke põe o espaço direto em `jogo.espacoAtual`.)
+- [x] Combate 2.0: golpe leve e pesado, aviso de golpe (aparável), aparo perfeito, esquiva perfeita e reação (com os timbres dos dois elementos) tocam; aparo e câmera lenta abaixam a música.
+- [x] Fala de morador (`audio.voz.say`): sílabas, duração até 4 s, e a música e o ambiente abaixam.
+- [x] Chefe: tema do chefe e camada chefe; a troca de fase dá o marcador de fase; vencer dá o marcador de vitória e o tema do lugar volta.
+- [x] Configurações: Ambiente, Vozes, Interface e Saída (Automática, Fones e caixas, Celular) mudam o motor na hora e valem depois de recarregar; um settings da v3 herda o volume de efeitos nos três novos.
+- [ ] No celular de verdade: "Automática" escolhe Celular e o som fica cheio no alto-falante, sem distorcer.
+- [ ] Ouvir: as vozes dos selvagens soam de onde eles estão (esquerda e direita pela câmera) e somem com a distância.
+- [ ] Ouvir: perto da fogueira e da forja entra o crepitar; perto de lago e rio, a água; voando alto, o vento cresce.
+- Pendente de outras áreas: a entrada real das masmorras, casas e Toca (MAPA preenche `jogo.espacoAtual`); a cena publicar os eventos do Combate 2.0 (RPG, `emitirCombate2`); as falas dos moradores chamarem `audio.voz.say` (CONTEÚDO).
 
 ## 19. Mapa maior: biomas novos, masmorras, casas, Toca e eventos (fase 31, terceira passada)
 
@@ -374,7 +395,7 @@ Testes automáticos (já passam):
 - `tests/masmorra.test.ts`: as 6 masmorras têm solução e nenhuma se resolve pulando o quebra-cabeça; placas, alavancas em sequência, blocos empurrados e cargas de elemento.
 - `tests/toca.test.ts`: regras de decoração, conforto, custo e requisito; a Toca vai no save; um save antigo abre com o jogador no mesmo lugar e a Toca nova.
 
-Smoke headless: `tools/smokes/smoke_mundo.py`, contra a página `mundo.html`. Resultado: 19 de 19 passaram.
+Smoke headless: `tests/browser/smoke31_voo.py` (antes em `tools/smokes/`), contra a página `mundo.html` do build de teste. Resultado: 19 de 19 passaram.
 - O teste roda no Chrome headless com a GPU real (ANGLE Direct3D 11, Intel Iris Xe), em 1366 × 768, na qualidade Média.
 - Ele voa 2,4 km a 30 m/s pelos 5 biomas.
 - Também roda a solução das 6 masmorras, abre 2 casas e a Toca, e leva o jogo real ao pântano, ao planalto e ao anel norte.
@@ -395,26 +416,38 @@ Medições (placa de referência, qualidade Média):
 | Geometrias no pico (voo) | 66 | — |
 | Chamadas numa masmorra, numa casa, na Toca | até 24 | — |
 
-Roteiro no jogo (depende da ligação ao `game.ts`, ainda não feita):
+Fase 31 no jogo (onda de integração): smoke `tests/browser/smoke31_mapa.py`, no jogo de verdade pelo `window.__mer.mapa31`, roda com e sem GPU.
+- Ele anda com o corpo do jogador (entrada, colisão, empurrão de bloco) e usa as peças pela mesma interação da tecla E.
+- Resultado: 30 de 30 passaram depois de juntar o SOM e o CONTEÚDO. Fotos na pasta de saída: `pantano.png`, `planalto.png`, `grutaMusgo_*.png`, `fornoAntigo_*.png`, `cavernaCristal_poco.png`, `toca_tela.png`, `toca_sala.png`, `meteoro.png` e `casa.png`.
 
-- [ ] No Brejo das Brumas (leste), a neblina fecha a vista e fica mais densa à noite; há árvores mortas, cogumelos, juncos e poças que dá para atravessar nadando. O HUD diz "Brejo das Brumas".
-- [ ] No Planalto dos Ventos (oeste), os terraços sobem até cerca de 24 m sem parede impossível; o vento empurra mais forte e ajuda o voo. O HUD diz "Planalto dos Ventos".
+Roteiro no jogo. [x] = conferido pelo smoke no jogo; [ ] = falta o dono jogar.
+
+- [x] No pântano o HUD diz "Brejo das Brumas" e a névoa fecha a vista (neblina até cerca de 120 m); no planalto, "Planalto dos Ventos", sem névoa (cerca de 220 m).
+- [ ] A neblina do brejo fica mais densa à noite; as poças dá para atravessar nadando; no planalto o vento ajuda o voo.
 - [ ] Os totens Brejo das Brumas e Planalto dos Ventos acendem e entram na viagem (12 totens).
-- [ ] Cada masmorra se resolve só com o que tem dentro.
+- [x] A Gruta do Musgo (31 passos) e o Forno Antigo (49 passos, fontes de fogo e terra e alavancas em sequência) se resolvem dentro do jogo, andando e apertando Interagir. Elas ficam concluídas no save.
+- [ ] As outras 4 masmorras jogadas à mão (o resolvedor e a página `mundo.html` já provam que têm solução).
   - Placa solta volta a fechar a porta.
   - Alavanca fora de ordem reinicia a sequência.
   - Bloco empurrado para a parede não se perde.
-- [ ] Sair e entrar de novo numa masmorra feita abre todas as portas; o baú dá o prêmio uma vez só.
-- [ ] Cada casa das aldeias abre um interior diferente, com cama e fonte de calor do bioma.
-- [ ] Na Toca, uma peça não entra sobre outra, na porta ou num lugar que tranque um móvel. A decoração volta igual depois de salvar e carregar.
-- [ ] Numa noite de chuva de meteoros, riscos cruzam o céu das 21 h às 3 h, e no dia seguinte há veio de minério estelar em terra seca.
-- [ ] Um bando de uma espécie vizinha cruza a borda de um bioma durante o dia; um ninho ativo tem guardião e um ovo por ciclo.
+- [x] Sair da masmorra devolve o jogador à porta, com céu, neblina e mundo de volta.
+- [x] Dentro de um espaço, `jogo.espacoAtual` diz o tipo e o id (o som lê daqui); fora, fica vazio.
+- [x] O salão das raízes (Gruta do Musgo) e o poço de cristal (Caverna Cristalina) abrem as páginas de lore deles no diário.
+- [ ] Entrar de novo numa masmorra feita abre todas as portas; o baú dá o prêmio uma vez só.
+- [x] Uma casa da aldeia abre o interior e sai de volta.
+- [ ] Cada casa das aldeias tem um interior diferente, com cama e fonte de calor do bioma.
+- [x] Na Toca, Interagir abre a tela de decoração. Duas peças postas pela tela voltam iguais depois de salvar, recarregar a página e continuar.
+- [ ] Na Toca, a tela recusa uma peça sobre outra, na porta ou num lugar que tranque um móvel, com o motivo escrito.
+- [x] Numa noite de chuva de meteoros fica veio de Minério Estelar em terra seca. Minerar dá o minério, e o veio minerado some.
+- [ ] Os riscos dos meteoros cruzam o céu das 21 h às 3 h.
+- [ ] Um bando de uma espécie vizinha cruza a borda de um bioma durante o dia (aviso na tela).
+- [x] Um ninho ativo tem um guardião; afastado o guardião, o ovo sai uma vez por ciclo.
+- [ ] Descansar na Toca cura mais, conforme o conforto mostrado na tela.
 
-Pendente (não feito nesta passada):
-- A ligação ao `game.ts`, que está sendo dividido por outro agente. A lista de chamadas está na seção 11 do plano.
-- A arte final das peças da Toca, dos móveis e dos 4 selvagens novos, a cargo do agente ARTE.
-- Os chefes das 4 arenas reservadas, a cargo do agente RPG.
-- O som dos biomas novos, a cargo do agente SOM.
+Pendente:
+- A arte final das peças da Toca, dos móveis e dos 4 selvagens novos, a cargo do agente ARTE. Hoje as peças são formas simples, cada uma com silhueta própria.
+- Os chefes das 4 arenas reservadas, a cargo do agente RPG. Gancho para o baú: `recompensaDaMasmorra`.
+- O som dos biomas novos, a cargo do agente SOM (ele lê `jogo.espacoAtual` para o som de dentro).
 
 ## V4: rostos únicos e modelos GLB das 5 bases (fases 25 e 26, ARTE)
 

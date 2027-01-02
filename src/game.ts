@@ -33,7 +33,6 @@ import { ShopScreen } from './ui/shopScreen';
 import { TitleScreen } from './ui/titleScreen';
 import { Toasts } from './ui/toast';
 import { WorldOverlay } from './ui/worldOverlay';
-import { BIOMES } from './world/biomes';
 import { CombatScene } from './combatScene';
 import { mulberry32, type Rng } from './core/rng';
 import { type BossId } from './data/bosses';
@@ -97,6 +96,8 @@ import { CoopPart } from './jogo/coop';
 import { RedePart } from './jogo/rede';
 import { ChefesPart } from './jogo/chefes';
 import { PerfilPart } from './jogo/perfil';
+import { Mapa31Part, type EstadoMapa31 } from './jogo/mapa31';
+import { ConteudoPart, type EstadoConteudo } from './jogo/conteudo';
 import { instalarPartes } from './jogo/partes';
 import { ListaDeSistemas } from './jogo/sistema';
 import { criarSistemas } from './jogo/sistemas';
@@ -117,7 +118,9 @@ export interface Game
     CoopPart,
     RedePart,
     ChefesPart,
-    PerfilPart {}
+    PerfilPart,
+    Mapa31Part,
+    ConteudoPart {}
 
 /** Wires world, heroes, camera, rendering, input, audio and menus together. */
 export class Game {
@@ -169,6 +172,8 @@ export class Game {
   /** Phase 15: the Fenda portal and the run in progress. */
   readonly riftModel = buildRiftModel();
   rift: { plan: RiftPlan; wave: number; ids: number[]; left: number } | null = null;
+  /** Fases 36 a 38: telas, cenas, modos de fim de jogo e placar (src/jogo/conteudo.ts). Criado no init do sistema "conteudo". */
+  conteudo!: EstadoConteudo;
   riftPuff = 0;
   readonly confirmBox = new ConfirmBox(() => this.closeMenu());
   lanInvite: LanPeer | null = null;
@@ -181,6 +186,12 @@ export class Game {
   /** Toasts raised while acting for a remote player go to that player's screen. */
   toastFor: Hero | null = null;
   weather: WeatherId = 'limpo';
+  /**
+   * Fase 31 (MAPA): o espaço interno em que o P1 está (masmorra, casa ou Toca); null no mundo aberto.
+   * Quem liga a entrada e a saída dos espaços preenche; o sistema de áudio lê (ambiente de caverna ou de casa,
+   * passos em pedra ou madeira, marcador de descoberta).
+   */
+  espacoAtual: { tipo: 'masmorra' | 'casa' | 'toca'; id: string } | null = null;
   weatherOverride: WeatherId | null = null;
   worldTimer = 0;
   lastFog = -1;
@@ -269,6 +280,8 @@ export class Game {
   /** Phase 15: props with level of detail, music mood, automatic quality. */
   propField!: PropField;
   readonly moodTracker = new MoodTracker();
+  /** Fase 31: espaços internos, eventos e portas (criado pelo sistema mundo31). */
+  mapa31: EstadoMapa31 | null = null;
   /** Fase 35: os sistemas ligados ao jogo (src/jogo/sistemas). */
   readonly sistemas = new ListaDeSistemas<Game>(criarSistemas());
   openMenu: Screen | null = null;
@@ -493,7 +506,8 @@ export class Game {
       this.training.updateLabels(p.x, p.z);
     }
 
-    const ground = Math.max(this.world.heightAt(p.x, p.z), this.world.waterLevel);
+    const chao = this.chaoDoHeroi(h);
+    const ground = Math.max(chao.heightAt(p.x, p.z), chao.waterLevel);
     this.blobShadow.visible = !this.gfx.shadowsEnabled && h.model.root.visible;
     this.blobShadow.position.set(p.x, ground + 0.06, p.z);
     const lift = Math.min(1, Math.max(0, p.y - ground) / 4);
@@ -517,8 +531,9 @@ export class Game {
     this.hudTimer -= dt;
     if (this.hudTimer <= 0 && s && this.mode !== 'title' && this.mode !== 'creating') {
       this.hudTimer = 0.1;
-      const biome = BIOMES[this.world.biomeAt(p.x, p.z)];
-      this.hud.setLocation(biome.name, biome.uiColor, this.airAt(s, p.x, p.z));
+      // Fase 31: o bioma de verdade (pântano, planalto) ou o espaço em que o jogador está.
+      const lugar = this.lugarDoHud(p.x, p.z);
+      this.hud.setLocation(lugar.name, lugar.uiColor, this.airAt(s, p.x, p.z));
       this.hud.setMonster(
         s.monster,
         h.conditions,
@@ -562,7 +577,7 @@ export class Game {
 
     const views = this.renderViews();
     const panelOpen = this.mode === 'paused' || (this.mode === 'menu' && this.openMenu !== this.dialog && this.openMenu !== this.evolutionScreen);
-    this.overlay.root.classList.toggle('hidden', this.mode === 'title' || this.mode === 'creating' || panelOpen);
+    this.overlay.root.classList.toggle('hidden', this.mode === 'title' || this.mode === 'creating' || panelOpen || this.dentroDeEspaco());
     this.overlay.update(this.gfx.camera, dt, views ? views[0] : undefined);
   }
 }
@@ -583,4 +598,6 @@ instalarPartes(Game, [
   RedePart,
   ChefesPart,
   PerfilPart,
+  Mapa31Part,
+  ConteudoPart,
 ]);

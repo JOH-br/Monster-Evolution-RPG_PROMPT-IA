@@ -8,6 +8,7 @@ import type { BiomaId } from '../world/regioes';
 
 export type MasmorraId = 'grutaMusgo' | 'cavernaCristal' | 'fornoAntigo' | 'cisternaBrejo' | 'fendaVentos' | 'observatorio';
 export const MASMORRA_IDS: readonly MasmorraId[] = ['grutaMusgo', 'cavernaCristal', 'fornoAntigo', 'cisternaBrejo', 'fendaVentos', 'observatorio'];
+export const isMasmorraId = (v: unknown): v is MasmorraId => typeof v === 'string' && (MASMORRA_IDS as readonly string[]).includes(v);
 
 export interface EntradaMasmorra {
   id: MasmorraId;

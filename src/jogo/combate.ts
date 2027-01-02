@@ -1,4 +1,5 @@
 import { wrapAngle } from '../core/math';
+import { biomaPai } from '../world/regioes';
 import { DIFFICULTY_MODS } from '../core/settings';
 import { ELEMENTS, STAT_LABEL, type StatId } from '../data/elements';
 import { ITEMS, RUNE_FAMILIES, runeId } from '../data/items';
@@ -151,7 +152,7 @@ export class CombatePart {
     const targets = this.combat.inCone(p.x, p.z, p.facing, range, INVESTIDA.arc);
     for (const w of targets) {
       const hit = rollHit(
-        meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h),
+        meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h) * this.multDanoConteudo(h, 'corpo'),
         w.defense,
         this.bossAdapt(w, 'investida'),
         critChance(stats) + (mods?.crit ?? 0),
@@ -189,7 +190,9 @@ export class CombatePart {
     const mods = h.mods;
     const level = s.monster.level;
     const physical = spell.uses === 'forca';
-    const base = physical ? meleePower(stats, level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h) : spellPower(stats, level) * (1 + (mods?.spell ?? 0));
+    const base =
+      (physical ? meleePower(stats, level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h) : spellPower(stats, level) * (1 + (mods?.spell ?? 0))) *
+      this.multDanoConteudo(h, physical ? 'corpo' : 'magia');
     const elBonus = spell.element ? (mods?.element[spell.element] ?? 0) : 0;
     const sky = spell.element ? (WEATHER[this.weather].element[spell.element] ?? 0) : 0;
     let mult = elementMultiplier(spell.element, CREATURES[w.species].element) * (1 + elBonus) * (1 + sky);
@@ -486,7 +489,7 @@ export class CombatePart {
     const wildEl = CREATURES[w.species].element;
     const mult = elementMultiplier(wildEl, speciesOf(m).element) * resistMult(monsterResists(m)[wildEl]) * this.damageTakenMult();
     // Lesma bodies are tougher (+defense from the base).
-    const def = stats.defesa * (1 + baseMods(m.base).defense + (h.mods?.defense ?? 0));
+    const def = stats.defesa * (1 + baseMods(m.base).defense + (h.mods?.defense ?? 0)) * this.multDefesaConteudo(h);
     const hit = rollHit(raw * (h.casco > 0 ? 0.5 : 1), def, mult, 0.05, this.hitRng);
     h.resting = false;
     emitirCombate({ tipo: 'golpeSofrido', alvo: h.index });
@@ -528,17 +531,17 @@ export class CombatePart {
     }
     // Phase 10: forge patterns and finished pieces.
     if (this.hitRng() < PATTERN_DROP) {
-      const pat = patternFor(s.gear, def.biome, this.hitRng);
+      const pat = patternFor(s.gear, biomaPai(def.biome), this.hitRng);
       if (pat && learnRecipe(s.gear, pat)) got.push(`molde: ${GEAR_BASES[pat].name}`);
     }
     if (this.hitRng() < GEAR_DROP && s.gear.bag.length < GEAR_BAG) {
-      const it = dropGear(s.gear, def.biome, w.level, this.hitRng);
+      const it = dropGear(s.gear, biomaPai(def.biome), w.level, this.hitRng);
       s.gear.bag.push(it);
       got.push(`${gearName(it)} (${RARITIES[it.rarity].name})`);
     }
     if (w.elite) got.push(...this.eliteLoot(s, species, w.level));
     if (!s.world.seen.includes(species)) s.world.seen.push(species);
-    this.questEvents({ type: 'kill', species, level: w.level, biome: def.biome }, h);
+    this.questEvents({ type: 'kill', species, level: w.level, biome: biomaPai(def.biome) }, h);
     this.audio.defeat();
     // XP first: level-up toasts then sit above the loot line instead of pushing it out.
     this.grantXp(h, xp);

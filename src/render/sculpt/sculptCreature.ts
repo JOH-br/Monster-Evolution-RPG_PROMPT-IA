@@ -39,6 +39,8 @@ import { FACES, FaceRig, type Expression, type Face } from './faceRig';
 import { frontSkin } from './recipes';
 import { faceGenomeOf, faceSignature } from './faceGenome';
 import { ClipRig } from './clipRig';
+import type { DetalhesVisuais } from '../../systems/aparencia';
+import { padraoParaPele, pecaDoAcessorio, posicaoDoEncaixe } from './acessorios';
 
 export { EXPRESSIONS, type Expression } from './faceRig';
 
@@ -107,6 +109,14 @@ export class SculptCreature {
   private genome: Genome | null = null;
   private key = '';
   private spec: SculptSpec | null = null;
+  /** Fase 36: padrão e acessórios escolhidos no editor de aparência (só o monstro do jogador). */
+  private aparencia: DetalhesVisuais | null = null;
+  private aparenciaKey = '';
+  private acessorios: THREE.Object3D[] = [];
+  /** Fase 37: abertura da boca pela fala (0 a 1), somada à expressão. Quem fala atualiza a cada sílaba. */
+  fala = 0;
+  /** A abertura de boca do último quadro (com a fala), para a depuração. */
+  private ultimaAbertura = 0;
   private detail: SculptDetail = 'alto';
   private shownDetail: SculptDetail = 'alto';
   private geo: THREE.BufferGeometry | null = null;
@@ -265,7 +275,7 @@ export class SculptCreature {
       expression: this.mood,
       emote: this.emoteId,
       lid: Math.max(this.faceState.lid, this.blink),
-      open: this.faceState.open,
+      open: this.ultimaAbertura,
       fall: this.fall,
       look: this.lookYaw,
       eyes: this.faceRig?.eyeCount ?? 0,
@@ -422,6 +432,7 @@ export class SculptCreature {
   dispose(): void {
     this.clear();
     this.limparEquipamento();
+    this.limparAcessorios();
     this.gearMat.dispose();
     this.clips.dispose();
   }
@@ -477,13 +488,23 @@ export class SculptCreature {
     const tint = new THREE.Color(ratio(accent.r, body.r), ratio(accent.g, body.g), ratio(accent.b, body.b))
       .lerp(new THREE.Color(1, 1, 1), 0.35)
       .multiplyScalar(0.8);
+    // Padrão do editor de aparência: troca a textura e pinta as marcas com a cor escolhida, na intensidade escolhida.
+    const ap = g ? this.aparencia?.padrao : null;
+    const pele = ap ? padraoParaPele(ap.id) : null;
+    const patId = pele ? pele.pattern : spec.pattern;
+    let patTint = spec.pattern === 'nenhum' ? new THREE.Color(0.94, 0.94, 0.99) : tint;
+    if (ap) {
+      const pc = new THREE.Color(ap.cor);
+      const k = ap.id === 'degrade' ? ap.intensidade * 0.5 : ap.intensidade;
+      patTint = new THREE.Color(ratio(pc.r, body.r), ratio(pc.g, body.g), ratio(pc.b, body.b)).lerp(new THREE.Color(1, 1, 1), 1 - k);
+    }
     this.skin = skinMaterial({
-      pattern: patternTexture(spec.pattern),
-      patternScale: spec.pattern === 'escamas' ? 1.0 : spec.pattern === 'pintas' ? 1.1 : 1.3,
-      patternTint: spec.pattern === 'nenhum' ? new THREE.Color(0.94, 0.94, 0.99) : tint,
+      pattern: patternTexture(patId),
+      patternScale: pele ? pele.scale : spec.pattern === 'escamas' ? 1.0 : spec.pattern === 'pintas' ? 1.1 : 1.3,
+      patternTint: patTint,
       // As escamas levam o relevo pintado na textura (canal B); o relevo pela normal serrilhava no sombreado.
       bump: 0,
-      mode: spec.pattern === 'listras' ? 1 : 0,
+      mode: pele ? pele.mode : spec.pattern === 'listras' ? 1 : 0,
       rim: this.aura !== null ? new THREE.Color(this.aura) : new THREE.Color(pal.core).lerp(new THREE.Color(0xffffff), 0.55),
       rimStrength: this.rimBase,
       glow: new THREE.Color(pal.core),
@@ -525,6 +546,54 @@ export class SculptCreature {
     this.buildFace(pal, stage, spec, g);
     this.buildRigs(spec);
     this.placeAnchors(spec);
+    this.buildAcessorios();
+  }
+
+  /** Fase 36: padrão e acessórios do editor de aparência (null = os de nascença). Refaz a pele só se o padrão mudou. */
+  setAparencia(det: DetalhesVisuais | null): void {
+    const vazio = !det || (!det.padrao && !det.acessorios.length);
+    const key = vazio ? '' : JSON.stringify({ p: det!.padrao, a: det!.acessorios });
+    if (key === this.aparenciaKey) return;
+    const padraoMudou = JSON.stringify(this.aparencia?.padrao ?? null) !== JSON.stringify(det?.padrao ?? null);
+    this.aparenciaKey = key;
+    this.aparencia = vazio ? null : det;
+    if (padraoMudou && this.genome) {
+      this.build(this.genome);
+      this.buildGear();
+    } else this.buildAcessorios();
+  }
+
+  /** Acessórios montados agora (para testes e depuração). */
+  get acessoriosMontados(): string[] {
+    return this.acessorios.map((o) => o.name);
+  }
+
+  /** Tira os acessórios e devolve as geometrias (cada peça cria as suas; os materiais são compartilhados). */
+  private limparAcessorios(): void {
+    for (const o of this.acessorios) {
+      o.removeFromParent();
+      o.traverse((c) => (c as THREE.Mesh).isMesh && (c as THREE.Mesh).geometry.dispose());
+    }
+    this.acessorios = [];
+  }
+
+  private buildAcessorios(): void {
+    this.limparAcessorios();
+    const spec = this.spec;
+    if (!spec || !this.genome || !this.aparencia) return;
+    const head = this.bones[spec.face.head];
+    const chest = this.boneOf('chest') ?? this.boneOf('hips') ?? this.bones[0];
+    const tails = this.byRole.get('tail') ?? [];
+    const tail = tails[tails.length - 1] ?? this.boneOf('hips') ?? this.bones[0];
+    const headR = spec.face.r;
+    const torsoR = spec.dims.torsoR;
+    for (const a of this.aparencia.acessorios) {
+      const naCabeca = a.encaixe === 'cabeca' || a.encaixe === 'rosto';
+      const peca = pecaDoAcessorio(a.id, a.cor, naCabeca ? headR : a.encaixe === 'cauda' ? torsoR * 0.6 : torsoR);
+      peca.position.set(...posicaoDoEncaixe(a.encaixe, headR, torsoR));
+      (naCabeca ? head : a.encaixe === 'cauda' ? tail : chest)?.add(peca);
+      this.acessorios.push(peca);
+    }
   }
 
   private loadDetail(g: Genome): void {
@@ -939,6 +1008,11 @@ export class SculptCreature {
       this.saccX = (Math.random() - 0.5) * 0.12;
       this.saccY = (Math.random() - 0.5) * 0.08;
     }
+    // Fala (fase 37): a sílaba abre a boca só neste quadro, sem mexer na expressão que continua por baixo.
+    // A abertura vale até o rosto ser posado (depois dos clipes) e volta ao valor da expressão logo em seguida.
+    const abertoBase = this.faceState.open;
+    if (this.fala > 0) this.faceState.open = Math.max(abertoBase, clamp(this.fala, 0, 1));
+    this.ultimaAbertura = this.faceState.open;
     if (jaw) jaw.rotation.set(this.faceState.open * (spec.face.beak ? 0.45 : 0.15) + this.folego * 0.1 * Math.max(0, ar), 0, 0);
 
     // Glow pulses when celebrating; red flash on hits.
@@ -999,6 +1073,7 @@ export class SculptCreature {
       const ol = this.clips.valor('olhos');
       this.poseFace(dt, ty - this.lookYaw + ol[0], tp - this.lookPitch + ol[1]);
     }
+    this.faceState.open = abertoBase;
 
     // Legs: foot IK on the ground plane (cheap swing when far). Runs after the clip, so the feet stay put.
     this.poseLegs(dt, move, far);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { aplicarAparencia } from '../systems/aparencia';
 import type { EmoteId } from '../render/sculpt/sculptCreature';
 import { ELEMENTS } from '../data/elements';
 import { BUFF_LABEL } from '../data/items';
@@ -65,7 +66,7 @@ export class HeroiPart {
     const tick = stepSurvival(m, env, dt, {
       affinity: effectiveAffinity(s),
       mods: toleranceMods(s),
-      restRegen: h.resting ? REST.regen : 1,
+      restRegen: h.resting ? REST.regen * this.bonusDescansoAqui(h) : 1,
       restDrain: h.resting ? REST.drain : 1,
     });
     if (this.settings.access.assist) {
@@ -82,7 +83,10 @@ export class HeroiPart {
     if (frozenSurvival) m.survival = frozenSurvival;
     const maxEnergy = maxEnergyFor(effectiveStats(s));
     const regen = Math.max(0.2, 1 + (h.mods?.energyRegen ?? 0));
-    s.energy = Math.min(maxEnergy, s.energy + ENERGY_REGEN * regen * (h.resting ? REST.energy : 1) * dt);
+    // Fase 36: comidas mudam a fome e a energia; o desafio da semana pode deixar a energia escassa.
+    const nec = this.necessidadesConteudo(h, s);
+    if (nec.fome !== 1 && m.survival.fome < hungerBefore) m.survival.fome = hungerBefore - (hungerBefore - m.survival.fome) * nec.fome;
+    s.energy = Math.min(maxEnergy, s.energy + ENERGY_REGEN * regen * nec.energia * (h.resting ? REST.energy : 1) * dt);
     for (const k of Object.keys(s.cooldowns)) {
       s.cooldowns[k] -= dt;
       if (s.cooldowns[k] <= 0) delete s.cooldowns[k];
@@ -223,16 +227,19 @@ export class HeroiPart {
     const still = isDown(h.downState);
     const bm = baseMods(s.monster.base);
     p.applyBase(bm);
+    this.efeitosNoCorpo(h, s);
     p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival) * bm.speed * Math.max(0.5, 1 + (h.mods?.speed ?? 0));
-    p.flightAllowed = this.podeVoar(h, s);
+    p.flightAllowed = this.podeVoar(h, s) && !this.dentroDeEspaco();
     p.flightCapacity = capacidadeFolego(effectiveStats(s).velocidade);
     const x0 = p.x;
     const z0 = p.z;
     const move = still
       ? { x: 0, y: 0, sprint: false, jump: false, fly: false }
       : { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump, fly: !!inp.fly };
-    p.subidaVento = subidaEmPonto(this.world, this.world.config.seed, p.x, p.z, s.clock);
-    p.update(simDt, move, h.rig.yaw, this.world, (x, z, r) => this.grid.resolve(x, z, r));
+    // Fase 31: dentro de um espaço, o chão e as paredes são os dele (e não há vento).
+    const chao = this.chaoDoHeroi(h);
+    p.subidaVento = chao === this.world ? subidaEmPonto(this.world, this.world.config.seed, p.x, p.z, s.clock) : 0;
+    p.update(simDt, move, h.rig.yaw, chao, this.colisaoDoHeroi(h));
     const metres = Math.hypot(p.x - x0, p.z - z0);
     if (h.resting && (metres > 0.02 || move.jump)) {
       h.resting = false;
@@ -255,7 +262,8 @@ export class HeroiPart {
   /** Camera, model pose and name tag of one player (downed players lie on their side). */
   poseHero(this: Game, h: Hero, animDt: number, dt: number): void {
     const p = h.body;
-    h.rig.update(dt, p.x, p.y, p.z, (x, z) => this.world.heightAt(x, z), this.world.waterLevel);
+    const chao = this.chaoDoHeroi(h);
+    h.rig.update(dt, p.x, p.y, p.z, (x, z) => chao.heightAt(x, z), chao.waterLevel);
     const cam = h === this.p1 ? this.gfx.camera : h.camera;
     if (cam) {
       cam.position.set(h.rig.position.x, h.rig.position.y, h.rig.position.z);
@@ -310,7 +318,10 @@ export class HeroiPart {
     const g = genomeOf(m);
     const id = h === this.p1 ? this.prof.palette : null;
     const pal = id ? COSMETIC_PALETTES[id]?.palette : undefined;
-    return pal ? { ...g, palette: { ...pal }, glow: pal.core } : g;
+    const base = pal ? { ...g, palette: { ...pal }, glow: pal.core } : g;
+    // Fase 36: as cores escolhidas no editor de aparência (só do monstro do próprio save).
+    const ap = h.session?.monster === m ? h.session.extras.aparencia : null;
+    return ap ? aplicarAparencia(base, ap) : base;
   }
 
   /** What the monster looks at: the locked wild, else the closest one that is close. */

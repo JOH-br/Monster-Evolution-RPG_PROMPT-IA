@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { circulosReservados } from '../world/reservas';
+import { colisoresDasEntradas } from '../render/mapa31Render';
 import { RIFT } from '../systems/endgame';
 import { defaultSettings } from '../core/settings';
 import { InputManager } from '../input/input';
@@ -47,7 +49,7 @@ import { BOARD, BOSS_ARENAS, TOTEM_IDS, TOTEMS, VILLAGE_IDS, VILLAGES } from '..
 import { abandonQuest, questTarget } from '../systems/quests';
 import { profileSummary, timeline } from '../systems/achievements';
 import { AchievementsScreen } from '../ui/achievementsScreen';
-import { biomaMigratorio, setorDe } from '../systems/ecologia';
+import { biomaMigratorioEm } from '../systems/ecologia';
 import { QuestHud } from '../ui/questHud';
 import { JournalScreen } from '../ui/journalScreen';
 import { MapScreen } from '../ui/mapScreen';
@@ -67,13 +69,17 @@ export class MontagemPart {
       ...BOSS_IDS.map((id) => ({ ...BOSS_ARENAS[id], r: 5 })),
       { ...DUEL_RING, r: DUEL_RING.r + 1.5 },
       { x: RIFT.x, z: RIFT.z, r: 7 },
+      // Fase 31: entradas de masmorra, Toca, arenas e ninhos (src/world/reservas.ts).
+      ...circulosReservados(),
     ];
     const props = generateProps(this.world).filter((pr) => !clear.some((c) => Math.hypot(pr.x - c.x, pr.z - c.z) < c.r));
     this.bushes = generateBushes(this.world);
     this.bushField = new BushField(this.bushes);
     this.veins = generateVeins(this.world);
     this.veinField = new VeinField(this.veins);
-    this.grid = new PropGrid([...props, ...this.villageColliders()]);
+    // Fase 31: os pilares das masmorras e o monte da Toca também barram o corpo.
+    const bocas = colisoresDasEntradas().map((c) => ({ kind: 'rocha' as const, x: c.x, y: 0, z: c.z, scale: 1, rotation: 0, radius: c.r }));
+    this.grid = new PropGrid([...props, ...this.villageColliders(), ...bocas]);
     this.streamer = new ChunkStreamer(this.world, this.grid, {
       loadRadius: loadRadiusFor(preset.viewDistance),
       propDetail: preset.propDetail,
@@ -110,7 +116,7 @@ export class MontagemPart {
         heightAt: (x, z) => this.world.heightAt(x, z),
         slopeAt: (x, z) => this.world.slopeAt(x, z),
         biomeAt: (x, z) => this.world.biomeAt(x, z),
-        spawnBiomeAt: (x, z) => biomaMigratorio(this.world.config.seed, this.world.climateAt(x, z), setorDe(x, z), this.session?.clock ?? 0),
+        spawnBiomeAt: (x, z) => biomaMigratorioEm(this.world, x, z, this.session?.clock ?? 0),
         waterLevel: this.world.waterLevel,
         limit: this.world.limit,
         resolve: (x, z, r) => this.grid.resolve(x, z, r),
@@ -190,6 +196,8 @@ export class MontagemPart {
         const data = importSave(text);
         if (!data) return false;
         writeSave(this.store, data, slot);
+        // Fase 38: os recordes que o save traz entram no placar do aparelho.
+        this.mesclarPlacarDoSave(data.session);
         this.refreshTitle();
         return true;
       },

@@ -3,7 +3,8 @@ import { randRange, type Rng } from '../core/rng';
 import type { SpellEffect } from '../data/spells';
 import { CREATURES, ELITE_AFFIXES, ELITE_MIN_LEVEL, type BossId, type CreatureId, type EliteAffix } from '../data/bosses';
 import { STATUS_IDS, STATUS_RULES, type StatusId } from '../data/statusRules';
-import { wildOfBiome } from '../data/wild';
+import { wildsOfBiome } from '../data/wild';
+import type { BiomaId } from '../world/regioes';
 import type { BiomeId } from '../world/biomes';
 import { SAFE_RADIUS, wildLevelAt, wildStats } from './combat';
 import { blindMiss, EFFECT_STATUS, expireStacks, landStatus, slowFactor, stackOf } from './status';
@@ -78,8 +79,8 @@ export interface WildGround {
 export interface SpawnGround extends WildGround {
   slopeAt(x: number, z: number): number;
   biomeAt(x: number, z: number): BiomeId;
-  /** Biome used to pick the species at spawn time; the border strips move with the day (fase 31). */
-  spawnBiomeAt?(x: number, z: number): BiomeId;
+  /** Biome used to pick the species at spawn time; the border strips move with the day (fase 31). Also the swamp and the plateau. */
+  spawnBiomeAt?(x: number, z: number): BiomaId;
 }
 
 export interface WildContext {
@@ -444,7 +445,9 @@ export function pickSpawnPoint(
 
 /** Species follow the biome; level follows the distance from the clearing. */
 export function spawnWildAt(id: number, ground: SpawnGround, x: number, z: number, safeX: number, safeZ: number, rng: Rng): WildState {
-  const def = wildOfBiome(ground.spawnBiomeAt ? ground.spawnBiomeAt(x, z) : ground.biomeAt(x, z));
+  // Fase 31: o pântano e o planalto têm duas espécies; o sorteio só gasta o gerador quando há escolha (a v3 não muda).
+  const opcoes = wildsOfBiome(ground.spawnBiomeAt ? ground.spawnBiomeAt(x, z) : ground.biomeAt(x, z));
+  const def = opcoes.length > 1 ? opcoes[Math.floor(rng() * opcoes.length) % opcoes.length] : opcoes[0];
   const level = wildLevelAt(Math.hypot(x - safeX, z - safeZ), rng);
   return createWild(id, def.id, level, x, z, rng);
 }

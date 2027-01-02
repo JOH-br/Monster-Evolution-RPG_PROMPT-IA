@@ -31,7 +31,9 @@ export function aplicarAparencia(g: Genome, ap: Aparencia | null): Genome {
     accent: c.detalhe ?? g.palette.accent,
     core: c.nucleo ?? g.palette.core,
   };
-  return { ...g, palette, glow: c.nucleo ?? g.glow };
+  const tint: Partial<Record<PartSlot, number>> = {};
+  for (const slot of PART_SLOTS) if (c[slot] !== undefined) tint[slot] = c[slot];
+  return { ...g, palette, glow: c.nucleo ?? g.glow, ...(Object.keys(tint).length ? { tint } : {}) };
 }
 
 export function detalhesVisuais(ap: Aparencia | null): DetalhesVisuais {

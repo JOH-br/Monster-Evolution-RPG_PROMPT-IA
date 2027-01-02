@@ -272,3 +272,111 @@ export const SOUND: Record<'acerto' | 'critico' | 'passo' | 'asas' | 'clique' | 
 export function soundForSkill(spell: { element: ElementId | null; kind: SpellKind }): SoundProfile {
   return spell.element ? ELEMENT_SOUNDS[spell.element] : ATTACK_SOUNDS[spell.kind];
 }
+
+// ---------- Combate 2.0 (fase 32): golpes, defesa e avisos ----------
+
+/** Sons dos eventos do Combate 2.0 (`src/systems/eventosCombate.ts`). Ligados pelo sistema de áudio do jogo. */
+export type Combate2Som =
+  | 'golpeLeve'
+  | 'golpePesado'
+  | 'aparoPerfeito'
+  | 'guarda'
+  | 'aparoNoVazio'
+  | 'esquivaPerfeita'
+  | 'contraGolpe'
+  | 'posturaQuebrada'
+  | 'avisoAparavel'
+  | 'avisoEsquivavel'
+  | 'avisoArea'
+  | 'reacao';
+
+export const COMBATE2_SOUND: Record<Combate2Som, SoundProfile> = {
+  // Golpe leve do combo: ar cortado curto e um estalo de couro.
+  golpeLeve: perfil(
+    'combate2:golpeLeve',
+    [ruido('highpass', 2600, 0.03, 0.16)],
+    [ruido('bandpass', 1300, 0.11, 0.14, { endFreq: 600, q: 1.4 })],
+    [ruido('lowpass', 600, 0.08, 0.05, { delay: 0.04 })],
+  ),
+  // Golpe pesado: arranque grave, corpo longo que desce e a música abaixa um instante.
+  golpePesado: perfil(
+    'combate2:golpePesado',
+    [ruido('bandpass', 900, 0.05, 0.22, { q: 1.2 })],
+    [tom('sawtooth', 120, 0.22, 0.1, { endFreq: 55 }), ruido('bandpass', 700, 0.24, 0.16, { endFreq: 250, q: 1.1 })],
+    [ruido('lowpass', 300, 0.25, 0.08, { delay: 0.08 })],
+    0.35,
+  ),
+  // Aparo perfeito: batida metálica com dois parciais fora da série (sino) e brilho que fica no ar.
+  aparoPerfeito: perfil(
+    'combate2:aparoPerfeito',
+    [ruido('highpass', 5000, 0.02, 0.32), tom('square', 1860, 0.03, 0.08)],
+    [tom('triangle', 1245, 0.45, 0.14, { endFreq: 1230 }), tom('sine', 2960, 0.35, 0.07)],
+    [tom('sine', 622, 0.7, 0.06, { delay: 0.03 }), ruido('highpass', 7000, 0.4, 0.03, { delay: 0.05 })],
+    0.4,
+  ),
+  // Guarda (aparo comum): pancada surda no escudo.
+  guarda: perfil(
+    'combate2:guarda',
+    [ruido('bandpass', 1500, 0.02, 0.22, { q: 1.5 })],
+    [tom('square', 180, 0.09, 0.1, { endFreq: 120 })],
+    [ruido('lowpass', 450, 0.12, 0.07)],
+  ),
+  // Aparar no vazio: um sopro curto e fraco (sem impacto).
+  aparoNoVazio: perfil(
+    'combate2:aparoNoVazio',
+    [ruido('highpass', 3000, 0.02, 0.06)],
+    [ruido('bandpass', 900, 0.12, 0.08, { endFreq: 500 })],
+    [ruido('lowpass', 400, 0.08, 0.03)],
+  ),
+  // Esquiva perfeita: rasante de ar que sobe e um brilho em quinta (o tempo desacelera).
+  esquivaPerfeita: perfil(
+    'combate2:esquivaPerfeita',
+    [ruido('highpass', 2200, 0.05, 0.14, { endFreq: 5000 })],
+    [ruido('bandpass', 600, 0.3, 0.16, { endFreq: 2400, q: 1.6 }), tom('sine', 880, 0.35, 0.06, { endFreq: 1320 })],
+    [tom('sine', 1760, 0.5, 0.04, { delay: 0.12 })],
+  ),
+  // Contra-golpe pronto: carga que sobe em dente de serra.
+  contraGolpe: perfil(
+    'combate2:contraGolpe',
+    [tom('triangle', 440, 0.03, 0.06)],
+    [tom('sawtooth', 220, 0.28, 0.07, { endFreq: 660 })],
+    [tom('triangle', 990, 0.25, 0.05, { delay: 0.2 })],
+  ),
+  // Postura quebrada: estalo seco e um corpo que racha.
+  posturaQuebrada: perfil(
+    'combate2:posturaQuebrada',
+    [ruido('bandpass', 2600, 0.03, 0.34, { q: 3 })],
+    [tom('square', 240, 0.16, 0.1, { endFreq: 80 }), ruido('bandpass', 1200, 0.18, 0.14, { endFreq: 400, q: 2 })],
+    [ruido('lowpass', 500, 0.3, 0.08, { delay: 0.05 })],
+    0.3,
+  ),
+  // Avisos de golpe inimigo: o som diz a defesa certa. Aparável = "ping" agudo claro.
+  avisoAparavel: perfil(
+    'combate2:avisoAparavel',
+    [tom('sine', 1568, 0.04, 0.1)],
+    [tom('triangle', 1568, 0.22, 0.09, { delay: 0.05 })],
+    [tom('sine', 2349, 0.18, 0.03, { delay: 0.06 })],
+  ),
+  // Esquivável = varredura que sobe (saia da frente).
+  avisoEsquivavel: perfil(
+    'combate2:avisoEsquivavel',
+    [ruido('highpass', 1800, 0.04, 0.08)],
+    [tom('triangle', 392, 0.3, 0.09, { endFreq: 1175 })],
+    [ruido('bandpass', 1500, 0.2, 0.05, { endFreq: 3000, delay: 0.15 })],
+  ),
+  // Área = ronco grave que cresce (saia do círculo).
+  avisoArea: perfil(
+    'combate2:avisoArea',
+    [ruido('lowpass', 250, 0.08, 0.14, { attack: 0.04 })],
+    [tom('sawtooth', 65, 0.45, 0.1, { endFreq: 82, attack: 0.1 })],
+    [ruido('lowpass', 180, 0.4, 0.08, { delay: 0.2 })],
+  ),
+  // Reação entre elementos: estouro que junta os dois timbres (o jogo toca também o de cada elemento).
+  reacao: perfil(
+    'combate2:reacao',
+    [ruido('bandpass', 1800, 0.04, 0.28, { q: 1.2 })],
+    [tom('triangle', 330, 0.3, 0.1, { endFreq: 990 }), tom('triangle', 495, 0.3, 0.07, { endFreq: 1485, delay: 0.03 })],
+    [ruido('highpass', 5000, 0.5, 0.05, { delay: 0.1 })],
+    0.3,
+  ),
+};

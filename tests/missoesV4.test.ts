@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_WORLD, WorldField } from '../src/world/worldField';
 import { QUESTS_HISTORIA } from '../src/data/historia';
 import { LUGAR_NOVO_IDS, LUGARES_NOVOS, QUESTS_V4 } from '../src/data/missoesV4';
 import { QUESTS_PESSOAIS, MORADOR_IDS } from '../src/data/moradores';
@@ -40,21 +41,37 @@ describe('fase 37: missões novas', () => {
     }
   });
 
-  it('as de biomas novos (6) esperam o lugar ser preenchido', () => {
+  it('as de biomas novos (6) esperam o lugar existir', () => {
     const lugares = QUESTS_V4.filter((q) => q.objective.type === 'lugarNovo');
     expect(lugares).toHaveLength(6);
     expect(new Set(lugares.map((q) => (q.objective as { lugar: string }).lugar))).toEqual(new Set(LUGAR_NOVO_IDS));
-    const s = novaSessao();
-    for (const q of lugares) {
-      prepararInicio(s, q);
-      expect(questBlock(s, q)).toMatch(/Lugar/);
-      expect(acceptQuest(s, q.id).ok).toBe(false);
-      // Aponta para o entregador enquanto o lugar não existe (a bússola nunca fica sem destino).
-      s.world.quests[q.id] = { id: q.id, state: 'ativa', progress: 0 };
-      expect(questTarget(s, q.id)).not.toBeNull();
-      delete s.world.quests[q.id];
+    const guardados = { ...LUGARES_NOVOS };
+    for (const id of LUGAR_NOVO_IDS) LUGARES_NOVOS[id] = null;
+    try {
+      const s = novaSessao();
+      for (const q of lugares) {
+        prepararInicio(s, q);
+        expect(questBlock(s, q)).toMatch(/Lugar/);
+        expect(acceptQuest(s, q.id).ok).toBe(false);
+        // Aponta para o entregador enquanto o lugar não existe (a bússola nunca fica sem destino).
+        s.world.quests[q.id] = { id: q.id, state: 'ativa', progress: 0 };
+        expect(questTarget(s, q.id)).not.toBeNull();
+        delete s.world.quests[q.id];
+      }
+    } finally {
+      Object.assign(LUGARES_NOVOS, guardados);
     }
-    for (const id of LUGAR_NOVO_IDS) expect(LUGARES_NOVOS[id]).toBeNull();
+  });
+
+  it('os lugares novos vêm do mapa da fase 31 e ficam no bioma certo', () => {
+    const world = new WorldField(DEFAULT_WORLD);
+    const bioma: Record<string, string> = { pantanoLuzes: 'pantano', pantanoRa: 'pantano', planaltoVento: 'planalto', planaltoPipas: 'planalto' };
+    for (const id of LUGAR_NOVO_IDS) {
+      const l = LUGARES_NOVOS[id];
+      expect(l, id).not.toBeNull();
+      expect(Math.abs(l!.x) < DEFAULT_WORLD.size / 2 && Math.abs(l!.z) < DEFAULT_WORLD.size / 2, id).toBe(true);
+      if (bioma[id]) expect(world.biomaAt(l!.x, l!.z), id).toBe(bioma[id]);
+    }
   });
 
   it('pedido pessoal sem os corações fica como dica (não pode aceitar)', () => {
@@ -80,7 +97,8 @@ describe('fase 37: cada missão nova começa e é entregue', () => {
         expect(r.ok, `${d.id}: ${r.message}`).toBe(true);
         expect(s.world.quests[d.id].state).toBe('entregue');
         expect(s.wallet).toBeGreaterThanOrEqual(wallet + d.rewards.brilhos);
-        for (const [npc, n] of Object.entries(d.rewards.afinidade ?? {})) expect(s.extras.afinidade[npc as keyof typeof NPCS]!.pontos, npc).toBeGreaterThanOrEqual(Math.min(100, n!));
+        for (const [npc, n] of Object.entries(d.rewards.afinidade ?? {}))
+          expect(s.extras.afinidade[npc as keyof typeof NPCS]!.pontos, npc).toBeGreaterThanOrEqual(Math.min(100, n!));
         if (d.rewards.receita) expect(s.extras.receitas).toContain(d.rewards.receita);
         if (d.choice) expect(s.world.choices[d.id]).toBe(pickDe(d));
       } finally {

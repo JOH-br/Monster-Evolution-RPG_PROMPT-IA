@@ -11,6 +11,7 @@ import { MemoriaFalsa } from './apoio/memoriaFalsa';
 import { BASE_IDS } from '../src/data/body';
 import { CORE_IDS } from '../src/data/cores';
 import { genomeOf, hatch } from '../src/systems/monster';
+import { ACESSORIOS } from '../src/data/aparencia';
 import { OLHOS_DE_RESERVA, texturasDeOlho } from '../src/render/sculpt/textures';
 import { GEOMETRIAS_DE_RESERVA, geometriasEmCache } from '../src/render/sculpt/sculptService';
 
@@ -97,6 +98,39 @@ describe('troca de modelo sem vazamento (renderer.info.memory volta ao mesmo val
       }
       cena.remove(c.root);
       c.dispose();
+    };
+    ciclo();
+    const depoisDoPrimeiro = mem.conta;
+    for (let n = 0; n < 4; n++) ciclo();
+    expect(mem.conta).toEqual(depoisDoPrimeiro);
+  }, 120000);
+
+  it('com aparência (acessórios e padrão) trocar o modelo e a aparência N vezes devolve tudo', async () => {
+    const { SculptCreature } = await import('../src/render/sculpt/sculptCreature');
+    const mem = new MemoriaFalsa();
+    const cena = new THREE.Scene();
+    const g = genomeOf(hatch(CORE_IDS[2], 6, 'bipede'));
+    const defs = Object.values(ACESSORIOS);
+    const ciclo = () => {
+      for (let i = 0; i < 3; i++) {
+        const c = new SculptCreature(g, { detail: 'medio' });
+        cena.add(c.root);
+        const acessorios = defs.slice(i, i + 3).map((d) => ({ encaixe: d.encaixe, id: d.id, cor: d.cor }));
+        c.setAparencia({ partes: {}, padrao: null, acessorios });
+        for (let k = 0; k < 3; k++) {
+          c.animate(FRAME, POSE);
+          mem.desenhar(cena);
+        }
+        // Troca só a aparência: as peças antigas saem da placa.
+        c.setAparencia({ partes: {}, padrao: null, acessorios: acessorios.slice(0, 1) });
+        for (let k = 0; k < 3; k++) {
+          c.animate(FRAME, POSE);
+          mem.desenhar(cena);
+        }
+        expect(c.acessoriosMontados.length).toBe(1);
+        cena.remove(c.root);
+        c.dispose();
+      }
     };
     ciclo();
     const depoisDoPrimeiro = mem.conta;
