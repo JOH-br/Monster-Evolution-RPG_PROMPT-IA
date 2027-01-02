@@ -23,9 +23,33 @@ export interface Clip {
   readonly eventos: readonly ClipEvent[];
   /** Pose em um tempo já dentro do clipe (0 ≤ t ≤ duracao). */
   readonly pose: (t: number) => Pose;
+  /** Fusão de entrada própria (s). Sem ela vale a do Crossfader (0,2 s). Um tranco entra mais rápido que um passeio. */
+  readonly fusao?: number;
+  /** Expressão que o rosto faz durante o clipe (nome de `FACES`), se o clipe pedir uma. */
+  readonly rosto?: string;
 }
 
 export const POSE_VAZIA: Pose = {};
+
+/**
+ * Canais de giro do corpo inteiro: uma volta (2π) é igual a nenhuma. Ao congelar a pose de partida de uma fusão,
+ * estes ângulos voltam para (−π, π], senão a fusão de 2π para 0 desfaria a volta ao contrário.
+ */
+export const CANAIS_GIRO: ReadonlySet<string> = new Set(['giro']);
+
+const envolver = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** A mesma pose, com os canais de giro em (−π, π]. */
+export function envolverGiros(p: Pose): Pose {
+  let out: Record<string, Vec3> | null = null;
+  for (const j of CANAIS_GIRO) {
+    const v = p[j];
+    if (!v) continue;
+    out ??= { ...p };
+    out[j] = [envolver(v[0]), envolver(v[1]), envolver(v[2])];
+  }
+  return out ?? p;
+}
 
 export const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
 
@@ -110,11 +134,19 @@ export class Crossfader {
   private tempo = 0;
   private partida: Pose | null = null;
   private restante = 0;
+  private fusaoAtual: number;
 
   constructor(
     private readonly clipes: Readonly<Record<string, Clip>>,
     readonly fusao = 0.2,
-  ) {}
+  ) {
+    this.fusaoAtual = fusao;
+  }
+
+  /** O clipe que está tocando (ou null). */
+  get clipe(): Clip | null {
+    return this.clip;
+  }
 
   /** Nome do clipe que está tocando (ou null). */
   get atual(): string | null {
@@ -128,7 +160,7 @@ export class Crossfader {
 
   /** Progresso da fusão, de 0 (começou) a 1 (terminou ou não há fusão). */
   get progresso(): number {
-    return this.partida ? 1 - this.restante / this.fusao : 1;
+    return this.partida ? 1 - this.restante / this.fusaoAtual : 1;
   }
 
   /** Um clipe que não está em loop chegou ao fim. */
@@ -138,16 +170,19 @@ export class Crossfader {
 
   /**
    * Passa a tocar `nome`. Se já está tocando e `reiniciar` é falso, não faz nada.
-   * Devolve false se o nome não existe ou se nada mudou.
+   * Devolve false se o nome não existe ou se nada mudou. `inicio` (s) começa o clipe no meio: um ciclo de passada
+   * entra na fase em que as pernas já estão. `fusao` troca a duração da fusão só desta vez (0 = sem fusão).
    */
-  tocar(nome: string, reiniciar = false): boolean {
+  tocar(nome: string, reiniciar = false, inicio = 0, fusao?: number): boolean {
     const novo = this.clipes[nome];
     if (!novo) return false;
     if (this.clip?.nome === nome && !reiniciar) return false;
-    this.partida = this.clip ? this.pose() : null;
-    this.restante = this.partida ? this.fusao : 0;
+    // Fusão 0: troca seca (quadro parado da galeria, troca de motor).
+    this.partida = this.clip && fusao !== 0 ? envolverGiros(this.pose()) : null;
+    this.fusaoAtual = Math.max(1e-3, fusao ?? novo.fusao ?? this.fusao);
+    this.restante = this.partida ? this.fusaoAtual : 0;
     this.clip = novo;
-    this.tempo = 0;
+    this.tempo = Math.max(0, inicio);
     return true;
   }
 
