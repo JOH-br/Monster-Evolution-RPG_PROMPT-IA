@@ -371,3 +371,72 @@ describe('balance: guardians again with the Combat 2.0 light chain and elemental
     if (process.env.MER_MEDIR) console.log('combate2', rates.join(' | '));
   }, 240_000);
 });
+
+// Fase 32 (integração): o começo do jogo. O monstro novo (nível 1, sem nada) contra o primeiro Rasteiro (nível 1),
+// com a corrente leve e a ativa mais forte, como no jogo. `defende` é a fração das mordidas aparadas ou esquivadas.
+function primeiraLuta(seed: number, defende: number): { venceu: boolean; segundos: number } {
+  const rng = mulberry32(seed);
+  const m = hatch('rubro', seed, 'bipede');
+  const w = createWild(1, 'rasteiro', 1, 0, 3, rng);
+  const spell = SPELLS[topElements(m.affinity, 1)[0]];
+  const stats = m.stats;
+  const wildEl = CREATURES.rasteiro.element;
+  const myResist = resistMult(monsterResists(m)[wildEl]);
+  const wResist = wildResists('rasteiro');
+  const ctx: WildContext = { px: 0, pz: 0, playerTargetable: true, safeX: 1e4, safeZ: 1e4, dt: DT, rng };
+  const corrente = ['L', 'LL', 'LLL'].map((c) => passoDe(c)!);
+  let elo = 0;
+  let energy = maxEnergyFor(stats);
+  let spellCd = 0;
+  let meleeCd = 0;
+  let hp = m.maxHp;
+  for (let i = 0; i < LIMIT_S / DT; i++) {
+    energy = Math.min(maxEnergyFor(stats), energy + ENERGY_REGEN * DT);
+    spellCd = Math.max(0, spellCd - DT);
+    meleeCd = Math.max(0, meleeCd - DT);
+    if (spellCd <= 0 && energy >= spell.cost) {
+      energy -= spell.cost;
+      spellCd = spell.cooldown;
+      const mult = elementMultiplier(spell.element, wildEl) * resistMult(wResist[spell.element!]);
+      damageWild(w, rollHit(spellPower(stats, 1) * spell.power, w.defense, mult, critChance(stats), rng).amount, {
+        effect: spell.effect,
+        power: spell.power * 20,
+      });
+    } else if (meleeCd <= 0) {
+      const pc = corrente[elo];
+      elo = (elo + 1) % corrente.length;
+      meleeCd = duracao(pc) / 1000;
+      damageWild(w, rollHit(meleePower(stats, 1) * pc.dano, w.defense, 1, critChance(stats), rng).amount, {});
+    }
+    const st = stepWild(w, ctx, flatGround);
+    if (st.bite !== undefined && rng() >= defende)
+      hp -= rollHit(st.bite, stats.defesa, elementMultiplier(wildEl, SPECIES[m.speciesId].element) * myResist, 0.05, rng).amount;
+    if (w.mode === 'morto') return { venceu: true, segundos: i * DT };
+    if (hp <= 0) return { venceu: false, segundos: i * DT };
+  }
+  return { venceu: false, segundos: LIMIT_S };
+}
+
+describe('balance: the first fight of a new player (level 1 against the first Rasteiro)', () => {
+  const medir = (defende: number) => {
+    const rs = Array.from({ length: 1000 }, (_, i) => primeiraLuta(20270401 + i * 7919, defende));
+    const tempos = rs
+      .filter((r) => r.venceu)
+      .map((r) => r.segundos)
+      .sort((a, b) => a - b);
+    return { taxa: rs.filter((r) => r.venceu).length / rs.length, mediana: tempos[tempos.length >> 1] };
+  };
+
+  it('trading blows without defending wins most (60%+), and the fight is short (median under 6 s)', () => {
+    const r = medir(0);
+    if (process.env.MER_MEDIR) console.log('primeira luta, sem defesa', JSON.stringify(r));
+    expect(r.taxa).toBeGreaterThanOrEqual(0.6);
+    expect(r.mediana).toBeLessThan(6);
+  });
+
+  it('parrying or dodging a quarter of the bites wins three in four (75%+)', () => {
+    const r = medir(0.25);
+    if (process.env.MER_MEDIR) console.log('primeira luta, 25% defendidas', JSON.stringify(r));
+    expect(r.taxa).toBeGreaterThanOrEqual(0.75);
+  });
+});

@@ -5,7 +5,7 @@ import type { InputDevice } from '../input/prompts';
  * First-time tips (phase 20). Each one shows once per device profile, when its moment
  * comes, and names the right keys for the device in use: `{acao}` marks a key cap.
  */
-export type TipId = 'mover' | 'camera' | 'falar' | 'selvagem' | 'esquivar' | 'fome' | 'sede' | 'noite' | 'frio' | 'nivel' | 'mapa' | 'emote';
+export type TipId = 'mover' | 'camera' | 'falar' | 'selvagem' | 'aparar' | 'esquivar' | 'fome' | 'sede' | 'noite' | 'frio' | 'nivel' | 'mapa' | 'emote';
 
 export interface TipContext {
   /** Seconds played this session. */
@@ -58,6 +58,14 @@ export const TIPS: readonly Tip[] = [
     title: 'Selvagem por perto',
     text: () => 'Ataque com {atacar} e use as ativas com {magia1}{magia2}. {travarAlvo} trava a câmera no alvo.',
     when: (c) => c.wildNear,
+  },
+  // Fase 32 (integração): a primeira vez que um selvagem vem para cima, antes da primeira mordida. Com o aparo, o
+  // jogador novo vence quase todas as primeiras lutas; sem ele, a troca de golpes pura é um risco (de propósito).
+  {
+    id: 'aparar',
+    title: 'Aparar',
+    text: () => 'Quando o selvagem se encolher para o bote, apare com {aparar} na hora da mordida: o golpe volta para ele. Ou saia com {esquivar}.',
+    when: (c) => c.engaged,
   },
   {
     id: 'esquivar',

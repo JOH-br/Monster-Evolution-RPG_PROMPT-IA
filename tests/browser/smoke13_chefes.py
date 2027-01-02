@@ -37,6 +37,11 @@ def boss_wild(page):
     s = st(page)
     return next((w for w in s["wilds"] if w["boss"]), None)
 
+def end_of_roar(page, timeout=6000):
+    # O rugido dura 1,6 s do relógio do MUNDO: com a máquina ocupada (quadros acima de 50 ms), o mundo anda mais devagar
+    # que o relógio de parede e um sleep fixo erra. Espera a barra sair de "imune".
+    page.wait_for_function("!document.querySelector('.boss-bar.immune')", timeout=timeout)
+
 def toasts(page):
     return page.inner_text(".toasts") if page.locator(".toasts").count() else ""
 
@@ -123,7 +128,7 @@ with sync_playwright() as p:
     page.evaluate(f"window.__mer.hitWild({bw['id']}, 50)"); time.sleep(0.2)
     check("immune during the roar", boss_wild(page)["hp"] == hp_before, (hp_before, boss_wild(page)["hp"]))
     check("phase toast", "fase 2" in toasts(page), toasts(page)[:160])
-    time.sleep(1.8)
+    end_of_roar(page)
     page.evaluate(f"window.__mer.hitWild({bw['id']}, 100)"); time.sleep(0.2)
     low = boss_wild(page)["hp"]
     check("hurt again after the roar", low < hp_before, (hp_before, low))
@@ -151,7 +156,8 @@ with sync_playwright() as p:
     bw = boss_wild(page)
     pts_before = st(page)["monster"]["skills"]["bonus"]
     bag_before = len(st(page)["gear"]["bag"])
-    page.evaluate(f"window.__mer.hitWild({bw['id']}, {int(bw['hp'] - bw['maxHp'] * 0.45)})"); time.sleep(1.9)
+    page.evaluate(f"window.__mer.hitWild({bw['id']}, {int(bw['hp'] - bw['maxHp'] * 0.45)})"); time.sleep(0.4)
+    end_of_roar(page)
     page.evaluate(f"window.__mer.hitWild({bw['id']}, 999999)"); time.sleep(0.6)
     s = st(page)
     check("victory: fight over", s["boss"] is None)

@@ -3,7 +3,7 @@ import { randRange, type Rng } from '../core/rng';
 import { ELEMENT_IDS, type Affinity, type ElementId, type StatId, type Stats } from '../data/elements';
 import type { ItemId } from '../data/items';
 import { SPELLS, type SpellDef } from '../data/spells';
-import { WILD_GROWTH, WILD_TUNING, type WildSpeciesDef } from '../data/wild';
+import { WILD_COMECO, WILD_GROWTH, WILD_TUNING, type WildSpeciesDef } from '../data/wild';
 import { maxHpFor, type MonsterState } from './monster';
 
 // ---------- Elements ----------
@@ -95,13 +95,13 @@ export interface WildStats {
   defense: number;
 }
 
-/** Vida, mordida e defesa de um selvagem no nível (dureza e crescimento da fase 32, em data/wild). */
+/** Vida, mordida e defesa de um selvagem no nível (dureza, crescimento e começo gentil da fase 32, em data/wild). */
 export function wildStats(def: WildSpeciesDef, level: number): WildStats {
   const g = level - 1;
   const t = WILD_TUNING[def.id] ?? { hp: 1, attack: 1 };
   return {
     maxHp: Math.round(def.hp * t.hp * (1 + g * WILD_GROWTH.hp)),
-    attack: def.attack * t.attack * (1 + g * WILD_GROWTH.attack),
+    attack: def.attack * t.attack * (1 + g * WILD_GROWTH.attack) * (WILD_COMECO[g] ?? 1),
     defense: def.defense + g * WILD_GROWTH.defense,
   };
 }
