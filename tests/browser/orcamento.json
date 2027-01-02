@@ -1,0 +1,15 @@
+{
+  "sobre": "Fase 35: limites por cena na qualidade Média (smoke26_orcamento.py). Medida de 2027-01-01 com GPU + margem de 25% (memória JS: 40%). Para remedir: python -I tests/browser/smoke26_orcamento.py <url> <saida> --medir. Subir um limite pede justificativa no commit.",
+  "medida_base": {
+    "clareira": { "calls": 443, "triangles": 327018, "geometries": 457, "textures": 50, "memoryMB": 55.6 },
+    "aldeia": { "calls": 576, "triangles": 340514, "geometries": 557, "textures": 50, "memoryMB": 57.9 },
+    "oito_selvagens": { "calls": 522, "triangles": 398214, "geometries": 697, "textures": 65, "memoryMB": 62.4 },
+    "chefe": { "calls": 483, "triangles": 297266, "geometries": 630, "textures": 67, "memoryMB": 55.6 }
+  },
+  "cenas": {
+    "clareira": { "calls": 555, "triangles": 409000, "geometries": 575, "textures": 65, "memoryMB": 80 },
+    "aldeia": { "calls": 720, "triangles": 426000, "geometries": 700, "textures": 65, "memoryMB": 85 },
+    "oito_selvagens": { "calls": 655, "triangles": 498000, "geometries": 875, "textures": 85, "memoryMB": 90 },
+    "chefe": { "calls": 605, "triangles": 372000, "geometries": 790, "textures": 85, "memoryMB": 80 }
+  }
+}
