@@ -309,7 +309,8 @@ export class CenaChefeNovo {
   private readonly borda: THREE.Mesh;
   readonly nevoa: THREE.Group;
   readonly escudo: THREE.Mesh;
-  private nevoaDesde = 0;
+  // Começa "há muito tempo sem névoa": com 0, a névoa aparecia inteira nos primeiros 400 ms de toda luta (fade de saída).
+  private nevoaDesde = -1e9;
   private nevoaAntes = false;
 
   constructor(
