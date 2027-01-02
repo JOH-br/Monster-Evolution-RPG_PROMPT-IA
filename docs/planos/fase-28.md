@@ -58,6 +58,7 @@ Nenhuma dependência nova. Nenhuma imagem, textura ou som de fora: o atlas de sp
 ### 3.2 Brilho (regra da fase 15)
 
 - Só **magia** ultrapassa o limiar do bloom (cor × `glow.boost`). Cada efeito tem `brilha` nos dados; aparar, guarda, postura, poeira, lama e fumaça têm `brilha: false` e cor limitada a 1 (teste).
+- Realce das formas de magia: cor × (1 + (boost − 1) × 0,5) e depois corte no canal mais forte: 1,3 para anéis, cortes, fitas e lascas; 0,95 para formas cheias (esfera, pilar, disco), que só brilham onde se somam a outra camada. Sem o corte, a bolha de luz e o escudo da Lumiara viravam uma mancha branca e perdiam o matiz (visto nas capturas). Partículas de magia: cor × 0,7 (o boost delas é o do jogo, no shader).
 - O bloom da Média **não muda**: mesmos três passes, mesmo buffer. As ondas de calor entram só na Alta (`ondasDeCalor` no preset), num passe próprio que só roda quando há fonte de calor na tela.
 
 ### 3.3 Reações (15)
@@ -125,7 +126,7 @@ O ruído é de valor (hash) no próprio shader; nenhuma textura.
 
 ### 4.2 Partículas com flipbook gerado por código (`src/render/fx/atlas.ts`, `particles.ts`)
 
-O atlas (8 × 4 quadros de 32 px) é desenhado por código no começo: brilho, faísca em estrela, fumaça (4 quadros), chama (4 quadros), gota, lasca, pena, estrela. Cada partícula leva `vida` (0..1), `sprite` e `cresce` como atributos; o shader escolhe o quadro pela vida (flipbook), gira o sprite pela semente e cresce a fumaça. A simulação continua na CPU até a medida da seção 7 mostrar que ela pesa; a decisão está registrada lá.
+O atlas (4 × 4 quadros de 64 px, 14 usados) é desenhado por código no começo: brilho, faísca em estrela, fumaça (4 quadros), chama (4 quadros), gota, lasca, pena, estrela. Cada partícula leva `vida` (0..1), `sprite` e `cresce` como atributos; o shader escolhe o quadro pela vida (flipbook), gira o sprite pela semente e cresce a fumaça. A simulação continua na CPU até a medida da seção 7 mostrar que ela pesa; a decisão está registrada lá.
 
 ### 4.3 Fitas (`src/render/fx/fitas.ts`)
 
@@ -142,6 +143,10 @@ Uma camada HTML por cima do canvas: vinheta azulada da câmera lenta e clarão c
 ### 4.6 Ondas de calor (`src/render/gameRenderer.ts`)
 
 Passe de pós-processamento com ruído que desloca a imagem dentro de até 4 círculos projetados (labareda, brasa, fase de chefe). Só no preset Alta e só quando há fonte viva; na Média o `EffectComposer` nem ganha o passe.
+
+### 4.7 Aquecimento dos shaders
+
+Uma malha sentinela vazia (0 vértices) no grupo dos efeitos recebe o `onBeforeRender` do three a cada quadro: dali o motor pega a câmera (lado padrão do corte) e, no primeiro quadro, compila todos os seus programas com `renderer.compile` duas vezes (direto na tela e dentro de um alvo HalfFloat, a versão que o bloom usa) e depois `compileAsync`. Um `SkinnedMesh` mínimo com o material de fantasma entra na compilação para o shader dos fantasmas também ficar pronto.
 
 ## 5. Critérios de aceite
 
@@ -163,8 +168,80 @@ Meus:
 
 ## 6. API de integração
 
-Ver seção 8 no fim deste arquivo (preenchida na entrega).
+Tudo o que o jogo precisa está em `Effects` (`src/render/effects.ts`, a fachada que o `CombatScene` já cria) e no `MotorDeEfeitos` dela (`effects.motor`). Nenhuma chamada antiga mudou de assinatura (`ring`, `burst`, `preparo`, `impacto`, `particles`, `group`, `update`); as novas são opcionais.
+
+### 6.1 Por quadro
+
+```ts
+effects.update(dtJogo, dtReal);            // dtJogo já com a câmera lenta (escalaTempo); dtReal para a tela e os fantasmas
+gfx.setCalor(effects.motor.calor, tempo);  // ondas de calor: só fazem algo no preset Alta
+```
+
+Hoje o `CombatScene.update` chama `effects.update(step)`; sem o segundo argumento, `dtReal = dtJogo` (a vinheta da câmera lenta anda mais devagar, nada quebra).
+
+### 6.2 Qualidade e acessibilidade
+
+```ts
+effects.motor.setQualidade('baixa' | 'media' | 'alta');   // orçamento da seção 3.5 (formas, fumaça, fantasmas)
+effects.motor.setReduzirMovimento(settings.reduzirMovimento); // sem vinheta, clarão ≤ 0,25, um fantasma
+effects.motor.boost = glow.boost;                          // a fachada já copia a cada update
+```
+
+Sem essas chamadas, a fachada deduz a qualidade pela capacidade de partículas (≤ 300 Baixa, ≤ 800 Média, senão Alta) e o "Reduzir movimento" pela densidade de partículas (< 1), sem mexer no jogo.
+
+### 6.3 Habilidades (preparo, impacto, fim)
+
+No `SculptCreature.onClipEvent` (ou com `AgendaDeHabilidade` quando não há modelo):
+
+```ts
+const v = visualDeHabilidade(spell);
+if (ev.nome === 'preparo') effects.preparo(v, x, y, z, yaw, ancora);
+if (ev.nome === 'impacto') effects.impacto(v, x, y, z, yaw, ancora); // agenda o fim sozinho (fim − impacto)
+```
+
+`y` é o peito (pés + 0,8). `yaw` vira o corte do golpe para a frente do monstro (sem ele, o corte fica de frente para a câmera). `ancora` (opcional) é `(out) => boolean` com os pés e a altura de quem faz: a fita da investida segue o corpo. Não chame a fase `fim` à mão depois de `impacto` (sairia duas vezes); `habilidade(v, 'fim', ...)` existe para quem usa só a agenda.
+
+Fase 27 (ARTE): os clipes novos só precisam manter, em cada ramo, os eventos `preparo` e `impacto` (qualquer evento chamado `impacto` serve).
+
+### 6.4 Combate 2.0, reações, avisos e chefes
+
+```ts
+const desligar = effects.motor.ligarCombate2({
+  posicao(ref, out) { /* pés (y = chão), altura; false se não existe */ },
+  chefe: (id) => refDoChefeNaCena(id),
+  modelo: (ref) => raizDoModelo(ref),       // fantasmas da esquiva (o motor prepara os clones do herói 0 sozinho)
+  yaw: (ref) => yawDe(ref),
+  alvoDoAviso: (origem) => heroiMaisPerto(origem),
+  chao: (x, z) => world.heightAt(x, z),
+  reflexos: (id) => reflexosVivosDaLumiara(),
+});
+```
+
+Depois disso, todo evento publicado com `emitirCombate2` é desenhado: `aparoPerfeito`, `guarda`, `esquivaPerfeita`, `cameraLenta`, `contraGolpe`, `posturaQuebrada`, `marcaElemental`, `reacao`, `aviso`, `chefe` (14 ações), `golpe`/`golpeAtivo` e `papel`. Chaves sustentadas (névoa, voo, escudo, espelhos, contragolpe, postura) acabam com a ação que as encerra, com o prazo do evento, quando o dono some da cena ou quando o último reflexo quebra. Chamadas diretas também existem: `reacao(id, x, chao, z, raio)`, `aviso(defesa, golpe, origem, alvo, ms)`, `esquivaPerfeita(modelo, x, chao, z, ancora)`, `chefe(id, acao, x, chao, z, ancora)`, `efeito(EfeitoFx, x, chao, z)`.
+
+### 6.5 Projéteis
+
+`CombatScene` já usa: `motor.projetil(cor, brilha)` devolve um id; `moverProjetil(id, x, y, z)` a cada quadro; `soltarProjetil(id)` no fim. Núcleo, halo e fita saem do pool (antes: malha, material e `Trail` por projétil).
+
+### 6.6 Passos para o orquestrador
+
+1. Em `src/jogo/*` (onde o `CombatScene` e o `GameRenderer` vivem depois da fase 35): chamar `ligarCombate2` uma vez com o localizador acima; passar `dtReal` no `effects.update`; chamar `gfx.setCalor(effects.motor.calor, t)` no quadro.
+2. Nas opções: `setQualidade` quando o preset muda e `setReduzirMovimento` quando a opção muda.
+3. No `onClipEvent` dos clipes de habilidade: passar `yaw` e `ancora` para `preparo` e `impacto`.
+4. README e CONTRATO (não editados por mim): fase 28 entregue; página `efeitos.html` (entrada extra do Vite) com o catálogo de todos os efeitos; smoke `tests/browser/smoke28_efeitos.py`.
 
 ## 7. Medidas e decisões de desempenho
 
-Preenchido na entrega.
+Notebook com placa integrada (Intel Iris Xe, ANGLE D3D11), Chrome sem janela com GPU, 1280×720, página `efeitos.html`, cena "8 selvagens em volta" (herói, 8 selvagens, um chefe novo), tempestade de efeitos ligada (um efeito a cada 0,12 s e uma reação num selvagem a cada dois, por 8 s, depois de 1,5 s de aquecimento). Números do `smoke28_efeitos.py`:
+
+| Preset | FPS mediano | Pior segundo | Pior quadro | Chamadas sem efeito → pico | Passes |
+| --- | --- | --- | --- | --- | --- |
+| Média (bloom) | MEDIA_MED | MEDIA_MIN | MEDIA_PIOR ms | MEDIA_CHAM | render, bloom, saída |
+| Baixa | BAIXA_MED | BAIXA_MIN | BAIXA_PIOR ms | BAIXA_CHAM | nenhum |
+| Alta | — | — | — | — | render, bloom, calor, saída |
+
+- Os efeitos custam **no máximo 7 formas + 2 nuvens de partículas + 1 geometria de fitas** em chamadas de desenho (mais as malhas dos fantasmas vivos), seja 1 efeito ou 150. Na Média o pico ficou ~22 chamadas acima da cena parada.
+- Programas de shader: 44, iguais do começo ao fim. O aquecimento (seção 4.7) compila tudo no primeiro quadro, também na versão que desenha dentro do bloom (alvo HalfFloat, saída linear), e prepara os clones dos fantasmas a cada 2 s fora da hora da esquiva. Antes disso o primeiro efeito de cada primitiva travava o quadro 0,7 a 1,5 s e a primeira esquiva 0,2 s.
+- Simulação das partículas: continua na CPU. Com 150 efeitos vivos a mediana não saiu de 60 FPS na placa integrada; passar para a GPU não compensaria o trabalho agora.
+- Recursos estáveis: numa nova volta por todo o catálogo, programas, geometrias, texturas e materiais do motor não mudam (smoke). Os chefes da página ficam de fora dessa conta: trocar o modelo do chefe esculpe um monstro novo e o `SculptCreature.dispose()` deixa ~4 texturas e 1 a 3 geometrias para trás a cada troca (medido na página: 4 ciclos pelos 4 chefes, texturas 46 → 50 → 54 → 58). Isso é da escultura (fase 25/26), não dos efeitos; anotado para quem cuida dela.
+- Capturas: `smoke28_efeitos.py` grava as fotos dos efeitos principais e da tempestade na pasta de saída.

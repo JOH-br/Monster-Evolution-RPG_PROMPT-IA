@@ -472,3 +472,18 @@ dessas cenas passar do limite de `tests/browser/orcamento.json` (medida + 25%; m
 
 - [x] `game.ts` com menos de 1500 linhas (~580); smokes 07 a 26 e a conferência do build publicado: 21/21 (702 verificações).
 - [x] `window.__mer` ausente no build publicado (conferido no navegador e no pacote).
+
+## Fase 28: animação de habilidades e efeitos visuais (EFEITOS)
+
+Página de teste: `efeitos.html` (entrada extra do Vite; `?q=baixa|media|alta`, `?fundo=clareira|pantano|masmorra`, `?bloom=0|1`, `?reduzir=1`). Cada botão dispara um efeito; "Tempestade" solta um efeito a cada 0,12 s em volta de 8 selvagens. Smoke: `tests/browser/smoke28_efeitos.py` (com GPU mede FPS e chamadas; sem GPU o FPS vira informação). Medidas e API no `docs/planos/fase-28.md`, seções 6 e 7.
+
+- [ ] Cada magia (6 elementos × golpe, investida, área, projétil, buff): o preparo converge no ponto de saída, o impacto sai no quadro em que o golpe acerta (não no comando) e o fim se dissolve; a cor do elemento se reconhece, sem mancha branca.
+- [ ] Habilidades sem elemento (ramos de corpo): estalo e poeira sem brilho (não acendem o bloom).
+- [ ] As 15 reações: cada uma se reconhece sem ler o texto (vapor sobe, lama fica no chão pelo tempo do campo, tempestade com raio, cristal com lascas, eclipse que implode...).
+- [ ] Aparar perfeito: faísca e anel entre os dois; guarda: estalo menor, sem brilho.
+- [ ] Esquiva perfeita: três fantasmas do monstro, fita e vinheta azulada na câmera lenta. Com "Reduzir movimento": sem vinheta, um fantasma só, clarão fraco.
+- [ ] Postura quebrada: cacos e estrelas girando sobre a cabeça pelo tempo da quebra.
+- [ ] Aviso do chefe: aparável (anel dourado que fecha no alvo), esquivável (vermelho, setas; em linha vira faixa do chefe até o alvo), área (laranja com listras) e o lampejo sobre a cabeça do chefe.
+- [ ] Chefes novos: névoa da Brumagoa (some quando ela aparece), voo e pouso do Altaneiro, guarda quebrada e fúria do Grilhão, escudo em hexágonos e espelhos da Lumiara (cada pilar some quando o reflexo quebra).
+- [ ] Média: 60 FPS com os 8 selvagens e a tempestade; Baixa nunca abaixo de 30.
+- [ ] Alta: ondas de calor perto de labareda, brasa e fúria; na Média não aparecem.
