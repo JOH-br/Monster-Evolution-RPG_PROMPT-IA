@@ -115,6 +115,7 @@ with sync_playwright() as p:
     # No estado "salto" ainda vale o impulso do pulo (8,5 m/s); o limite de 3 m/s é do voo.
     vys = [a["vy"] for a in am if a["estado"] == "voo"]
     check("voando, a subida nunca passa de 3 m/s", vys and max(vys) <= 3.001, round(max(vys or [0]), 3))
+    check("pose: subindo, o modelo toca o clipe de voar (asas batendo)", any(a["clipe"] == "voar" for a in voando), sorted({a["clipe"] for a in am}))
     pg.screenshot(path=str(OUT / "jogo_decolou.png"))
     no_chao()
 
@@ -139,6 +140,7 @@ with sync_playwright() as p:
           (round(min(fora_combate or [0]), 2), round(max(fora_combate or [0]), 2)))
     check("HUD: a barra de fôlego ganha o selo da corrente", any(a["hudFolego"]["corrente"] for a in na), fim_c["hudFolego"])
     check("toque: na corrente o botão mostra o selo", any(a["toque"]["corrente"] for a in na), fim_c["toque"])
+    check("pose: planando na corrente, o modelo toca o clipe de planar (asas abertas)", fim_c["clipe"] == "planar", fim_c["clipe"])
     pg.screenshot(path=str(OUT / "jogo_corrente_teto.png"))
 
     # 4) Lá em cima: um selvagem no chão caça o monstro (em combate), e o golpe não o alcança.

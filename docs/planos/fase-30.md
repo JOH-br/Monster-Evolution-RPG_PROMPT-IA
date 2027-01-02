@@ -214,7 +214,7 @@ Os passos 1 a 7 da seção 8 estão ligados no jogo de verdade:
 4. **Câmera de voo** (mesmo sistema, que roda depois de `poseHero`): distância, ângulo e taxa vertical no `CameraRig`; campo de visão e rolagem na câmera de cada jogador da tela (J1 e convidados), sem campo extra nem rolagem com "Reduzir movimento". Saindo do mundo, tudo volta ao normal.
 5. **Golpe de cima** (`src/jogo/combate.ts`, `melee`, uma linha): a mais de 3 m do chão a Investida não acha alvo e sai no ar.
 6. **HUD e toque**: selo da corrente na barra de fôlego (`game.ts`, 4.º argumento de `setFolego`) e `touch.setVoo` a cada quadro.
-7. **Pose**: `poseHero` passa `voo: poseDeVoo(...)` ao modelo (asas batendo ou abertas); o sistema inclina o modelo na curva (até 0,35 rad).
+7. **Pose**: `poseHero` passa `voo: poseDeVoo(...)` ao modelo (asas batendo ou abertas); o sistema inclina o modelo na curva (até 0,35 rad). Com os clipes da fase 27, `clipeDeLocomocao` escolhe dois clipes novos de `src/data/clipes.ts`: "voar" (um ciclo por batida de 0,42 s, os braços acompanham as asas) e "planar" (braços abertos e corpo deitado); o "noAr" fica para o pulo comum e o "cair" continua no desmaio. As molas das asas somam por cima dos clipes.
 
 Com o mapa da fase 31: dentro de um espaço (masmorra, casa, Toca) não se voa e o aviso é "Sem voo em lugar fechado."; lá dentro não há corrente (as coordenadas são locais). E o pouso suave ficou robusto em aparelho lento: se um passo longo já toca o chão, toca na velocidade do arremate (achado pelo smoke no jogo sem GPU, com passos de 0,25 s).
 
@@ -222,4 +222,4 @@ Também no sistema: as colunas de ar dos pilares em volta do J1 (uma chamada de 
 
 Ganchos de teste (`window.__mer`, só no build de teste): `corpo({base, costas})` troca o corpo pelo caminho da mutação, `voo()` mostra o estado do voo (fôlego, corrente, motivo, câmera, toque, HUD, sistemas) e `pilares(r)` lista os pilares de vento carregados em volta.
 
-Smoke no jogo: `tests/browser/smoke30_voo_jogo.py` (48 verificações): jogo novo, sem asas não voa, ganha asas, decola no planalto, sobe na corrente de um pilar até o teto, em combate a corrente gasta, o golpe não alcança o selvagem lá embaixo, pousa suave, e não voa em luta de chefe, na Toca (lugar fechado) nem na Fenda. O smoke da página virou `smoke30_voo.py` (o 27 é do conteúdo).
+Smoke no jogo: `tests/browser/smoke30_voo_jogo.py` (50 verificações): jogo novo, sem asas não voa, ganha asas, decola no planalto, sobe na corrente de um pilar até o teto, em combate a corrente gasta, o golpe não alcança o selvagem lá embaixo, pousa suave, e não voa em luta de chefe, na Toca (lugar fechado) nem na Fenda. O smoke da página virou `smoke30_voo.py` (o 27 é do conteúdo).

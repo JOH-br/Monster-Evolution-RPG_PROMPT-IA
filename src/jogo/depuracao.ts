@@ -373,6 +373,7 @@ export class DepuracaoPart {
       fenda: !!this.rift,
       camera: { distanciaExtra: h.rig.distanciaExtra, pitchExtra: h.rig.pitchExtra, fov: this.gfx.camera.fov },
       inclinacao: h.model.root.rotation.z,
+      clipe: h.model.clipeAtual,
       ventoDoVoo: h.ventoDoVoo,
       toque: jump ? { rotulo: jump.querySelector('.tc-rotulo')?.textContent ?? '', voo: jump.classList.contains('tc-voo'), corrente: jump.classList.contains('tc-corrente') } : null,
       hudFolego: barra ? { visivel: !barra.classList.contains('hidden'), corrente: barra.classList.contains('na-corrente') } : null,

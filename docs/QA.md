@@ -525,7 +525,7 @@ Automáticos (passam):
 - [x] Câmera: afasta até 4 m e abre o campo de visão até 8° com a velocidade; com "Reduzir movimento", campo de visão e inclinação zerados.
 - [x] Toque: segurar o botão Pular decola; o botão mostra Voar/Subir e o anel de fôlego.
 
-Integração no jogo de verdade (smoke `tests/browser/smoke30_voo_jogo.py`, 48 verificações, build de teste), conferido no jogo:
+Integração no jogo de verdade (smoke `tests/browser/smoke30_voo_jogo.py`, 50 verificações, build de teste), conferido no jogo:
 
 - [x] Jogo novo, monstro sem asas no Planalto dos Ventos: o voo não é permitido, segurar o pulo só pula e a barra de fôlego fica escondida.
 - [x] Asas entram pelo caminho da mutação (modelo, escala e barra de ações refeitos): a barra de fôlego aparece e segurar o pulo decola (salto, decolagem, voo); voando, a subida não passa de 3 m/s e o fôlego cai.
@@ -535,6 +535,7 @@ Integração no jogo de verdade (smoke `tests/browser/smoke30_voo_jogo.py`, 48 v
 - [x] Saindo da coluna, plana até o chão e o pouso é suave (sem o baque do pulo); no chão o fôlego enche de novo; o modelo inclina no máximo 0,35 rad; o vento do voo para o som fica entre 0 e 1.
 - [x] Luta de chefe (Guardião do Vale): voo proibido com o aviso "Sem voo em luta de chefe." e segurar o pulo não decola; no fim da luta o voo volta.
 - [x] Fenda 1: voo proibido com o aviso "Sem voo na Fenda." e segurar o pulo não decola.
+- [x] Pose (clipes da fase 27): subindo, o modelo toca o clipe "voar" (braços no ritmo das asas); planando, o clipe "planar" (braços abertos); no pulo comum continua o "noAr".
 - [x] O sistema de voo (`src/jogo/sistemas/voo.ts`) fica ligado o começo ao fim, sem erro na página.
 - [x] Dentro da Toca (lugar fechado da fase 31): voo proibido com o aviso "Sem voo em lugar fechado." e segurar o pulo não decola; saindo, o voo volta.
 
