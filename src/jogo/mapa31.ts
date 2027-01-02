@@ -164,8 +164,8 @@ export class Mapa31Part {
       const carga = e.masmorra?.estado.carga;
       return { name: carga ? `${e.nome} · carga de ${ELEMENTS[carga].name}` : e.nome, uiColor: '#c9a46a' };
     }
-    const b = BIOMAS[this.world.biomaAt(x, z)];
-    return { name: b.name, uiColor: b.uiColor };
+    const id = this.world.biomaAt(x, z);
+    return { name: nomeDoBioma(id), uiColor: BIOMAS[id].uiColor };
   }
 
   /** Multiplica a cura do descanso: na Toca, pelo conforto dela. */
@@ -438,6 +438,7 @@ export class Mapa31Part {
       spawnPausado: this.combat.spawnPaused,
       camera: { pitch: h.rig.pitch, distance: h.rig.distance },
     };
+    this.espacoAtual = { tipo: en.tipo, id: en.id };
     this.gfx.setInterior(true);
     // Sem selvagens do lado de fora mordendo através da parede.
     this.combat.spawnPaused = true;
@@ -468,6 +469,7 @@ export class Mapa31Part {
     const e = st?.espaco;
     if (!st || !e) return;
     st.espaco = null;
+    this.espacoAtual = null;
     this.gfx.scene.remove(e.grupo);
     if (e.masmorra) e.masmorra.view.dispose();
     else liberarGrupo(e.grupo);
@@ -679,7 +681,9 @@ export class Mapa31Part {
         const s = jogo.p1.session;
         const mm = e?.masmorra;
         return {
-          dentro: e ? { tipo: e.tipo, id: e.id } : null,
+          // O campo público que o som lê (jogo.espacoAtual), não o estado interno.
+          dentro: jogo.espacoAtual ? { ...jogo.espacoAtual } : null,
+          dentroInterno: e ? { tipo: e.tipo, id: e.id } : null,
           hud: jogo.lugarDoHud(jogo.p1.body.x, jogo.p1.body.z).name,
           bioma: jogo.world.biomaAt(jogo.p1.body.x, jogo.p1.body.z),
           nevoa: jogo.gfx.nevoaAgora,

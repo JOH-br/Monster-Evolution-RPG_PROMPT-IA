@@ -272,6 +272,8 @@ export class Game {
   readonly moodTracker = new MoodTracker();
   /** Fase 31: espaços internos, eventos e portas (criado pelo sistema mundo31). */
   mapa31: EstadoMapa31 | null = null;
+  /** Fase 31: o espaço onde o jogador está (masmorra, casa ou Toca); null no mundo aberto. O som lê daqui. */
+  espacoAtual: { tipo: 'masmorra' | 'casa' | 'toca'; id: string } | null = null;
   /** Fase 35: os sistemas ligados ao jogo (src/jogo/sistemas). */
   readonly sistemas = new ListaDeSistemas<Game>(criarSistemas());
   openMenu: Screen | null = null;
