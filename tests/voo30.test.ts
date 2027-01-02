@@ -376,6 +376,29 @@ describe('pouso suave', () => {
       expect(p.landed).toBe(false);
     }
   });
+
+  it('num passo longo (aparelho lento, 0,25 s), o passo que toca o chão toca no arremate', () => {
+    const semFolego = { ...vooInicial(0), estado: 'planando' as const };
+    const comFolego = { ...vooInicial(3), estado: 'planando' as const };
+    // Desce de várias alturas em passos de 0,25 s: a velocidade do passo que chega ao chão é a do arremate.
+    for (const [v, minimo] of [
+      [semFolego, FLIGHT.arremateSemFolego],
+      [comFolego, FLIGHT.arremate],
+    ] as const) {
+      for (const inicio of [0.3, 0.9, 1.19, 1.6, 2.5, 4]) {
+        let altura = inicio;
+        let vz = 0;
+        for (let i = 0; i < 40 && altura > 0; i++) {
+          vz = passoVoo(v, ar(false, altura), 0.25, 4).vz!;
+          altura += vz * 0.25;
+        }
+        expect(altura).toBeLessThanOrEqual(0);
+        expect(vz).toBeGreaterThanOrEqual(-minimo - 1e-9);
+      }
+    }
+    // Longe do chão a regra não muda.
+    expect(passoVoo(semFolego, ar(false, 3), 0.25, 4).vz).toBe(-FLIGHT.quedaSemFolego);
+  });
 });
 
 describe('eventos de voo (som, efeitos e HUD)', () => {

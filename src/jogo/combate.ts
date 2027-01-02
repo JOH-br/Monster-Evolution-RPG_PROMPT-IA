@@ -1,4 +1,5 @@
 import { wrapAngle } from '../core/math';
+import { biomaPai } from '../world/regioes';
 import { DIFFICULTY_MODS } from '../core/settings';
 import { ELEMENTS, STAT_LABEL, type StatId } from '../data/elements';
 import { ITEMS, RUNE_FAMILIES, runeId } from '../data/items';
@@ -531,17 +532,17 @@ export class CombatePart {
     }
     // Phase 10: forge patterns and finished pieces.
     if (this.hitRng() < PATTERN_DROP) {
-      const pat = patternFor(s.gear, def.biome, this.hitRng);
+      const pat = patternFor(s.gear, biomaPai(def.biome), this.hitRng);
       if (pat && learnRecipe(s.gear, pat)) got.push(`molde: ${GEAR_BASES[pat].name}`);
     }
     if (this.hitRng() < GEAR_DROP && s.gear.bag.length < GEAR_BAG) {
-      const it = dropGear(s.gear, def.biome, w.level, this.hitRng);
+      const it = dropGear(s.gear, biomaPai(def.biome), w.level, this.hitRng);
       s.gear.bag.push(it);
       got.push(`${gearName(it)} (${RARITIES[it.rarity].name})`);
     }
     if (w.elite) got.push(...this.eliteLoot(s, species, w.level));
     if (!s.world.seen.includes(species)) s.world.seen.push(species);
-    this.questEvents({ type: 'kill', species, level: w.level, biome: def.biome }, h);
+    this.questEvents({ type: 'kill', species, level: w.level, biome: biomaPai(def.biome) }, h);
     this.audio.defeat();
     // XP first: level-up toasts then sit above the loot line instead of pushing it out.
     this.grantXp(h, xp);

@@ -202,6 +202,8 @@ export function passoVoo(v: VooEstado, e: VooEntrada, dt: number, capacidade: nu
       vz = -(minimo + (-vz - minimo) * t);
     }
   }
+  // Passo longo (aparelho lento): se este passo já toca o chão, toca no arremate, não mais rápido.
+  if (vz < 0 && e.altura + vz * dt <= 0) vz = Math.max(vz, -(folego > 0 ? FLIGHT.arremate : FLIGHT.arremateSemFolego));
 
   if (subindo && vz > 0 && Math.floor(tempo / FLIGHT.batida) > Math.floor(tempoAntes / FLIGHT.batida)) eventos.push('batida');
 

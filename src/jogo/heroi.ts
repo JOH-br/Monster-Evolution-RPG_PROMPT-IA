@@ -73,7 +73,7 @@ export class HeroiPart {
     const tick = stepSurvival(m, env, dt, {
       affinity: effectiveAffinity(s),
       mods: toleranceMods(s),
-      restRegen: h.resting ? REST.regen : 1,
+      restRegen: h.resting ? REST.regen * this.bonusDescansoAqui(h) : 1,
       restDrain: h.resting ? REST.drain : 1,
     });
     if (this.settings.access.assist) {
@@ -238,9 +238,14 @@ export class HeroiPart {
    * Corrente e ameaça em volta do corpo (fase 30), antes do passo: a subida da coluna do pilar de vento
    * mais perto e se há selvagem caçando por perto (aí a corrente ainda sobe, mas gasta fôlego).
    */
-  arEmVolta(this: Game, h: Hero, s: Session): void {
+  arEmVolta(this: Game, h: Hero, s: Session, aoArLivre = true): void {
     const p = h.body;
     p.emCombate = threatCount(this.combat.wilds, [p]) > 0;
+    // Dentro de um espaço (masmorra, casa, Toca) as coordenadas são locais: não há pilar nem corrente.
+    if (!aoArLivre) {
+      p.correnteSubida = 0;
+      return;
+    }
     const pilares = this.grid.perto(p.x, p.z, RAIO_BUSCA_CORRENTE, PILARES_PERTO);
     let temPilar = false;
     for (const q of pilares) if (q.kind === 'pilarVento') temPilar = true;
@@ -269,15 +274,22 @@ export class HeroiPart {
     this.efeitosNoCorpo(h, s);
     p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival) * bm.speed * Math.max(0.5, 1 + (h.mods?.speed ?? 0));
     p.flightAllowed = this.podeVoar(h, s);
+    // Fase 31: dentro de um espaço (masmorra, casa, Toca) não se voa; o aviso diz por quê.
+    if (p.flightAllowed && this.dentroDeEspaco()) {
+      p.flightAllowed = false;
+      h.vooMotivo = 'Sem voo em lugar fechado.';
+    }
     p.flightCapacity = capacidadeFolego(effectiveStats(s).velocidade);
     const x0 = p.x;
     const z0 = p.z;
     const move = still
       ? { x: 0, y: 0, sprint: false, jump: false, fly: false }
       : { x: inp.moveX, y: inp.moveY, sprint: inp.sprint, jump: inp.jump, fly: !!inp.fly };
-    p.subidaVento = subidaEmPonto(this.world, this.world.config.seed, p.x, p.z, s.clock);
-    this.arEmVolta(h, s);
-    p.update(simDt, move, h.rig.yaw, this.world, (x, z, r) => this.grid.resolve(x, z, r));
+    // Fase 31: dentro de um espaço, o chão e as paredes são os dele (e não há vento).
+    const chao = this.chaoDoHeroi(h);
+    p.subidaVento = chao === this.world ? subidaEmPonto(this.world, this.world.config.seed, p.x, p.z, s.clock) : 0;
+    this.arEmVolta(h, s, chao === this.world);
+    p.update(simDt, move, h.rig.yaw, chao, this.colisaoDoHeroi(h));
     const metres = Math.hypot(p.x - x0, p.z - z0);
     if (h.resting && (metres > 0.02 || move.jump)) {
       h.resting = false;
@@ -300,7 +312,8 @@ export class HeroiPart {
   /** Camera, model pose and name tag of one player (downed players lie on their side). */
   poseHero(this: Game, h: Hero, animDt: number, dt: number): void {
     const p = h.body;
-    h.rig.update(dt, p.x, p.y, p.z, (x, z) => this.world.heightAt(x, z), this.world.waterLevel);
+    const chao = this.chaoDoHeroi(h);
+    h.rig.update(dt, p.x, p.y, p.z, (x, z) => chao.heightAt(x, z), chao.waterLevel);
     const cam = h === this.p1 ? this.gfx.camera : h.camera;
     if (cam) {
       cam.position.set(h.rig.position.x, h.rig.position.y, h.rig.position.z);
