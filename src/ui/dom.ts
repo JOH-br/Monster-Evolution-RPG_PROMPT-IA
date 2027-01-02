@@ -11,6 +11,21 @@ type AttrValue = string | number | boolean | null | undefined | ((e: Event) => v
 type Vivo = { no: WeakRef<Text>; chave: string } | { el: WeakRef<Element>; attr: string; chave: string } | { no: WeakRef<Text>; f: () => string };
 const vivos = new Set<Vivo>();
 
+/**
+ * Telas redesenhadas criam textos vivos novos o tempo todo; os nós descartados só saem da lista numa
+ * varredura. Ela roda quando a lista dobra de tamanho desde a última (custo amortizado constante).
+ */
+let limiteDaLista = 1024;
+function guardar(v: Vivo): void {
+  vivos.add(v);
+  if (vivos.size < limiteDaLista) return;
+  for (const x of vivos) if (!('no' in x ? x.no.deref() : x.el.deref())) vivos.delete(x);
+  limiteDaLista = Math.max(1024, vivos.size * 2);
+}
+
+/** Tamanho da lista de textos vivos (teste de vazamento). */
+export const totalDeTextosVivos = (): number => vivos.size;
+
 aoTrocarIdioma(() => {
   for (const v of vivos) {
     if ('no' in v) {
@@ -28,7 +43,7 @@ aoTrocarIdioma(() => {
 /** Um nó de texto que acompanha o idioma. */
 export function textoVivo(chave: string): Text {
   const n = document.createTextNode(t(chave));
-  vivos.add({ no: new WeakRef(n), chave });
+  guardar({ no: new WeakRef(n), chave });
   return n;
 }
 
@@ -38,14 +53,14 @@ export function textoVivo(chave: string): Text {
  */
 export function textoDe(f: () => string): Text {
   const n = document.createTextNode(f());
-  vivos.add({ no: new WeakRef(n), f });
+  guardar({ no: new WeakRef(n), f });
   return n;
 }
 
 /** Um atributo que acompanha o idioma. */
 export function atributoVivo(node: Element, attr: string, chave: string): void {
   node.setAttribute(attr, t(chave));
-  vivos.add({ el: new WeakRef(node), attr, chave });
+  guardar({ el: new WeakRef(node), attr, chave });
 }
 
 /** Troca o texto de um elemento por um texto vivo (ou um texto fixo, se não for marca). */
