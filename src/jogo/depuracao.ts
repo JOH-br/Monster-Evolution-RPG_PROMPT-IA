@@ -1,0 +1,475 @@
+import { glow } from '../render/effects';
+import { canStartNgPlus, riftUnlocked } from '../systems/endgame';
+import type { EmoteId } from '../render/sculpt/sculptCreature';
+import { isItemId } from '../data/items';
+import { type ActionId } from '../input/bindings';
+import { addItem } from '../systems/inventory';
+import { type MonsterState } from '../systems/monster';
+import { BOSS_IDS } from '../data/bosses';
+import { type GuestSource } from '../ui/coopScreen';
+import { dayOf } from '../systems/training';
+import { serviceStats } from '../render/sculpt/sculptService';
+import { exportSave, readSave, type SlotId } from '../systems/save';
+import { VILLAGE_IDS, type VillageId } from '../data/places';
+import { abandonQuest, exploredShare, goalOf, questDef, type QuestEvent } from '../systems/quests';
+import { VILLAGE_BUILDS } from '../data/villageLife';
+import { hourOf, isNight, type WeatherId } from '../systems/worldtime';
+import { clockAtHour } from './comum';
+import type { Game } from '../game';
+import { instalarPartes } from './partes';
+
+/** O jogo com os ganchos de depuração instalados. */
+export type G = Game & DepuracaoPart;
+
+/** Ganchos de depuração (testes automáticos). Só entram no build de teste: veja installDebugApi. */
+export class DepuracaoPart {
+  debugState(this: G): Record<string, unknown> {
+    const h = this.p1;
+    const p = h.body;
+    const s = h.session;
+    return {
+      mode: this.mode,
+      slot: h.slot,
+      model: { ...h.model.debugInfo(), emoteBar: this.emoteBar.open, gear: h.model.gearCount, service: serviceStats() },
+      ui: {
+        input: this.inputDevice,
+        hud: this.settings.ui.hud,
+        calm: document.documentElement.dataset.calm ?? null,
+        tip: this.tipBox.current?.id ?? null,
+        tipsSeen: [...this.tipsSeen],
+      },
+      villagers: [...this.npcCreatures.entries()].map(([id, c]) => ({ id, tris: c.debugInfo().tris, bones: c.debugInfo().bones })),
+      pipoModel: { tris: this.pipoModel.debugInfo().tris, bones: this.pipoModel.debugInfo().bones },
+      npcSpots: Object.fromEntries(
+        [...this.npcSpot.entries()].map(([id, n]) => [id, { x: +n.x.toFixed(2), z: +n.z.toFixed(2), act: n.act, walking: n.walking }]),
+      ),
+      profile: {
+        unlocked: Object.keys(this.prof.unlocked).length,
+        counters: { ...this.prof.counters },
+        sets: { ...this.prof.sets },
+        title: this.prof.title,
+        frame: this.prof.frame,
+        palette: this.prof.palette,
+        emotes: this.unlockedEmotes(),
+      },
+      village: s
+        ? {
+            builds: JSON.parse(JSON.stringify(s.world.builds)),
+            defended: [...s.world.defended],
+            choices: { ...s.world.choices },
+            upgrades: [...this.upgrades.keys()],
+            wave: this.wave ? { village: this.wave.village, n: this.wave.n, alive: this.waveAlive().length, pause: this.wave.pause } : null,
+            marks: Object.fromEntries([...this.npcMarks.entries()].filter(([, m]) => m.textContent).map(([id, m]) => [id, m.textContent])),
+            boardMarks: Object.fromEntries([...this.boardMarks.entries()].map(([id, m]) => [id, m.textContent])),
+          }
+        : null,
+      sandbox: this.sandbox,
+      cheats: { ...this.cheats },
+      perf: {
+        quality: this.settings.graphics.quality,
+        bloom: this.gfx.bloom,
+        glow: glow.boost,
+        particles: this.combat.effects.particles.count,
+        props: { ...this.propField.counts },
+        fps: this.fps.value,
+        ...this.gfx.stats,
+      },
+      music: { mood: this.moodTracker.mood, ambience: this.audio.ambienceKey, combat: this.audio.combatOn },
+      shake: this.p1.shake,
+      photo: { open: this.openMenu === this.photoMode, filter: this.photoMode.filter, last: this.lastPicture },
+      endgame: s
+        ? {
+            ng: s.world.ng,
+            rift: { ...s.world.rift },
+            unlocked: riftUnlocked(s),
+            canNg: canStartNgPlus(s),
+            portal: this.riftModel.visible,
+            levelBonus: this.combat.levelBonus,
+            run: this.rift ? { tier: this.rift.plan.tier, wave: this.rift.wave, left: this.rift.left, ids: [...this.rift.ids] } : null,
+          }
+        : null,
+      player: { x: p.x, y: p.y, z: p.z, inWater: p.inWater, grounded: p.grounded, walkSpeed: p.walkSpeed },
+      camera: { yaw: h.rig.yaw, pitch: h.rig.pitch, distance: h.rig.distance },
+      biome: this.world.biomeAt(p.x, p.z),
+      temperature: this.world.temperatureAt(p.x, p.z),
+      monster: s ? structuredClone(s.monster) : null,
+      body: {
+        base: this.p1.model.currentGenome?.base ?? null,
+        waterWalk: this.p1.body.waterWalk,
+        maxSlope: this.p1.body.maxSlope,
+        sprint: this.p1.body.sprintMultiplier,
+      },
+      session: s ? structuredClone({ ...s, monster: undefined }) : null,
+      wilds: this.combat.wilds.map((w) => ({
+        id: w.id,
+        species: w.species,
+        level: w.level,
+        x: w.x,
+        z: w.z,
+        hp: w.hp,
+        maxHp: w.maxHp,
+        mode: w.mode,
+        elite: w.elite ? [...w.elite] : null,
+        boss: w.boss,
+        attack: w.attack,
+        defense: w.defense,
+      })),
+      boss: this.fight
+        ? {
+            id: this.fight.boss,
+            wildId: this.fight.wildId,
+            phase: this.fight.phase,
+            wins: this.fight.wins,
+            telegraphs: this.fight.telegraphs.map((t) => ({ attack: t.attack, kind: t.kind, x: t.x, z: t.z, r: t.r, t: t.t })),
+            hazards: this.fight.hazards.map((z) => ({ kind: z.kind, x: z.x, z: z.z, r: z.r })),
+            fx: this.bossFx.count,
+            bar: !this.bossBar.root.classList.contains('hidden'),
+            music: this.audio.inBattle,
+          }
+        : null,
+      spells: h.spells.filter((sp) => sp).map((sp) => sp!.element),
+      actives: h.spells.map((sp) => sp?.id ?? null),
+      combat: { dodgeCd: h.dodgeCd, invuln: h.invuln, lock: h.lock?.id ?? null, casco: h.casco, aura: h.aura, dashing: h.body.dashing },
+      training: this.training?.debug() ?? null,
+      gear: s
+        ? {
+            equipped: Object.fromEntries(
+              Object.entries(s.gear.equipped).map(([k, v]) => [k, v ? { uid: v.uid, base: v.base, rarity: v.rarity, sockets: v.sockets } : null]),
+            ),
+            bag: s.gear.bag.map((v) => ({ uid: v.uid, base: v.base, rarity: v.rarity, sockets: v.sockets })),
+            recipes: [...s.gear.recipes],
+            meshes: h.model.gearCount,
+            mods: { crit: h.mods?.crit ?? 0, defense: h.mods?.defense ?? 0, lifesteal: h.mods?.lifesteal ?? 0 },
+          }
+        : null,
+      world: s
+        ? {
+            quests: structuredClone(s.world.quests),
+            tracked: s.world.tracked,
+            rep: { ...s.world.rep },
+            totems: [...s.world.totems],
+            villages: [...s.world.villages],
+            achievements: [...s.world.achievements],
+            seen: [...s.world.seen],
+            explored: exploredShare(s.world),
+            escort: s.world.escort ? { ...s.world.escort } : null,
+            hour: hourOf(s.clock),
+            day: dayOf(s.clock),
+            weather: this.weather,
+            night: isNight(s.clock),
+            aggroMult: this.combat.aggroMult,
+            markers: this.questHud.markerCount(),
+            pipoVisible: this.pipo.visible,
+            weatherFx: this.weatherFx.points.visible,
+            litTotems: [...this.totems.values()].filter((t) => t.isLit).length,
+            bossWins: { ...s.world.bossWins },
+            mutations: [...s.world.mutations],
+            elites: s.world.stats.elites,
+            bosses: [...s.world.stats.bosses],
+          }
+        : null,
+      coop: {
+        players: this.players.map((x) => ({
+          index: x.index,
+          name: x.monster!.name,
+          level: x.monster!.level,
+          x: x.body.x,
+          z: x.body.z,
+          hp: x.monster!.hp,
+          maxHp: x.monster!.maxHp,
+          down: x.downState.down,
+          revive: x.downState.revive,
+          pad: x.pad,
+          saves: x.saves,
+          slot: x.slot,
+          spells: x.spells.filter(Boolean).length,
+          wallet: x.session!.wallet,
+          kills: Object.values(x.session!.kills).reduce((a, n) => a + (n ?? 0), 0),
+          bossWins: { ...x.session!.world.bossWins },
+          clock: x.session!.clock,
+          invuln: x.invuln,
+        })),
+        split: this.splitKey,
+        duel: this.duel
+          ? { players: [...this.duel.players], hp: [...this.duel.hp], max: [...this.duel.max], countdown: this.duel.countdown, winner: this.duel.winner }
+          : null,
+        heroTargets: this.combat.heroTargets?.length ?? 0,
+      },
+      net: this.net
+        ? {
+            role: 'remoto',
+            joined: this.net.joined,
+            index: this.net.index,
+            others: [...this.net.others.keys()],
+            boss: this.net.boss?.id ?? null,
+            paused: this.net.paused,
+          }
+        : { role: this.remoteLinks.size ? 'anfitriao' : null, remotes: [...this.remoteLinks.keys()].map((h) => h.index), inviting: !!this.lanInvite },
+      resting: h.resting,
+      interact: this.interactTarget
+        ? this.interactTarget.kind === 'bush'
+          ? this.interactTarget.bush.id
+          : this.interactTarget.kind === 'vein'
+            ? this.interactTarget.vein.id
+            : this.interactTarget.id
+        : null,
+      conditions: [...h.conditions],
+      fps: this.fps.value,
+      settings: this.settings,
+      pads: [...this.pads.keys()],
+      heroes: this.heroes.length,
+      calls: this.gfx.renderer.info.render.calls,
+      triangles: this.gfx.renderer.info.render.triangles,
+    };
+  }
+
+  /** Runs survival for `seconds` of standing still where the player is. */
+  debugSimulate(this: G, seconds: number): void {
+    for (let t = 0; t < seconds; t += 0.25) this.updateMonster(this.p1, 0.25, 0);
+  }
+
+  debugSetSurvival(this: G, patch: Partial<MonsterState['survival']>): void {
+    if (this.monster) Object.assign(this.monster.survival, patch);
+  }
+
+  /** Adds XP through the normal level-up path. */
+  debugXp(this: G, amount: number): void {
+    if (this.monster) this.grantXp(this.p1, amount);
+  }
+
+  debugPatchMonster(this: G, patch: { affinity?: Record<string, number>; desmaios?: number; care?: Record<string, number> }): void {
+    const m = this.monster;
+    if (!m) return;
+    if (patch.affinity) Object.assign(m.affinity, patch.affinity);
+    if (patch.desmaios !== undefined) m.care.desmaios = patch.desmaios;
+    if (patch.care) Object.assign(m.care.seconds, patch.care);
+  }
+
+  /** Phase 11: set the clock (seconds) or force a weather (null = automatic). */
+  debugWorld(this: G, patch: { clock?: number; hour?: number; weather?: WeatherId | null }): void {
+    const s = this.session;
+    if (!s) return;
+    if (patch.clock !== undefined) s.clock = patch.clock;
+    if (patch.hour !== undefined) s.clock = clockAtHour(s.clock, patch.hour);
+    if (patch.weather !== undefined) this.weatherOverride = patch.weather;
+    this.worldTimer = 0;
+  }
+
+  /** Forces a quest state (tests): 'ativa' also places the escort follower; null removes the quest. */
+  debugSetQuest(this: G, id: string, state: 'ativa' | 'concluida' | 'entregue' | null): boolean {
+    const s = this.session;
+    const d = questDef(id);
+    if (!s || !d) return false;
+    if (state === null) {
+      abandonQuest(s, id);
+      return true;
+    }
+    s.world.quests[id] = { id, state, progress: state === 'ativa' ? 0 : goalOf(d.objective) };
+    if (state === 'ativa' && d.objective.type === 'escoltar') s.world.escort = { quest: id, x: d.objective.fromX, z: d.objective.fromZ };
+    if (state === 'ativa') s.world.tracked = id;
+    this.worldTimer = 0;
+    return true;
+  }
+
+  /** Feeds a quest event (bosses come in phase 12; tests use this). */
+  debugQuestEvent(this: G, ev: QuestEvent): void {
+    this.questEvents(ev);
+  }
+
+  debugSave(this: G): void {
+    this.saveNow();
+  }
+
+  debugSetEnergy(this: G, v: number): void {
+    if (this.session) this.session.energy = v;
+  }
+
+  /** Removes every wild (quiet tests). */
+  /** Phase 13: adds a guest (slot 1-3, or 'teste' in the sandbox) on a gamepad index. Returns an error or null. */
+  debugCoopJoin(this: G, source: GuestSource, pad: number): string | null {
+    return this.joinGuest(source, pad);
+  }
+
+  debugCoopLeave(this: G, index: number): void {
+    this.leaveGuest(index);
+  }
+
+  /** Moves or hurts any player (hp 0 knocks them out through the normal path). */
+  debugHero(this: G, index: number, patch: { x?: number; z?: number; hp?: number }): boolean {
+    const h = this.heroes[index];
+    if (!h?.session) return false;
+    if (patch.x !== undefined && patch.z !== undefined) {
+      h.body.placeAt(patch.x, patch.z, this.world, h.body.facing);
+      h.warp++;
+    }
+    if (patch.hp !== undefined) {
+      h.session.monster.hp = Math.max(0, Math.round(patch.hp));
+      if (h.session.monster.hp <= 0) this.knockOut(h);
+    }
+    return true;
+  }
+
+  /** A guest presses an action (as if on their pad). */
+  debugGuestAction(this: G, index: number, action: string): void {
+    const h = this.heroes[index];
+    if (index > 0 && h?.session) this.onGuestAction(h, action as ActionId);
+  }
+
+  /** Phase 15: endgame setup for tests (cycle, Fenda record, every boss beaten, level). */
+  debugEndgame(this: G, patch: { ng?: number; best?: number; bosses?: boolean; oneBoss?: boolean; level?: number }): void {
+    const s = this.p1.session;
+    if (!s) return;
+    if (patch.ng !== undefined) s.world.ng = Math.max(0, Math.floor(patch.ng));
+    if (patch.best !== undefined) s.world.rift.best = Math.max(0, Math.floor(patch.best));
+    if (patch.bosses) {
+      for (const b of BOSS_IDS) s.world.bossWins[b] = Math.max(1, s.world.bossWins[b] ?? 0);
+      s.world.stats.bosses = [...BOSS_IDS];
+      s.world.mutations = [];
+    }
+    if (patch.level !== undefined) s.monster.level = Math.max(1, Math.min(30, Math.floor(patch.level)));
+    if (patch.oneBoss && !s.world.stats.bosses.length) s.world.stats.bosses = [BOSS_IDS[0]];
+  }
+
+  debugDuel(this: G): boolean {
+    this.tryStartDuel();
+    return !!this.duel;
+  }
+
+  /** Hits a wild for an exact amount (through the normal hit path: immunity, defeat, rewards). */
+  debugHitWild(this: G, id: number, amount: number): boolean {
+    const w = this.combat.find(id);
+    if (!w || w.mode === 'morto') return false;
+    this.combat.hit(w, { amount: Math.max(1, Math.round(amount)), crit: false, mult: 1 });
+    return true;
+  }
+
+  /** Faints the monster now (checkpoint tests). */
+  /** Phase 20: pretend the last input came from this device. */
+  debugInputDevice(this: G, d: string): void {
+    if (d === 'teclado' || d === 'controle' || d === 'toque') this.setInputDevice(d);
+  }
+
+  /** Phase 20: jumps the tip clock (time-based tips). */
+  debugPlaySeconds(this: G, sec: number): void {
+    this.playSeconds = sec;
+    this.tipCheck = 0;
+  }
+
+  /** Phase 23: sets what each village has built (perf and look checks). */
+  debugVillage(this: G, patch: { builds?: Partial<Record<VillageId, string[]>> }): boolean {
+    const s = this.session;
+    if (!s) return false;
+    if (patch.builds)
+      for (const v of VILLAGE_IDS) s.world.builds[v] = (patch.builds[v] ?? s.world.builds[v] ?? []).filter((b) => VILLAGE_BUILDS[v].includes(b));
+    this.syncUpgrades(s);
+    return true;
+  }
+
+  debugEmote(this: G, id: string): void {
+    this.playEmote(this.p1, id as EmoteId);
+  }
+
+  debugFaint(this: G): void {
+    const m = this.monster;
+    if (!m || this.mode !== 'playing') return;
+    m.hp = 0;
+    this.faint(this.p1);
+  }
+
+  /** Adds an item (or Brilhos with id 'brilhos') to the bag. Returns how many fit. */
+  debugGive(this: G, id: string, qty: number): number {
+    const s = this.session;
+    if (!s) return 0;
+    if (id === 'brilhos') {
+      s.wallet += qty;
+      return qty;
+    }
+    return isItemId(id) ? addItem(s.inventory, id, qty) : 0;
+  }
+
+  /** Nearest shallow water to the spawn (a lake shore you can stand in). */
+  debugFindWater(this: G): { x: number; z: number } | null {
+    for (let r = 10; r < 200; r += 2) {
+      for (let a = 0; a < 64; a++) {
+        const x = Math.cos((a / 64) * Math.PI * 2) * r;
+        const z = Math.sin((a / 64) * Math.PI * 2) * r;
+        const h = this.world.heightAt(x, z);
+        if (h < this.world.waterLevel - 0.1 && h > this.world.waterLevel - 0.6) return { x, z };
+      }
+    }
+    return null;
+  }
+
+  /** Imports save text into the slot screen's chosen slot (no file dialog in tests). */
+  debugImport(this: G, slot: SlotId, text: string): boolean {
+    this.slotScreen.setImportTarget(slot);
+    this.slotScreen.finishImport(text);
+    return !!readSave(this.store, slot);
+  }
+
+  /**
+   * Fase 35: o custo de desenho do último quadro (orçamento de desempenho).
+   * memoryMB só existe nos navegadores que expõem performance.memory (Chrome).
+   */
+  debugRender(this: G): { calls: number; triangles: number; geometries: number; textures: number; programs: number; memoryMB: number | null } {
+    const info = this.gfx.renderer.info;
+    const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
+    return {
+      calls: info.render.calls,
+      triangles: info.render.triangles,
+      geometries: info.memory.geometries,
+      textures: info.memory.textures,
+      programs: info.programs?.length ?? 0,
+      memoryMB: mem ? Math.round((mem.usedJSHeapSize / 1048576) * 10) / 10 : null,
+    };
+  }
+
+  debugExport(this: G, slot: SlotId): string | null {
+    const data = readSave(this.store, slot);
+    return data ? exportSave(data) : null;
+  }
+}
+
+/**
+ * Publica `window.__mer`, a API que os testes de navegador usam para dirigir o jogo.
+ * Só é chamada no build de teste (`npm run build:teste`) e no servidor de desenvolvimento;
+ * no build publicado (.exe, .apk, site) a chamada some e este arquivo nem entra no pacote.
+ */
+export function installDebugApi(game: Game): void {
+  instalarPartes(game.constructor as { prototype: object }, [DepuracaoPart]);
+  const g = game as G;
+  (window as unknown as { __mer: unknown }).__mer = {
+    state: () => g.debugState(),
+    teleport: (x: number, z: number) => g.debugTeleport(x, z),
+    simulate: (seconds: number) => g.debugSimulate(seconds),
+    findWater: () => g.debugFindWater(),
+    setSurvival: (patch: Record<string, number>) => g.debugSetSurvival(patch),
+    give: (id: string, qty: number) => g.debugGive(id, qty),
+    spawnWild: (species: string, level: number, dist?: number, elite?: boolean) => g.debugSpawnWild(species, level, dist, elite),
+    boss: (id: string | null, wins?: number) => g.debugBoss(id, wins),
+    hitWild: (id: number, amount: number) => g.debugHitWild(id, amount),
+    coopJoin: (source: 1 | 2 | 3 | 'teste', pad: number) => g.debugCoopJoin(source, pad),
+    coopLeave: (index: number) => g.debugCoopLeave(index),
+    hero: (index: number, patch: { x?: number; z?: number; hp?: number }) => g.debugHero(index, patch),
+    guestAction: (index: number, action: string) => g.debugGuestAction(index, action),
+    duel: () => g.debugDuel(),
+    endgame: (patch: { ng?: number; best?: number; bosses?: boolean; oneBoss?: boolean; level?: number }) => g.debugEndgame(patch),
+    faint: () => g.debugFaint(),
+    emote: (id: string) => g.debugEmote(id),
+    village: (patch: Parameters<G['debugVillage']>[0]) => g.debugVillage(patch),
+    inputDevice: (d: string) => g.debugInputDevice(d),
+    playSeconds: (s: number) => g.debugPlaySeconds(s),
+    clearWilds: () => g.debugClearWilds(),
+    setEnergy: (v: number) => g.debugSetEnergy(v),
+    xp: (n: number) => g.debugXp(n),
+    patchMonster: (p: { affinity?: Record<string, number>; desmaios?: number; care?: Record<string, number> }) => g.debugPatchMonster(p),
+    save: () => g.debugSave(),
+    world: (patch: { clock?: number; hour?: number; weather?: 'limpo' | 'nublado' | 'chuva' | 'neve' | 'areia' | null }) => g.debugWorld(patch),
+    setQuest: (id: string, state: 'ativa' | 'concluida' | 'entregue' | null) => g.debugSetQuest(id, state),
+    questEvent: (ev: Parameters<G['debugQuestEvent']>[0]) => g.debugQuestEvent(ev),
+    importSave: (slot: 1 | 2 | 3 | 'sandbox', text: string) => g.debugImport(slot, text),
+    exportSave: (slot: 1 | 2 | 3 | 'sandbox') => g.debugExport(slot),
+    /** Fase 35: números do renderizador para o orçamento de desempenho. */
+    render: () => g.debugRender(),
+  };
+}
