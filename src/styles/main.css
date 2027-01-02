@@ -2194,3 +2194,25 @@ input[type='range'] {
 .tc-jump .tc-selo.hidden {
   display: none;
 }
+
+/* Fechar qualquer menu sem rolar até o "Sair": fica fixo no canto, por cima do painel. */
+.menu-fechar {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 60;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: rgba(20, 24, 34, 0.85);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.menu-fechar:hover,
+.menu-fechar:focus-visible {
+  background: rgba(60, 70, 95, 0.95);
+  border-color: #fff;
+}
