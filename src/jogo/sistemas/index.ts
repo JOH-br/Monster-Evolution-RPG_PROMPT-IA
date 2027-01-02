@@ -1,6 +1,7 @@
 import type { Game } from '../../game';
 import type { SistemaDoJogo } from '../sistema';
 import { qualidadeAutomatica } from './qualidadeAutomatica';
+import { mundo31 } from './mundo31';
 import { sistemaDeAudio } from './audio';
 import { conteudo } from './conteudo';
 
@@ -11,5 +12,5 @@ import { conteudo } from './conteudo';
  * Veja docs/planos/fase-35.md.
  */
 export function criarSistemas(): SistemaDoJogo<Game>[] {
-  return [qualidadeAutomatica(), sistemaDeAudio(), conteudo()];
+  return [qualidadeAutomatica(), sistemaDeAudio(), conteudo(), mundo31()];
 }

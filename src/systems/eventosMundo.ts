@@ -11,7 +11,6 @@ import { clamp } from '../core/math';
 import { hashCell, mulberry32 } from '../core/rng';
 import { NINHOS, type NinhoDef } from '../data/lugares31';
 import { TOTEMS, VILLAGES } from '../data/places';
-import { WILD31_IDS, WILD31 } from '../data/wild31';
 import { WILD_IDS, WILD_SPECIES } from '../data/wild';
 import { BIOMA_IDS, BIOMAS, type BiomaId } from '../world/regioes';
 import type { Vein } from '../world/veins';
@@ -141,9 +140,8 @@ export interface Bando {
 
 /** Espécies selvagens de um bioma (as da v3 e as novas da fase 31). */
 export function especiesDoBioma(b: BiomaId): string[] {
-  const antigas = WILD_IDS.filter((id) => WILD_SPECIES[id].biome === b) as string[];
-  const novas = WILD31_IDS.filter((id) => WILD31[id].bioma === b) as string[];
-  return [...antigas, ...novas];
+  // Fase 31: as espécies novas já estão na tabela dos selvagens (`WILD_SPECIES`).
+  return WILD_IDS.filter((id) => WILD_SPECIES[id].biome === b) as string[];
 }
 
 /** O bando em trânsito agora, ou null. Anda do ponto do bioma de origem ao de um vizinho, das 7h às 20h do 1º dia do ciclo. */

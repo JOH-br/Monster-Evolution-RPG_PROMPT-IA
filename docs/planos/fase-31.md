@@ -206,7 +206,7 @@ São 4 espécies, 2 por bioma novo, cada uma com **rosto próprio**.
 - **Travada ao cruzar um bloco.**
   - Antes, o streamer refazia todos os `InstancedMesh` de cenário e descartava os materiais a cada bloco novo. Descartar o material pode obrigar o navegador a compilar o shader de novo.
   - A ideia era guardar os materiais em cache e limitar a recontagem a uma vez a cada 250 ms. A medição mostrou que não é preciso: com o cenário novo, o pior quadro perto de uma troca ficou em 20 a 33 ms e não houve nenhuma travada acima de 50 ms (seção 12). O streamer ficou como estava.
-  - A página `mundo.html` faz a medição e o smoke `tools/smokes/smoke_mundo.py` a confere.
+  - A página `mundo.html` faz a medição e o smoke `tests/browser/smoke31_voo.py` a confere.
 - **Névoa por região.** O novo `GameRenderer.setRegiao(atm, blend)` escurece a neblina e a aproxima no pântano; no planalto, deixa o céu mais claro.
 - **Espaços (masmorra, casa, Toca).**
   - `src/render/espacoRender.ts` monta um `THREE.Group` a partir da grade: chão, paredes por `InstancedMesh`, portas, alavancas, placas, blocos, obstáculos e móveis.
@@ -214,7 +214,30 @@ São 4 espécies, 2 por bioma novo, cada uma com **rosto próprio**.
 
 ## 11. API de integração (para quem liga ao `game.ts`)
 
-Tudo abaixo existe e está testado. Nada disso foi ligado ao `game.ts` nesta passada, porque ele está sendo dividido pelo agente ALICERCE.
+Tudo abaixo existe e está testado.
+
+**Ligado ao jogo na onda de integração** (sobre a divisão da fase 35):
+- A parte `src/jogo/mapa31.ts` (`Mapa31Part`) tem os métodos que as outras partes chamam. O estado fica em `jogo.mapa31` (`EstadoMapa31`), criado pelo sistema `src/jogo/sistemas/mundo31.ts`, que chama `atualizarMapa31` a cada quadro.
+- Mudanças pequenas nas partes de outras áreas, todas marcadas com "Fase 31":
+  - `aldeias.ts`: dentro de um espaço, só as peças dele interagem; as portas e os ovos entram depois dos moradores; os veios de meteoro entram na busca de veios; o tipo de interação novo `mapa31`;
+  - `heroi.ts`: chão, colisão e câmera do espaço; sem voo e sem vento dentro; bônus de descanso da Toca;
+  - `fluxo.ts`: o save guarda a porta quando o jogador está dentro;
+  - `montagem.ts`: os círculos reservados na lista `clear`, a colisão das bocas e o sorteio de espécie por `biomaMigratorioEm`;
+  - `combate.ts`, `quests.ts` e `journalScreen.ts`: o bioma pai nas tabelas da v3;
+  - `game.ts`: o campo `mapa31`, a parte na lista, o nome do lugar no HUD, a sombra no chão do espaço e a camada de rótulos escondida dentro.
+- Como um espaço funciona no jogo:
+  - ele fica em coordenadas locais em volta de (0, 0); o jogador vai para lá;
+  - o chão e as paredes são os do espaço;
+  - a cena do mundo é escondida a cada quadro, e `GameRenderer.setInterior` tira o céu e a neblina;
+  - os selvagens de fora somem e não nascem enquanto o jogador está dentro;
+  - ao sair, tudo volta e o jogador aparece na porta.
+  - Se outra regra o leva para longe (desmaio, viagem), o espaço se fecha sozinho.
+- Empurrar um bloco: a colisão marca o bloco encostado; depois de 0,3 s empurrando, o bloco anda um ladrilho (`andar`).
+- Elementos: as magias que o monstro tem servem como a carga de uma fonte (`usar(..., elementos)`).
+- Para o agente RPG:
+  - o gancho `recompensaDaMasmorra(id)` devolve o prêmio do baú e pode ser estendido;
+  - as arenas de masmorra ficam nas coordenadas locais de `ARENAS_31`, que durante a visita são as mesmas do mundo, em volta de (0, 0);
+  - o chão de dentro é `jogo.mapa31.espaco.chao`.
 
 ### Ao montar a cena
 
@@ -252,6 +275,7 @@ const toca = abrirToca(s.mundo);                             // { chao, inicio }
 - O `chao` (`ChaoEspaco`) tem `heightAt`, `waterLevel` e `limit`, como o `Ground` do mundo, e mais `resolve(x, z, raio)`, que empurra o corpo para fora das paredes. Passe-o ao `player` enquanto estiver dentro.
 - Enquanto dentro: esconda o `ChunkStreamer`, a água e o céu; tire a neblina. Na saída, volte o jogador para a entrada (`e.x`, `e.z`), um pouco para fora do raio.
 - Para liberar: `view.dispose()` na masmorra e `liberarGrupo(grupo)` na casa e na Toca.
+- No jogo, `jogo.espacoAtual` fica `{ tipo, id }` enquanto o jogador está dentro e `null` fora (o som lê daqui).
 
 ### Dentro da masmorra, a cada quadro
 
@@ -265,6 +289,7 @@ if (chegouAoFim(estado, jogadorTile)) concluirMasmorra(s.mundo, id);
 
 - `usar` aceita os elementos do monstro (a magia queima cipó, a terra faz ponte, o vento liga turbina, a luz acende cristal) ou a carga de uma fonte da sala. O resolvedor usa só as fontes, então toda masmorra se resolve sem depender do elemento do jogador.
 - O baú: `abrirBauDaMasmorra(s.mundo, id, inventario, recompensa)` dá o prêmio uma vez só; a recompensa de cada baú fica a cargo do agente RPG.
+- Lore (fase 37): `salasLore` de cada masmorra marca um retângulo de ladrilhos. Entrar nele chama `desbloquearLore(s, id)`: o salão das raízes (Gruta do Musgo) abre `masmorra:raiz` e o poço de cristal (Caverna Cristalina) abre `masmorra:cristal`. As páginas `masmorra:porta` e `masmorra:eco` o CONTEÚDO abre na porta.
 - Chefes: as arenas `arenaForno` e `arenaEstelar` (`ARENAS_31`) dão a posição local e o raio na sala final.
 
 ### Salvar

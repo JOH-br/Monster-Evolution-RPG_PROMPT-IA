@@ -189,8 +189,8 @@ export class FluxoPart {
     for (const h of this.heroes) {
       const s = h.session;
       if (!s || !h.saves) continue;
-      const p = h.body;
-      writeSave(this.store, makeSave(s, { x: p.x, z: p.z, facing: p.facing }, Date.now()), h.slot);
+      // Fase 31: dentro de um espaço, o save guarda a porta dele no mundo.
+      writeSave(this.store, makeSave(s, this.posicaoParaSalvar(h), Date.now()), h.slot);
     }
     this.saveTimer = 0;
   }
