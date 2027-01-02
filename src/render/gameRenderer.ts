@@ -242,6 +242,11 @@ export class GameRenderer {
     this.applyFog();
   }
 
+  /** Fase 36 (Poção olho-de-coruja): a luz do céu não fica abaixo deste mínimo neste quadro. O céu volta sozinho depois. */
+  clarearNoite(minimo: number): void {
+    if (this.hemi.intensity < minimo) this.hemi.intensity = minimo;
+  }
+
   /** Keeps the sun (and its shadow box) centred on the player. */
   followFocus(x: number, y: number, z: number): void {
     const d = this.look.sunDir;

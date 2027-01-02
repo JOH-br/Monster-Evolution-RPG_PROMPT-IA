@@ -1,3 +1,4 @@
+import type { EstacaoId } from '../data/receitas';
 import * as THREE from 'three';
 import { smoothstep } from '../core/math';
 import { CAMPFIRE, type NpcId } from '../data/npcs';
@@ -96,7 +97,11 @@ export type Interactable =
   | { kind: 'duelo'; id: 'ringue' }
   | { kind: 'fenda'; id: 'fenda' }
   /** Fase 31: portas, ovos de ninho e peças dos espaços internos (jogo/mapa31.ts). */
-  | { kind: 'mapa31'; acao: string; rotulo: string; toque: string };
+  | { kind: 'mapa31'; acao: string; rotulo: string; toque: string }
+  /** Fase 36: fogueira, caldeirão ou forno. */
+  | { kind: 'estacao'; id: EstacaoId }
+  /** Fase 36: um selvagem que precisa de ajuda (id do selvagem). */
+  | { kind: 'selvagem'; id: number };
 
 /** Seconds into a day for an hour (the sandbox clock slider). */
 export const clockAtHour = (clock: number, hour: number): number => dayOf(clock) * DAY_SECONDS + (((hour - START_HOUR + 24) % 24) / 24) * DAY_SECONDS;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { aplicarAparencia } from '../systems/aparencia';
 import type { EmoteId } from '../render/sculpt/sculptCreature';
 import { ELEMENTS } from '../data/elements';
 import { BUFF_LABEL } from '../data/items';
@@ -82,7 +83,10 @@ export class HeroiPart {
     if (frozenSurvival) m.survival = frozenSurvival;
     const maxEnergy = maxEnergyFor(effectiveStats(s));
     const regen = Math.max(0.2, 1 + (h.mods?.energyRegen ?? 0));
-    s.energy = Math.min(maxEnergy, s.energy + ENERGY_REGEN * regen * (h.resting ? REST.energy : 1) * dt);
+    // Fase 36: comidas mudam a fome e a energia; o desafio da semana pode deixar a energia escassa.
+    const nec = this.necessidadesConteudo(h, s);
+    if (nec.fome !== 1 && m.survival.fome < hungerBefore) m.survival.fome = hungerBefore - (hungerBefore - m.survival.fome) * nec.fome;
+    s.energy = Math.min(maxEnergy, s.energy + ENERGY_REGEN * regen * nec.energia * (h.resting ? REST.energy : 1) * dt);
     for (const k of Object.keys(s.cooldowns)) {
       s.cooldowns[k] -= dt;
       if (s.cooldowns[k] <= 0) delete s.cooldowns[k];
@@ -223,6 +227,7 @@ export class HeroiPart {
     const still = isDown(h.downState);
     const bm = baseMods(s.monster.base);
     p.applyBase(bm);
+    this.efeitosNoCorpo(h, s);
     p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival) * bm.speed * Math.max(0.5, 1 + (h.mods?.speed ?? 0));
     p.flightAllowed = this.podeVoar(h, s) && !this.dentroDeEspaco();
     p.flightCapacity = capacidadeFolego(effectiveStats(s).velocidade);
@@ -313,7 +318,10 @@ export class HeroiPart {
     const g = genomeOf(m);
     const id = h === this.p1 ? this.prof.palette : null;
     const pal = id ? COSMETIC_PALETTES[id]?.palette : undefined;
-    return pal ? { ...g, palette: { ...pal }, glow: pal.core } : g;
+    const base = pal ? { ...g, palette: { ...pal }, glow: pal.core } : g;
+    // Fase 36: as cores escolhidas no editor de aparência (só do monstro do próprio save).
+    const ap = h.session?.monster === m ? h.session.extras.aparencia : null;
+    return ap ? aplicarAparencia(base, ap) : base;
   }
 
   /** What the monster looks at: the locked wild, else the closest one that is close. */
