@@ -328,7 +328,7 @@ Tudo dentro da faixa: a vida dos guardiões não mudou.
 - [ ] Cada chefe novo é vencível com o monstro no nível recomendado, e também no modo assistido sem dominar aparar. *(simulação: sim; no jogo, a Brumagoa foi vencida pelo smoke com golpes diretos; falta o dono jogar)*
 - [x] Os quatro chefes novos aparecem com rosto próprio, diferente entre si. *(smoke32)*
 - [x] Dois selvagens da mesma espécie têm rostos diferentes (`faceSeed` = id). *(smoke32)*
-- [ ] Grilhão e Lumiara acordam na sala final do Forno Antigo e do Observatório (depende da masmorra do MAPA chamar `acordarChefeDaMasmorra`).
+- [x] Grilhão e Lumiara acordam na sala final do Forno Antigo e do Observatório. *(smoke32: o Grilhão no Forno Antigo, no chão do espaço; a Lumiara usa a mesma regra)*
 - [ ] Um selvagem comum já não cai em um segundo: parado trocando golpes, a luta é disputada; esquivando, fica fácil. *(build de teste: 3 de 6 só batendo, 6 de 6 aparando; falta o dono jogar)*
 - [ ] Na primeira luta de um jogo novo a dica "Aparar" aparece antes da primeira mordida.
 

@@ -291,6 +291,6 @@ Os 16 botões do controle já tinham dono; por isso os dois golpes novos são de
 
 ### 9.5 Pendências
 
-- Grilhão e Lumiara dependem da sala final da masmorra (MAPA) chamar `acordarChefeDaMasmorra`.
+- ~~Grilhão e Lumiara dependem da sala final da masmorra (MAPA)~~: ligado depois do merge do MAPA. O sistema `combate2` vigia também as arenas das masmorras (coordenadas do espaço) e a `CombatScene` usa o chão do espaço lá dentro (`usarChao`). O baú de cada masmorra dá uma runa de nível 2 da família dela (`RUNA_DA_MASMORRA`).
 - Acessório do papel no corpo (só o ícone no nome, por enquanto).
-- O nome do lugar no HUD mostra o bioma antigo na Lagoa Turva (leitura do MAPA, `biomeAt`).
+- O nome do lugar no HUD mostrava o bioma antigo na Lagoa Turva; depois do merge o MAPA lê o lugar por `lugarDoHud` (conferir em jogo).
