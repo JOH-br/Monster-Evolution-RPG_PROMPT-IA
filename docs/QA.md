@@ -529,3 +529,36 @@ Conferido em jogo (`tests/browser/smoke28_efeitos_jogo.py`, caixa de areia, Méd
 - [x] Aparo perfeito, esquiva perfeita (3 fantasmas do monstro e vinheta da câmera lenta) e aviso aparável (anel dourado que fecha).
 - [x] Seis voltas de tudo: depois de 6 s o motor volta a zero; materiais (12) e programas de shader (58) não crescem; sem erro de página.
 - [ ] Na captura da magia o selvagem fica entre a câmera e o herói e tapa o efeito; conferir olhando no jogo.
+
+## 20. Movimento do corpo por clipes e troca de modelo sem vazamento (fase 27, ARTE)
+
+Plano e tabela de clipes e eventos em `docs/planos/fase-27.md`.
+
+- [x] Cada base tem todos os clipes (estado, combate RPG, 6 emotes): `tests/animacaoClipes.test.ts`.
+- [x] Transição sem salto: nenhuma ponta de osso anda mais de 0,15 m por quadro entre estados de locomoção
+  (5 bases × motor puro e mixer) nem no monstro inteiro passando por parado, andar, correr, nadar e no ar.
+- [x] Pés: menos de 0,05 m de deslize por passo (bípede e quadrúpede a 1,1 e 2,6 m/s).
+- [x] Eventos de quadro ('preparo', 'impacto', 'passo', …) disparam uma vez, no quadro certo, nos dois motores.
+- [x] Escamas da Cauda sem serrilhado (padrão suavizado, ampliado e com relevo pintado; sem relevo pela normal).
+- [x] GLB "longe" volta ao esculpido: o nível longe cabe em 1,8 mil triângulos (smoke19).
+- [x] Troca de modelo devolve tudo: `tests/vazamentoModelo.test.ts` (esculpido, setGenome, equipamento,
+  acessórios, 60 selvagens diferentes), caso GLB em `tests/glbModelos.test.ts` e, no navegador, o smoke19 troca as 5 bases
+  4 vezes e o `renderer.info.memory` volta ao mesmo valor. Causas corrigidas: textura dos ossos sem dispose,
+  geometria do equipamento e dos acessórios, cache de olhos sem limite (rostos únicos) e cache de geometria do GLB sem limite.
+
+FPS (Média, `tests/browser/perf_fps.py` com GPU, 1366×768), medido com a máquina cheia de outros agentes
+rodando suítes ao mesmo tempo: as duas versões ficam bem abaixo de 60 e variam muito de uma rodada para outra.
+"Antes" é a branch de integração sem a fase 27 (7ac71ac); seis rodadas alternadas (A B A B B A).
+
+| Cena | FPS mediano: antes (3 rodadas) | depois (3 rodadas) | Média: antes → depois |
+| --- | --- | --- | --- |
+| Clareira | 36, 35, 27 | 58, 19, 38 | 32,7 → 38,3 |
+| 8 selvagens em volta | 39, 27, 35 | 30, 20, 47 | 33,7 → 32,3 |
+
+Resultado: sem diferença acima do ruído. Chamadas e triângulos iguais nas duas versões. Custo de CPU do
+`animate()` de 8 monstros (microteste no Node, 600 quadros, mediana de 7): 0,29 → 0,52 ms por quadro numa
+medida e 0,95 → 0,98 ms na outra, ou seja, no pior caso +0,03 ms por monstro, muito abaixo dos 16,7 ms do quadro.
+A meta de 60 FPS precisa ser conferida de novo numa máquina sem carga (o dono ou o fim da integração).
+
+- [ ] Galeria, vista "Clipes (fase 27)": as 5 bases tocando o mesmo golpe; trocar o clipe na lista.
+- [ ] No jogo (depois da integração): golpes L/P, aparo e esquiva com o corpo se mexendo no tempo do som.

@@ -63,23 +63,58 @@ export function patternValue(id: PatternId, seed = 7): Float32Array {
         v[y * SIZE + x] = m;
       }
   } else if (id === 'escamas') {
+    // Escamas sem serrilhado (fase 27): cada escama é um domo com a borda marcada, e a borda é macia (4 px), em
+    // 4 amostras por pixel. Antes a borda era um degrau de um pixel para o outro e o relevo (derivada na tela)
+    // mostrava os texels ampliados como quadradinhos.
     const s = 32;
     const step = 16;
+    const R = s * 0.62;
+    const borda = 4;
+    const escama = (px: number, py: number): number => {
+      let val = 0.05;
+      // Fileiras de cima para baixo: a de baixo cobre a de cima, com mistura macia na borda.
+      for (let j = Math.floor(py / step) - 2; j <= Math.floor(py / step) + 1; j++) {
+        const cy = j * step;
+        const off = ((j % 2) + 2) % 2 ? s / 2 : 0;
+        const i = Math.round((px - off) / s);
+        for (const ii of [i - 1, i, i + 1]) {
+          const cx = ii * s + off;
+          const d = wrapD(px, py, ((cx % SIZE) + SIZE) % SIZE, ((cy % SIZE) + SIZE) % SIZE);
+          if (d > R + 1) continue;
+          // Cobertura: dentro do raio e da metade de baixo para cima um pouco (as escamas se sobrepõem).
+          let dy = py - cy;
+          if (dy > SIZE / 2) dy -= SIZE;
+          if (dy < -SIZE / 2) dy += SIZE;
+          const a = (1 - smooth(R - borda, R, d)) * smooth(-R * 0.45, -R * 0.15, dy);
+          if (a <= 0) continue;
+          const k = d / R;
+          const h = 0.06 + 0.62 * smooth(0.45, 0.97, k) - 0.05 * (1 - k * k);
+          val += (h - val) * a;
+        }
+      }
+      return val;
+    };
+    const amostras = [
+      [0.25, 0.25],
+      [0.75, 0.25],
+      [0.25, 0.75],
+      [0.75, 0.75],
+    ];
+    const bruto = new Float32Array(SIZE * SIZE);
     for (let y = 0; y < SIZE; y++)
       for (let x = 0; x < SIZE; x++) {
-        let val = 0;
-        // Rows overlap downwards: the last row that covers the pixel wins.
-        for (let j = Math.floor(y / step) - 2; j <= Math.floor(y / step) + 1; j++) {
-          const cy = j * step;
-          const off = ((j % 2) + 2) % 2 ? s / 2 : 0;
-          const i = Math.round((x - off) / s);
-          for (const ii of [i - 1, i, i + 1]) {
-            const cx = ii * s + off;
-            const d = wrapD(x, y, ((cx % SIZE) + SIZE) % SIZE, ((cy % SIZE) + SIZE) % SIZE);
-            if (d < s * 0.62 && y >= cy - 2) val = smooth(0.55, 1, d / (s * 0.62)) * 0.62 + (1 - d / (s * 0.62)) * 0.06;
-          }
-        }
-        v[y * SIZE + x] = val;
+        let m = 0;
+        for (const [ox, oy] of amostras) m += escama(x + ox, y + oy);
+        bruto[y * SIZE + x] = m / amostras.length;
+      }
+    // Um desfoque leve (3×3, com a volta da borda) tira o resto do degrau.
+    for (let y = 0; y < SIZE; y++)
+      for (let x = 0; x < SIZE; x++) {
+        let m = 0;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++)
+            m += bruto[((y + dy + SIZE) % SIZE) * SIZE + ((x + dx + SIZE) % SIZE)] * (dx === 0 && dy === 0 ? 4 : dx === 0 || dy === 0 ? 2 : 1);
+        v[y * SIZE + x] = m / 16;
       }
   } else {
     // 'nenhum': soft cloudy noise, barely visible.
@@ -96,19 +131,56 @@ export function patternValue(id: PatternId, seed = 7): Float32Array {
 
 const PATTERN_CACHE = new Map<PatternId, THREE.DataTexture>();
 
+/**
+ * Amplia um padrão (com volta nas bordas) por Catmull-Rom: a altura fica lisa entre os pixels, então a derivada
+ * que o relevo usa não vira degrau por texel. Sem isso, ampliado na tela, cada texel aparecia como um quadradinho
+ * (as faixas do sombreado de desenho animado deixavam isso bem visível nas escamas).
+ */
+export function ampliarPadrao(v: Float32Array, n: number, k: number): Float32Array {
+  const m = n * k;
+  const out = new Float32Array(m * m);
+  const at = (x: number, y: number) => v[(((y % n) + n) % n) * n + (((x % n) + n) % n)];
+  const cr = (p0: number, p1: number, p2: number, p3: number, t: number) =>
+    p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+  for (let y = 0; y < m; y++) {
+    const fy = (y + 0.5) / k - 0.5;
+    const y0 = Math.floor(fy);
+    const ty = fy - y0;
+    for (let x = 0; x < m; x++) {
+      const fx = (x + 0.5) / k - 0.5;
+      const x0 = Math.floor(fx);
+      const tx = fx - x0;
+      const l = [-1, 0, 1, 2].map((dy) => cr(at(x0 - 1, y0 + dy), at(x0, y0 + dy), at(x0 + 1, y0 + dy), at(x0 + 2, y0 + dy), tx));
+      out[y * m + x] = Math.min(1, Math.max(0, cr(l[0], l[1], l[2], l[3], ty)));
+    }
+  }
+  return out;
+}
+
 export function patternTexture(id: PatternId): THREE.DataTexture {
   const hit = PATTERN_CACHE.get(id);
   if (hit) return hit;
-  const v = patternValue(id);
-  const data = new Uint8Array(SIZE * SIZE * 4);
+  // As escamas têm relevo: quatro vezes mais texels, lisos (o relevo das outras é zero).
+  const k = id === 'escamas' ? 4 : 1;
+  const n = SIZE * k;
+  const v = k > 1 ? ampliarPadrao(patternValue(id), SIZE, k) : patternValue(id);
+  const data = new Uint8Array(n * n * 4);
+  // 16 bits de altura: R é o byte alto e G o baixo (o shader junta os dois).
+  // B é o relevo já iluminado de cima (128 = plano): a borda de cima de cada escama clareia e a de baixo escurece.
+  // Fica na textura, lisa, em vez de virar normal na tela: a derivada por bloco de 2×2 pixels, passando pela rampa
+  // do sombreado de desenho animado, era o que dava o serrilhado ("pixelado") nas escamas.
+  const passo = 2 * k;
   for (let i = 0; i < v.length; i++) {
-    const b = Math.round(v[i] * 255);
-    data[i * 4] = b;
-    data[i * 4 + 1] = b;
-    data[i * 4 + 2] = b;
+    const h = Math.round(Math.min(1, Math.max(0, v[i])) * 65535);
+    const x = i % n;
+    const y = (i - x) / n;
+    const relevo = id === 'escamas' ? (v[((y - passo + n) % n) * n + x] - v[((y + passo) % n) * n + x]) * 2.2 : 0;
+    data[i * 4] = h >> 8;
+    data[i * 4 + 1] = h & 255;
+    data[i * 4 + 2] = Math.round(128 + Math.max(-127, Math.min(127, relevo * 127)));
     data[i * 4 + 3] = 255;
   }
-  const t = new THREE.DataTexture(data, SIZE, SIZE, THREE.RGBAFormat);
+  const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -119,7 +191,45 @@ export function patternTexture(id: PatternId): THREE.DataTexture {
   return t;
 }
 
-const EYE_CACHE = new Map<string, THREE.CanvasTexture>();
+/**
+ * Texturas de olho em uso, contadas por quem usa: cada rosto pega com eyeTexture() e devolve com soltarOlho().
+ * Com rostos únicos, cada monstro pode ter um olho novo; sem a contagem o cache só cresceria. As que ninguém
+ * usa ficam numa reserva pequena (a mesma criatura volta logo, por exemplo na troca de detalhe) e as mais
+ * antigas da reserva são descartadas.
+ */
+const EYE_CACHE = new Map<string, { t: THREE.CanvasTexture; usos: number }>();
+const EYE_KEY = new Map<THREE.Texture, string>();
+/** Quantas texturas de olho sem uso ficam guardadas. */
+export const OLHOS_DE_RESERVA = 12;
+
+/** Devolve uma textura de olho pega com eyeTexture(). Sem uso e fora da reserva, ela é descartada. */
+export function soltarOlho(t: THREE.Texture | null | undefined): void {
+  const key = t && EYE_KEY.get(t);
+  const e = key !== undefined && key !== null ? EYE_CACHE.get(key) : undefined;
+  if (!e) return;
+  e.usos = Math.max(0, e.usos - 1);
+  if (e.usos > 0) return;
+  // Vai para o fim da fila: a reserva descarta as que estão paradas há mais tempo.
+  EYE_CACHE.delete(key!);
+  EYE_CACHE.set(key!, e);
+  let sobra = 0;
+  for (const v of EYE_CACHE.values()) if (v.usos === 0) sobra++;
+  for (const [k, v] of EYE_CACHE) {
+    if (sobra <= OLHOS_DE_RESERVA) break;
+    if (v.usos > 0) continue;
+    EYE_CACHE.delete(k);
+    EYE_KEY.delete(v.t);
+    v.t.dispose();
+    sobra--;
+  }
+}
+
+/** Quantas texturas de olho existem agora (em uso e na reserva). */
+export function texturasDeOlho(): { total: number; emUso: number } {
+  let emUso = 0;
+  for (const v of EYE_CACHE.values()) if (v.usos > 0) emUso++;
+  return { total: EYE_CACHE.size, emUso };
+}
 
 export interface EyeLook {
   iris: number;
@@ -133,6 +243,7 @@ export interface EyeLook {
  * Eye texture for a SphereGeometry: the iris faces +z (u = 0.25, v = 0.5).
  * Iris ring, darker rim, pupil (round, slit, bar or star) and two painted highlights (cartoon style).
  * Cada combinação de íris, pupila e esclera tem a sua textura, guardada para quem tiver o mesmo olho.
+ * Quem pega devolve com soltarOlho() quando o rosto sai.
  */
 export function eyeTexture(look: number | EyeLook): THREE.CanvasTexture {
   const L: EyeLook = typeof look === 'number' ? { iris: look } : look;
@@ -141,7 +252,10 @@ export function eyeTexture(look: number | EyeLook): THREE.CanvasTexture {
   const scleraHex = L.sclera ?? 0xfbf8f2;
   const key = `${L.iris}|${irisSize.toFixed(2)}|${pupil}|${scleraHex}`;
   const hit = EYE_CACHE.get(key);
-  if (hit) return hit;
+  if (hit) {
+    hit.usos++;
+    return hit.t;
+  }
   const W = 512;
   const H = 256;
   const c = document.createElement('canvas');
@@ -224,6 +338,7 @@ export function eyeTexture(look: number | EyeLook): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  EYE_CACHE.set(key, t);
+  EYE_CACHE.set(key, { t, usos: 1 });
+  EYE_KEY.set(t, key);
   return t;
 }

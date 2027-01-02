@@ -28,8 +28,11 @@ const ESTADO = new Map<string, Estado>();
 let loader: GLTFLoader | null = null;
 let url = MODELOS_URL;
 
-/** Nível do GLB para cada nível de detalhe do esculpido. */
-export const lodFor = (d: SculptDetail): GlbLod => (d === 'alto' ? 'alto' : 'baixo');
+/**
+ * Nível do GLB para cada nível de detalhe do esculpido. O 'longe' fica no esculpido (cerca de mil triângulos):
+ * o GLB baixo tem 3,5 mil e passaria do orçamento de 1,8 mil dos monstros distantes.
+ */
+export const lodFor = (d: SculptDetail): GlbLod | null => (d === 'alto' ? 'alto' : d === 'longe' ? null : 'baixo');
 
 function getLoader(): GLTFLoader {
   if (!loader) {
@@ -86,12 +89,14 @@ let sobDemanda = true;
 const fonte = {
   tag(g: Genome, d: SculptDetail): string | null {
     const lod = lodFor(d);
+    if (!lod) return null;
     if (pronto(g.base, lod)) return `glb:${lod}|`;
     if (sobDemanda && !ESTADO.has(GLB_FILE(g.base, lod))) void carregarBase(g.base, lod);
     return null;
   },
   build(g: Genome, d: SculptDetail): { geo: THREE.BufferGeometry; tris: number } | null {
-    const src = pronto(g.base, lodFor(d));
+    const lod = lodFor(d);
+    const src = lod && pronto(g.base, lod);
     if (!src) return null;
     const got = buildFromGlb(src, g);
     return got ? { geo: got.geo, tris: got.tris } : null;
