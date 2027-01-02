@@ -1,51 +1,24 @@
 """Fase 30, smoke do voo: dirige a página voo.html (terreno do Planalto dos Ventos, pilares e um monstro
 com asas) e mede no navegador subida, teto, fôlego, recuperação, velocidade no ar, corrente de ar,
 bloqueios, pouso suave, câmera, botão do toque e FPS.
-Uso: python -I smoke_voo.py http://localhost:PORTA/ pasta_saida [--gpu]
+Uso: python -I tests/browser/smoke27_voo.py http://localhost:PORTA/ pasta_saida [--software]
 Sempre headless; a trava do ponteiro é trocada por uma falsa antes do primeiro clique.
 As medidas são em tempo de simulação (passos fixos de 1/60 s), então valem sem GPU; o FPS só é
-cobrado com --gpu.
+cobrado com GPU de verdade (fora do modo --software).
 """
 import json, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-# --- sem trava real do ponteiro: no Windows o Chrome (até headless) prende o cursor do usuário.
-_NOLOCK_JS = """(() => {
-  let el = null;
-  const fire = () => document.dispatchEvent(new Event('pointerlockchange'));
-  Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get() { return el; } });
-  Element.prototype.requestPointerLock = function () { el = this; setTimeout(fire, 0); return Promise.resolve(); };
-  Document.prototype.exitPointerLock = function () { if (el) { el = null; setTimeout(fire, 0); } };
-})();"""
-def _nolock_patch():
-    from playwright.sync_api import Browser as _B
-    if getattr(_B, '_nolock', False):
-        return
-    _np, _nc = _B.new_page, _B.new_context
-    def new_context(self, *a, **k):
-        c = _nc(self, *a, **k); c.add_init_script(_NOLOCK_JS); return c
-    def new_page(self, *a, **k):
-        p = _np(self, *a, **k); p.add_init_script(_NOLOCK_JS); return p
-    _B.new_context, _B.new_page, _B._nolock = new_context, new_page, True
-_nolock_patch()
-# --- fim
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from mer_comum import SOFTWARE, check, fim, lancar  # noqa: E402  (injeta NOLOCK_JS em toda página)
 
 URL = sys.argv[1].rstrip('/') + '/'
 OUT = Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
-GPU = '--gpu' in sys.argv
-sys.stdout.reconfigure(encoding="utf-8")
-results = []
-def check(name, ok, detail=""):
-    results.append((name, bool(ok)))
-    print(("PASS " if ok else "FAIL ") + name + (f"  [{str(detail)[:300]}]" if detail != "" else ""), flush=True)
-
-ARGS = ["--autoplay-policy=no-user-gesture-required"]
-if GPU:
-    ARGS += ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"]
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel="chrome", headless=True, args=ARGS)
+    b = lancar(p, ["--autoplay-policy=no-user-gesture-required"])
     pg = b.new_page(viewport={"width": 1366, "height": 768})
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -225,7 +198,7 @@ with sync_playwright() as p:
     (OUT / "medidas_voo.json").write_text(json.dumps(m, indent=2), encoding="utf-8")
     print("FPS:", round(m["fps"], 1), "chamadas:", m["chamadasMax"])
     check("chamadas de desenho até 600", 0 < m["chamadasMax"] <= 600, m["chamadasMax"])
-    if GPU and "SwiftShader" not in gpu:
+    if not SOFTWARE and "SwiftShader" not in gpu:
         check("60 FPS na Média (média ≥ 55)", m["fps"] >= 55, round(m["fps"], 1))
     else:
         print("INFO sem GPU: o FPS não é cobrado (as medidas são em tempo de simulação).")
@@ -255,7 +228,4 @@ with sync_playwright() as p:
     check("sem erros na página de voo", not errs, errs[:3])
     b.close()
 
-ok = sum(1 for _, r in results if r)
-print(f"\n{ok}/{len(results)} passed")
-(OUT / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
-sys.exit(0 if ok == len(results) else 1)
+fim(OUT)

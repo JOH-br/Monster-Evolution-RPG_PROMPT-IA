@@ -151,26 +151,26 @@ camera.fov = FOV_BASE + aj.fov; camera.updateProjectionMatrix();   // só quando
 
 Terreno real do mundo no Planalto dos Ventos (o mesmo `ChunkStreamer`), com os pilares e as correntes desenhadas, e um monstro Bípede com asas (rosto próprio do genoma). Teclado: WASD anda, Espaço pula e, segurado no ar, voa; Shift corre; setas giram a câmera. Toque: os controles do jogo (`TouchControls`). Painel com estado, altura, fôlego, subida, velocidade e FPS. A simulação anda em passos fixos de 1/60 s, então o smoke mede o mesmo em qualquer máquina. API `window.__voo` para o smoke: `estado()`, `entrada({...})`, `ir(x, z)`, `config({...})`, `medidas()`, `zerar()`.
 
-Smoke: `tools/smokes/smoke_voo.py` (o `tests/browser/` ainda não está na `main`). Mede subida, teto, fôlego, recuperação, velocidade horizontal, corrente, bloqueios, pouso suave, câmera e FPS.
+Smoke: `tests/browser/smoke27_voo.py` (padrão do `mer_comum.py`, roda no `run_all.py`). Mede subida, teto, fôlego, recuperação, velocidade horizontal, corrente, bloqueios, pouso suave, câmera e FPS.
 
 ## 10. Critérios de aceite
 
 Do contrato:
-- [ ] Teste: o fôlego só cai no ar, recupera no chão e chega a zero nos tempos da regra.
-- [ ] Teste: velocidades, subida e teto não passam dos valores, nem com Velocidade no máximo.
-- [ ] Teste: o voo não começa sem asas, em luta de chefe, na Fenda, no ringue nem desmaiado.
-- [ ] Teste: selvagem corpo a corpo acerta o voador a até 3 m, e o dano no ar sai ×0,75.
-- [ ] Teste de regressão: a corrida e o pulo de 1,5 m continuam iguais.
+- [x] Teste: o fôlego só cai no ar, recupera no chão e chega a zero nos tempos da regra.
+- [x] Teste: velocidades, subida e teto não passam dos valores, nem com Velocidade no máximo.
+- [x] Teste: o voo não começa sem asas, em luta de chefe, na Fenda, no ringue nem desmaiado.
+- [x] Teste: selvagem corpo a corpo acerta o voador a até 3 m, e o dano no ar sai ×0,75.
+- [x] Teste de regressão: a corrida e o pulo de 1,5 m continuam iguais.
 - [ ] Aprovação do dono num teste de jogo com o roteiro de voo no `docs/QA.md` (seção "Voo, fase 30: roteiro completo").
 
 Meus:
-- [ ] Teste: subida somada (batida + vento + corrente) nunca passa de 3 m/s; teto nunca passa de 10 m, com corrente e vento no máximo.
-- [ ] Teste: a corrente não gasta fôlego fora de combate, gasta em combate e não segura com fôlego zero.
-- [ ] Teste: o perfil da corrente (raio, borda suave, some no teto) e a força pelo vento, determinística.
-- [ ] Teste: pouso suave abaixo de 1,2 m e 4 m/s exatos acima disso sem fôlego.
-- [ ] Teste: eventos saem uma vez cada (decolou, planou, pousou, bloqueado, corrente).
-- [ ] Teste: câmera com "Reduzir movimento" sem campo de visão extra e sem inclinação.
-- [ ] Smoke de `voo.html`: as mesmas medidas no navegador, sem erro de página, e FPS ≥ 55 na Média com GPU.
+- [x] Teste: subida somada (batida + vento + corrente) nunca passa de 3 m/s; teto nunca passa de 10 m, com corrente e vento no máximo.
+- [x] Teste: a corrente não gasta fôlego fora de combate, gasta em combate e não segura com fôlego zero.
+- [x] Teste: o perfil da corrente (raio, borda suave, some no teto) e a força pelo vento, determinística.
+- [x] Teste: pouso suave abaixo de 1,2 m e 4 m/s exatos acima disso sem fôlego.
+- [x] Teste: eventos saem uma vez cada (decolou, planou, pousou, bloqueado, corrente).
+- [x] Teste: câmera com "Reduzir movimento" sem campo de visão extra e sem inclinação.
+- [x] Smoke de `voo.html`: as mesmas medidas no navegador, sem erro de página, e FPS ≥ 55 na Média com GPU.
 
 ## 11. Para o orquestrador juntar
 
@@ -180,4 +180,23 @@ Meus:
 
 ## 12. Resultado (fechamento da fase)
 
-Preenchido no fim desta passada.
+| Critério | Status | Evidência |
+| --- | --- | --- |
+| Fôlego só cai no ar, recupera no chão e zera nos tempos | ✅ | `tests/voo30.test.ts` (4, 8, 12 e 12 s; recuperação em metade do tempo); navegador: zera em 4,0 s e enche em 2,0 s |
+| Velocidades, subida e teto, nem com Velocidade no máximo | ✅ | 5 bases com Velocidade 200, vento 5 m/s e a corrente mais forte: horizontal ≤ 8, subida ≤ 3, altura ≤ 10,01; navegador: 8,0 / 3,0 / 10,0 |
+| Sem voo sem asas, em chefe, Fenda, ringue e desmaiado | ✅ | `podeVoarAgora` + corpo nos 5 casos; navegador: os 5 casos, aviso uma vez |
+| Selvagem acerta até 3 m e dano no ar ×0,75 | ✅ | `alcancaCorpoACorpo` nas bordas (3 e 3,01 m), `danoCorpoNoAr` com `meleePower` |
+| Regressão da corrida e do pulo de 1,5 m | ✅ | corrida 10,2 m/s e pulo entre 1,4 e 1,6 m, com e sem permissão de voo; navegador: 1,44 m e andar × 1,7 |
+| Aprovação do dono no roteiro | ⏳ | roteiro em `docs/QA.md` (seção "Voo, fase 30: roteiro completo"); o dono testa no fim |
+| Meus: subida somada, corrente, pouso suave, eventos, câmera | ✅ | `tests/voo30.test.ts` (33 testes) |
+| Smoke de `voo.html` | ✅ | `smoke27_voo.py` 35/35 com GPU (60,2 FPS, 57 chamadas de desenho, Intel Iris Xe); `smoke26_orcamento` 27/27 depois da correção dos props |
+
+Mudança de regra desta passada (registrar no CONTRATO): a subida do vento de encosta (fase 31) agora entra no limite de 3 m/s, e acima do teto (saindo de um penhasco) o monstro desce planando em vez de pairar. Os testes `tests/vento.test.ts` e `tests/flight.test.ts` foram ajustados para isso.
+
+**Correção fora da fase, achada pela página de voo:** o `ChunkStreamer` (fase 31) nunca chamava `update` do `PropField` dos blocos, então todo prop fora do miolo de 480 m (pilares do planalto, árvores do pântano, rochas) ficava invisível, mas com colisão (paredes invisíveis no jogo). Agora o streamer atualiza a divisão perto/longe a cada plano (3 linhas). O orçamento de desempenho (`smoke26`) continua dentro do limite: clareira 438 de 555 chamadas, aldeia 576 de 720, oito selvagens 537 de 655, chefe 490 de 605.
+
+Arquivos compartilhados tocados (mudanças pequenas e com padrão neutro):
+- `src/entities/player.ts` (campos novos) e `src/entities/cameraRig.ts` (3 campos com padrão igual ao de antes);
+- `src/input/touchControls.ts` (`setVoo`; o rótulo do botão Pular virou um `span.tc-rotulo`), `src/ui/hud.ts` (4.º parâmetro opcional) e `src/styles/main.css` (regras novas no fim);
+- `src/render/creatureModel.ts` (`CreaturePose.voo` opcional) e `src/render/sculpt/sculptCreature.ts` (pose das asas);
+- `src/world/props.ts` (`PropGrid.perto`), `src/render/chunkStreamer.ts` (a correção acima) e `vite.config.ts` (entrada `voo`).
