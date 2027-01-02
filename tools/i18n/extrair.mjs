@@ -176,7 +176,16 @@ export function extrairArquivo(abs, opcoes = {}) {
         let nome = null;
         if (p.type === 'FunctionDeclaration' && p.id) nome = p.id.name;
         if (dono?.type === 'VariableDeclarator' && dono.id.type === 'Identifier') nome = dono.id.name;
-        if (nome && chamadasNoTopo.has(nome) && !pais.slice(i + 1).some((q) => FUNCOES.has(q.type))) return 'montador';
+        // A função mais de fora decide: se ela é chamada no topo, o texto nasce na carga do módulo.
+        for (let j = pais.length - 1; j >= i; j--) {
+          const q = pais[j];
+          if (!FUNCOES.has(q.type)) continue;
+          const d = pais[j + 1];
+          const n2 = q.type === 'FunctionDeclaration' && q.id ? q.id.name : d?.type === 'VariableDeclarator' && d.id.type === 'Identifier' ? d.id.name : null;
+          if (n2 && chamadasNoTopo.has(n2)) return 'montador';
+          break;
+        }
+        void nome;
         return 'hora';
       }
     }
@@ -196,7 +205,10 @@ export function extrairArquivo(abs, opcoes = {}) {
         if (nome.toLowerCase() !== stem.toLowerCase()) segs.push(nome);
       } else if (p.type === 'Property' && p.value === filho) {
         const k = nomeDaChave(p.key);
-        if (k !== null && !p.computed) segs.push(k);
+        if (k !== null && !p.computed) {
+          segs.push(k);
+          if (ehId(k)) idVisto = k;
+        }
       } else if (p.type === 'ArrayExpression') {
         const idx = p.elements.indexOf(filho);
         const id = idDe(filho);
@@ -209,7 +221,8 @@ export function extrairArquivo(abs, opcoes = {}) {
         const a0 = p.arguments[0];
         if (filho.type === 'ObjectExpression' || filho.type === 'ArrayExpression') continue;
         const cal = p.callee.type === 'Identifier' ? p.callee.name : null;
-        if (a0?.type === 'Literal' && ehId(a0.value) && j > 0 && a0.value !== idVisto) {
+        if (!cal) continue;
+        if (a0?.type === 'Literal' && ehId(a0.value) && j > 0 && a0.value !== idVisto && segs[segs.length - 1] !== a0.value) {
           segs.push(a0.value);
           idVisto = a0.value;
         }
@@ -231,6 +244,7 @@ export function extrairArquivo(abs, opcoes = {}) {
       const p = n.properties.find((q) => q.type === 'Property' && nomeDaChave(q.key) === 'id' && q.value.type === 'Literal');
       return p && ehId(p.value.value) ? p.value.value : null;
     }
+    if (n.type === 'SpreadElement') return idDe(n.argument);
     if (n.type === 'CallExpression') {
       const a0 = n.arguments[0];
       if (a0?.type === 'Literal' && ehId(a0.value)) return a0.value;

@@ -29,7 +29,7 @@ const FORMAS = ['zero', 'one', 'two', 'few', 'many', 'other'] as const;
 type Forma = (typeof FORMAS)[number];
 export type Plural = Partial<Record<Forma, string>> & { other: string };
 type Folha = string | Plural;
-export type Parametros = Record<string, string | number>;
+export type Parametros = Record<string, string | number | null | undefined>;
 
 /** Um arquivo de tradução: objetos aninhados, folhas de texto ou de plural. */
 export type Arquivo = { [k: string]: string | Arquivo };
@@ -135,8 +135,9 @@ function procurar(chave: string): Folha | undefined {
 function interpolar(texto: string, params?: Parametros): string {
   if (!params || !texto.includes('{')) return texto;
   return texto.replace(/\{(\w+)\}/g, (inteiro, nome: string) => {
+    if (!(nome in params)) return inteiro;
     const v = params[nome];
-    if (v === undefined) return inteiro;
+    if (v === undefined || v === null) return '';
     return typeof v === 'number' ? fmtNum(v) : v;
   });
 }
@@ -180,12 +181,13 @@ export function ativarTextos(...raizes: unknown[]): void {
   const andar = (no: unknown): void => {
     if (!ehObjetoSimples(no) || vistos.has(no)) return;
     vistos.add(no);
-    if (Object.isFrozen(no)) throw new Error('ativarTextos: objeto congelado com texto');
+    const congelado = Object.isFrozen(no);
     for (const k of Object.keys(no)) {
       const d = Object.getOwnPropertyDescriptor(no, k);
       if (!d || !('value' in d)) continue;
       const v = d.value as unknown;
       if (ehMarca(v)) {
+        if (congelado) throw new Error(`ativarTextos: objeto congelado com texto (${v.slice(1)})`);
         const chave = v.slice(1);
         Object.defineProperty(no, k, { get: () => t(chave), enumerable: true, configurable: true });
       } else andar(v);
