@@ -1,0 +1,244 @@
+{
+  "missoesV4": {
+    "lugarNovoPedido": {
+      "pantanoLuzes": "Pantano: un tramo de agua poco profunda con luces flotando de noche.",
+      "pantanoRa": "Pantano: una roca grande en medio de la ciénaga, ideal para que cante una rana.",
+      "planaltoVento": "Meseta del viento: el punto más alto, con piedras que silban.",
+      "planaltoPipas": "Meseta del viento: un borde de acantilado despejado, ideal para volar una cometa.",
+      "masmorraPorta": "Mazmorra: la entrada (puerta de piedra) de la primera mazmorra.",
+      "masmorraEco": "Mazmorra: la sala más profunda de una cueva con eco."
+    },
+    "lugaresNovos": {
+      "pantanoRa": {
+        "label": "Piedra del Juncal"
+      }
+    },
+    "questsV4": {
+      "l_amigo": {
+        "title": "Un amigo salvaje",
+        "summary": "Ayuda a un monstruo salvaje que lo necesita.",
+        "intro": "No todo monstruo salvaje quiere pelea. A veces alguno está herido, con hambre o con sed. Dale lo que necesita y mira qué pasa.",
+        "done": "Te miró distinto, ¿verdad? Quien ayuda gana un amigo. Invítalo a viajar contigo, si quieres."
+      },
+      "l_cozinha": {
+        "title": "Cocina de campaña",
+        "summary": "Cocina 2 platos o pociones.",
+        "intro": "La comida hecha se vende de maravilla. Cocina algo en la fogata o en el caldero de Tomo. Dos, así pruebo uno.",
+        "done": "¡Mmm! Sabor a aventura. Toma, una receta que le cambié a un buhonero de las dunas."
+      },
+      "l_pedras": {
+        "title": "Piedras que hablan",
+        "summary": "Ten 3 páginas en el diario de leyendas.",
+        "intro": "El mundo le cuenta historias a quien presta atención: en las ruinas, en las criaturas, en los guardianes. Reúne tres en tu diario.",
+        "done": "Tres historias. Pronto sabrás más de Verdelume que yo."
+      },
+      "l_coruja": {
+        "title": "Ojos de búho",
+        "summary": "Prepara una Poción ojos de búho en el caldero.",
+        "intro": "Las abejas no vuelan de noche, pero yo necesito ver las colmenas. Dicen que el hongoluz con hierbas te deja ver en la oscuridad. ¿Me haces una?",
+        "done": "¡Todo azulito y claro! Ahora veo hasta a las abejas roncando."
+      },
+      "n_luzes": {
+        "title": "Luces en la ciénaga",
+        "summary": "Descubre de dónde vienen las luces del pantano.",
+        "intro": "Los viajeros hablan de lucecitas que bailan en el pantano por la noche. Algunos dicen que son almas perdidas. Yo creo que son bichos. Ve a ver.",
+        "done": "¿Luciérnagas del tamaño de una manzana? ¡Ja, sabía que eran bichos!"
+      },
+      "n_ra": {
+        "title": "La rana cantora",
+        "summary": "Encuentra la roca donde actúa la rana cantora, en el pantano.",
+        "intro": "Hay una rana en el pantano que canta tan bonito que mis abejas se escapan para oírla. ¡Encuentra su roca!",
+        "done": "¿Una rana con corona? ¿Te cantó a ti? ¡Qué envidia, de la buena!"
+      },
+      "n_vento": {
+        "title": "El viento que habla",
+        "summary": "Sube al punto más alto de la meseta del viento.",
+        "intro": "Mm. En la meseta, dicen, el viento habla. Mi padre lo oyó una vez. Nunca contó qué dijo. Sube y cuéntame.",
+        "done": "¿Dijo tu nombre? Mm. A mi padre le pasó lo mismo."
+      },
+      "n_pipas": {
+        "title": "Cometas de la meseta",
+        "summary": "Lleva la cometa de Ferrolho hasta el borde de la meseta.",
+        "intro": "Hice una cometa medida dos veces. Solo le falta viento de verdad. En la meseta sobra. ¿La echas a volar desde el borde?",
+        "done": "¡Subió derechita! Medí desde aquí: unos cien metros. La próxima, doscientos."
+      },
+      "n_porta": {
+        "title": "La puerta de piedra",
+        "summary": "Encuentra la puerta de piedra de la primera mazmorra.",
+        "intro": "Mi yunque salió de una ruina. Hay más de donde vino: una puerta de piedra bajo tierra. Encuentra la entrada.",
+        "done": "¿Una puerta con dibujos de martillos? ¡Mi abuelo hablaba de ella! Voy a pensar en una cerradura nueva…"
+      },
+      "n_eco": {
+        "title": "El eco de la cueva",
+        "summary": "Llega a la boca de la cueva del eco, la Grieta de los Vientos.",
+        "intro": "Hay una cueva donde el eco responde antes de que hables. Me recuerda algo que prefiero olvidar. Ve hasta el fondo.",
+        "done": "Respondió antes, ¿eh? Entonces el Vacío pasó por ahí alguna vez. Bueno saberlo."
+      }
+    }
+  },
+  "quests": {
+    "c1_passos": {
+      "title": "Primeros pasos",
+      "summary": "Habla con Doña Fivela, la mercader del Claro.",
+      "intro": "Antes de ir lejos, conoce a quien vive aquí. Fivela vende lo que vas a necesitar.",
+      "done": "Genial. Quien conoce el Claro no pasa hambre."
+    },
+    "c1_forja": {
+      "title": "Hierro y fuego",
+      "summary": "Forja una pieza de equipo con Malho.",
+      "intro": "El mundo allá afuera muerde. Malho forja piezas con cuero, fibra y piedrahierro. Haz la primera.",
+      "done": "Ahora sí pareces un aventurero. Toma un punto de habilidad."
+    },
+    "c1_vale": {
+      "title": "Rumbo al Valle",
+      "summary": "Llega a la Aldea del Valle, al oeste del Claro.",
+      "intro": "Al oeste está la Aldea del Valle. La Maestra Trigal anda preocupada: el trigal se está secando. Ve a ver.",
+      "done": "Encontraste el Valle. A Trigal le vendrá bien la ayuda.",
+      "objective": {
+        "label": "Aldea del Valle"
+      }
+    },
+    "c1_praga": {
+      "title": "Plaga en el trigal",
+      "summary": "Derrota a 5 Rasteiros en el campo.",
+      "intro": "Los Rasteiros están royendo las raíces. Antes no eran así… algo gris los tiene hambrientos. Espanta a cinco.",
+      "done": "Ya se oye respirar el trigal otra vez. Gracias."
+    },
+    "c1_pipo": {
+      "title": "El buhonero perdido",
+      "summary": "Lleva al buhonero Pipo del Valle hasta el Claro, cerca de Fivela.",
+      "intro": "Pipo, el buhonero de Fivela, se perdió por aquí. Le da miedo andar solo. ¿Lo llevas de vuelta al Claro?",
+      "done": "¡Pipo! Ya pensaba que te habían comido. Gracias, de verdad. Toma esto.",
+      "objective": {
+        "who": "Pipo"
+      }
+    },
+    "c1_guardiao": {
+      "title": "El Guardián del Valle",
+      "summary": "Derrota al Guardián del Valle en el bosque del oeste.",
+      "intro": "El viejo Guardián del bosque protegía el Valle. Ahora tiene los ojos grises. Libéralo, por favor.",
+      "done": "El bosque volvió a cantar. El Valle nunca lo olvidará."
+    },
+    "c2_geada": {
+      "title": "Frío que quema",
+      "summary": "Llega a Villa Escarcha, en el norte helado.",
+      "intro": "El Guardián del Valle no cayó solo. En el norte, Villa Escarcha mandó un cuervo: el lago se congeló al revés.",
+      "done": "Aguantaste el frío. Nevasco te espera.",
+      "objective": {
+        "label": "Villa Escarcha"
+      }
+    },
+    "c2_cristais": {
+      "title": "Cristales para el invierno",
+      "summary": "Entrega 6 Cristales de hielo a Nevasco.",
+      "intro": "Mm. Necesitamos cristales para las lámparas. Seis. Las vetas azules los dan, y los Geadinhos también.",
+      "done": "Lámparas encendidas. La villa dormirá calentita."
+    },
+    "c2_oasis": {
+      "title": "Arenas inquietas",
+      "summary": "Llega al Oasis Carmesí, en las dunas del sur.",
+      "intro": "Del sur también llegan noticias: el cráter de brasas está hirviendo. Zaira cuida el Oasis Carmesí.",
+      "done": "Las dunas te dejaron pasar. Buena señal.",
+      "objective": {
+        "label": "Oasis Carmesí"
+      }
+    },
+    "c2_escaldantes": {
+      "title": "Escamas calientes",
+      "summary": "Derrota a 6 Escaldantes de nivel 6 o más.",
+      "intro": "Los Escaldantes están rondando el agua. Solo los fuertes llegan hasta aquí. Enséñales quién manda: seis.",
+      "done": "El oasis respira. Tienes la sangre caliente, pequeño."
+    },
+    "c2_gelo": {
+      "title": "El lago al revés",
+      "summary": "Derrota al Guardián del Hielo en el lago congelado.",
+      "intro": "El Guardián del lago congela todo lo que toca. Libéralo antes de que la villa se vuelva estatua.",
+      "done": "El hielo volvió a ser hielo. Héroe de la Escarcha, eso es lo que eres."
+    },
+    "c2_brasa": {
+      "title": "El cráter hierve",
+      "summary": "Derrota al Guardián de la Brasa en el cráter.",
+      "intro": "En el cráter vive el Guardián de la Brasa. Está quemando su propio hogar. Acaba con esto.",
+      "done": "El cráter duerme otra vez. El Oasis es tuyo."
+    },
+    "c3_fenda": {
+      "title": "La Grieta",
+      "summary": "Encuentra el tótem de la Ruina del Norte, cerca de la Grieta.",
+      "intro": "Tres guardianes, tres cadenas grises. Todas tiran hacia el noreste, hacia la vieja ruina. La Grieta está allí.",
+      "done": "Entonces es verdad… la Grieta se abrió. Prepárate."
+    },
+    "c3_ancestral": {
+      "title": "Fuerza ancestral",
+      "summary": "Llega al nivel 22.",
+      "intro": "Lo que vive en la Grieta es antiguo. Solo un cuerpo que fusionó todo lo que vivió puede enfrentarlo. Crece.",
+      "done": "Te convertiste en algo que nunca había visto. Estás listo."
+    },
+    "c3_vazio": {
+      "title": "El Vacío",
+      "summary": "Cierra la Grieta: derrota al Vacío.",
+      "intro": "Entra en la Grieta y derrota al Vacío. Vuelve con vida. Es todo lo que te pido.",
+      "done": "Los elementos volvieron. Verdelume respira. Y fuiste tú, pequeño monstruo."
+    },
+    "l_frutas": {
+      "title": "Dulce de fruta",
+      "summary": "Entrega 8 Frutadulces a Fivela.",
+      "intro": "Quiero hacer dulce para vender, pero no puedo dejar el puesto. ¿Me traes ocho frutadulces?",
+      "done": "¡Qué aroma! Toma, para ti y para el viaje."
+    },
+    "l_veios": {
+      "title": "Buena veta",
+      "summary": "Mina 5 vetas de piedra.",
+      "intro": "Quiero saber si aguantas trabajo de verdad. Mina cinco vetas, de donde sea.",
+      "done": "¡Qué brazo! Toma un molde que tenía guardado: Escudo de cuero."
+    },
+    "l_disciplina": {
+      "title": "Disciplina",
+      "summary": "Gana una medalla de plata en cualquier campo de entrenamiento.",
+      "intro": "Los campos de entrenamiento alrededor del Claro no están de adorno. Tráeme una plata.",
+      "done": "La disciplina es la mitad de la fuerza. Toma un punto de habilidad."
+    },
+    "l_couro": {
+      "title": "Cuero para el granero",
+      "summary": "Entrega 6 Cueros ligeros a la Maestra Trigal.",
+      "intro": "Se rompió el techo del granero. Seis cueros ligeros lo arreglan.",
+      "done": "Granero seco, trigo a salvo. Muchas gracias."
+    },
+    "l_ruinaOeste": {
+      "title": "La ruina del oeste",
+      "summary": "Encuentra el tótem de la Ruina del Oeste.",
+      "intro": "Muy al oeste hay una ruina con un tótem antiguo. Dicen que quien enciende el tótem vuelve allí en un abrir y cerrar de ojos.",
+      "done": "¡Lo encendiste! Ahora puedes viajar hasta allí desde el mapa."
+    },
+    "l_geadinhos": {
+      "title": "Geadinhos hambrientos",
+      "summary": "Derrota a 6 Geadinhos.",
+      "intro": "Los Geadinhos andan rondando la villa por la noche. Seis menos ya ayuda.",
+      "done": "Ahora sí podemos dormir. Buen trabajo."
+    },
+    "l_pele": {
+      "title": "Piel dura",
+      "summary": "Gana una medalla de oro en la Cascada (Defensa).",
+      "intro": "Aquí en el norte solo se queda quien aguanta golpes. Vuelve con oro de la Cascada del Claro.",
+      "done": "Piel de roca. Toma, un punto de habilidad."
+    },
+    "l_ambar": {
+      "title": "Ámbar raro",
+      "summary": "Entrega 4 Ámbares de brasa a Zaira.",
+      "intro": "El ámbar de brasa guarda el calor de las dunas. Las vetas naranjas lo dan. Cuatro, por favor.",
+      "done": "Precioso. Voy a hacer amuletos para los niños."
+    },
+    "l_lamina": {
+      "title": "Hoja del desierto",
+      "summary": "Forja una pieza rara o mejor.",
+      "intro": "Quiero ver de qué es capaz tu herrero. Tráeme una pieza rara, épica o legendaria forjada por ti.",
+      "done": "Buena forja. Dile a Malho que le mando saludos."
+    },
+    "actNames": {
+      "1": "Acto 1: El Valle",
+      "2": "Acto 2: Hielo y Brasa",
+      "3": "Acto 3: La Grieta",
+      "4": "Acto 4: Los Ecos",
+      "5": "Acto 5: El Corazón de Verdelume"
+    }
+  }
+}

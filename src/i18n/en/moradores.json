@@ -1,0 +1,559 @@
+{
+  "moradores": {
+    "reacaoLabel": {
+      "amado": "Loved it!",
+      "gosta": "Liked it.",
+      "neutro": "Accepted it.",
+      "naoGosta": "Didn't like it…"
+    },
+    "diasSemana": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    },
+    "guia": {
+      "historias": {
+        "0": "Tomo was born in the Glade, just like you. He says his very first step was backward, because a butterfly startled him.",
+        "1": "When the Circle cracked, he ran all the way to the sea. He came back years later, on foot, and swore he'd never run from anything again.",
+        "2": "He keeps a notebook with the name of every newborn he's helped. Yours is on the last page, with a little star."
+      },
+      "obrigado": "Well, well… you remembered what this old-timer likes."
+    },
+    "mercador": {
+      "historias": {
+        "0": "Fivela got her start selling buttons and buckles. She still keeps the very first button, sewn onto her apron.",
+        "1": "Pipo isn't related to her. She found him crying by the road years ago and said, \"Come on, I need a helper.\"",
+        "2": "She dreams of opening a stall in every village. She's already picked out all the names. Every single one is \"Fivela's Stall.\""
+      },
+      "obrigado": "This is worth more than I'd ever charge for it! Thank you, really!"
+    },
+    "ferreiro": {
+      "historias": {
+        "0": "Malho learned smithing from his grandpa, who hammered iron while singing. Malho doesn't sing. He whistles, and badly.",
+        "1": "His anvil came from the Northern Ruin, carried on his back for three days. He says it's \"still warm from the trip.\"",
+        "2": "He's afraid of heights. Don't tell anyone. He climbs onto the forge roof every week, just to face his fear."
+      },
+      "obrigado": "Hah! Now that's a smith's kind of gift."
+    },
+    "trigal": {
+      "historias": {
+        "0": "Master Trigal knows every wheat stalk by its height. She talks to them every morning. Swears they answer back.",
+        "1": "When the Valley Guardian turned gray, she went into the woods alone with a lantern. She came back without the lantern, and without the nerve to say what happened.",
+        "2": "Her grandmother buried a seed in every house in the Valley. The one from your visit, she says, will sprout when you come back from far away."
+      },
+      "obrigado": "Oh, how sweet! You've got a gentle touch, you know that?"
+    },
+    "nevasco": {
+      "historias": {
+        "0": "Hm. Nevasco talks little because he lost his voice in a blizzard as a kid. The voice came back. The habit stayed.",
+        "1": "He and Bruma fought over a fish years ago. Nobody remembers whose fish it was. They both remember the fight.",
+        "2": "Every time the aurora comes out, he climbs the hamlet's tower and counts the houses with their lights on. If one's missing, he goes and knocks on the door."
+      },
+      "obrigado": "Hm. …Thanks. Really."
+    },
+    "zaira": {
+      "historias": {
+        "0": "Zaira came to the Oasis with a caravan that never went back. She stayed, dug the first well, and never left.",
+        "1": "She lights a lantern for every caravan that's left. There are forty-two. She knows every one by name.",
+        "2": "She wants to see the sea before she gets old. Says it's the only water she hasn't met yet."
+      },
+      "obrigado": "Nice and cool! You know the way to the desert's heart."
+    },
+    "moleiro": {
+      "historias": {
+        "0": "Grão counts flour sacks out loud to fall asleep. On one bad night, he got all the way to a thousand and four.",
+        "1": "The old mill was his father's. When it cracked, Grão slept inside it for a week so it wouldn't feel lonely.",
+        "2": "He's writing a cookbook that's all about flour. It's three hundred pages long. Half of it is bread."
+      },
+      "obrigado": "That fills the belly and the heart. Thanks a bunch!"
+    },
+    "colmeia": {
+      "historias": {
+        "0": "Tita names every queen. The current one is called Zum, and she's the most stubborn yet.",
+        "1": "She's been stung so many times that the bees know her by scent and land on her hat to rest.",
+        "2": "Tita thinks the bees know where the Heart of Verdelume is. They fly south every spring and come back quiet."
+      },
+      "obrigado": "Bzzz… I mean, thank you! The bees say thanks too."
+    },
+    "bruma": {
+      "historias": {
+        "0": "Bruma has been ice fishing since he was six. He says the secret is staying so still the fish forgets you're there.",
+        "1": "The fish from the fight with Nevasco was his. He's sure of it. Well, almost sure.",
+        "2": "He's never caught the moonfish, which only shows up under the aurora. He doesn't want to catch it. He just wants to see it up close, once."
+      },
+      "obrigado": "Shh… thanks. Quiet, the fish can hear."
+    },
+    "tecela": {
+      "historias": {
+        "0": "Granny Lã knits a cap for every baby in Frost Hamlet. That's ninety-seven caps so far, and she remembers every one.",
+        "1": "In her youth, she was the fastest runner in the hamlet. She beat Nevasco three times. He says it was two.",
+        "2": "The cap she wears was the first one she ever made, at eight years old. It's crooked, and she wouldn't trade it for anything."
+      },
+      "obrigado": "Oh, how lovely, dear. Come here, let me fix your collar."
+    },
+    "duna": {
+      "historias": {
+        "0": "Duna reads the desert like a book: every mark in the sand is a word, every dune a page.",
+        "1": "Duna once got lost on purpose, just to see if the way back could be found. It took four days, and Duna came home with a pet lizard.",
+        "2": "The lizard's name is Map. It sleeps in the backpack and always wakes up facing the Oasis."
+      },
+      "obrigado": "The sand told me you'd be coming with a gift. It was right."
+    },
+    "ferrolho": {
+      "historias": {
+        "0": "Ferrolho measures everything twice. Walls, windows, his lunch plate. Says it's a mason's habit.",
+        "1": "The first wall he ever built fell down in the first rain. He keeps one of its bricks on his bed.",
+        "2": "He wants to build a tower in the Oasis tall enough to see Frost Hamlet. He's measured it. It's three hundred meters short."
+      },
+      "obrigado": "Measured and double-checked: a first-rate gift!"
+    },
+    "questsPessoais": {
+      "guia": {
+        "p_tomo": {
+          "title": "Tomo's Notebook",
+          "summary": "Find Tomo's old camp, south of the Glade.",
+          "intro": "When I was young, I camped one night south of here, before I ran away. I left a notebook there. Silly old-man stuff… but would you go take a look?",
+          "done": "It's all soaked, but you can still read it. \"Today I ran away.\" Yep. Thank you for bringing this back.",
+          "objective": {
+            "label": "Old Camp"
+          }
+        }
+      },
+      "mercador": {
+        "p_fivela": {
+          "title": "The Mysterious Scale",
+          "summary": "Keep watch over Fivela's stall at night (10 PM to 2 AM).",
+          "intro": "Every morning my scale's been moved out of place. Someone's messing with it at night. Keep an eye out for me?",
+          "done": "Pipo?! Practicing juggling with my weights to surprise me? Oh, that boy.",
+          "objective": {
+            "label": "Fivela's Stall"
+          }
+        }
+      },
+      "ferreiro": {
+        "p_malho": {
+          "title": "Grandpa's Hammer",
+          "summary": "Forge an Epic or Legendary piece.",
+          "intro": "My grandpa used to say a smith isn't a smith until he forges something better than himself. Show me an epic piece you made.",
+          "done": "Look at that. Grandpa would've whistled. I'll whistle for him. …There. Whistled badly."
+        }
+      },
+      "trigal": {
+        "p_trigal": {
+          "title": "Seeds That Walk",
+          "summary": "Help 2 wild monsters in need.",
+          "intro": "My grandmother used to say wild monsters carry seeds in their fur. Help one, and you're planting without knowing it. Would you help two?",
+          "done": "See that new sprout by the roadside? That was you."
+        }
+      },
+      "nevasco": {
+        "p_nevasco": {
+          "title": "Hard Words",
+          "summary": "Take Nevasco's message to Bruma.",
+          "intro": "Hm. Tell Bruma that… that the fish was his. There. I said it. Go, quick, before I change my mind.",
+          "done": "He laughed? Hm. Good laugh or bad laugh? …Good. Hm. Good."
+        }
+      },
+      "zaira": {
+        "p_zaira": {
+          "title": "The Last Lantern",
+          "summary": "Light a lantern on the high dune at night (9 PM to 3 AM).",
+          "intro": "One lantern is missing: the one for the caravan I came in on. It has to be lit on the high dune, at night. I never had the courage.",
+          "done": "I can see it from here. Forty-three. Thank you, little one.",
+          "objective": {
+            "label": "High Dune"
+          }
+        }
+      },
+      "moleiro": {
+        "p_grao": {
+          "title": "Mill Grub",
+          "summary": "Cook a Hot Stew for the mill crew.",
+          "intro": "Flour, I've got. What I'm missing is someone who can cook something that isn't bread. A stew? Please?",
+          "done": "Soup! Real soup! It's going in the book, page three hundred and one."
+        }
+      },
+      "colmeia": {
+        "p_tita": {
+          "title": "The Runaway Queen",
+          "summary": "Lead Queen Zum back to the Valley hive.",
+          "intro": "Zum ran off again! She's sulking on a log west of the Valley. She'll follow anyone who's kind. Bring her back?",
+          "done": "Zum, you stubborn thing! Thank you, sweetie. She likes you, I can tell by the buzz.",
+          "objective": {
+            "who": "Queen Zum"
+          }
+        }
+      },
+      "bruma": {
+        "p_bruma": {
+          "title": "Patient Angler",
+          "summary": "Earn Silver or Gold at the Mind training ground.",
+          "intro": "Want to learn to catch the moonfish with me? First, patience. Go train your mind and come back with a silver.",
+          "done": "Now you know how to keep still. Next aurora, we'll go together."
+        }
+      },
+      "tecela": {
+        "p_la": {
+          "title": "A Cap for Whom?",
+          "summary": "Bring your wild Companion to Granny Lã to be measured.",
+          "intro": "Dear, I've already made a cap for everyone in the hamlet. Now I want to make one for a wild one! Bring your friend over?",
+          "done": "Small head, big ears… there, noted. The cap will be ready before winter."
+        }
+      },
+      "duna": {
+        "p_duna": {
+          "title": "Star Map",
+          "summary": "Light the Eastern Dunes totem.",
+          "intro": "Map, my lizard, keeps facing east. There's an old totem out there in the dunes. Light it, I want to see if he switches sides.",
+          "done": "He turned! Now he points this way and that. Map has two homes now."
+        }
+      },
+      "ferrolho": {
+        "p_ferrolho": {
+          "title": "Stone from Elsewhere",
+          "summary": "Clear Rift 3 or higher.",
+          "intro": "For my tower, I need a stone that isn't from this world. They say the Rifts are full of them. Clear one of the deep ones.",
+          "done": "Measured twice: it really is stone from elsewhere. First brick of the tower!"
+        }
+      }
+    }
+  },
+  "npcs": {
+    "guia": {
+      "name": "Old Tomo",
+      "role": "Guide"
+    },
+    "mercador": {
+      "name": "Madam Fivela",
+      "role": "Merchant"
+    },
+    "ferreiro": {
+      "name": "Mister Malho",
+      "role": "Blacksmith"
+    },
+    "trigal": {
+      "name": "Master Trigal",
+      "role": "Valley Chief"
+    },
+    "nevasco": {
+      "name": "Nevasco",
+      "role": "Frost Hamlet Chief"
+    },
+    "zaira": {
+      "name": "Zaira",
+      "role": "Oasis Chief"
+    },
+    "moleiro": {
+      "name": "Grão",
+      "role": "Valley Miller"
+    },
+    "colmeia": {
+      "name": "Auntie Colmeia",
+      "role": "Valley Beekeeper"
+    },
+    "bruma": {
+      "name": "Bruma",
+      "role": "Frost Hamlet Angler"
+    },
+    "tecela": {
+      "name": "Granny Lã",
+      "role": "Frost Hamlet Weaver"
+    },
+    "duna": {
+      "name": "Duna",
+      "role": "Oasis Caravaneer"
+    },
+    "ferrolho": {
+      "name": "Ferrolho",
+      "role": "Oasis Mason"
+    },
+    "guideIntro": {
+      "0": "Well, well… a newborn! I'm Tomo. I've looked after this Glade for longer than I can remember.",
+      "1": "You're free here, but the world has its price: hunger, thirst, cold, and heat. Take care of yourself, and you'll grow strong.",
+      "2": "Here, a little gift to get you started. Fruit, water, and an herb for scrapes. And a few Glimmers, the money around here."
+    },
+    "guideTips": {
+      "0": "The bushes with little red berries give Sweetfruit. Once you pick them, they grow back before long.",
+      "1": "Thirsty? Wade into a lake. Or carry a canteen. Fivela sells them.",
+      "2": "Up north it's freezing cold. Hot Tea, an Ember Rune, or my campfire will help you hold out.",
+      "3": "Down south the sun is brutal. Iced Juice and the Tide Rune are your friends there.",
+      "4": "Runes change who you are. Equip two at a time from your Bag, or slot them into Malho's gear.",
+      "5": "Malho forges gear from whatever you bring: leather, fiber, and ironstone from the gray veins. Monsters sometimes drop new blueprints.",
+      "6": "They say the way a monster lives shapes what it becomes. Strength, magic, kindness… it all counts."
+    },
+    "merchantGreeting": {
+      "0": "Welcome to Fivela's stall! I buy everything, and I sell only the good stuff.",
+      "1": "You're back! I've got fresh food and new runes."
+    },
+    "smithGreeting": {
+      "0": "Hey there! Malho, the Glade's blacksmith. Bring me leather, fiber, and ironstone, and I'll turn 'em into gear.",
+      "1": "Back again? The anvil's hot."
+    },
+    "smithTips": {
+      "0": "Stone veins glow when they're ready. The fields give ironstone, the north gives crystal, the south gives amber.",
+      "1": "Three matching runes make a stronger one. I'll fuse 'em for you at the workbench.",
+      "2": "Runes in the right order form runewords. Ember and Strength together make Furnace, for example.",
+      "3": "Monsters in the wastes and the dunes sometimes drop blueprints. Bring 'em to me and I'll learn the piece."
+    },
+    "chiefGreeting": {
+      "trigal": "Welcome to the Valley. Here we plant, we harvest, and we look after those who look after the land.",
+      "nevasco": "Hm. Not many folks climb up to Frost Hamlet. If you came to help, the cold won't wait.",
+      "zaira": "The Oasis welcomes anyone who arrives thirsty. Drink, rest, and then lend me a hand."
+    }
+  },
+  "villageLife": {
+    "estiloInfo": {
+      "lanternas": {
+        "name": "Lanterns",
+        "perk": "Lights strung all over the village."
+      },
+      "fogueira": {
+        "name": "Bonfire",
+        "perk": "Storytelling circle around the fire."
+      }
+    },
+    "buildInfo": {
+      "celeiro": {
+        "name": "Barn",
+        "perk": "A basket of fruit a day from Grão."
+      },
+      "moinho": {
+        "name": "Mill",
+        "perk": "The Valley looks lovelier and reputation rises faster."
+      },
+      "forno": {
+        "name": "Communal Oven",
+        "perk": "All of Frost Hamlet stays nice and warm."
+      },
+      "casas": {
+        "name": "New Houses",
+        "perk": "Two new houses in the snow."
+      },
+      "cisterna": {
+        "name": "Cistern",
+        "perk": "Thirst builds up slowly in the Oasis."
+      },
+      "toldos": {
+        "name": "Market Awnings",
+        "perk": "Shade in the Oasis: less heat inside."
+      },
+      "festa": {
+        "name": "Festival",
+        "perk": "Bunting and lanterns, forever."
+      }
+    },
+    "villageQuests": {
+      "v_abelhas": {
+        "title": "The Mill and the Bees",
+        "summary": "Talk to Auntie Colmeia, the Valley beekeeper.",
+        "intro": "No bees, no flowers. No flowers, no grain. No grain, and my mill stops. Tita knows what happened. Go ask her?",
+        "done": "Ah, so it was the gray drought… Good to know."
+      },
+      "v_flores": {
+        "title": "Flowers for the Bees",
+        "summary": "Bring 6 Sweetfruits to Tita.",
+        "intro": "The bees are weak. Ripe fruit makes a syrup that perks them right up. Bring me six?",
+        "done": "Listen to them buzz! Now tell me…",
+        "choice": {
+          "prompt": "Would you rather take a jar of honey to sell, or an herb I grow?",
+          "options": {
+            "0": {
+              "label": "The honey (Glimmers)",
+              "reply": "Sells great at Fivela's, you can bet on it."
+            },
+            "1": {
+              "label": "The herb",
+              "reply": "Good choice. Herbs heal more than honey."
+            }
+          }
+        }
+      },
+      "v_defesa": {
+        "title": "Night of the Rasteiros",
+        "summary": "Defend Valley Village from 3 waves of Rasteiros.",
+        "intro": "The Rasteiros come in packs when the moon rises. Stay in the village and hold off the waves. This time, they're coming in.",
+        "done": "The Valley is still standing because of you."
+      },
+      "v_celeiro": {
+        "title": "A Barn for the Valley",
+        "summary": "Bring 8 Fiber, 4 Leather, and 3 Ironstone for the barn.",
+        "intro": "With the wheat back, we need somewhere to store it. Gather the materials and we'll raise a barn.",
+        "done": "Barn's up! Stop by every day: there's always a basket of fruit to spare."
+      },
+      "v_moinho": {
+        "title": "The Mill Sails",
+        "summary": "Bring 6 Ironstone and 6 Fiber for the new mill.",
+        "intro": "The old mill cracked. With ironstone and braided fiber, I'll make one that turns even without wind.",
+        "done": "Hear that? Clack, clack, clack. Music for the Valley."
+      },
+      "v_festa": {
+        "title": "Harvest Festival",
+        "summary": "Bring 10 Sweetfruits for the Harvest Festival.",
+        "intro": "Full barn, spinning mill… it's time to celebrate! All we need now is fruit for the pies.",
+        "done": "What a party! The Valley will never forget it.",
+        "choice": {
+          "prompt": "So how should the festival go? Lanterns all night long, or one giant bonfire?",
+          "options": {
+            "0": {
+              "label": "Lanterns",
+              "reply": "Lanterns! It'll look beautiful from far away."
+            },
+            "1": {
+              "label": "Bonfire",
+              "reply": "Bonfire! Everyone gathered around, telling stories."
+            }
+          }
+        }
+      },
+      "v_lanternas": {
+        "title": "Lanterns for the Night",
+        "summary": "Bring 6 Fiber to make the festival lanterns.",
+        "intro": "Lanterns it is! Each one takes braided fiber and a little patience. Six fiber, and the night will shine.",
+        "done": "Look at the lights rising! The Oasis must be able to see them too."
+      },
+      "v_fogueira": {
+        "title": "Cloaks by the Fire",
+        "summary": "Bring 4 Leather for cloaks around the bonfire.",
+        "intro": "A big bonfire calls for bundled-up folks around it. Four leather for the cloaks, and the gathering will last till dawn.",
+        "done": "What a night! Master Trigal sang herself hoarse."
+      },
+      "g_peixe": {
+        "title": "Fish Thieves",
+        "summary": "Chase 4 Geadinhos away from the frozen lake.",
+        "intro": "I cut a hole in the ice, pull up a fish, and a Geadinho comes along and takes it. There are four of them. Help me out?",
+        "done": "There's fish in the pot tonight. Thanks!"
+      },
+      "g_la": {
+        "title": "Wool for Winter",
+        "summary": "Bring 5 Leather to Granny Lã.",
+        "intro": "My grandkids have nothing warm to wear. With leather, I can line their coats. Five, dear.",
+        "done": "How lovely. Let me give you a little something…",
+        "choice": {
+          "prompt": "A knitted scarf, or a cup of that tea that warms you from the inside?",
+          "options": {
+            "0": {
+              "label": "The tea",
+              "reply": "Two, because one alone won't warm you."
+            },
+            "1": {
+              "label": "The scarf",
+              "reply": "Sell it down the mountain. Up here, everyone has one already."
+            }
+          }
+        }
+      },
+      "g_forno": {
+        "title": "The Communal Oven",
+        "summary": "Bring 6 Ironstone and 4 Ice Crystals for the oven.",
+        "intro": "Hm. A big oven, in the middle of the hamlet, so nobody goes cold. Ironstone for the mouth, crystal to hold the heat.",
+        "done": "Hm. Warm. Well done."
+      },
+      "g_defesa": {
+        "title": "Geadinho Avalanche",
+        "summary": "Defend Frost Hamlet from 3 waves of Geadinhos.",
+        "intro": "The oven drew attention. There's a pack coming down the slope. Hold the line with me!",
+        "done": "They ran! The hamlet owes you one."
+      },
+      "g_casas": {
+        "title": "Houses in the Snow",
+        "summary": "Bring 6 Leather, 8 Fiber, and 3 Ice Crystals for the new houses.",
+        "intro": "Now that the hamlet's safe, families want to come back. We're two houses short.",
+        "done": "Two houses full of people. Thank you, dear."
+      },
+      "g_festa": {
+        "title": "Aurora Festival",
+        "summary": "Bring 4 Hot Teas for the Aurora Festival.",
+        "intro": "Hm. When the aurora shows up, the hamlet celebrates. This year… I want tea for everyone.",
+        "done": "Hm. Some party. Don't grin like that. I know I smiled."
+      },
+      "o_caravana": {
+        "title": "The Late Caravan",
+        "summary": "Find the caravan's tracks in the dunes to the southeast.",
+        "intro": "My caravan should've arrived yesterday. Tracks vanish fast in the sand. Go check the southeast before the wind gets there first.",
+        "done": "Tracks of folks running from Escaldantes… At least I know where they went.",
+        "objective": {
+          "label": "Caravan Tracks"
+        }
+      },
+      "o_ferramentas": {
+        "title": "Dull Tools",
+        "summary": "Mine 4 veins for Ferrolho.",
+        "intro": "My chisels couldn't cut butter. Good stone from the veins sharpens anything. Four veins, please.",
+        "done": "Sharp! Now, what do you want in return?",
+        "choice": {
+          "prompt": "Should I pay you in Glimmers, or in amber? I've got plenty of that.",
+          "options": {
+            "0": {
+              "label": "Glimmers",
+              "reply": "Counted and counted again."
+            },
+            "1": {
+              "label": "Amber",
+              "reply": "Malho works miracles with this stuff."
+            }
+          }
+        }
+      },
+      "o_cisterna": {
+        "title": "Water for Everyone",
+        "summary": "Bring 5 Ironstone and 5 Glass Sand for the cistern.",
+        "intro": "The well can't keep up. A cistern of glass and stone keeps the water cool. Bring the materials.",
+        "done": "Cool water for whoever comes. The Oasis thanks you."
+      },
+      "o_defesa": {
+        "title": "Escaldante Storm",
+        "summary": "Defend the Crimson Oasis from 3 waves of Escaldantes.",
+        "intro": "The Escaldantes that scared off the caravan caught the scent of water. Here they come! Stay with me.",
+        "done": "The sand's settled. And the Oasis is still here."
+      },
+      "o_toldos": {
+        "title": "Shade for the Market",
+        "summary": "Bring 8 Fiber and 4 Scales for the awnings.",
+        "intro": "With the caravan back, the market's going to fill up. Awnings of fiber and scale can take any sun.",
+        "done": "Nice, cool shade. Now we can really sell."
+      },
+      "o_festa": {
+        "title": "Lantern Festival",
+        "summary": "Bring 4 Iced Juices for the Lantern Festival.",
+        "intro": "Every time a caravan arrives, the Oasis lights lanterns. Today we light them all. Bring juice for everyone.",
+        "done": "The lanterns rise, and the whole desert can see them."
+      }
+    },
+    "villagerLines": {
+      "moleiro": {
+        "trabalho": "Grain by grain, the sack fills up. And so does the mill.",
+        "praca": "End of the day is for chatting, not flour.",
+        "casa": "Zzz… who's there at this hour? Come back in the daytime."
+      },
+      "colmeia": {
+        "trabalho": "Easy near the hives. They can sense you.",
+        "praca": "The bees go to bed early. Me, not so much.",
+        "casa": "Shh, the bees and I are sleeping."
+      },
+      "bruma": {
+        "trabalho": "Quiet, the fish can hear.",
+        "praca": "A grilled fish and a warm oven. What more do you need?",
+        "casa": "Fishermen turn in early. Tomorrow there's ice to drill."
+      },
+      "tecela": {
+        "trabalho": "One loop, another loop… there, one more cap.",
+        "praca": "Sit down, tell Granny a story.",
+        "casa": "Granny's already in her pajamas, dear."
+      },
+      "duna": {
+        "trabalho": "The sand tells you who passed by. You just have to know how to read it.",
+        "praca": "Here comes the cool night. Best time in the desert.",
+        "casa": "Caravaneers rest when they can."
+      },
+      "ferrolho": {
+        "trabalho": "Crooked stone, crooked wall. Gotta measure.",
+        "praca": "Wall's done, day's won.",
+        "casa": "Even the stones are asleep. Come back tomorrow."
+      }
+    }
+  }
+}

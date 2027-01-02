@@ -1,0 +1,429 @@
+{
+  "bosses": {
+    "eliteAffix": {
+      "blindado": {
+        "name": "Blindado",
+        "text": "defensa mucho mayor"
+      },
+      "veloz": {
+        "name": "Veloz",
+        "text": "corre y muerde más rápido"
+      },
+      "furioso": {
+        "name": "Furioso",
+        "text": "muerde más fuerte"
+      },
+      "vampirico": {
+        "name": "Vampírico",
+        "text": "se cura con sus mordidas"
+      },
+      "regenerador": {
+        "name": "Regenerador",
+        "text": "recupera vida si nadie lo golpea"
+      },
+      "espinhoso": {
+        "name": "Espinoso",
+        "text": "quien lo golpea de cerca se hiere"
+      }
+    },
+    "guardiaoVale": {
+      "name": "Guardián del Valle",
+      "title": "El bosque que olvidó",
+      "phases": {
+        "0": {
+          "name": "Raíces"
+        },
+        "1": {
+          "name": "Ramas rotas"
+        }
+      },
+      "intro": "El suelo tiembla. El Guardián del Valle abre sus ojos grises."
+    },
+    "guardiaoGelo": {
+      "name": "Guardián del Hielo",
+      "title": "La serpiente del lago quieto",
+      "phases": {
+        "0": {
+          "name": "Agua quieta"
+        },
+        "1": {
+          "name": "Lago agrietado"
+        },
+        "2": {
+          "name": "Ventisca"
+        }
+      },
+      "intro": "El hielo del lago cruje. Algo enorme se enrosca debajo."
+    },
+    "guardiaoBrasa": {
+      "name": "Guardián de la Brasa",
+      "title": "El fuego que no sabe parar",
+      "phases": {
+        "0": {
+          "name": "Brasa"
+        },
+        "1": {
+          "name": "Llamarada"
+        },
+        "2": {
+          "name": "Erupción"
+        }
+      },
+      "intro": "El cráter hierve. El Guardián de la Brasa se alza de la lava."
+    },
+    "vazio": {
+      "name": "El Vacío",
+      "title": "Lo que devora los elementos",
+      "phases": {
+        "0": {
+          "name": "Grieta"
+        },
+        "1": {
+          "name": "Hambre"
+        },
+        "2": {
+          "name": "Silencio"
+        }
+      },
+      "intro": "La Grieta se abre como un ojo. El Vacío te mira."
+    }
+  },
+  "fimDeJogo": {
+    "regrasEspeciais": {
+      "semCura": {
+        "nome": "Sin curación",
+        "texto": "Hierbas, comidas y magias no curan."
+      },
+      "soMagia": {
+        "nome": "Solo magia",
+        "texto": "Los golpes físicos apenas hieren; las magias hieren más."
+      },
+      "vidaDividida": {
+        "nome": "Vida a medias",
+        "texto": "Empiezas con la mitad de tu vida máxima."
+      },
+      "relogioCurto": {
+        "nome": "Reloj corto",
+        "texto": "Un tercio menos de tiempo."
+      },
+      "eliteSempre": {
+        "nome": "Siempre élite",
+        "texto": "Dos élites más en cada oleada."
+      },
+      "velozes": {
+        "nome": "Salvajes veloces",
+        "texto": "Los salvajes corren un 30% más."
+      },
+      "energiaEscassa": {
+        "nome": "Energía escasa",
+        "texto": "La energía vuelve a la mitad de velocidad."
+      },
+      "golpeExtra": {
+        "nome": "Uno más",
+        "texto": "Un salvaje más en cada oleada."
+      }
+    },
+    "marcoLabel": {
+      "0": "Visto",
+      "1": "Conocido",
+      "2": "Dominado"
+    }
+  },
+  "footsteps": {
+    "surfaceDefs": {
+      "grama": {
+        "nome": "hierba"
+      },
+      "neve": {
+        "nome": "nieve"
+      },
+      "areia": {
+        "nome": "arena"
+      },
+      "pedra": {
+        "nome": "piedra"
+      },
+      "madeira": {
+        "nome": "madera"
+      },
+      "aguaRasa": {
+        "nome": "agua poco profunda"
+      },
+      "lama": {
+        "nome": "barro"
+      }
+    }
+  },
+  "lugares31": {
+    "entradasMasmorra": {
+      "grutaMusgo": {
+        "nome": "Gruta del Musgo"
+      },
+      "cavernaCristal": {
+        "nome": "Caverna Cristalina"
+      },
+      "fornoAntigo": {
+        "nome": "Horno Antiguo"
+      },
+      "cisternaBrejo": {
+        "nome": "Cisterna Anegada"
+      },
+      "fendaVentos": {
+        "nome": "Hendidura de los Vientos"
+      },
+      "observatorio": {
+        "nome": "Observatorio Caído"
+      }
+    },
+    "arenas31": {
+      "arenaPantano": {
+        "nome": "Laguna Turbia"
+      },
+      "arenaPlanalto": {
+        "nome": "Mesa del Vendaval"
+      },
+      "arenaForno": {
+        "nome": "Corazón del Horno"
+      },
+      "arenaEstelar": {
+        "nome": "Cúpula Estelar"
+      }
+    },
+    "ninhos": {
+      "ninho-campo": {
+        "nome": "Nido del Prado"
+      },
+      "ninho-colina": {
+        "nome": "Nido de la Colina"
+      },
+      "ninho-crista": {
+        "nome": "Nido de la Cresta"
+      },
+      "ninho-geleira": {
+        "nome": "Nido del Glaciar"
+      },
+      "ninho-duna": {
+        "nome": "Nido de la Duna"
+      },
+      "ninho-cratera": {
+        "nome": "Nido Escaldado"
+      },
+      "ninho-juncal": {
+        "nome": "Nido del Juncal"
+      },
+      "ninho-lodo": {
+        "nome": "Nido del Lodo"
+      },
+      "ninho-rochedo": {
+        "nome": "Nido del Peñasco"
+      },
+      "ninho-vendaval": {
+        "nome": "Nido del Vendaval"
+      }
+    }
+  },
+  "masmorras": {
+    "grutaMusgo": {
+      "nome": "Gruta del Musgo",
+      "descricao": "Una gruta húmeda, con raíces en el techo. Alguien guardó algo allá al fondo.",
+      "dica": "La puerta de abajo obedece a la palanca. La de arriba solo se queda abierta con peso en la placa."
+    },
+    "cavernaCristal": {
+      "nome": "Caverna Cristalina",
+      "descricao": "Paredes de hielo azul y dos placas que piden peso al mismo tiempo.",
+      "dica": "El hielo cede ante el fuego. La fuente roja junto a la entrada presta una llama a la vez."
+    },
+    "fornoAntigo": {
+      "nome": "Horno Antiguo",
+      "descricao": "Un horno de un pueblo olvidado. Allá al fondo, algo sigue encendido.",
+      "dica": "En el mural: primero la llama del este, luego la del oeste y, al final, la del medio."
+    },
+    "cisternaBrejo": {
+      "nome": "Cisterna Anegada",
+      "descricao": "Una cisterna tomada por el agua de la ciénaga. La puerta pide dos pesos.",
+      "dica": "La losa vieja levanta un puente con la fuerza de la tierra. Los bloques también pasan por él."
+    },
+    "fendaVentos": {
+      "nome": "Hendidura de los Vientos",
+      "descricao": "Turbinas de piedra paradas desde hace mucho. El viento conoce el camino.",
+      "dica": "Cada turbina gira con un soplo de viento. La fuente azul presta un soplo a la vez."
+    },
+    "observatorio": {
+      "nome": "Observatorio Caído",
+      "descricao": "Una torre que cayó del cielo, o casi. Los cristales esperan luz.",
+      "dica": "Grabado en el suelo: la del medio, luego la del oeste, luego la del este."
+    }
+  },
+  "places": {
+    "villages": {
+      "vale": {
+        "name": "Aldea del Valle"
+      },
+      "geada": {
+        "name": "Villa Escarcha"
+      },
+      "oasis": {
+        "name": "Oasis Carmesí"
+      }
+    },
+    "totems": {
+      "clareira": {
+        "name": "El Claro"
+      },
+      "vale": {
+        "name": "Aldea del Valle"
+      },
+      "geada": {
+        "name": "Villa Escarcha"
+      },
+      "oasis": {
+        "name": "Oasis Carmesí"
+      },
+      "ruinaNorte": {
+        "name": "Ruina del Norte"
+      },
+      "ruinaOeste": {
+        "name": "Ruina del Oeste"
+      },
+      "cumeNorte": {
+        "name": "Cumbre Helada"
+      },
+      "dunasLeste": {
+        "name": "Dunas del Este"
+      },
+      "ruinaSul": {
+        "name": "Ruina del Sur"
+      },
+      "margemOeste": {
+        "name": "Orilla Oeste"
+      },
+      "brejo": {
+        "name": "Ciénaga de las Brumas"
+      },
+      "planaltoVento": {
+        "name": "Meseta de los Vientos"
+      }
+    },
+    "repRanks": {
+      "0": {
+        "name": "Desconocido"
+      },
+      "1": {
+        "name": "Conocido"
+      },
+      "2": {
+        "name": "Amigo"
+      },
+      "3": {
+        "name": "Honrado"
+      },
+      "4": {
+        "name": "Héroe"
+      }
+    },
+    "bossArenas": {
+      "guardiaoVale": {
+        "name": "Bosque del Guardián"
+      },
+      "guardiaoGelo": {
+        "name": "Lago Helado"
+      },
+      "guardiaoBrasa": {
+        "name": "Cráter de Brasa"
+      },
+      "vazio": {
+        "name": "La Grieta"
+      }
+    }
+  },
+  "riftModifiers": {
+    "sangueQuente": {
+      "name": "Sangre caliente",
+      "text": "Salvajes 2 niveles más altos, y más experiencia."
+    },
+    "enxame": {
+      "name": "Enjambre",
+      "text": "Dos criaturas más en cada oleada."
+    },
+    "elite": {
+      "name": "Élite",
+      "text": "Un élite en cada oleada, y más Brillos."
+    },
+    "cronometro": {
+      "name": "Cronómetro",
+      "text": "Oleadas más cortas: menos tiempo para cada una."
+    },
+    "calmaria": {
+      "name": "Calma",
+      "text": "Una criatura menos por oleada, y más tiempo."
+    },
+    "tesouro": {
+      "name": "Tesoro",
+      "text": "Recompensa en Brillos mucho mayor."
+    },
+    "sabedoria": {
+      "name": "Sabiduría",
+      "text": "Recompensa de experiencia mucho mayor."
+    }
+  },
+  "soundscapes": {
+    "verdejante": {
+      "nome": "Campos de Verdelume"
+    },
+    "gelido": {
+      "nome": "Páramos Helados"
+    },
+    "brasa": {
+      "nome": "Dunas de Brasa"
+    },
+    "pantano": {
+      "nome": "Pantano de la Niebla"
+    },
+    "planalto": {
+      "nome": "Meseta de los Vientos"
+    },
+    "caverna": {
+      "nome": "Cueva"
+    },
+    "aldeia": {
+      "nome": "Aldea"
+    }
+  },
+  "vfxCombate": {
+    "chefeMecanica": {
+      "brumagoa": "niebla",
+      "lumiara": "escudo y espejos"
+    }
+  },
+  "wild": {
+    "especiesV1": {
+      "rasteiro": {
+        "name": "Rasteiro"
+      },
+      "geadinho": {
+        "name": "Geadinho"
+      },
+      "escaldante": {
+        "name": "Escaldante"
+      }
+    }
+  },
+  "wild31": {
+    "lodoso": {
+      "name": "Lodoso",
+      "nota": "Vive medio enterrado en el barro. Solo pelea si lo molestan."
+    },
+    "brumeiro": {
+      "name": "Brumeiro",
+      "nota": "Desaparece en la niebla y aparece por detrás. Cuatro ojos para no perder a nadie de vista."
+    },
+    "ventania": {
+      "name": "Vendaval",
+      "nota": "Planea en las ráfagas de la meseta y se lanza en picada desde arriba."
+    },
+    "rochedo": {
+      "name": "Peñasco",
+      "nota": "Parece un pilar hasta que abre los ojos. Aguanta mucho y golpea despacio."
+    }
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "lore": {
+    "0": {
+      "titulo": "Rasteiros",
+      "texto": "Rasteiros root through the dirt looking for glowcaps. When they eat too many, their eyes glow in the dark for a whole night. Someday, somebody decided to make a potion out of that.",
+      "pista": "Defeat 5 Rasteiros."
+    },
+    "1": {
+      "titulo": "Geadinhos",
+      "texto": "Geadinhos can hold their breath for half an hour under the ice. The secret is in their scales, which trap air in tiny bubbles. The fishers of Frost Hamlet copied the idea in a cauldron.",
+      "pista": "Defeat 5 Geadinhos."
+    },
+    "2": {
+      "titulo": "Escaldantes",
+      "texto": "Escaldantes hatch inside hot stones in the crater. They come out fighting after months stuck in there. In time, they calm down. A little.",
+      "pista": "Defeat 5 Escaldantes."
+    },
+    "3": {
+      "titulo": "The Valley Guardian",
+      "texto": "It was a tree that learned to walk so it could protect the others. When the gray came, it forgot who was a tree and who was an enemy.",
+      "pista": "Defeat the Valley Guardian."
+    },
+    "4": {
+      "titulo": "The Ice Guardian",
+      "texto": "It slept at the bottom of the lake, dreaming of the aurora. The Void traded its dreams for cold, and the lake froze from the bottom up.",
+      "pista": "Defeat the Ice Guardian."
+    },
+    "5": {
+      "titulo": "The Ember Guardian",
+      "texto": "It made sure the crater never went out and never overflowed. Once it lost its balance, it did both at the same time.",
+      "pista": "Defeat the Ember Guardian."
+    },
+    "6": {
+      "titulo": "The Void",
+      "texto": "It was never a guardian. It was the hole left behind when the Circle cracked: a mouthless hunger that swallowed every bit of shine the elements had.",
+      "pista": "Defeat the Void."
+    },
+    "7": {
+      "titulo": "The North Ruin",
+      "texto": "It was once a stone forge, the largest in Verdelume. Malho's anvil came from here. The walls still bear hammer marks the size of an open hand.",
+      "pista": "Light the totem at the North Ruin."
+    },
+    "8": {
+      "titulo": "The West Ruin",
+      "texto": "An observatory with no roof. The floor stones form a ring broken into seven pieces. Someone drew, very carefully, where each piece ended up.",
+      "pista": "Light the totem at the West Ruin."
+    },
+    "9": {
+      "titulo": "The South Ruin",
+      "texto": "Stairs that go down farther than they should. At the bottom, the earth is warm and beats slowly, as if someone very big were sleeping down there.",
+      "pista": "Light the totem at the South Ruin."
+    },
+    "10": {
+      "titulo": "The Frozen Peak",
+      "texto": "At the top of the peak sits a stone bench facing south. You can see the whole world from there, and someone sat there many, many times.",
+      "pista": "Light the totem on the Frozen Peak."
+    },
+    "11": {
+      "titulo": "The Eastern Dunes",
+      "texto": "A half-buried totem with lantern marks. The old caravans stopped here to count who had made it and who hadn't.",
+      "pista": "Light the totem in the Eastern Dunes."
+    },
+    "12": {
+      "titulo": "The West Shore",
+      "texto": "Where the world ends in water. On the totem stone, someone scratched a little boat and the words \"I'll be back.\" The strokes match Tomo's handwriting.",
+      "pista": "Light the totem on the West Shore."
+    },
+    "13": {
+      "titulo": "Valley Village",
+      "texto": "The Valley was founded by a family who planted a seed at every house. The rule still stands: whoever arrives, plants; whoever leaves, waters first.",
+      "pista": "Visit Valley Village."
+    },
+    "14": {
+      "titulo": "Frost Hamlet",
+      "texto": "In Frost Hamlet, nobody locks their door in winter. If someone knocks, they come in. If nobody knocks, someone goes to see why.",
+      "pista": "Visit Frost Hamlet."
+    },
+    "15": {
+      "titulo": "Crimson Oasis",
+      "texto": "The Oasis began with a well dug by a single person. The first lantern was hung on the bucket, to let people know there was water here.",
+      "pista": "Visit the Crimson Oasis."
+    },
+    "16": {
+      "titulo": "The Stone Door",
+      "texto": "Carvings of hammers and stones fitted together. The door opens for whoever steps on the plates in the order the Circle was built.",
+      "pista": "Enter the first dungeon."
+    },
+    "17": {
+      "titulo": "The Echo Cave",
+      "texto": "Here the echo answers before the voice. The ancients kept in this cave the questions they didn't dare ask out loud.",
+      "pista": "Reach the bottom of the echo cave."
+    },
+    "18": {
+      "titulo": "The Hall of Roots",
+      "texto": "Roots as big as bridges hold up the ceiling. Each one comes from a tree in the Valley. The trees know it, and they grow slowly so nothing comes crashing down.",
+      "pista": "Find the hall of roots in a dungeon."
+    },
+    "19": {
+      "titulo": "The Crystal Well",
+      "texto": "A well of ice crystal that never melts, not even in the swamp. Down at the bottom, reflected, the aurora shows up in broad daylight.",
+      "pista": "Find the crystal well in a dungeon."
+    },
+    "20": {
+      "titulo": "What Was Left",
+      "texto": "When the Rift closed, a piece of the Void stayed on this side. Small, cold, hungry. Nobody ever taught it there's another way to live.",
+      "pista": "Campaign: Act 4."
+    },
+    "21": {
+      "titulo": "The Circle",
+      "texto": "Seven stones in a ring, one for each element and one for the middle. As long as the ring was whole, no element could devour another.",
+      "pista": "Campaign: Act 4."
+    },
+    "22": {
+      "titulo": "Hunger Isn't Cruelty",
+      "texto": "The Echo doesn't hate anyone. It eats shine because it never had any of its own. Tomo says that's hunger, not cruelty. And hunger can be fixed.",
+      "pista": "Campaign: Act 4."
+    },
+    "23": {
+      "titulo": "The Heart of Verdelume",
+      "texto": "The world has a heart, and it lies beneath the South Ruin. It beats stronger when someone kind-hearted draws near. Or at least, that's what the bees say.",
+      "pista": "Campaign: Act 5."
+    },
+    "24": {
+      "titulo": "The Choice",
+      "texto": "A newborn reached the Heart and chose what Verdelume would become. This page is about you. The rest, the world will remember.",
+      "pista": "Campaign: the ending."
+    },
+    "capitulos": {
+      "criaturas": "Creatures",
+      "guardioes": "Guardians",
+      "ruinas": "Ruins",
+      "masmorras": "Dungeons",
+      "aldeias": "Villages",
+      "circulo": "The Circle"
+    }
+  }
+}

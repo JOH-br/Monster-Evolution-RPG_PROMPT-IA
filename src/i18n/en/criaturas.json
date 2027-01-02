@@ -1,0 +1,668 @@
+{
+  "aparencia": {
+    "zonaLabel": {
+      "corpo": "Body",
+      "barriga": "Belly",
+      "detalhe": "Details",
+      "nucleo": "Core",
+      "cabeca": "Head",
+      "chifres": "Horns",
+      "orelhas": "Ears",
+      "bracos": "Arms",
+      "costas": "Back",
+      "cauda": "Tail"
+    },
+    "padroes": {
+      "liso": {
+        "nome": "Plain",
+        "descricao": "One color, just the way it hatched."
+      },
+      "listras": {
+        "nome": "Stripes",
+        "descricao": "Bands across the body, from back to belly."
+      },
+      "pintas": {
+        "nome": "Spots",
+        "descricao": "Little dots all over, bigger on the back."
+      },
+      "manchas": {
+        "nome": "Patches",
+        "descricao": "Big, uneven patches."
+      },
+      "escamas": {
+        "nome": "Scales",
+        "descricao": "A pattern of tiny scales."
+      },
+      "aneis": {
+        "nome": "Rings",
+        "descricao": "Rings around the tail and arms."
+      },
+      "degrade": {
+        "nome": "Gradient",
+        "descricao": "The pattern color fades in from the back to the tip of the tail."
+      }
+    },
+    "encaixeLabel": {
+      "cabeca": "Head",
+      "rosto": "Face",
+      "pescoco": "Neck",
+      "costas": "Back",
+      "cauda": "Tail"
+    },
+    "acessorios": {
+      "coroaFolhas": {
+        "nome": "Leaf Crown"
+      },
+      "chapeuExplorador": {
+        "nome": "Explorer's Hat"
+      },
+      "tiaraEstrelas": {
+        "nome": "Star Tiara"
+      },
+      "gorroLa": {
+        "nome": "Wool Beanie"
+      },
+      "oculosSol": {
+        "nome": "Sunglasses"
+      },
+      "monoculo": {
+        "nome": "Monocle"
+      },
+      "mascaraFesta": {
+        "nome": "Party Mask"
+      },
+      "cachecol": {
+        "nome": "Scarf"
+      },
+      "laco": {
+        "nome": "Ribbon Bow"
+      },
+      "medalha": {
+        "nome": "Gold Medal"
+      },
+      "sinoFesta": {
+        "nome": "Party Bell"
+      },
+      "colarCristal": {
+        "nome": "Crystal Necklace"
+      },
+      "capaHeroi": {
+        "nome": "Cape of the Three Villages"
+      },
+      "mochila": {
+        "nome": "Travel Backpack"
+      },
+      "asasPapel": {
+        "nome": "Paper Wings"
+      },
+      "capaEco": {
+        "nome": "Echo Mantle"
+      },
+      "fitaCauda": {
+        "nome": "Tail Ribbon"
+      },
+      "lanternaCauda": {
+        "nome": "Little Lantern"
+      },
+      "anelVazio": {
+        "nome": "Void Ring"
+      }
+    }
+  },
+  "body": {
+    "bases": {
+      "bipede": {
+        "name": "Biped",
+        "description": "Walks on two legs and stands tall as it grows.",
+        "trait": "Wields two weapons better than anyone."
+      },
+      "quadrupede": {
+        "name": "Quadruped",
+        "description": "Four paws planted firmly on the ground.",
+        "trait": "The fastest runner."
+      },
+      "cauda": {
+        "name": "Tail",
+        "description": "Slithers along on a long tail, like a serpent.",
+        "trait": "A great swimmer that strikes from afar."
+      },
+      "nuvem": {
+        "name": "Cloud",
+        "description": "Floats in a body of mist.",
+        "trait": "Drifts over water, but it's slower."
+      },
+      "lesma": {
+        "name": "Slug",
+        "description": "A soft foot that sticks to any ground.",
+        "trait": "More defense, and it climbs steep slopes."
+      }
+    },
+    "partSlotLabel": {
+      "cabeca": "Head",
+      "chifres": "Horns",
+      "orelhas": "Ears",
+      "bracos": "Arms",
+      "costas": "Back",
+      "cauda": "Tail"
+    },
+    "parts": {
+      "redonda": {
+        "name": "Round Head",
+        "description": "Simple and friendly."
+      },
+      "focinho": {
+        "name": "Snout",
+        "description": "A keen nose and a strong bite."
+      },
+      "bico": {
+        "name": "Beak",
+        "description": "Quick, precise pecks."
+      },
+      "mandibula": {
+        "name": "Jaws",
+        "description": "A mouth that's way too big."
+      },
+      "elmo": {
+        "name": "Helm Head",
+        "description": "A skull as hard as stone."
+      },
+      "semChifre": {
+        "name": "No Horns",
+        "description": "Nothing up top."
+      },
+      "chifres": {
+        "name": "Horns",
+        "description": "Two horns for shoving."
+      },
+      "antenas": {
+        "name": "Antennae",
+        "description": "They pick up what no one else hears."
+      },
+      "crista": {
+        "name": "Crest",
+        "description": "Cuts through water and wind."
+      },
+      "coroa": {
+        "name": "Crown",
+        "description": "Points that glow on their own."
+      },
+      "galhada": {
+        "name": "Antlers",
+        "description": "Hard branches of bone."
+      },
+      "orelha": {
+        "name": "Ears",
+        "description": "They hear from far away."
+      },
+      "barbatana": {
+        "name": "Fins",
+        "description": "They help you swim."
+      },
+      "asinha": {
+        "name": "Little Wings",
+        "description": "They flap when it's happy."
+      },
+      "semBraco": {
+        "name": "No Arms",
+        "description": "Doesn't need them yet."
+      },
+      "patinhas": {
+        "name": "Little Paws",
+        "description": "Small and nimble."
+      },
+      "garras": {
+        "name": "Claws",
+        "description": "They cut deep."
+      },
+      "laminas": {
+        "name": "Blades",
+        "description": "Arms that turned into blades."
+      },
+      "punhos": {
+        "name": "Fists",
+        "description": "Big, heavy, and right on target."
+      },
+      "tentaculos": {
+        "name": "Tentacles",
+        "description": "Long reach, and they never let go."
+      },
+      "lisa": {
+        "name": "Smooth Back",
+        "description": "Nothing on the back."
+      },
+      "asas": {
+        "name": "Wings",
+        "description": "They glide and give your jump a boost."
+      },
+      "espinhos": {
+        "name": "Spikes",
+        "description": "Whoever bites it regrets it."
+      },
+      "carapaca": {
+        "name": "Carapace",
+        "description": "A sturdy shell."
+      },
+      "nadadeira": {
+        "name": "Dorsal Fin",
+        "description": "A tall fin along the back."
+      },
+      "chamas": {
+        "name": "Flames",
+        "description": "Fire that never goes out."
+      },
+      "curta": {
+        "name": "Short Tail",
+        "description": "Wags as it walks."
+      },
+      "clava": {
+        "name": "Club Tail",
+        "description": "A hard ball at the tip."
+      },
+      "leque": {
+        "name": "Fan Tail",
+        "description": "Opens like a colorful fan."
+      },
+      "ferrao": {
+        "name": "Stinger",
+        "description": "The tip stings."
+      },
+      "tocha": {
+        "name": "Torch Tail",
+        "description": "A living flame at the tip."
+      },
+      "galhadaAncestral": {
+        "name": "Ancient Antlers",
+        "description": "A gift from the Valley Guardian: branches that still sprout leaves."
+      },
+      "mantoGelo": {
+        "name": "Ice Mantle",
+        "description": "A gift from the Ice Guardian: crystals that never melt."
+      },
+      "caudaVulcao": {
+        "name": "Volcanic Tail",
+        "description": "A gift from the Ember Guardian: a club of hot rock."
+      },
+      "asasVazio": {
+        "name": "Void Wings",
+        "description": "What's left of the Void: wings that swallow light."
+      }
+    },
+    "branchLabel": {
+      "mordida": "Bite",
+      "bicada": "Peck",
+      "cabecada": "Headbutt",
+      "investida": "Charge",
+      "faisca": "Spark",
+      "garra": "Claw",
+      "soco": "Punch",
+      "chicote": "Whip",
+      "voo": "Flight",
+      "espinho": "Spike",
+      "escudo": "Shield",
+      "aura": "Aura",
+      "rabada": "Tail Swipe",
+      "veneno": "Venom"
+    }
+  },
+  "cores": {
+    "rubro": {
+      "name": "Crimson Core",
+      "flavor": "It pulses warm like an ember. Whoever hatches from it barely feels the cold."
+    },
+    "abissal": {
+      "name": "Abyssal Core",
+      "flavor": "Cold and deep, full of murmurs. Whoever hatches from it handles the heat just fine."
+    },
+    "celeste": {
+      "name": "Celestial Core",
+      "flavor": "Light as the wind, steady as the mountain. Whoever hatches from it never sits still."
+    }
+  },
+  "elements": {
+    "fogo": {
+      "name": "Fire"
+    },
+    "agua": {
+      "name": "Water"
+    },
+    "vento": {
+      "name": "Wind"
+    },
+    "terra": {
+      "name": "Earth"
+    },
+    "luz": {
+      "name": "Light"
+    },
+    "sombra": {
+      "name": "Shadow"
+    },
+    "statLabel": {
+      "forca": "Strength",
+      "velocidade": "Speed",
+      "defesa": "Defense",
+      "mente": "Mind"
+    }
+  },
+  "forms": {
+    "garrafuria": {
+      "name": "Garrafúria",
+      "description": "Claws that crack stone. Tackles everything head-on."
+    },
+    "fornalhudo": {
+      "name": "Fornalhudo",
+      "description": "Its chest glows like an ember. It warms the air wherever it goes."
+    },
+    "carvoril": {
+      "name": "Carvoril",
+      "description": "Coal-black skin and a weary stare. Bites first, thinks later."
+    },
+    "brasaduque": {
+      "name": "Brasaduque",
+      "description": "A crown of calm flames. Protects anyone it meets along the way."
+    },
+    "vulcarrao": {
+      "name": "Vulcarrão",
+      "description": "Armor of volcanic rock and a roar that shakes the ground."
+    },
+    "velaluz": {
+      "name": "Velaluz",
+      "description": "Quick as a sunbeam slipping through a window."
+    },
+    "clarivel": {
+      "name": "Clarível",
+      "description": "Shines so bright that other monsters stop to stare."
+    },
+    "eclipsito": {
+      "name": "Eclipsito",
+      "description": "A light that almost went out. Sometimes it flickers on its own."
+    },
+    "solenarca": {
+      "name": "Solenarca",
+      "description": "A crown of golden rays. It can find the way home from anywhere."
+    },
+    "fulgurante": {
+      "name": "Fulgurante",
+      "description": "A living spark. Runs so fast it leaves a warm trail behind."
+    },
+    "cascomar": {
+      "name": "Cascomar",
+      "description": "A shell as smooth as a river stone. Nothing seems to hurt it."
+    },
+    "marejante": {
+      "name": "Marejante",
+      "description": "Carries its own tide. The ground gets damp wherever it steps."
+    },
+    "lodacal": {
+      "name": "Lodaçal",
+      "description": "Still, murky water. Doesn't trust anybody."
+    },
+    "talassor": {
+      "name": "Talassor",
+      "description": "A coral crown. Lakes go calm when it arrives."
+    },
+    "ressacao": {
+      "name": "Ressacão",
+      "description": "A crashing wave. It has foam where its patience should be."
+    },
+    "esgueirim": {
+      "name": "Esgueirim",
+      "description": "Vanishes and reappears faster than you can blink."
+    },
+    "breumorfo": {
+      "name": "Breumorfo",
+      "description": "Made of pitch-black darkness. Only its eyes and core show in the dark."
+    },
+    "vazioso": {
+      "name": "Vazioso",
+      "description": "Looks hollow inside. Nobody knows what it's hungry for."
+    },
+    "noctarca": {
+      "name": "Noctarca",
+      "description": "A crown of dimmed stars. Keeps the secrets of the night."
+    },
+    "pesadelao": {
+      "name": "Pesadelão",
+      "description": "The monster from other monsters' bad dreams."
+    },
+    "galopluma": {
+      "name": "Galopluma",
+      "description": "Strong legs and light feathers. Never shows up late."
+    },
+    "ciclonete": {
+      "name": "Ciclonete",
+      "description": "A whirlwind lives in its chest. It whistles when it breathes."
+    },
+    "tormentil": {
+      "name": "Tormentil",
+      "description": "A rain cloud with feet. Grumbles little thunderclaps under its breath."
+    },
+    "zefirarca": {
+      "name": "Zefirarca",
+      "description": "A crown of breeze. Carries seeds far away and plants forests."
+    },
+    "furacudo": {
+      "name": "Furacudo",
+      "description": "A storm of feathers and wallops. Wherever it goes, everything flies."
+    },
+    "rochaco": {
+      "name": "Rochaço",
+      "description": "A rock that learned to walk. And to shove."
+    },
+    "sismorfo": {
+      "name": "Sismorfo",
+      "description": "Every step is a tiny quake. The ants hate it."
+    },
+    "ruinito": {
+      "name": "Ruinito",
+      "description": "Cracked and covered in moss. It looks like an ancient ruin."
+    },
+    "montarca": {
+      "name": "Montarca",
+      "description": "A crown of crystals. They say it's slept for centuries and only wakes to help."
+    },
+    "desmoronte": {
+      "name": "Desmoronte",
+      "description": "A walking avalanche. To it, a shortcut means going through the mountain."
+    }
+  },
+  "lineages": {
+    "fera": {
+      "name": "Beast",
+      "description": "Instinct and muscle. Grows by charging in head-first."
+    },
+    "aurora": {
+      "name": "Aurora",
+      "description": "Radiance and intuition. Learns fast and heals well."
+    },
+    "mare": {
+      "name": "Tide",
+      "description": "The patience of water. Shrugs off heat and takes a beating."
+    },
+    "umbra": {
+      "name": "Umbra",
+      "description": "Silent and elusive. Gone before the blow lands."
+    },
+    "ventania": {
+      "name": "Gale",
+      "description": "Lightness and stamina. Runs far without tiring."
+    },
+    "rochedo": {
+      "name": "Crag",
+      "description": "Steady as the mountain. Slow, but nearly unbreakable."
+    }
+  },
+  "species": {
+    "hatchlings": {
+      "fagulho": {
+        "name": "Fagulho",
+        "description": "Shoots sparks when it sneezes. Loves warm stones."
+      },
+      "garrito": {
+        "name": "Garrito",
+        "description": "Digs holes for fun and bites anything shiny."
+      },
+      "lumito": {
+        "name": "Lumito",
+        "description": "Its antennae light up when it's happy."
+      },
+      "aurelo": {
+        "name": "Aurelo",
+        "description": "Wakes up before the sun and goes to bed right after it."
+      },
+      "bolhudo": {
+        "name": "Bolhudo",
+        "description": "Blows bubbles when it thinks. It thinks a lot."
+      },
+      "marolo": {
+        "name": "Marolo",
+        "description": "Glows faintly at the bottom of lakes."
+      },
+      "sombrito": {
+        "name": "Sombrito",
+        "description": "Vanishes into the shade of trees and pops up behind you."
+      },
+      "nocti": {
+        "name": "Nocti",
+        "description": "Sees in the dark and is scared of its own reflection."
+      },
+      "plumi": {
+        "name": "Plumi",
+        "description": "So light that the wind sometimes takes it out for a stroll."
+      },
+      "brisote": {
+        "name": "Brisote",
+        "description": "Chases falling leaves. Never catches a single one."
+      },
+      "pedrico": {
+        "name": "Pedrico",
+        "description": "Sleeps so still that little birds build nests on it."
+      },
+      "musgolo": {
+        "name": "Musgolo",
+        "description": "Covered in soft moss. Smells like rain."
+      }
+    }
+  },
+  "spells": {
+    "fogo": {
+      "bolaDeFogo": {
+        "name": "Fireball",
+        "description": "A projectile that burns the target for a few seconds."
+      }
+    },
+    "agua": {
+      "jatoDagua": {
+        "name": "Water Jet",
+        "description": "A quick jet that slows the target."
+      }
+    },
+    "vento": {
+      "laminaDeVento": {
+        "name": "Wind Blade",
+        "description": "A very fast, cheap, long-range slash."
+      }
+    },
+    "terra": {
+      "tremor": {
+        "name": "Tremor",
+        "description": "Shakes the ground around you and knocks everyone back."
+      }
+    },
+    "luz": {
+      "lampejo": {
+        "name": "Flash",
+        "description": "A burst of light that heals your monster and hurts anyone nearby."
+      }
+    },
+    "sombra": {
+      "mordidaSombria": {
+        "name": "Shadow Bite",
+        "description": "A close-range bite that drains the target's health."
+      }
+    },
+    "branchSkills": {
+      "mordida": {
+        "mordidaForte": {
+          "name": "Heavy Bite",
+          "description": "A powerful close-range bite."
+        }
+      },
+      "bicada": {
+        "bicadaTripla": {
+          "name": "Triple Peck",
+          "description": "Three quick pecks in a row."
+        }
+      },
+      "cabecada": {
+        "name": "Headbutt",
+        "description": "A head strike that stuns."
+      },
+      "investida": {
+        "arremetida": {
+          "name": "Rush",
+          "description": "Dashes forward and hits everything in its path."
+        }
+      },
+      "faisca": {
+        "name": "Spark",
+        "description": "A bolt of light that blinds the target."
+      },
+      "garra": {
+        "rasgo": {
+          "name": "Rend",
+          "description": "A wide arc of claws in front of you."
+        }
+      },
+      "soco": {
+        "socoSismico": {
+          "name": "Seismic Punch",
+          "description": "A punch that shakes the ground and stuns."
+        }
+      },
+      "chicote": {
+        "chicotada": {
+          "name": "Lash",
+          "description": "Reaches far in a thin line and soaks the target."
+        }
+      },
+      "voo": {
+        "rasante": {
+          "name": "Swoop",
+          "description": "Leaps forward and lands, hitting all around."
+        }
+      },
+      "espinho": {
+        "explosaoDeEspinhos": {
+          "name": "Spike Burst",
+          "description": "Spikes fly out in every direction."
+        }
+      },
+      "escudo": {
+        "casco": {
+          "name": "Shell",
+          "description": "Tucks into its shell: half damage for 5 s."
+        }
+      },
+      "aura": {
+        "auraArdente": {
+          "name": "Blazing Aura",
+          "description": "Burns everything around you for 6 s."
+        }
+      },
+      "rabada": {
+        "name": "Tail Swipe",
+        "description": "Spins its tail and knocks everything back."
+      },
+      "veneno": {
+        "ferroada": {
+          "name": "Sting",
+          "description": "A sting that poisons for 6 s."
+        }
+      }
+    },
+    "investida": {
+      "name": "Charge"
+    }
+  }
+}

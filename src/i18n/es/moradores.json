@@ -1,0 +1,559 @@
+{
+  "moradores": {
+    "reacaoLabel": {
+      "amado": "¡Le encantó!",
+      "gosta": "Le gustó.",
+      "neutro": "Lo aceptó.",
+      "naoGosta": "No le gustó…"
+    },
+    "diasSemana": {
+      "0": "Domingo",
+      "1": "Lunes",
+      "2": "Martes",
+      "3": "Miércoles",
+      "4": "Jueves",
+      "5": "Viernes",
+      "6": "Sábado"
+    },
+    "guia": {
+      "historias": {
+        "0": "Tomo nació en el Claro, igual que tú. Dice que su primer paso fue hacia atrás, del susto que le dio una mariposa.",
+        "1": "Cuando el Círculo se agrietó, corrió hasta el mar. Volvió años después, a pie, y juró que nunca más huiría de nada.",
+        "2": "Guarda un cuaderno con el nombre de cada recién nacido al que ayudó. El tuyo está en la última página, con una estrellita."
+      },
+      "obrigado": "Vaya, vaya… te acordaste de lo que le gusta a este viejo."
+    },
+    "mercador": {
+      "historias": {
+        "0": "Fivela empezó vendiendo botones y hebillas. Todavía guarda el primer botón, cosido en el delantal.",
+        "1": "Pipo no es pariente suyo. Lo encontró llorando en el camino hace años y le dijo: \"Ven, que necesito un ayudante\".",
+        "2": "Sueña con abrir un puesto en cada aldea. Ya les eligió nombre a todos. Todos se llaman \"Puesto de Fivela\"."
+      },
+      "obrigado": "¡Esto vale más de lo que yo cobraría por él! ¡Gracias, de verdad!"
+    },
+    "ferreiro": {
+      "historias": {
+        "0": "Malho aprendió a forjar con su abuelo, que golpeaba el hierro cantando. Malho no canta. Silba, y mal.",
+        "1": "Su yunque vino de la Ruina del Norte, cargado a la espalda durante tres días. Dice que \"todavía está caliente del viaje\".",
+        "2": "Le teme a las alturas. No se lo cuentes a nadie. Cada semana se sube al techo de la forja, solo para enfrentar su miedo."
+      },
+      "obrigado": "¡Epa! Esto sí es un regalo de herrero."
+    },
+    "trigal": {
+      "historias": {
+        "0": "La Maestra Trigal conoce cada espiga de trigo por su altura. Les habla por las mañanas. Jura que le responden.",
+        "1": "Cuando el Guardián del Valle se volvió gris, fue sola al bosque con un farol. Volvió sin el farol y sin valor para contar lo que pasó.",
+        "2": "Su abuela enterró una semilla en cada casa del Valle. La de tu visita, dice ella, brotará cuando vuelvas de lejos."
+      },
+      "obrigado": "¡Ay, qué dulzura! Tienes buena mano, ¿sabías?"
+    },
+    "nevasco": {
+      "historias": {
+        "0": "Hm. Nevasco habla poco porque perdió la voz en una ventisca cuando era pequeño. La voz volvió. La costumbre se quedó.",
+        "1": "Él y Bruma se pelearon hace años por un pez. Nadie recuerda de quién era el pez. Los dos recuerdan la pelea.",
+        "2": "Cada vez que sale la aurora, sube a la torre de la villa y cuenta las casas con la luz encendida. Si falta una, va a tocar a la puerta."
+      },
+      "obrigado": "Hm. …Gracias. De verdad."
+    },
+    "zaira": {
+      "historias": {
+        "0": "Zaira llegó al Oasis en una caravana que nunca regresó. Se quedó, cavó el primer pozo y no volvió a irse.",
+        "1": "Enciende un farol por cada caravana que partió. Son cuarenta y dos. Se sabe el nombre de todas.",
+        "2": "Quiere ver el mar antes de hacerse vieja. Dice que es la única agua que todavía no conoce."
+      },
+      "obrigado": "¡Fresquito! Sabes cómo llegar al corazón del desierto."
+    },
+    "moleiro": {
+      "historias": {
+        "0": "Grão cuenta los sacos de harina en voz alta para dormirse. Una noche mala llegó a mil cuatro.",
+        "1": "El molino viejo era de su padre. Cuando se agrietó, Grão durmió dentro una semana, para que no se sintiera solo.",
+        "2": "Está escribiendo un libro de recetas solo con harina. Tiene trescientas páginas. La mitad es pan."
+      },
+      "obrigado": "Esto llena la barriga y el corazón. ¡Mil gracias!"
+    },
+    "colmeia": {
+      "historias": {
+        "0": "Tita le pone nombre a cada reina. La de ahora se llama Zum, y es la más terca de todas.",
+        "1": "La han picado tantas veces que las abejas la reconocen por el olor y se posan en su sombrero para descansar.",
+        "2": "Tita cree que las abejas saben dónde está el Corazón de Verdelume. Vuelan al sur cada primavera y regresan calladas."
+      },
+      "obrigado": "Bzzz… digo, ¡gracias! Las abejas también te lo agradecen."
+    },
+    "bruma": {
+      "historias": {
+        "0": "Bruma pesca en el hielo desde los seis años. Dice que el secreto es quedarse tan quieto que el pez se olvide de ti.",
+        "1": "El pez de la pelea con Nevasco era suyo. Está seguro. Bueno, casi seguro.",
+        "2": "Nunca pescó el pez luna, que solo aparece bajo la aurora. No quiere pescarlo. Solo quiere verlo de cerca, una vez."
+      },
+      "obrigado": "Shh… gracias. Silencio, que el pez escucha."
+    },
+    "tecela": {
+      "historias": {
+        "0": "La Abuela Lã teje un gorro para cada bebé de Villa Escarcha. Ya van noventa y siete gorros, y se acuerda de todos.",
+        "1": "De joven fue la mejor corredora de la villa. Le ganó a Nevasco tres veces. Él dice que fueron dos.",
+        "2": "El gorro que lleva fue el primero que tejió, a los ocho años. Está torcido, y no lo cambia por nada."
+      },
+      "obrigado": "Ay, qué cosa tan linda, cariño. Ven, déjame acomodarte el cuello."
+    },
+    "duna": {
+      "historias": {
+        "0": "Duna lee el desierto como quien lee un libro: cada marca en la arena es una palabra; cada duna, una página.",
+        "1": "Duna se perdió una vez a propósito, solo para ver si sabía volver. Volvió en cuatro días, con un lagarto de mascota.",
+        "2": "El lagarto se llama Mapa. Duerme en la mochila y siempre se despierta mirando hacia el Oasis."
+      },
+      "obrigado": "La arena me dijo que venías con un regalo. Acertó."
+    },
+    "ferrolho": {
+      "historias": {
+        "0": "Ferrolho mide todo dos veces. Las paredes, las ventanas, el plato del almuerzo. Dice que es costumbre de albañil.",
+        "1": "La primera pared que levantó se cayó con la primera lluvia. Guarda uno de sus ladrillos encima de la cama.",
+        "2": "Quiere construir en el Oasis una torre tan alta que desde ella se vea Villa Escarcha. Ya la midió. Le faltan trescientos metros."
+      },
+      "obrigado": "Medido y comprobado: ¡un regalo de primera!"
+    },
+    "questsPessoais": {
+      "guia": {
+        "p_tomo": {
+          "title": "El cuaderno de Tomo",
+          "summary": "Encuentra el viejo campamento de Tomo, al sur del Claro.",
+          "intro": "Cuando era joven, acampé una noche al sur de aquí, antes de huir. Dejé un cuaderno allá. Tonterías de viejo… pero ¿irías a ver?",
+          "done": "Está todo mojado, pero se puede leer. \"Hoy hui.\" Pues sí. Gracias por traerme esto de vuelta.",
+          "objective": {
+            "label": "Campamento viejo"
+          }
+        }
+      },
+      "mercador": {
+        "p_fivela": {
+          "title": "La balanza misteriosa",
+          "summary": "Vigila el puesto de Fivela de noche (de 22:00 a 2:00).",
+          "intro": "Todas las mañanas mi balanza amanece fuera de lugar. Alguien la toca de noche. ¿Me la vigilas?",
+          "done": "¡¿Pipo?! ¿Practicando malabares con mis pesas para darme una sorpresa? Ay, este niño.",
+          "objective": {
+            "label": "Puesto de Fivela"
+          }
+        }
+      },
+      "ferreiro": {
+        "p_malho": {
+          "title": "El martillo del abuelo",
+          "summary": "Forja una pieza épica o legendaria.",
+          "intro": "Mi abuelo decía que un herrero solo es herrero cuando forja algo mejor que él mismo. Muéstrame una pieza épica hecha por ti.",
+          "done": "Mira eso. El abuelo habría silbado. Voy a silbar por él. …Listo, silbé mal."
+        }
+      },
+      "trigal": {
+        "p_trigal": {
+          "title": "Semillas que caminan",
+          "summary": "Ayuda a 2 salvajes que lo necesitan.",
+          "intro": "Mi abuela decía que los salvajes llevan semillas en el pelaje. Quien ayuda a un salvaje siembra sin saberlo. ¿Ayudas a dos?",
+          "done": "¿Ves ese brote nuevo al borde del camino? Fuiste tú."
+        }
+      },
+      "nevasco": {
+        "p_nevasco": {
+          "title": "Palabras difíciles",
+          "summary": "Lleva un mensaje de Nevasco a Bruma.",
+          "intro": "Hm. Dile a Bruma que… que el pez era suyo. Listo. Lo dije. Ve rápido, antes de que cambie de idea.",
+          "done": "¿Se rio? Hm. ¿Risa buena o risa mala? …Buena. Hm. Buena."
+        }
+      },
+      "zaira": {
+        "p_zaira": {
+          "title": "El último farol",
+          "summary": "Enciende un farol en la duna alta, de noche (de 21:00 a 3:00).",
+          "intro": "Falta un farol: el de la caravana en la que llegué. Hay que encenderlo en la duna alta, de noche. Nunca tuve el valor.",
+          "done": "Se ve desde aquí. Cuarenta y tres. Gracias, pequeño.",
+          "objective": {
+            "label": "Duna alta"
+          }
+        }
+      },
+      "moleiro": {
+        "p_grao": {
+          "title": "Comida de molino",
+          "summary": "Cocina un Guiso caliente para la gente del molino.",
+          "intro": "Harina tengo. Lo que falta es alguien que cocine algo que no sea pan. ¿Un guiso? ¿Por favor?",
+          "done": "¡Sopa! ¡Sopa de verdad! Va al libro, en la página trescientos uno."
+        }
+      },
+      "colmeia": {
+        "p_tita": {
+          "title": "La reina fugitiva",
+          "summary": "Lleva a la reina Zum de vuelta a la colmena del Valle.",
+          "intro": "¡Zum se escapó otra vez! Está en un tronco al oeste del Valle, enfurruñada. Sigue a quien sea amable. ¿Me la traes?",
+          "done": "¡Zum, terca! Gracias, cariño. Le caíste bien, se nota por el zumbido.",
+          "objective": {
+            "who": "Reina Zum"
+          }
+        }
+      },
+      "bruma": {
+        "p_bruma": {
+          "title": "Pescador paciente",
+          "summary": "Gana plata u oro en el campo de entrenamiento de Mente.",
+          "intro": "¿Quieres aprender a pescar el pez luna conmigo? Primero, paciencia. Ve a entrenar la mente y vuelve con una plata.",
+          "done": "Ahora sí sabes quedarte quieto. En la próxima aurora, vamos juntos."
+        }
+      },
+      "tecela": {
+        "p_la": {
+          "title": "¿Un gorro para quién?",
+          "summary": "Lleva a tu compañero salvaje con la Abuela Lã para que lo mida.",
+          "intro": "Cariño, ya tejí un gorro para todos en la villa. ¡Ahora quiero hacerle uno a un salvaje! ¿Me traes a tu amigo?",
+          "done": "Cabeza pequeña, orejas grandes… listo, anotado. El gorro estará listo antes del invierno."
+        }
+      },
+      "duna": {
+        "p_duna": {
+          "title": "Mapa de estrellas",
+          "summary": "Enciende el tótem de las Dunas del Este.",
+          "intro": "Mapa, mi lagarto, anda mirando al este. Hay un tótem viejo allá, en las dunas. Enciéndelo, que quiero ver si cambia de lado.",
+          "done": "¡Se giró! Ahora apunta para allá y para acá. Mapa tiene dos hogares ahora."
+        }
+      },
+      "ferrolho": {
+        "p_ferrolho": {
+          "title": "Piedra de otro lugar",
+          "summary": "Vence la Grieta 3 o una superior.",
+          "intro": "Para mi torre necesito una piedra que no sea de este mundo. Dicen que las Grietas están llenas. Vence una de las profundas.",
+          "done": "Medido dos veces: es piedra de otro lugar, sin duda. ¡Primer ladrillo de la torre!"
+        }
+      }
+    }
+  },
+  "npcs": {
+    "guia": {
+      "name": "Viejo Tomo",
+      "role": "Guía"
+    },
+    "mercador": {
+      "name": "Doña Fivela",
+      "role": "Mercader"
+    },
+    "ferreiro": {
+      "name": "Don Malho",
+      "role": "Herrero"
+    },
+    "trigal": {
+      "name": "Maestra Trigal",
+      "role": "Jefa del Valle"
+    },
+    "nevasco": {
+      "name": "Nevasco",
+      "role": "Jefe de Villa Escarcha"
+    },
+    "zaira": {
+      "name": "Zaira",
+      "role": "Jefa del Oasis"
+    },
+    "moleiro": {
+      "name": "Grão",
+      "role": "Molinero del Valle"
+    },
+    "colmeia": {
+      "name": "Tía Colmeia",
+      "role": "Apicultora del Valle"
+    },
+    "bruma": {
+      "name": "Bruma",
+      "role": "Pescador de Villa Escarcha"
+    },
+    "tecela": {
+      "name": "Abuela Lã",
+      "role": "Tejedora de Villa Escarcha"
+    },
+    "duna": {
+      "name": "Duna",
+      "role": "Guía de caravanas del Oasis"
+    },
+    "ferrolho": {
+      "name": "Ferrolho",
+      "role": "Albañil del Oasis"
+    },
+    "guideIntro": {
+      "0": "Vaya, vaya… ¡un recién nacido! Soy Tomo. Cuido este Claro desde hace más tiempo del que recuerdo.",
+      "1": "Aquí eres libre, pero el mundo cobra: hambre, sed, frío y calor. Cuídate y crecerás fuerte.",
+      "2": "Toma, un regalito para empezar. Frutas, agua y una hierba para las heridas. Y algunos Brillos, la moneda de aquí."
+    },
+    "guideTips": {
+      "0": "Los arbustos con frutitas rojas dan Frutadulce. Después de recogerlas, vuelven a dar fruto en poco tiempo.",
+      "1": "¿Tienes sed? Métete en un lago. O lleva una cantimplora, que Fivela vende.",
+      "2": "En el norte hace un frío tremendo. Un Té caliente, una Runa de Brasa o mi fogata te ayudan a aguantar.",
+      "3": "En el sur el sol no perdona. El Jugo helado y la Runa de Marea son tus amigos allá.",
+      "4": "Las runas cambian quién eres. Equipa dos a la vez desde la bolsa, o encájalas en el equipo de Malho.",
+      "5": "Malho forja piezas con lo que traigas: cuero, fibra y piedrahierro de las vetas grises. A veces los monstruos sueltan moldes nuevos.",
+      "6": "Dicen que la forma en que vive un monstruo cambia aquello en lo que se convierte. Fuerza, magia, cuidado… todo cuenta."
+    },
+    "merchantGreeting": {
+      "0": "¡Bienvenido al puesto de Fivela! Compro de todo y vendo lo que vale la pena.",
+      "1": "¡Volviste! Tengo comida fresca y runas nuevas."
+    },
+    "smithGreeting": {
+      "0": "¡Epa! Malho, herrero del Claro. Trae cuero, fibra y piedrahierro, que yo los convierto en equipo.",
+      "1": "¿De vuelta? El yunque está caliente."
+    },
+    "smithTips": {
+      "0": "Las vetas de piedra brillan cuando están listas. En los campos sale piedrahierro; en el norte, cristal; en el sur, ámbar.",
+      "1": "Tres runas iguales se vuelven una más fuerte. Yo te las fundo en el banco de trabajo.",
+      "2": "Las runas en el orden correcto forman palabras rúnicas. Brasa y Fuerza juntas hacen Horno, por ejemplo.",
+      "3": "Los monstruos de los páramos y de las dunas a veces sueltan moldes. Tráemelos y aprendo la pieza."
+    },
+    "chiefGreeting": {
+      "trigal": "Bienvenido al Valle. Aquí sembramos, cosechamos y cuidamos de quien cuida la tierra.",
+      "nevasco": "Hm. Poca gente sube hasta Villa Escarcha. Si viniste a ayudar, el frío no espera.",
+      "zaira": "El Oasis recibe a quien llega con sed. Bebe, descansa y después ayúdame."
+    }
+  },
+  "villageLife": {
+    "estiloInfo": {
+      "lanternas": {
+        "name": "Faroles",
+        "perk": "Luces colgadas por toda la aldea."
+      },
+      "fogueira": {
+        "name": "Fogata",
+        "perk": "Ronda de historias alrededor del fuego."
+      }
+    },
+    "buildInfo": {
+      "celeiro": {
+        "name": "Granero",
+        "perk": "Una cesta de frutas al día con Grão."
+      },
+      "moinho": {
+        "name": "Molino",
+        "perk": "El Valle se ve más bonito y la reputación sube más rápido."
+      },
+      "forno": {
+        "name": "Horno comunal",
+        "perk": "Toda Villa Escarcha se mantiene calentita."
+      },
+      "casas": {
+        "name": "Casas nuevas",
+        "perk": "Dos casas nuevas en la nieve."
+      },
+      "cisterna": {
+        "name": "Cisterna",
+        "perk": "En el Oasis la sed vuelve despacio."
+      },
+      "toldos": {
+        "name": "Toldos del mercado",
+        "perk": "Sombra en el Oasis: menos calor dentro."
+      },
+      "festa": {
+        "name": "Fiesta",
+        "perk": "Banderines y faroles para siempre."
+      }
+    },
+    "villageQuests": {
+      "v_abelhas": {
+        "title": "El molino y las abejas",
+        "summary": "Habla con la Tía Colmeia, la apicultora del Valle.",
+        "intro": "Sin abejas no hay flores, sin flores no hay grano, sin grano mi molino se para. Tita sabe qué pasó. ¿Vas a verla?",
+        "done": "Ah, así que fue la sequía gris… Bueno saberlo."
+      },
+      "v_flores": {
+        "title": "Flores para las abejas",
+        "summary": "Lleva 6 Frutadulces a Tita.",
+        "intro": "Las abejas están débiles. La fruta madura da un jarabe que las pone de pie. ¿Me traes seis?",
+        "done": "¡Mira cómo zumban! Ahora dime…",
+        "choice": {
+          "prompt": "¿Prefieres llevarte un tarro de miel para vender o una hierba que cultivo yo?",
+          "options": {
+            "0": {
+              "label": "La miel (Brillos)",
+              "reply": "Se vende bien con Fivela, te lo aseguro."
+            },
+            "1": {
+              "label": "La hierba",
+              "reply": "Buena elección. Las hierbas curan más que la miel."
+            }
+          }
+        }
+      },
+      "v_defesa": {
+        "title": "La noche de los Rasteiros",
+        "summary": "Defiende la Aldea del Valle de 3 oleadas de Rasteiros.",
+        "intro": "Los Rasteiros vienen en manada cuando sube la luna. Quédate en la aldea y aguanta las oleadas. Esta vez van a entrar.",
+        "done": "El Valle sigue en pie gracias a ti."
+      },
+      "v_celeiro": {
+        "title": "Un granero para el Valle",
+        "summary": "Lleva 8 Fibras, 4 Cueros y 3 Piedras de hierro para el granero.",
+        "intro": "Con el trigal de vuelta, falta dónde guardarlo. Junta el material y levantamos un granero.",
+        "done": "¡Granero en pie! Pasa todos los días: siempre sobra una cesta de frutas."
+      },
+      "v_moinho": {
+        "title": "Las aspas del molino",
+        "summary": "Lleva 6 Piedras de hierro y 6 Fibras para el molino nuevo.",
+        "intro": "El molino viejo se agrietó. Con piedrahierro y fibra trenzada hago uno que gira hasta sin viento.",
+        "done": "¿Oyes eso? Clac, clac, clac. Música para el Valle."
+      },
+      "v_festa": {
+        "title": "Fiesta de la Cosecha",
+        "summary": "Lleva 10 Frutadulces para la Fiesta de la Cosecha.",
+        "intro": "Granero lleno, molino girando… ¡es hora de fiesta! Solo falta fruta para las tartas.",
+        "done": "¡Qué fiesta! El Valle nunca la olvidará.",
+        "choice": {
+          "prompt": "¿Y cómo va a ser la fiesta? ¿Faroles toda la noche o una fogata enorme?",
+          "options": {
+            "0": {
+              "label": "Faroles",
+              "reply": "¡Faroles! Se verá precioso desde lejos."
+            },
+            "1": {
+              "label": "Fogata",
+              "reply": "¡Fogata! Todos alrededor, contando historias."
+            }
+          }
+        }
+      },
+      "v_lanternas": {
+        "title": "Faroles para la noche",
+        "summary": "Lleva 6 Fibras para hacer los faroles de la fiesta.",
+        "intro": "¡Faroles, entonces! Cada uno lleva fibra trenzada y un poco de paciencia. Seis fibras y la noche va a brillar.",
+        "done": "¡Mira las luces subiendo! El Oasis también debe de estar viéndolas."
+      },
+      "v_fogueira": {
+        "title": "Capas para la ronda",
+        "summary": "Lleva 4 Cueros para las capas de la ronda de la fogata.",
+        "intro": "Una fogata grande pide gente abrigada alrededor. Cuatro cueros para las capas, y la ronda sigue hasta la madrugada.",
+        "done": "¡Qué ronda! La Maestra Trigal cantó hasta quedarse ronca."
+      },
+      "g_peixe": {
+        "title": "Ladrones de peces",
+        "summary": "Espanta a 4 Geadinhos del lago helado.",
+        "intro": "Abro un agujero en el hielo, saco el pez, y viene un Geadinho y se lo lleva. Son cuatro. ¿Me ayudas?",
+        "done": "Hoy hay pescado en la olla. ¡Gracias!"
+      },
+      "g_la": {
+        "title": "Lana para el invierno",
+        "summary": "Lleva 5 Cueros a la Abuela Lã.",
+        "intro": "Mis nietos no tienen abrigo. Con cuero les forro los abrigos. Cinco, cariño.",
+        "done": "Qué cosa tan linda. Déjame darte algo…",
+        "choice": {
+          "prompt": "¿Una bufanda tejida o un té de esos que calientan por dentro?",
+          "options": {
+            "0": {
+              "label": "El té",
+              "reply": "Dos, porque uno solo no calienta."
+            },
+            "1": {
+              "label": "La bufanda",
+              "reply": "Véndela allá abajo, que aquí todos ya tienen una."
+            }
+          }
+        }
+      },
+      "g_forno": {
+        "title": "El horno comunal",
+        "summary": "Lleva 6 Piedras de hierro y 4 Cristales de hielo para el horno.",
+        "intro": "Hm. Un horno grande, en medio de la villa, para que nadie pase frío. Piedrahierro para la boca, cristal para guardar el calor.",
+        "done": "Hm. Caliente. Muy bien."
+      },
+      "g_defesa": {
+        "title": "Avalancha de Geadinhos",
+        "summary": "Defiende Villa Escarcha de 3 oleadas de Geadinhos.",
+        "intro": "El horno llamó la atención. Viene una manada bajando la ladera. ¡Aguanta conmigo!",
+        "done": "¡Huyeron! La villa te debe una."
+      },
+      "g_casas": {
+        "title": "Casas en la nieve",
+        "summary": "Lleva 6 Cueros, 8 Fibras y 3 Cristales de hielo para las casas nuevas.",
+        "intro": "Con la villa a salvo, las familias quieren volver. Faltan dos casas.",
+        "done": "Dos casas llenas de gente. Gracias, cariño."
+      },
+      "g_festa": {
+        "title": "Fiesta de la Aurora",
+        "summary": "Lleva 4 Tés calientes para la Fiesta de la Aurora.",
+        "intro": "Hm. Cuando aparece la aurora, la villa festeja. Este año… quiero té para todos.",
+        "done": "Hm. Qué fiesta. No sonrías así, ya sé que sonreí."
+      },
+      "o_caravana": {
+        "title": "La caravana atrasada",
+        "summary": "Encuentra las huellas de la caravana en las dunas del sureste.",
+        "intro": "Mi caravana tenía que haber llegado ayer. Las huellas desaparecen rápido en la arena. Ve a mirar al sureste antes que el viento.",
+        "done": "Huellas de gente que huyó de los Escaldantes… Al menos sé adónde fueron.",
+        "objective": {
+          "label": "Huellas de la caravana"
+        }
+      },
+      "o_ferramentas": {
+        "title": "Herramientas sin filo",
+        "summary": "Extrae 4 vetas para Ferrolho.",
+        "intro": "Mis cinceles no cortan ni mantequilla. La piedra buena de las vetas afila todo. Cuatro vetas, por favor.",
+        "done": "¡Afilados! Y ahora, ¿qué quieres a cambio?",
+        "choice": {
+          "prompt": "¿Te pago en Brillos o en ámbar, que me sobra?",
+          "options": {
+            "0": {
+              "label": "Brillos",
+              "reply": "Contados y recontados."
+            },
+            "1": {
+              "label": "Ámbar",
+              "reply": "Malho hace milagros con esto."
+            }
+          }
+        }
+      },
+      "o_cisterna": {
+        "title": "Agua para todos",
+        "summary": "Lleva 5 Piedras de hierro y 5 Arenas vítreas para la cisterna.",
+        "intro": "El pozo no da abasto. Una cisterna de vidrio y piedra guarda el agua fresca. Trae el material.",
+        "done": "Agua fresca para quien llegue. El Oasis te lo agradece."
+      },
+      "o_defesa": {
+        "title": "Tormenta de Escaldantes",
+        "summary": "Defiende el Oasis Carmesí de 3 oleadas de Escaldantes.",
+        "intro": "Los Escaldantes que espantaron a la caravana olieron el agua. ¡Ahí vienen! Quédate conmigo.",
+        "done": "La arena se asentó. Y el Oasis sigue aquí."
+      },
+      "o_toldos": {
+        "title": "Sombra en el mercado",
+        "summary": "Lleva 8 Fibras y 4 Escamas para los toldos.",
+        "intro": "Con la caravana de vuelta, el mercado se va a llenar. Los toldos de fibra y escama aguantan cualquier sol.",
+        "done": "Sombra fresquita. Ahora sí se puede vender."
+      },
+      "o_festa": {
+        "title": "Fiesta de los Faroles",
+        "summary": "Lleva 4 Jugos helados para la Fiesta de los Faroles.",
+        "intro": "Cada vez que llega una caravana, el Oasis enciende faroles. Hoy los encendemos todos. Trae jugo para la gente.",
+        "done": "Los faroles suben, y todo el desierto los ve."
+      }
+    },
+    "villagerLines": {
+      "moleiro": {
+        "trabalho": "Grano a grano se llena el saco. Y el molino.",
+        "praca": "El final del día es para charlar, no para harina.",
+        "casa": "Zzz… ¿quién es a estas horas? Vuelve de día."
+      },
+      "colmeia": {
+        "trabalho": "Despacio cerca de las colmenas, que te sienten.",
+        "praca": "Las abejas se duermen temprano. Yo, no tanto.",
+        "casa": "Shh, las abejas y yo estamos durmiendo."
+      },
+      "bruma": {
+        "trabalho": "Silencio, que el pez escucha.",
+        "praca": "Un pescado asado y un horno caliente. ¿Qué más hace falta?",
+        "casa": "El pescador se acuesta temprano. Mañana hay hielo que agujerear."
+      },
+      "tecela": {
+        "trabalho": "Una vuelta, otra vuelta… listo, otro gorro.",
+        "praca": "Siéntate, cuéntale una historia a la abuela.",
+        "casa": "La abuela ya está en pijama, cariño."
+      },
+      "duna": {
+        "trabalho": "La arena cuenta quién pasó. Solo hay que saber leerla.",
+        "praca": "Ahí viene la noche fresca. La mejor hora del desierto.",
+        "casa": "Quien guía caravanas descansa cuando puede."
+      },
+      "ferrolho": {
+        "trabalho": "Piedra torcida, pared torcida. Hay que medir.",
+        "praca": "Pared lista, día ganado.",
+        "casa": "Hasta las piedras duermen. Vuelve mañana."
+      }
+    }
+  }
+}

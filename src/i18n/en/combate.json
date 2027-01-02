@@ -1,0 +1,249 @@
+{
+  "chefes": {
+    "brumagoa": {
+      "nome": "Brumagoa",
+      "titulo": "Mother of the Mist",
+      "fases": {
+        "0": {
+          "nome": "Marsh"
+        },
+        "1": {
+          "nome": "Thick mist"
+        }
+      },
+      "golpes": {
+        "lingua": {
+          "nome": "Mud tongue"
+        },
+        "bote": {
+          "nome": "Mist pounce"
+        },
+        "onda": {
+          "nome": "Marsh wave"
+        },
+        "bolhas": {
+          "nome": "Mud bubbles"
+        }
+      },
+      "intro": "The marsh mist moves on its own. Two yellow eyes rise from the water.",
+      "dicas": {
+        "0": "In the mist, she only attacks by pouncing: dodge right on time and she'll show herself.",
+        "1": "Storm (water and wind) clears the mist for a while.",
+        "2": "The mud tongue can be parried."
+      }
+    },
+    "altaneiro": {
+      "nome": "Altaneiro",
+      "titulo": "The Stone Hawk",
+      "fases": {
+        "0": {
+          "nome": "High stones"
+        },
+        "1": {
+          "nome": "Cyclone"
+        }
+      },
+      "golpes": {
+        "garras": {
+          "nome": "Crossed claws"
+        },
+        "penas": {
+          "nome": "Blade feathers"
+        },
+        "mergulho": {
+          "nome": "Dive"
+        },
+        "rajada": {
+          "nome": "Gust"
+        }
+      },
+      "intro": "The wind stops all of a sudden. A winged shadow sweeps over the stones.",
+      "dicas": {
+        "0": "Up in the air, he barely feels your hits: wait for the dive.",
+        "1": "Dodge the dive right on time and he gets stuck on the ground.",
+        "2": "Parried blade feathers fly right back at him."
+      }
+    },
+    "grilhao": {
+      "nome": "Grilhão",
+      "titulo": "The Moss Jailer",
+      "fases": {
+        "0": {
+          "nome": "Guard up"
+        },
+        "1": {
+          "nome": "Chains loose"
+        }
+      },
+      "golpes": {
+        "corrente": {
+          "nome": "Triple chain"
+        },
+        "martelo": {
+          "nome": "Moss hammer"
+        },
+        "salto": {
+          "nome": "Jailer's leap"
+        },
+        "grilhoes": {
+          "nome": "Shackles"
+        }
+      },
+      "intro": "Chains drag through the dark. The Moss Jailer raises his shield.",
+      "dicas": {
+        "0": "Facing you with his guard up, he barely feels your hits.",
+        "1": "Parry the chains and use Guard Break (light, light, heavy) to open his guard.",
+        "2": "Get clear of the leap: dodge right on time to earn an opening."
+      }
+    },
+    "lumiara": {
+      "nome": "Lumiara",
+      "titulo": "The Mirror Weaver",
+      "fases": {
+        "0": {
+          "nome": "Gallery"
+        },
+        "1": {
+          "nome": "Shattered glass"
+        },
+        "2": {
+          "nome": "Broken sun"
+        }
+      },
+      "golpes": {
+        "raio": {
+          "nome": "Reflected ray"
+        },
+        "leque": {
+          "nome": "Fan of light"
+        },
+        "vitral": {
+          "nome": "Stained-glass rain"
+        }
+      },
+      "intro": "A hundred reflections turn their heads at once. Only one of them is breathing.",
+      "dicas": {
+        "0": "Only the real one feels your hits. Parry the ray to break a mirror.",
+        "1": "Any elemental reaction breaks a mirror and the light shield.",
+        "2": "Her light mark comes back on its own: hit her with another element."
+      }
+    }
+  },
+  "combate2": {
+    "combos": {
+      "0": {
+        "nome": "Swipe"
+      },
+      "1": {
+        "nome": "Double swipe"
+      },
+      "2": {
+        "nome": "Spin"
+      },
+      "3": {
+        "nome": "Whack"
+      },
+      "4": {
+        "nome": "Lunge"
+      },
+      "5": {
+        "nome": "Guard Break"
+      },
+      "6": {
+        "nome": "Crush"
+      }
+    }
+  },
+  "papeis": {
+    "comum": {
+      "nome": "Common",
+      "dica": "Bites up close."
+    },
+    "atirador": {
+      "nome": "Shooter",
+      "dica": "Shoots from afar and runs when you get close. Parry the shot to send it back."
+    },
+    "curandeiro": {
+      "nome": "Healer",
+      "dica": "Heals the others. One hit interrupts the healing: take it down first."
+    },
+    "escudeiro": {
+      "nome": "Shieldbearer",
+      "dica": "Shields the others from the front. Break its guard with a heavy attack or a parry."
+    },
+    "lider": {
+      "nome": "Pack leader",
+      "dica": "Makes the pack stronger. If it falls, the others may run."
+    }
+  },
+  "reacoes": {
+    "vapor": {
+      "nome": "Steam",
+      "texto": "A hot cloud that blinds anyone nearby."
+    },
+    "labareda": {
+      "nome": "Blaze",
+      "texto": "The wind spreads the fire."
+    },
+    "brasa": {
+      "nome": "Ember",
+      "texto": "Leaves a patch of burning embers on the ground."
+    },
+    "clarao": {
+      "nome": "Flash",
+      "texto": "A bright light that blinds."
+    },
+    "fogoFatuo": {
+      "nome": "Will-o'-Wisp",
+      "texto": "A cold flame that burns and poisons."
+    },
+    "tempestade": {
+      "nome": "Storm",
+      "texto": "Lightning and rain: stuns and hits all around."
+    },
+    "lama": {
+      "nome": "Mud",
+      "texto": "Sticks feet in place and leaves a mud puddle."
+    },
+    "prisma": {
+      "nome": "Prism",
+      "texto": "An arc of light that heals whoever landed it."
+    },
+    "mareNegra": {
+      "nome": "Black Tide",
+      "texto": "Pulls nearby foes toward the target."
+    },
+    "tempestadeDeAreia": {
+      "nome": "Sandstorm",
+      "texto": "Sand in the eyes of anyone nearby."
+    },
+    "relampago": {
+      "nome": "Lightning",
+      "texto": "A swift strike of light that stuns."
+    },
+    "uivo": {
+      "nome": "Howl",
+      "texto": "Breaks posture and knocks back."
+    },
+    "cristal": {
+      "nome": "Crystal",
+      "texto": "Traps the target in crystal."
+    },
+    "areiaMovedica": {
+      "nome": "Quicksand",
+      "texto": "The ground swallows the feet of anyone nearby."
+    },
+    "eclipse": {
+      "nome": "Eclipse",
+      "texto": "Light and shadow cancel out: huge damage, and all marks are wiped."
+    },
+    "campos": {
+      "brasas": {
+        "nome": "Embers"
+      },
+      "lama": {
+        "nome": "Mud"
+      }
+    }
+  }
+}

@@ -1,0 +1,429 @@
+{
+  "bosses": {
+    "eliteAffix": {
+      "blindado": {
+        "name": "Armored",
+        "text": "much higher defense"
+      },
+      "veloz": {
+        "name": "Swift",
+        "text": "runs and bites faster"
+      },
+      "furioso": {
+        "name": "Furious",
+        "text": "bites harder"
+      },
+      "vampirico": {
+        "name": "Vampiric",
+        "text": "heals with its bites"
+      },
+      "regenerador": {
+        "name": "Regenerating",
+        "text": "recovers health if nobody hits it"
+      },
+      "espinhoso": {
+        "name": "Thorny",
+        "text": "hurts anyone who hits it up close"
+      }
+    },
+    "guardiaoVale": {
+      "name": "Valley Guardian",
+      "title": "The grove that forgot",
+      "phases": {
+        "0": {
+          "name": "Roots"
+        },
+        "1": {
+          "name": "Broken branches"
+        }
+      },
+      "intro": "The ground shakes. The Valley Guardian opens its gray eyes."
+    },
+    "guardiaoGelo": {
+      "name": "Ice Guardian",
+      "title": "The serpent of the still lake",
+      "phases": {
+        "0": {
+          "name": "Still water"
+        },
+        "1": {
+          "name": "Cracked lake"
+        },
+        "2": {
+          "name": "Blizzard"
+        }
+      },
+      "intro": "The lake ice cracks. Something huge coils beneath it."
+    },
+    "guardiaoBrasa": {
+      "name": "Ember Guardian",
+      "title": "The fire that doesn't know how to stop",
+      "phases": {
+        "0": {
+          "name": "Ember"
+        },
+        "1": {
+          "name": "Blaze"
+        },
+        "2": {
+          "name": "Eruption"
+        }
+      },
+      "intro": "The crater boils. The Ember Guardian rises from the lava."
+    },
+    "vazio": {
+      "name": "The Void",
+      "title": "The one that eats the elements",
+      "phases": {
+        "0": {
+          "name": "Rift"
+        },
+        "1": {
+          "name": "Hunger"
+        },
+        "2": {
+          "name": "Silence"
+        }
+      },
+      "intro": "The Rift opens like an eye. The Void looks right at you."
+    }
+  },
+  "fimDeJogo": {
+    "regrasEspeciais": {
+      "semCura": {
+        "nome": "No healing",
+        "texto": "Herbs, food, and spells don't heal."
+      },
+      "soMagia": {
+        "nome": "Magic only",
+        "texto": "Body blows barely hurt; spells hurt more."
+      },
+      "vidaDividida": {
+        "nome": "Half health",
+        "texto": "You start with half your max health."
+      },
+      "relogioCurto": {
+        "nome": "Short clock",
+        "texto": "A third less time."
+      },
+      "eliteSempre": {
+        "nome": "Always elite",
+        "texto": "Two extra elites in every wave."
+      },
+      "velozes": {
+        "nome": "Swift wilds",
+        "texto": "Wild monsters run 30% faster."
+      },
+      "energiaEscassa": {
+        "nome": "Scarce energy",
+        "texto": "Energy comes back at half speed."
+      },
+      "golpeExtra": {
+        "nome": "One more",
+        "texto": "One extra wild monster in every wave."
+      }
+    },
+    "marcoLabel": {
+      "0": "Seen",
+      "1": "Known",
+      "2": "Mastered"
+    }
+  },
+  "footsteps": {
+    "surfaceDefs": {
+      "grama": {
+        "nome": "grass"
+      },
+      "neve": {
+        "nome": "snow"
+      },
+      "areia": {
+        "nome": "sand"
+      },
+      "pedra": {
+        "nome": "stone"
+      },
+      "madeira": {
+        "nome": "wood"
+      },
+      "aguaRasa": {
+        "nome": "shallow water"
+      },
+      "lama": {
+        "nome": "mud"
+      }
+    }
+  },
+  "lugares31": {
+    "entradasMasmorra": {
+      "grutaMusgo": {
+        "nome": "Moss Grotto"
+      },
+      "cavernaCristal": {
+        "nome": "Crystal Cavern"
+      },
+      "fornoAntigo": {
+        "nome": "Ancient Furnace"
+      },
+      "cisternaBrejo": {
+        "nome": "Drowned Cistern"
+      },
+      "fendaVentos": {
+        "nome": "Windcleft"
+      },
+      "observatorio": {
+        "nome": "Fallen Observatory"
+      }
+    },
+    "arenas31": {
+      "arenaPantano": {
+        "nome": "Murky Pond"
+      },
+      "arenaPlanalto": {
+        "nome": "Galewind Mesa"
+      },
+      "arenaForno": {
+        "nome": "Heart of the Furnace"
+      },
+      "arenaEstelar": {
+        "nome": "Starlit Dome"
+      }
+    },
+    "ninhos": {
+      "ninho-campo": {
+        "nome": "Meadow Nest"
+      },
+      "ninho-colina": {
+        "nome": "Hill Nest"
+      },
+      "ninho-crista": {
+        "nome": "Ridge Nest"
+      },
+      "ninho-geleira": {
+        "nome": "Glacier Nest"
+      },
+      "ninho-duna": {
+        "nome": "Dune Nest"
+      },
+      "ninho-cratera": {
+        "nome": "Scalded Nest"
+      },
+      "ninho-juncal": {
+        "nome": "Reedbed Nest"
+      },
+      "ninho-lodo": {
+        "nome": "Mud Nest"
+      },
+      "ninho-rochedo": {
+        "nome": "Crag Nest"
+      },
+      "ninho-vendaval": {
+        "nome": "Gale Nest"
+      }
+    }
+  },
+  "masmorras": {
+    "grutaMusgo": {
+      "nome": "Moss Grotto",
+      "descricao": "A damp grotto with roots on the ceiling. Someone stashed something way down deep.",
+      "dica": "The lower door listens to the lever. The upper one only stays open with weight on the plate."
+    },
+    "cavernaCristal": {
+      "nome": "Crystal Cavern",
+      "descricao": "Walls of blue ice, and two plates that need weight at the same time.",
+      "dica": "Ice gives way to fire. The red fount near the entrance lends one flame at a time."
+    },
+    "fornoAntigo": {
+      "nome": "Ancient Furnace",
+      "descricao": "A furnace built by a forgotten people. Deep inside, something is still burning.",
+      "dica": "On the mural: first the east flame, then the west, and last the middle one."
+    },
+    "cisternaBrejo": {
+      "nome": "Drowned Cistern",
+      "descricao": "A cistern swallowed by marsh water. The door needs two weights.",
+      "dica": "The old slab raises a bridge with the power of earth. Blocks can cross it too."
+    },
+    "fendaVentos": {
+      "nome": "Windcleft",
+      "descricao": "Stone turbines, still for ages. The wind knows the way.",
+      "dica": "Each turbine spins with a puff of wind. The blue fount lends one puff at a time."
+    },
+    "observatorio": {
+      "nome": "Fallen Observatory",
+      "descricao": "A tower that fell from the sky. Well, almost. The crystals are waiting for light.",
+      "dica": "Carved into the floor: the middle one, then the west, then the east."
+    }
+  },
+  "places": {
+    "villages": {
+      "vale": {
+        "name": "Valley Village"
+      },
+      "geada": {
+        "name": "Frost Hamlet"
+      },
+      "oasis": {
+        "name": "Crimson Oasis"
+      }
+    },
+    "totems": {
+      "clareira": {
+        "name": "The Glade"
+      },
+      "vale": {
+        "name": "Valley Village"
+      },
+      "geada": {
+        "name": "Frost Hamlet"
+      },
+      "oasis": {
+        "name": "Crimson Oasis"
+      },
+      "ruinaNorte": {
+        "name": "North Ruin"
+      },
+      "ruinaOeste": {
+        "name": "West Ruin"
+      },
+      "cumeNorte": {
+        "name": "Frosty Peak"
+      },
+      "dunasLeste": {
+        "name": "East Dunes"
+      },
+      "ruinaSul": {
+        "name": "South Ruin"
+      },
+      "margemOeste": {
+        "name": "West Shore"
+      },
+      "brejo": {
+        "name": "Mistfen Marsh"
+      },
+      "planaltoVento": {
+        "name": "Windswept Plateau"
+      }
+    },
+    "repRanks": {
+      "0": {
+        "name": "Unknown"
+      },
+      "1": {
+        "name": "Known"
+      },
+      "2": {
+        "name": "Friend"
+      },
+      "3": {
+        "name": "Honored"
+      },
+      "4": {
+        "name": "Hero"
+      }
+    },
+    "bossArenas": {
+      "guardiaoVale": {
+        "name": "Guardian's Grove"
+      },
+      "guardiaoGelo": {
+        "name": "Frozen Lake"
+      },
+      "guardiaoBrasa": {
+        "name": "Ember Crater"
+      },
+      "vazio": {
+        "name": "The Rift"
+      }
+    }
+  },
+  "riftModifiers": {
+    "sangueQuente": {
+      "name": "Hot blood",
+      "text": "Wild monsters 2 levels higher, and more XP."
+    },
+    "enxame": {
+      "name": "Swarm",
+      "text": "Two extra creatures in every wave."
+    },
+    "elite": {
+      "name": "Elite",
+      "text": "An elite in every wave, and more Glimmers."
+    },
+    "cronometro": {
+      "name": "Stopwatch",
+      "text": "Shorter waves: less time for each one."
+    },
+    "calmaria": {
+      "name": "Lull",
+      "text": "One fewer creature per wave, and more time."
+    },
+    "tesouro": {
+      "name": "Treasure",
+      "text": "A much bigger Glimmer reward."
+    },
+    "sabedoria": {
+      "name": "Wisdom",
+      "text": "A much bigger XP reward."
+    }
+  },
+  "soundscapes": {
+    "verdejante": {
+      "nome": "Verdelume Fields"
+    },
+    "gelido": {
+      "nome": "Frozen Wilds"
+    },
+    "brasa": {
+      "nome": "Ember Dunes"
+    },
+    "pantano": {
+      "nome": "Misty Swamp"
+    },
+    "planalto": {
+      "nome": "Windswept Plateau"
+    },
+    "caverna": {
+      "nome": "Cave"
+    },
+    "aldeia": {
+      "nome": "Village"
+    }
+  },
+  "vfxCombate": {
+    "chefeMecanica": {
+      "brumagoa": "mist",
+      "lumiara": "shield and mirrors"
+    }
+  },
+  "wild": {
+    "especiesV1": {
+      "rasteiro": {
+        "name": "Rasteiro"
+      },
+      "geadinho": {
+        "name": "Geadinho"
+      },
+      "escaldante": {
+        "name": "Escaldante"
+      }
+    }
+  },
+  "wild31": {
+    "lodoso": {
+      "name": "Lodoso",
+      "nota": "Lives half-buried in the mud. Only fights if you poke it."
+    },
+    "brumeiro": {
+      "name": "Brumeiro",
+      "nota": "Vanishes into the fog and pops up behind you. Four eyes, so it never loses track of anyone."
+    },
+    "ventania": {
+      "name": "Gale",
+      "nota": "Glides on the plateau's gusts and dives from above."
+    },
+    "rochedo": {
+      "name": "Crag",
+      "nota": "Looks like a pillar until it opens its eyes. Takes a beating and hits slow."
+    }
+  }
+}

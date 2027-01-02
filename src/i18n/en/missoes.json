@@ -1,0 +1,244 @@
+{
+  "missoesV4": {
+    "lugarNovoPedido": {
+      "pantanoLuzes": "Swamp: a stretch of shallow water with lights drifting about at night.",
+      "pantanoRa": "Swamp: a big rock in the middle of the marsh, perfect for a frog to sing on.",
+      "planaltoVento": "Windy plateau: the highest point, with rocks that whistle.",
+      "planaltoPipas": "Windy plateau: an open cliff edge, perfect for flying a kite.",
+      "masmorraPorta": "Dungeon: the entrance (a stone door) to the first dungeon.",
+      "masmorraEco": "Dungeon: the deepest chamber of an echoing cave."
+    },
+    "lugaresNovos": {
+      "pantanoRa": {
+        "label": "Reedbed Rock"
+      }
+    },
+    "questsV4": {
+      "l_amigo": {
+        "title": "A Wild Friend",
+        "summary": "Help a wild monster in need.",
+        "intro": "Not every wild monster wants a fight. Sometimes one is hurt, hungry, or thirsty. Give it what it needs and see what happens.",
+        "done": "It looked at you differently, didn't it? Help someone out and you make a friend. Invite it to travel with you, if you like."
+      },
+      "l_cozinha": {
+        "title": "Field Kitchen",
+        "summary": "Cook 2 dishes or potions.",
+        "intro": "Ready-made food sells like hotcakes. Cook something at the campfire or in Tomo's cauldron. Make two, so I can taste one.",
+        "done": "Mmm! Tastes like adventure. Here, a recipe I traded with a peddler from the dunes."
+      },
+      "l_pedras": {
+        "title": "Stones That Speak",
+        "summary": "Have 3 pages in your Lore Journal.",
+        "intro": "The world tells stories to anyone who pays attention: in the ruins, in the creatures, in the guardians. Collect three in your journal.",
+        "done": "Three stories. Soon you'll know more about Verdelume than I do."
+      },
+      "l_coruja": {
+        "title": "Owl Eyes",
+        "summary": "Brew an Owl Eyes Potion in the cauldron.",
+        "intro": "Bees don't fly at night, but I need to check on the hives. They say glowcap and herbs let you see in the dark. Could you make one?",
+        "done": "Everything's all blue and bright! Now I can even see the bees snoring."
+      },
+      "n_luzes": {
+        "title": "Lights in the Marsh",
+        "summary": "Find out where the swamp lights come from.",
+        "intro": "Travelers talk about little lights dancing in the swamp at night. Some say they're lost souls. I think they're critters. Go take a look.",
+        "done": "Fireflies the size of an apple? Ha, I knew they were critters!"
+      },
+      "n_ra": {
+        "title": "The Singing Frog",
+        "summary": "Find the rock where the singing frog performs, in the swamp.",
+        "intro": "There's a frog in the swamp that sings so beautifully my bees fly off to listen. Find its rock!",
+        "done": "A frog with a crown? It sang for you? I'm a little jealous, in a good way."
+      },
+      "n_vento": {
+        "title": "The Talking Wind",
+        "summary": "Climb to the highest point of the windy plateau.",
+        "intro": "Hm. Up on the plateau, they say, the wind talks. My father heard it once. Never said what. Climb up and tell me.",
+        "done": "It said your name? Hm. Same thing happened to my father."
+      },
+      "n_pipas": {
+        "title": "Plateau Kites",
+        "summary": "Take Ferrolho's kite to the edge of the plateau.",
+        "intro": "I built a kite, measured twice. All it needs is some real wind. The plateau has plenty. Could you fly it off the edge?",
+        "done": "Straight up! I measured from here: about a hundred meters. Next time, two hundred."
+      },
+      "n_porta": {
+        "title": "The Stone Door",
+        "summary": "Find the stone door of the first dungeon.",
+        "intro": "My anvil came from a ruin. There's more where it came from: a stone door deep underground. Find the entrance.",
+        "done": "A door carved with hammers? My grandpa used to talk about it! I'll start thinking up a new lock…"
+      },
+      "n_eco": {
+        "title": "The Echo in the Cave",
+        "summary": "Reach the mouth of the echo cave, the Wind Rift.",
+        "intro": "There's a cave where the echo answers before you speak. It reminds me of something I'd rather forget. Go all the way to the bottom.",
+        "done": "It answered first, did it? Then the Void passed through there once. Good to know."
+      }
+    }
+  },
+  "quests": {
+    "c1_passos": {
+      "title": "First Steps",
+      "summary": "Talk to Madam Fivela, the Glade's merchant.",
+      "intro": "Before you go far, get to know who lives here. Fivela sells everything you'll need.",
+      "done": "Great. Anyone who knows the Glade never goes hungry."
+    },
+    "c1_forja": {
+      "title": "Iron and Fire",
+      "summary": "Forge a piece of gear with Malho.",
+      "intro": "The world out there bites. Malho forges gear from leather, fiber, and ironstone. Make your first piece.",
+      "done": "Now you look like a real adventurer. Here's a skill point."
+    },
+    "c1_vale": {
+      "title": "Off to the Valley",
+      "summary": "Reach Valley Village, west of the Glade.",
+      "intro": "West of here lies Valley Village. Master Trigal has been worried: the wheat field is drying up. Go take a look.",
+      "done": "You found the Valley. Trigal will be glad for the help.",
+      "objective": {
+        "label": "Valley Village"
+      }
+    },
+    "c1_praga": {
+      "title": "Pests in the Wheat",
+      "summary": "Defeat 5 Rasteiros in the fields.",
+      "intro": "The Rasteiros are gnawing on the roots. They weren't always like this… something gray is making them ravenous. Chase off five.",
+      "done": "I can hear the wheat breathing again. Thank you."
+    },
+    "c1_pipo": {
+      "title": "The Lost Peddler",
+      "summary": "Escort Pipo the peddler from the Valley back to the Glade, near Fivela.",
+      "intro": "Pipo, Fivela's peddler, got lost around here. He's scared to walk alone. Could you take him back to the Glade?",
+      "done": "Pipo! I thought you'd been eaten by now. Thank you, really. Take this.",
+      "objective": {
+        "who": "Pipo"
+      }
+    },
+    "c1_guardiao": {
+      "title": "The Valley Guardian",
+      "summary": "Defeat the Valley Guardian in the woods to the west.",
+      "intro": "The old Guardian of the woods used to protect the Valley. Now its eyes have turned gray. Please, set it free.",
+      "done": "The woods are singing again. The Valley will never forget."
+    },
+    "c2_geada": {
+      "title": "Cold That Burns",
+      "summary": "Reach Frost Hamlet, in the frozen north.",
+      "intro": "The Valley Guardian didn't fall on its own. Up north, Frost Hamlet sent a crow: the lake froze from the bottom up.",
+      "done": "You braved the cold. Nevasco is waiting.",
+      "objective": {
+        "label": "Frost Hamlet"
+      }
+    },
+    "c2_cristais": {
+      "title": "Crystals for Winter",
+      "summary": "Deliver 6 Ice Crystals to Nevasco.",
+      "intro": "Hm. We need crystals for the lamps. Six. The blue veins have them, and so do the Geadinhos.",
+      "done": "Lamps lit. The hamlet will sleep warm tonight."
+    },
+    "c2_oasis": {
+      "title": "Restless Sands",
+      "summary": "Reach the Crimson Oasis, in the southern dunes.",
+      "intro": "News comes from the south too: the ember crater is boiling. Zaira looks after the Crimson Oasis.",
+      "done": "The dunes let you through. That's a good sign.",
+      "objective": {
+        "label": "Crimson Oasis"
+      }
+    },
+    "c2_escaldantes": {
+      "title": "Hot Scales",
+      "summary": "Defeat 6 Escaldantes of level 6 or higher.",
+      "intro": "The Escaldantes are prowling around the water. Only the strong make it this far. Show them who's boss: six of them.",
+      "done": "The oasis can breathe. You've got hot blood, little one."
+    },
+    "c2_gelo": {
+      "title": "The Upside-Down Lake",
+      "summary": "Defeat the Ice Guardian at the frozen lake.",
+      "intro": "The lake's Guardian freezes everything it touches. Set it free before the hamlet turns into a statue.",
+      "done": "The ice is just ice again. Hero of the Frost, that's what you are."
+    },
+    "c2_brasa": {
+      "title": "The Crater Boils",
+      "summary": "Defeat the Ember Guardian in the crater.",
+      "intro": "The Ember Guardian lives in the crater. It's burning down its own home. Put a stop to it.",
+      "done": "The crater sleeps again. The Oasis owes you."
+    },
+    "c3_fenda": {
+      "title": "The Rift",
+      "summary": "Find the totem at the North Ruin, near the Rift.",
+      "intro": "Three guardians, three gray chains. They all pull northeast, toward the old ruin. The Rift is there.",
+      "done": "So it's true… the Rift has opened. Get ready."
+    },
+    "c3_ancestral": {
+      "title": "Ancient Strength",
+      "summary": "Reach level 22.",
+      "intro": "What lives in the Rift is old. Only a body that has merged everything it's lived through can face it. Grow.",
+      "done": "You've become something I've never seen before. You're ready."
+    },
+    "c3_vazio": {
+      "title": "The Void",
+      "summary": "Close the Rift: defeat the Void.",
+      "intro": "Enter the Rift and defeat the Void. Come back alive. That's all I ask.",
+      "done": "The elements are back. Verdelume can breathe. And it was you, little monster."
+    },
+    "l_frutas": {
+      "title": "Fruit Jam",
+      "summary": "Deliver 8 Sweetfruits to Fivela.",
+      "intro": "I want to make jam to sell, but I can't leave my stall. Could you bring me eight sweetfruits?",
+      "done": "What a smell! Here, this is for you and for the road."
+    },
+    "l_veios": {
+      "title": "A Good Vein",
+      "summary": "Mine 5 stone veins.",
+      "intro": "I want to see if you can handle real work. Mine five veins, anywhere you like.",
+      "done": "Strong arm! Here's a blueprint I've been saving: Leather Shield."
+    },
+    "l_disciplina": {
+      "title": "Discipline",
+      "summary": "Earn a silver medal at any training ground.",
+      "intro": "The training grounds around the Glade aren't just for show. Bring me a silver.",
+      "done": "Discipline is half of strength. Here's a skill point."
+    },
+    "l_couro": {
+      "title": "Leather for the Barn",
+      "summary": "Deliver 6 Light Leathers to Master Trigal.",
+      "intro": "The barn roof tore open. Six light leathers will fix it.",
+      "done": "Dry barn, safe wheat. Thank you so much."
+    },
+    "l_ruinaOeste": {
+      "title": "The West Ruin",
+      "summary": "Find the totem at the West Ruin.",
+      "intro": "Far to the west there's a ruin with an ancient totem. They say whoever lights the totem can get back there in the blink of an eye.",
+      "done": "You lit it! Now you can travel there from the map."
+    },
+    "l_geadinhos": {
+      "title": "Hungry Geadinhos",
+      "summary": "Defeat 6 Geadinhos.",
+      "intro": "The Geadinhos have been prowling around the hamlet at night. Six fewer would already help.",
+      "done": "Now we can get some sleep. Good work."
+    },
+    "l_pele": {
+      "title": "Thick Skin",
+      "summary": "Earn a gold medal at the Waterfall (Defense).",
+      "intro": "Up here in the north, only those who can take a beating stay. Come back with gold from the Glade's Waterfall.",
+      "done": "Skin like rock. Here, a skill point."
+    },
+    "l_ambar": {
+      "title": "Rare Amber",
+      "summary": "Deliver 4 Ember Ambers to Zaira.",
+      "intro": "Ember amber holds the heat of the dunes. The orange veins have it. Four, please.",
+      "done": "Beautiful. I'll make amulets for the children."
+    },
+    "l_lamina": {
+      "title": "Desert Blade",
+      "summary": "Forge a Rare or better piece.",
+      "intro": "I want to see what your blacksmith can do. Bring me a rare, epic, or legendary piece you forged yourself.",
+      "done": "Fine forging. Tell Malho I said hello."
+    },
+    "actNames": {
+      "1": "Act 1: The Valley",
+      "2": "Act 2: Ice and Ember",
+      "3": "Act 3: The Rift",
+      "4": "Act 4: The Echoes",
+      "5": "Act 5: The Heart of Verdelume"
+    }
+  }
+}

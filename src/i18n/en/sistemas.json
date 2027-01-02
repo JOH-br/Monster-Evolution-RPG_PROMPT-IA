@@ -1,0 +1,807 @@
+{
+  "afinidade": {
+    "marcos": {
+      "receita_nova": "New recipe: {nome}"
+    },
+    "darPresente": {
+      "ja_ganhou_presente_hoje": "{nome} already got a gift today.",
+      "voce_nao_tem": "You don't have {nome}.",
+      "runas_sao_preciosas_demais": "Runes are way too precious to give away."
+    }
+  },
+  "aparencia": {
+    "escolherPadrao": {
+      "padrao_ainda_nao_liberado": "Pattern not unlocked yet."
+    },
+    "vestir": {
+      "ganhe_conquista_usar": "Earn the achievement to wear this."
+    }
+  },
+  "body": {
+    "paletteLabel": {
+      "0": "Natural",
+      "1": "Variant",
+      "2": "Rare"
+    }
+  },
+  "companheiro": {
+    "necessidadeLabel": {
+      "ferido": "Hurt",
+      "faminto": "Hungry",
+      "sedento": "Thirsty"
+    },
+    "ajudarSelvagem": {
+      "precisa": "Needs {nome}.",
+      "ficou_grato_fale_ele": "{nome} is grateful! Talk to them to travel together."
+    },
+    "convidarCompanheiro": {
+      "esse_selvagem_nao_esta": "That wild monster isn't nearby.",
+      "ja_anda_voce_confirme": "{nome} is already traveling with you. Confirm to swap.",
+      "agora_anda_voce": "{nome} is now traveling with you."
+    }
+  },
+  "culinaria": {
+    "cozinhar": {
+      "voce_ainda_nao_sabe": "You don't know this recipe yet.",
+      "isso_faz_numa_fogueira": "This one's made at a campfire.",
+      "isso_faz_caldeirao": "This one's made in the cauldron.",
+      "faltam": "Missing {valor}× {nome}.",
+      "bolsa_esta_cheia": "Your bag is full.",
+      "pronto": "{nome} is ready!"
+    }
+  },
+  "evolution": {
+    "evolutionPlan": {
+      "passou_muito_tempo_fome": "Spent a long time hungry, thirsty, cold, or hot.",
+      "desmaiou_vezes": "Fainted {faints} times.",
+      "afinidade_ficou_mais_forte": "Its affinity with {nome} grew stronger than its own lineage's.",
+      "mudou_linhagem": "Switched to the {nome} lineage.",
+      "afinidade_muito_alta": "Very high affinity with {nome}.",
+      "seguiu_caminho_natural_linhagem": "Followed the natural path of the {nome} lineage.",
+      "destaque": "{valor} stood out.",
+      "foi_muito_bem_cuidado": "Was very well looked after.",
+      "nunca_desmaiou": "Never fainted.",
+      "quase_nunca_desmaiou": "Almost never fainted.",
+      "viveu_vida_dura_fome": "Lived a rough life: hungry, thirsty, or out in bad weather."
+    },
+    "affinityWord": {
+      "media": "moderate",
+      "quase_nada": "barely any"
+    },
+    "formHint": {
+      "surge_quem_segue_caminho": "Appears in those who follow their lineage's natural path.",
+      "dizem_nasce_quando_afinidade": "They say it's born when the affinity with {el} burns bright inside.",
+      "aparece_quem_passou_fome": "Appears in those who've been through too much hunger, cold, and tumbles.",
+      "so_quem_foi_muito": "Only those who were well looked after all their life make it here.",
+      "vida_dura_deixa_marcas": "A rough life leaves marks. Sometimes it leaves strength, too.",
+      "nasce_nucleos": "Born from one of the Cores."
+    },
+    "formLabel": {
+      "A": "Natural",
+      "B": "Elemental",
+      "S": "Shadowy",
+      "nobre": "Noble",
+      "bravio": "Feral"
+    }
+  },
+  "fimDeJogo": {
+    "resgatarMarco": {
+      "nada_resgatar_agora": "Nothing to claim right now.",
+      "recompensa": "Reward: {lista}."
+    }
+  },
+  "flight": {
+    "bloqueioDoVoo": {
+      "caido_nao_voa": "Can't fly while you're down.",
+      "sem_voo_luta_chefe": "No flying in boss fights.",
+      "sem_voo_fenda": "No flying in the Rift.",
+      "sem_voo_ringue_duelo": "No flying in the dueling ring.",
+      "sem_voo_dentro_agua": "No flying underwater."
+    },
+    "podeVoarAgora": {
+      "este_corpo_pesado_demais": "This body is too heavy to fly.",
+      "desbloqueie_ramo_voo_voar": "Unlock the Flight branch to fly."
+    }
+  },
+  "gear": {
+    "equipGear": {
+      "peca_nao_encontrada": "Gear not found.",
+      "essa_peca_nao_vai": "That gear doesn't go in this slot."
+    },
+    "unequipGear": {
+      "espaco_vazio": "Empty slot.",
+      "mochila_equipamentos_esta_cheia": "Your gear pack is full."
+    },
+    "craftBlock": {
+      "molde_desconhecido": "Unknown blueprint.",
+      "precisa_nivel": "Requires level {level}.",
+      "mochila_equipamentos_esta_cheia": "Your gear pack is full.",
+      "falta": "Missing {lista}.",
+      "faltam_brilhos": "You need {valor} more Glimmers."
+    },
+    "craft": {
+      "refinada": ", refined with {nome}",
+      "forjou": "Forged: {gearName} ({nome}{refined})."
+    },
+    "salvage": {
+      "so_desmontar_pecas_guardadas": "You can only salvage stored gear.",
+      "bolsa_esta_cheia": "Your bag is full.",
+      "desmontou": "Salvaged {gearName}: {lista}."
+    },
+    "socketRune": {
+      "peca_nao_encontrada": "Gear not found.",
+      "essa_peca_nao_tem": "That gear doesn't have that socket.",
+      "encaixe_ja_tem_runa": "That socket already has a rune. Remove it first.",
+      "voce_nao_tem_essa": "You don't have that rune.",
+      "encaixada_palavra_runica": "{nome} socketed. Runeword: {nome2}!"
+    },
+    "unsocketRune": {
+      "encaixe_vazio": "Empty socket.",
+      "tirar_runa_custa_brilhos": "Removing the rune costs {cost} Glimmers.",
+      "bolsa_esta_cheia": "Your bag is full.",
+      "brilhos": " (−{cost} Glimmers)",
+      "voltou_bolsa": "{nome} went back to your bag{valor}."
+    },
+    "fuseRunes": {
+      "isso_nao_runa": "That's not a rune.",
+      "essa_runa_ja_esta": "That rune is already at max level.",
+      "precisa_3": "Requires 3× {nome}.",
+      "fundir_custa_brilhos": "Fusing costs {cost} Glimmers.",
+      "3_viraram": "3× {nome} became {nome2}."
+    }
+  },
+  "historia": {
+    "condicoes": {
+      "fragmentosMuitos": {
+        "texto": "Requires at least 2 Circle fragments."
+      },
+      "fragmentosPoucos": {
+        "texto": "Only if the villages kept at least 2 fragments."
+      },
+      "ecoPoupadoSempre": {
+        "texto": "Only if the Echo was spared both times."
+      }
+    },
+    "opcoesDisponiveis": {
+      "fechada": "Locked."
+    }
+  },
+  "inventory": {
+    "equipRune": {
+      "isso_nao_runa": "That's not a rune.",
+      "essa_runa_ja_esta": "That rune is already equipped.",
+      "bolsa_esta_cheia": "Your bag is full."
+    },
+    "unequipRune": {
+      "espaco_vazio": "Empty slot.",
+      "bolsa_esta_cheia": "Your bag is full."
+    }
+  },
+  "masmorra": {
+    "usar": {
+      "alavanca_ligada": "lever on",
+      "alavanca_desligada": "lever off",
+      "carga": "{carga} charge",
+      "precisa_fogo": "needs fire",
+      "gelo_derretido": "ice melted",
+      "cipo_queimado": "vine burned",
+      "precisa_terra": "needs earth",
+      "ponte_pedra": "stone bridge",
+      "precisa_vento": "needs wind",
+      "turbina_girando": "turbine spinning",
+      "precisa_luz": "needs light",
+      "cristal_aceso": "crystal lit",
+      "bau_aberto": "chest opened"
+    }
+  },
+  "merge": {
+    "stageTitle": {
+      "4": "Awakened",
+      "5": "Ancestral"
+    },
+    "partWeights": {
+      "afinidade": "Affinity with {nome}.",
+      "essencia_guardada": "{nome} Essence stored.",
+      "combina_destaque": "Pairs well with {valor} as a strength.",
+      "cresce_quem_bem_cuidado": "Grows on those who are well looked after.",
+      "vida_dura_deixou_essa": "A rough life left this mark.",
+      "tipico_linhagem": "Typical of the {nome} lineage.",
+      "mutacao_ao_acaso": "A random mutation."
+    },
+    "toOffer": {
+      "infundida": "Infused with {nome}.",
+      "tingida_por": "Tinted by {nome}."
+    }
+  },
+  "mundo": {
+    "catalogoParaTela": {
+      "venca_chefe": "Beat the boss.",
+      "conclua_masmorra": "Clear the dungeon.",
+      "pegue_ovo_ninho": "Grab an egg from a nest.",
+      "faltam_materiais": "Missing materials."
+    }
+  },
+  "placar": {
+    "NOME_MODO": {
+      "corrida_chefes": "Boss rush",
+      "fenda_sem_fim": "Endless Rift",
+      "fenda": "Rift",
+      "desafio_semana": "Weekly challenge"
+    }
+  },
+  "quests": {
+    "addRep": {
+      "te_considera_amigo_novo": "{nome} calls you a Friend: new blueprint learned.",
+      "te_chama_heroi_1": "{nome} calls you a Hero: +1 skill point."
+    },
+    "dailyQuest": {
+      "pedido_quadro_avisos_clareira": "A request from the Glade's notice board.",
+      "pedido_cumprido_quadro_agradece": "Request done. The board thanks you.",
+      "caca": "Hunt: {nome}",
+      "derrote_s": {
+        "one": "Defeat {n} {nome}.",
+        "other": "Defeat {n}× {nome}."
+      },
+      "minerio_forja": "Ore for the forge",
+      "minere_3_veios": "Mine 3 veins.",
+      "entrega": "Delivery: {nome}",
+      "deixe_5_quadro": "Leave 5× {nome} at the board.",
+      "treino": "Training: {nome}",
+      "ganhe_medalha": "Earn a medal at {nome}."
+    },
+    "villageDaily": {
+      "pedido_quadro": "A request from {name}'s board.",
+      "pedido_cumprido_agradece": "Request done. {name} thanks you.",
+      "ronda": "Patrol: {nome}",
+      "espante_s_perto": {
+        "one": "Scare off {n} {nome} near {name}.",
+        "other": "Scare off {n}× {nome} near {name}."
+      },
+      "encomenda": "Order: {nome}",
+      "deixe_quadro": "Leave {n}× {nome} at {name}'s board."
+    },
+    "questBlock": {
+      "ja_aceita": "Already accepted.",
+      "ainda_nao": "Not yet.",
+      "depende_outra_escolha": "Depends on another choice.",
+      "partir_nivel": "From level {minLevel}.",
+      "precisa_mais_reputacao": "Needs more reputation in {nome}.",
+      "lugar_ainda_nao_descoberto": "Place not discovered yet.",
+      "coracoes_afinidade": "Requires {minAfinidade} affinity hearts."
+    },
+    "progressText": {
+      "pronto_volte": "Done: head back to {giverName}.",
+      "nivel": "Level {level}/{level2}",
+      "leve_ele_segue_voce": "Bring {who} along (they follow you).",
+      "h_h": "{oLabel}, from {de}:00 to {ate}:00.",
+      "vencida": {
+        "one": " ({n} cleared)",
+        "other": " ({n} cleared)"
+      },
+      "defenda_onda": "Defend {nome}: wave {n} of {waves}{valor}.",
+      "obra": "Building"
+    },
+    "giverName": {
+      "quadro_avisos": "the notice board",
+      "quadro": "{nome}'s board"
+    },
+    "acceptQuest": {
+      "missao_desconhecida": "Unknown quest.",
+      "missao_aceita": "Quest accepted: {dTitle}."
+    },
+    "turnInQuest": {
+      "missao_desconhecida": "Unknown quest.",
+      "entregue": "Turned in to {giverName}.",
+      "ainda_nao_esta_pronta": "Not ready yet.",
+      "faltam": "Missing {valor}× {nome}.",
+      "essa_escolha_nao_esta": "That choice isn't available.",
+      "ponto_habilidade": {
+        "one": "+{n} skill point",
+        "other": "+{n} skill points"
+      },
+      "novo_molde": "new blueprint",
+      "afinidade": "+{n} affinity with {nome}",
+      "reputacao": "{valor}{n} reputation in {nome}",
+      "obra": "Building",
+      "pronto": "{valor} finished in {nome}",
+      "estilo": "{valor} in {nome} style in {nome2}"
+    },
+    "questTarget": {
+      "caca": "Hunt",
+      "clareira": "Glade",
+      "campos_treino": "Training grounds",
+      "forja": "Forge",
+      "veio": "Vein",
+      "obra": "Build site",
+      "caldeirao": "Cauldron",
+      "fogueira": "Campfire",
+      "selvagem_precisando_ajuda": "Wild monster in need",
+      "diario_lore": "Lore Journal",
+      "companheiro": "With your Companion",
+      "fenda": "The Rift",
+      "lugar_ainda_nao_descoberto": "Place not discovered yet"
+    }
+  },
+  "session": {
+    "useSlot": {
+      "espaco_vazio": "Empty slot.",
+      "nao_deu": "That didn't work.",
+      "serve_vender_ou_trocar": "{nome} is for selling or trading."
+    },
+    "consume": {
+      "sem": "No {nome}.",
+      "nao_precisa_disso_agora": "{nome} doesn't need that right now.",
+      "usou": "{nome} used {nome2}."
+    },
+    "buy": {
+      "quantidade_invalida": "Invalid amount.",
+      "faltam_brilhos": "You need {valor} more Glimmers.",
+      "bolsa_esta_cheia": "Your bag is full.",
+      "comprou_por_brilhos": "Bought {qty}× {nome} for {cost} Glimmers."
+    },
+    "sell": {
+      "voce_nao_tem": "You don't have {qty}× {nome}.",
+      "vendeu_por_brilhos": "Sold {qty}× {nome} for {gain} Glimmers."
+    }
+  },
+  "skills": {
+    "nodeKindLabel": {
+      "ativa": "Active",
+      "melhoria": "Upgrade",
+      "passiva": "Passive",
+      "chave": "Keystone"
+    },
+    "branchPassive": {
+      "mordida": {
+        "name": "Iron Jaw",
+        "description": "+10% melee damage."
+      },
+      "bicada": {
+        "name": "Keen Eye",
+        "description": "+5% crit chance."
+      },
+      "cabecada": {
+        "name": "Hard Head",
+        "description": "+10% defense."
+      },
+      "investida": {
+        "name": "Momentum",
+        "description": "+8% speed."
+      },
+      "faisca": {
+        "name": "Bright Mind",
+        "description": "+8% magic damage."
+      },
+      "garra": {
+        "name": "Sharp Claws",
+        "description": "+10% melee damage."
+      },
+      "soco": {
+        "name": "Sturdy Body",
+        "description": "+8% max health."
+      },
+      "chicote": {
+        "name": "Lingering Touch",
+        "description": "Status effects are 15% stronger."
+      },
+      "voo": {
+        "name": "Featherweight",
+        "description": "Dodge recharges 25% faster."
+      },
+      "espinho": {
+        "name": "Thornhide",
+        "description": "+12% defense."
+      },
+      "escudo": {
+        "name": "Steady Shell",
+        "description": "+15% defense."
+      },
+      "aura": {
+        "name": "Inner Flame",
+        "description": "+30% energy regen."
+      },
+      "rabada": {
+        "name": "Heavy Tail",
+        "description": "+6% health and +5% melee damage."
+      },
+      "veneno": {
+        "name": "Venom",
+        "description": "Status effects are 20% stronger."
+      }
+    },
+    "keystones": {
+      "0": {
+        "name": "Fury",
+        "description": "+25% melee damage.",
+        "drawback": "−15% defense."
+      },
+      "1": {
+        "name": "Arcane Glass",
+        "description": "+30% magic damage.",
+        "drawback": "−20% max health."
+      },
+      "2": {
+        "name": "Tough Shell",
+        "description": "+30% defense.",
+        "drawback": "−15% speed."
+      },
+      "3": {
+        "name": "Leech",
+        "description": "Heals 8% of the damage you deal.",
+        "drawback": "−40% energy regen."
+      }
+    },
+    "geral": {
+      "chaves": "Keystones"
+    },
+    "skillTree": {
+      "dano_recarga_por_nivel": "+{valor}% damage and −{valor2}% cooldown per level.",
+      "afinidade": "Affinity with {label}",
+      "12_dano_habilidades": "+12% damage with {label} skills."
+    },
+    "learnBlock": {
+      "este_ramo_nao_existe": "This branch doesn't exist in your current body anymore.",
+      "ja_conhece_vem_afinidade": "Already known: it comes from affinity.",
+      "ja_esta_maximo": "Already maxed out.",
+      "sem_pontos_cada_nivel": "No points left. Each level gives 1 point.",
+      "aprenda_habilidade_ativa_ramo": "Learn this branch's active skill first.",
+      "gaste_pontos_arvore_antes": "Spend {KEYSTONE_GATE} points in the tree before taking a keystone."
+    }
+  },
+  "status": {
+    "statusLabel": {
+      "queimando": "Burning",
+      "encharcado": "Soaked",
+      "congelado": "Frozen",
+      "atordoado": "Stunned",
+      "cego": "Blinded",
+      "envenenado": "Poisoned"
+    },
+    "elementCombo": {
+      "vapor": "Steam",
+      "congelou": "Freeze",
+      "estilhacar": "Shatter",
+      "redemoinho_fogo": "Fire Whirl",
+      "emboscada": "Ambush",
+      "purificacao": "Purification"
+    }
+  },
+  "survival": {
+    "conditionLabel": {
+      "faminto": "Hungry",
+      "inanicao": "Starving",
+      "sedento": "Thirsty",
+      "desidratado": "Dehydrated",
+      "bebendo": "Drinking water",
+      "frio": "Cold",
+      "hipotermia": "Hypothermia",
+      "calor": "Hot",
+      "hipertermia": "Overheated"
+    }
+  },
+  "tips": {
+    "mover": {
+      "title": "Moving"
+    },
+    "geral": {
+      "ponha_polegar_esquerdo_qualquer": "Put your left thumb anywhere on the screen to walk. {pular} jumps and {correr} runs.",
+      "ande_frenteesquerdatrasdireita_corra_cor": "Walk with {frente}{esquerda}{tras}{direita}, run with {correr}, and jump with {pular}.",
+      "arraste_lado_direito_tela": "Drag the right side of the screen to turn the camera.",
+      "analogico_direito_gira_camera": "The right stick turns the camera.",
+      "clique_tela_mova_mouse": "Click the screen and move the mouse to turn the camera; the wheel zooms in and out.",
+      "perto_alguem_ou_algo": "Near someone or something handy, {interagir} talks, gathers, trains, and mines.",
+      "ataque_atacar_use_ativas": "Attack with {atacar} and use your actives with {magia1}{magia2}. {travarAlvo} locks the camera on a target.",
+      "quando_selvagem_encolher_bote": "When a wild monster crouches to pounce, parry with {aparar} right as it bites: the hit bounces back at it. Or get away with {esquivar}.",
+      "quando_chao_ficar_marcado": "When the ground gets marked or a wild monster gets ready to pounce, dodge with {esquivar}.",
+      "fome_esta_baixando_coma": "You're getting hungry: eat with {comer}. Bushes give fruit for your bag ({bolsa}).",
+      "sede_esta_baixando_beba": "You're getting thirsty: drink with {beber}, or stand in the water.",
+      "anoiteceu_perto_fogueira_corpo": "Night has fallen. A campfire keeps you warm; {descansar} restores health and energy.",
+      "corpo_esta_esfriando_procure": "You're getting cold: find some sun, a campfire, or warm gear. Your temperature shows on the panel.",
+      "cada_nivel_pontos_arvore": "Each level gives you points for the skill tree ({habilidades}).",
+      "mapa_abre_mapa_diario": "{mapa} opens the map; the journal ({diario}) keeps your quests.",
+      "emote_abre_emotes_acene": "{emote} opens emotes: wave, dance, jump, or take a nap."
+    },
+    "camera": {
+      "title": "Camera"
+    },
+    "falar": {
+      "title": "Talking"
+    },
+    "selvagem": {
+      "title": "Wild monster nearby"
+    },
+    "aparar": {
+      "title": "Parry"
+    },
+    "esquivar": {
+      "title": "Dodge"
+    },
+    "fome": {
+      "title": "Hunger"
+    },
+    "sede": {
+      "title": "Thirst"
+    },
+    "noite": {
+      "title": "Night"
+    },
+    "frio": {
+      "title": "Cold"
+    },
+    "nivel": {
+      "title": "Level up"
+    },
+    "mapa": {
+      "title": "Finding your way"
+    },
+    "emote": {
+      "title": "Emotes"
+    }
+  },
+  "training": {
+    "grounds": {
+      "forca": {
+        "name": "Quarry",
+        "trains": "Strength",
+        "howTo": "Smash the rocks with attacks."
+      },
+      "defesa": {
+        "name": "Waterfall",
+        "trains": "Defense",
+        "howTo": "Stay inside the circle while the water pushes you."
+      },
+      "agilidade": {
+        "name": "Rings",
+        "trains": "Speed",
+        "howTo": "Go through the rings before they vanish."
+      },
+      "mente": {
+        "name": "Runes",
+        "trains": "Mind",
+        "howTo": "Repeat the rune sequence (1 to 4)."
+      },
+      "magia": {
+        "name": "Elemental targets",
+        "trains": "Mind and affinity",
+        "howTo": "Hit the targets with spells they're weak to."
+      },
+      "habilidade": {
+        "name": "Dummies",
+        "trains": "Strength and Speed",
+        "howTo": "Do the requested sequence near the dummy."
+      }
+    },
+    "medalLabel": {
+      "0": "No medal",
+      "1": "Bronze",
+      "2": "Silver",
+      "3": "Gold"
+    },
+    "comboLabel": {
+      "atacar": "Attack",
+      "ativa": "Skill",
+      "esquivar": "Dodge"
+    }
+  },
+  "worldtime": {
+    "weather": {
+      "limpo": {
+        "name": "Clear skies"
+      },
+      "nublado": {
+        "name": "Cloudy"
+      },
+      "chuva": {
+        "name": "Rain"
+      },
+      "neve": {
+        "name": "Blizzard"
+      },
+      "areia": {
+        "name": "Sandstorm"
+      }
+    }
+  },
+  "quality": {
+    "qualityLabel": {
+      "baixa": "Low",
+      "media": "Medium",
+      "alta": "High"
+    }
+  },
+  "settings": {
+    "difficultyLabel": {
+      "facil": "Easy",
+      "normal": "Normal",
+      "dificil": "Hard"
+    },
+    "hudModeLabel": {
+      "completo": "Full",
+      "compacto": "Compact",
+      "minimo": "Minimal"
+    },
+    "saidaDeSomLabel": {
+      "auto": "Automatic",
+      "pc": "Headphones & speakers",
+      "celular": "Phone"
+    }
+  },
+  "bindings": {
+    "actionLabel": {
+      "frente": "Move forward",
+      "tras": "Move back",
+      "esquerda": "Move left",
+      "direita": "Move right",
+      "correr": "Run",
+      "pular": "Jump",
+      "voar": "Fly (hold, in the air)",
+      "atacar": "Light attack (combo)",
+      "golpePesado": "Heavy attack",
+      "magia1": "Active 1",
+      "magia2": "Active 2",
+      "habilidade1": "Active 3",
+      "habilidade2": "Active 4",
+      "esquivar": "Dodge",
+      "aparar": "Parry",
+      "travarAlvo": "Lock on",
+      "descansar": "Rest",
+      "interagir": "Interact",
+      "comer": "Eat",
+      "beber": "Drink",
+      "bolsa": "Bag",
+      "equipamento": "Gear",
+      "habilidades": "Skill tree",
+      "arvore": "Lineage",
+      "mapa": "Map",
+      "diario": "Quest journal",
+      "codex": "Bestiary & achievements",
+      "receitas": "Recipe book",
+      "lore": "Lore Journal",
+      "companheiro": "Companion",
+      "foto": "Photo mode",
+      "emote": "Emotes",
+      "sandbox": "Sandbox panel",
+      "pausar": "Pause"
+    },
+    "keyName": {
+      "num": "Num {slice}",
+      "espaco": "Space",
+      "shift_dir": "Right Shift",
+      "ctrl": "Ctrl",
+      "ctrl_dir": "Right Ctrl",
+      "alt_gr": "Alt Gr",
+      "esc": "Esc"
+    },
+    "gamepadLabel": {
+      "8": "Select",
+      "9": "Start"
+    }
+  },
+  "prompts": {
+    "deviceLabel": {
+      "teclado": "Keyboard & mouse",
+      "controle": "Controller",
+      "toque": "Touch"
+    },
+    "padOther": {
+      "frente": "Left stick",
+      "tras": "Left stick",
+      "esquerda": "Left stick",
+      "direita": "Left stick",
+      "golpePesado": "Y (nothing to interact with)",
+      "aparar": "B standing still (no direction)",
+      "equipamento": "Start › Gear",
+      "habilidades": "Start › Skills",
+      "arvore": "Start › Lineage",
+      "diario": "Start › Journal",
+      "codex": "Start › Journal",
+      "receitas": "Start › Recipes",
+      "lore": "Start › Lore",
+      "companheiro": "Start › Companion",
+      "foto": "Start › Photo mode",
+      "emote": "Start › Emotes",
+      "sandbox": "Start › Sandbox"
+    },
+    "touchHow": {
+      "frente": "Left thumb",
+      "tras": "Left thumb",
+      "esquerda": "Left thumb",
+      "direita": "Left thumb",
+      "correr": "Run button",
+      "pular": "Jump button",
+      "voar": "Hold Jump in the air",
+      "magia1": "Active 1 (✦)",
+      "magia2": "Active 2 (✦)",
+      "habilidade1": "Active 3 (✦)",
+      "habilidade2": "Active 4 (✦)",
+      "travarAlvo": "Tap the wild monster",
+      "interagir": "Action button",
+      "comer": "🎒 › Eat",
+      "beber": "🎒 › Drink",
+      "equipamento": "⏸ › Gear",
+      "habilidades": "⏸ › Skills",
+      "arvore": "⏸ › Lineage",
+      "mapa": "⏸ › Map",
+      "diario": "⏸ › Journal",
+      "codex": "⏸ › Journal",
+      "receitas": "⏸ › Recipes",
+      "lore": "⏸ › Lore",
+      "companheiro": "⏸ › Companion",
+      "foto": "⏸ › Photo mode",
+      "sandbox": "⏸ › Sandbox"
+    },
+    "promptFor": {
+      "start": "Start"
+    },
+    "promptText": {
+      "botao": "{text} button"
+    }
+  },
+  "touchControls": {
+    "fixo": {
+      "corrente": "Current",
+      "pular": "Jump",
+      "correr": "Run",
+      "interagir": "Interact"
+    },
+    "setVoo": {
+      "subir": "Rise",
+      "voar": "Fly",
+      "pular": "Jump",
+      "subir_segure_solte_planar": "Rise (hold; let go to glide)",
+      "voar_segure": "Fly (hold)"
+    }
+  },
+  "native": {
+    "saveNative": {
+      "salvo_galeria_imagens_monster": "Saved to your gallery, in Pictures › Monster Evolution."
+    },
+    "shareImage": {
+      "monster_evolution": "Monster Evolution",
+      "nao_deu_compartilhar_aqui": "Couldn't share from here."
+    }
+  },
+  "sculptCreature": {
+    "emotes": {
+      "acenar": {
+        "name": "Wave"
+      },
+      "dancar": {
+        "name": "Dance"
+      },
+      "pular": {
+        "name": "Jump for joy"
+      },
+      "dormir": {
+        "name": "Nap"
+      },
+      "rugir": {
+        "name": "Roar"
+      },
+      "girar": {
+        "name": "Spin"
+      }
+    }
+  },
+  "biomes": {
+    "gelido": {
+      "name": "Frozen Wilds"
+    },
+    "verdejante": {
+      "name": "Verdelume Fields"
+    },
+    "brasa": {
+      "name": "Ember Dunes"
+    }
+  },
+  "regioes": {
+    "biomas": {
+      "pantano": {
+        "name": "Mistfen Marsh"
+      },
+      "planalto": {
+        "name": "Windswept Plateau"
+      }
+    }
+  }
+}

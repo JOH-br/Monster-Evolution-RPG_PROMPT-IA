@@ -1,0 +1,430 @@
+{
+  "achievements": {
+    "tierLabel": {
+      "bronze": "Bronze",
+      "prata": "Silver",
+      "ouro": "Gold"
+    },
+    "categoryLabel": {
+      "jornada": "Journey",
+      "combate": "Combat",
+      "sobrevivencia": "Survival",
+      "corpo": "Body & evolution",
+      "oficio": "Crafts",
+      "mundo": "World & villages",
+      "estilo": "Style & friends"
+    },
+    "nivel10": {
+      "name": "Growing Up",
+      "description": "Reach level 10."
+    },
+    "nivel20": {
+      "name": "Seasoned",
+      "description": "Reach level 20."
+    },
+    "nivel30": {
+      "name": "Peak Form",
+      "description": "Reach level 30."
+    },
+    "ato1": {
+      "name": "A Free Valley",
+      "description": "Finish Act 1."
+    },
+    "ato2": {
+      "name": "Fire and Ice",
+      "description": "Finish Act 2."
+    },
+    "ato3": {
+      "name": "Rift Sealed",
+      "description": "Finish Act 3."
+    },
+    "missoes5": {
+      "name": "Helping Paw",
+      "description": "Turn in 5 quests."
+    },
+    "prestativo": {
+      "name": "Happy to Help",
+      "description": "Turn in 15 quests."
+    },
+    "missoes40": {
+      "name": "Jack of All Trades",
+      "description": "Turn in 40 quests (across all saves)."
+    },
+    "diarias": {
+      "name": "Board Regular",
+      "description": "Complete 10 board requests (across all saves)."
+    },
+    "ngPlus": {
+      "name": "Round Two",
+      "description": "Start a New Game+."
+    },
+    "ng3": {
+      "name": "Around and Around",
+      "description": "Reach the third New Game+ cycle."
+    },
+    "chocados3": {
+      "name": "Full Clutch",
+      "description": "Hatch 3 monsters (across all saves)."
+    },
+    "conquistas40": {
+      "name": "Collector",
+      "description": "Unlock 40 achievements."
+    },
+    "platina": {
+      "name": "Master of Verdelume",
+      "description": "Unlock every other achievement."
+    },
+    "primeiraCaca": {
+      "name": "First Hunt",
+      "description": "Defeat a wild monster."
+    },
+    "cacador20": {
+      "name": "Eyes on the Trail",
+      "description": "Defeat 20 wild monsters."
+    },
+    "cacador": {
+      "name": "Hunter",
+      "description": "Defeat 50 wild monsters."
+    },
+    "lenda": {
+      "name": "Legend of the Wilds",
+      "description": "Defeat 200 wild monsters."
+    },
+    "especies": {
+      "name": "Know 'Em All",
+      "description": "Defeat at least one of every wild species."
+    },
+    "elite1": {
+      "name": "Strange Glow",
+      "description": "Defeat an elite."
+    },
+    "elites": {
+      "name": "Elite Hunter",
+      "description": "Defeat 10 elites."
+    },
+    "elites40": {
+      "name": "Shooting Star",
+      "description": "Defeat 40 elites."
+    },
+    "chefe1": {
+      "name": "Hear Me Roar",
+      "description": "Defeat a guardian for the first time."
+    },
+    "guardioes": {
+      "name": "Fallen Guardians",
+      "description": "Defeat the three guardians."
+    },
+    "vazio": {
+      "name": "Staring into the Void",
+      "description": "Defeat the guardian of the Void."
+    },
+    "revanche": {
+      "name": "Fearless",
+      "description": "Win a boss rematch."
+    },
+    "esquivas": {
+      "name": "Slippery",
+      "description": "Dodge 50 times."
+    },
+    "esquivas500": {
+      "name": "Can't Catch Me",
+      "description": "Dodge 500 times."
+    },
+    "fenda1": {
+      "name": "First Dive",
+      "description": "Enter a Rift."
+    },
+    "fendas5": {
+      "name": "Deep in the Rift",
+      "description": "Beat Rift 5."
+    },
+    "fendas10": {
+      "name": "Bottomless",
+      "description": "Beat Rift 10."
+    },
+    "comidas": {
+      "name": "Hearty Eater",
+      "description": "Eat 30 times."
+    },
+    "bebidas": {
+      "name": "Well Hydrated",
+      "description": "Drink 30 times."
+    },
+    "descanso": {
+      "name": "Well-Earned Nap",
+      "description": "Rest 10 times."
+    },
+    "dias7": {
+      "name": "One Week In",
+      "description": "Live 7 days in one save."
+    },
+    "dias30": {
+      "name": "A Month on the Trail",
+      "description": "Live 30 days in one save."
+    },
+    "dias100": {
+      "name": "Survivor",
+      "description": "Live 100 days in one save."
+    },
+    "desmaio": {
+      "name": "Shake It Off",
+      "description": "Faint and get back into the fight."
+    },
+    "hipotermia": {
+      "name": "Popsicle",
+      "description": "Survive hypothermia."
+    },
+    "hipertermia": {
+      "name": "Toasty",
+      "description": "Survive overheating."
+    },
+    "brilhos200": {
+      "name": "First Piggy Bank",
+      "description": "Collect 200 Glimmers."
+    },
+    "rico": {
+      "name": "Deep Pockets",
+      "description": "Collect 2000 Glimmers."
+    },
+    "rico10k": {
+      "name": "Tycoon",
+      "description": "Collect 10000 Glimmers."
+    },
+    "mesclado": {
+      "name": "Merged",
+      "description": "Do your first merge."
+    },
+    "mescla2": {
+      "name": "Halfway There",
+      "description": "Do 2 merges."
+    },
+    "ancestral": {
+      "name": "Ancestral",
+      "description": "Complete all 4 merges."
+    },
+    "mutante": {
+      "name": "Mutant",
+      "description": "Accept a boss's mutation."
+    },
+    "habilidades10": {
+      "name": "Bag of Tricks",
+      "description": "Learn 10 skill levels."
+    },
+    "medalha": {
+      "name": "On the Podium",
+      "description": "Earn a medal at a training ground."
+    },
+    "podio": {
+      "name": "Golden Podium",
+      "description": "Win gold at 3 training grounds."
+    },
+    "podioTodos": {
+      "name": "All-Around Athlete",
+      "description": "Win gold at every training ground."
+    },
+    "nucleos": {
+      "name": "Three Cores",
+      "description": "Hatch monsters from all 3 Cores (across all saves)."
+    },
+    "bases": {
+      "name": "Every Shape",
+      "description": "Hatch monsters from all 5 bases (across all saves)."
+    },
+    "forjador": {
+      "name": "Smith's Hands",
+      "description": "Forge a piece of gear."
+    },
+    "forja10": {
+      "name": "Hot Anvil",
+      "description": "Forge 10 pieces of gear."
+    },
+    "epico": {
+      "name": "Epic Gear",
+      "description": "Own a piece of Epic gear."
+    },
+    "lendario": {
+      "name": "Legendary",
+      "description": "Own a piece of Legendary gear."
+    },
+    "runico": {
+      "name": "Rune Word",
+      "description": "Activate a runeword."
+    },
+    "mineiro": {
+      "name": "Struck a Vein",
+      "description": "Mine 10 veins."
+    },
+    "mineiro50": {
+      "name": "Rock Solid",
+      "description": "Mine 50 veins."
+    },
+    "aldeias": {
+      "name": "Traveler",
+      "description": "Visit all 3 villages."
+    },
+    "naturalista": {
+      "name": "Naturalist",
+      "description": "Find every wild species."
+    },
+    "totens": {
+      "name": "Totem Lighter",
+      "description": "Light every totem."
+    },
+    "cartografo": {
+      "name": "Explorer",
+      "description": "Reveal 40% of the map."
+    },
+    "cartografo80": {
+      "name": "Cartographer",
+      "description": "Reveal 80% of the map."
+    },
+    "amigos": {
+      "name": "Everyone's Friend",
+      "description": "Become a Friend of all 3 villages."
+    },
+    "heroi": {
+      "name": "Village Hero",
+      "description": "Become a Hero of a village."
+    },
+    "herois": {
+      "name": "Hero of Three Villages",
+      "description": "Become a Hero of all 3 villages."
+    },
+    "vizinhos": {
+      "name": "Good Neighbor",
+      "description": "Talk to every villager."
+    },
+    "construtor": {
+      "name": "First Brick",
+      "description": "Help build something in a village."
+    },
+    "construtor6": {
+      "name": "Master Builder",
+      "description": "Finish every build in all 3 villages."
+    },
+    "defensor": {
+      "name": "Living Wall",
+      "description": "Defend a village from an attack."
+    },
+    "defensor3": {
+      "name": "Guardian of the Villages",
+      "description": "Defend all 3 villages."
+    },
+    "festa": {
+      "name": "Life of the Party",
+      "description": "Bring all 3 villages to their festival."
+    },
+    "pedidos": {
+      "name": "Village Errands",
+      "description": "Complete 10 requests from village boards (across all saves)."
+    },
+    "escolhas": {
+      "name": "I Have Opinions",
+      "description": "Make 3 choices in conversations."
+    },
+    "emote1": {
+      "name": "Hi There!",
+      "description": "Do an emote."
+    },
+    "dancarino": {
+      "name": "Twinkle Toes",
+      "description": "Do 30 emotes."
+    },
+    "fotografo": {
+      "name": "Say Cheese!",
+      "description": "Save a photo."
+    },
+    "fotos20": {
+      "name": "Full Album",
+      "description": "Save 20 photos."
+    },
+    "cartao": {
+      "name": "Calling Card",
+      "description": "Save your monster's card."
+    },
+    "titulo": {
+      "name": "Full Name",
+      "description": "Pick a title for your card."
+    },
+    "coop": {
+      "name": "Dynamic Duo",
+      "description": "Play with someone in local co-op."
+    },
+    "duelo": {
+      "name": "Ring Champion",
+      "description": "Win a duel in the ring."
+    },
+    "rede": {
+      "name": "Dropping By",
+      "description": "Join a room over LAN."
+    },
+    "festaFrame": {
+      "name": "Confetti",
+      "description": "See a village festival."
+    },
+    "ato4": {
+      "name": "The Echoes",
+      "description": "Finish Act 4."
+    },
+    "ato5": {
+      "name": "The Heart",
+      "description": "Reach an ending of the campaign."
+    },
+    "finais2": {
+      "name": "Another Path",
+      "description": "See 2 different endings."
+    },
+    "finaisTodos": {
+      "name": "Every Path",
+      "description": "See all 4 endings."
+    },
+    "companheiro1": {
+      "name": "Wild Friend",
+      "description": "Travel with a wild Companion."
+    },
+    "ajudante": {
+      "name": "Lending a Hand",
+      "description": "Help 10 wild monsters in trouble."
+    },
+    "cozinheiro": {
+      "name": "Campfire Cook",
+      "description": "Cook 10 dishes or potions."
+    },
+    "alquimista": {
+      "name": "Alchemist",
+      "description": "Learn every recipe."
+    },
+    "confidente": {
+      "name": "Confidant",
+      "description": "Reach 5 hearts with a villager."
+    },
+    "querido": {
+      "name": "Village Sweetheart",
+      "description": "Have 2 hearts with all 12 villagers."
+    },
+    "lore10": {
+      "name": "Stone Reader",
+      "description": "Open 10 pages of the lore journal."
+    },
+    "loreTodo": {
+      "name": "Chronicler",
+      "description": "Open every page of the lore journal."
+    },
+    "desafio1": {
+      "name": "Challenger",
+      "description": "Play a weekly challenge."
+    },
+    "corrida": {
+      "name": "Breathless",
+      "description": "Finish the boss rush."
+    },
+    "semFim20": {
+      "name": "Free Fall",
+      "description": "Beat floor 20 of the Endless Rift."
+    },
+    "bestiarioCompleto": {
+      "name": "Complete Bestiary",
+      "description": "Reach all 3 milestones for every creature."
+    }
+  }
+}

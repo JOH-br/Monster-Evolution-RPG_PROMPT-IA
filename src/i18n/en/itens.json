@@ -1,0 +1,578 @@
+{
+  "cosmetics": {
+    "titles": {
+      "cacador": "Hunter",
+      "viajante": "Traveler",
+      "lenda": "Legend of the Wilds",
+      "selador": "Riftsealer",
+      "quebraGuardioes": "Guardian Breaker",
+      "ancestral": "Ancient",
+      "herois": "Hero of the Three Villages",
+      "sobrevivente": "Survivor",
+      "magnata": "Glimmer Tycoon",
+      "mergulhador": "Rift Diver",
+      "cartografo": "Cartographer",
+      "almaDaFesta": "Life of the Party",
+      "mestre": "Master of Verdelume",
+      "construtor": "Hands-On Builder"
+    },
+    "frames": {
+      "simples": {
+        "name": "Light"
+      },
+      "dourada": {
+        "name": "Golden"
+      },
+      "folhas": {
+        "name": "Foliage"
+      },
+      "geloBrasa": {
+        "name": "Ice and Ember"
+      },
+      "estrelas": {
+        "name": "Starry"
+      },
+      "festa": {
+        "name": "Party"
+      }
+    },
+    "cosmeticPalettes": {
+      "aurora": {
+        "name": "Aurora"
+      },
+      "abismo": {
+        "name": "Abyss"
+      },
+      "ouro": {
+        "name": "Old Gold"
+      },
+      "prisma": {
+        "name": "Prism"
+      },
+      "festa": {
+        "name": "Party"
+      }
+    },
+    "rewardLabel": {
+      "titulo": "Title: {valor}",
+      "moldura": "Frame: {valor}",
+      "cores": "Colors: {valor}",
+      "rugir": "Roar",
+      "girar": "Spin",
+      "emote": "Emote: {valor}"
+    }
+  },
+  "decoracao": {
+    "pecas": {
+      "camaPalha": {
+        "nome": "Straw Bed"
+      },
+      "camaPeles": {
+        "nome": "Fur Bed"
+      },
+      "tapeteFibra": {
+        "nome": "Fiber Rug"
+      },
+      "tapeteCouro": {
+        "nome": "Leather Rug"
+      },
+      "bauMadeira": {
+        "nome": "Wooden Chest"
+      },
+      "mesaPedra": {
+        "nome": "Stone Table"
+      },
+      "banquinho": {
+        "nome": "Little Stool"
+      },
+      "fogareiro": {
+        "nome": "Brazier"
+      },
+      "lanternaAmbar": {
+        "nome": "Amber Lantern"
+      },
+      "cristalLuz": {
+        "nome": "Light Crystal"
+      },
+      "vasoErvas": {
+        "nome": "Herb Pot"
+      },
+      "estanteRaiz": {
+        "nome": "Root Shelf"
+      },
+      "cortinaJuncos": {
+        "nome": "Reed Curtain"
+      },
+      "cataVento": {
+        "nome": "Pinwheel"
+      },
+      "pedraEstelar": {
+        "nome": "Star Stone"
+      },
+      "ninhoVazio": {
+        "nome": "Empty Nest"
+      },
+      "trofeuVale": {
+        "nome": "Valley Guardian Trophy"
+      },
+      "trofeuGelo": {
+        "nome": "Ice Guardian Trophy"
+      },
+      "trofeuBrasa": {
+        "nome": "Ember Guardian Trophy"
+      },
+      "trofeuVazio": {
+        "nome": "Void Trophy"
+      },
+      "estatuaMusgo": {
+        "nome": "Moss Statue"
+      },
+      "globoEstelar": {
+        "nome": "Star Globe"
+      },
+      "espelhoAreia": {
+        "nome": "Glass Sand Mirror"
+      },
+      "mapaParede": {
+        "nome": "Wall Map"
+      }
+    }
+  },
+  "gear": {
+    "slotLabel": {
+      "cabeca": "Head",
+      "arma1": "Weapon 1",
+      "arma2": "Weapon 2",
+      "tronco": "Chest",
+      "pernas": "Legs",
+      "pes": "Feet"
+    },
+    "rarities": {
+      "comum": {
+        "name": "Common"
+      },
+      "incomum": {
+        "name": "Uncommon"
+      },
+      "raro": {
+        "name": "Rare"
+      },
+      "epico": {
+        "name": "Epic"
+      },
+      "lendario": {
+        "name": "Legendary"
+      }
+    },
+    "gearBases": {
+      "elmoCouro": {
+        "name": "Leather Helm"
+      },
+      "tiaraCristal": {
+        "name": "Crystal Tiara"
+      },
+      "chifreiraEscama": {
+        "name": "Scale Hornguard"
+      },
+      "garraPedra": {
+        "name": "Stone Claw"
+      },
+      "cajadoRaiz": {
+        "name": "Root Staff"
+      },
+      "escudoCouro": {
+        "name": "Leather Shield"
+      },
+      "laminaGelo": {
+        "name": "Ice Blade"
+      },
+      "cetroAmbar": {
+        "name": "Amber Scepter"
+      },
+      "coleteFibra": {
+        "name": "Fiber Vest"
+      },
+      "couracaCouro": {
+        "name": "Leather Cuirass"
+      },
+      "mantoNeve": {
+        "name": "Snow Mantle"
+      },
+      "peitoralEscama": {
+        "name": "Scale Breastplate"
+      },
+      "grevasCouro": {
+        "name": "Leather Greaves"
+      },
+      "faixasVento": {
+        "name": "Windwraps"
+      },
+      "grevasPedra": {
+        "name": "Ironstone Greaves"
+      },
+      "botasCouro": {
+        "name": "Leather Boots"
+      },
+      "sandaliasAreia": {
+        "name": "Dune Sandals"
+      },
+      "botasCristal": {
+        "name": "Crystal Boots"
+      }
+    },
+    "elName": {
+      "fogo": "Fire",
+      "agua": "Water",
+      "vento": "Wind",
+      "terra": "Earth",
+      "luz": "Light",
+      "sombra": "Shadow"
+    },
+    "affixes": {
+      "forca": {
+        "word": "of Might"
+      },
+      "velocidade": {
+        "word": "of Haste"
+      },
+      "defesa": {
+        "word": "of Fortitude"
+      },
+      "mente": {
+        "word": "of Wisdom"
+      },
+      "vida": {
+        "word": "of Vitality"
+      },
+      "critico": {
+        "word": "of Precision"
+      },
+      "vampiro": {
+        "word": "of the Leech"
+      },
+      "elemental": {
+        "word": "of the Elements"
+      },
+      "abrigo": {
+        "word": "of Warmth"
+      },
+      "frescor": {
+        "word": "of Shade"
+      },
+      "energia": {
+        "word": "of Endurance"
+      },
+      "reflexo": {
+        "word": "of Evasion"
+      }
+    },
+    "geral": {
+      "forca": "+{v} Strength",
+      "velocidade": "+{v} Speed",
+      "defesa": "+{v} Defense",
+      "mente": "+{v} Mind",
+      "vida_maxima": "+{pct} max health",
+      "chance_critico": "+{pct} crit chance",
+      "dano_vira_vida": "{pct} of damage heals you",
+      "dano": "+{pct} {valor} damage",
+      "aguenta_mais_frio": "withstand {v}° more cold",
+      "aguenta_mais_calor": "withstand {v}° more heat",
+      "regeneracao_energia": "+{pct} energy regen",
+      "recarga_esquiva": "−{pct} dodge cooldown"
+    },
+    "runewords": {
+      "fornalha": {
+        "name": "Furnace",
+        "description": "+20% Fire damage and +8% melee damage."
+      },
+      "mareMansa": {
+        "name": "Calm Tide",
+        "description": "+25% Water damage and +20% energy regen."
+      },
+      "rajada": {
+        "name": "Gust",
+        "description": "+10% speed and +6% crit."
+      },
+      "muralha": {
+        "name": "Rampart",
+        "description": "+20% defense and +10% max health."
+      },
+      "brasaViva": {
+        "name": "Living Ember",
+        "description": "+8% crit, and 3% of damage heals you."
+      },
+      "clarividencia": {
+        "name": "Clairvoyance",
+        "description": "+15% spell damage and +3 Mind."
+      }
+    }
+  },
+  "items": {
+    "tierName": {
+      "2": " II",
+      "3": " III"
+    },
+    "buffLabel": {
+      "aquecido": "Warmed Up",
+      "refrescado": "Refreshed",
+      "fartura": "Well Fed",
+      "agasalhado": "Bundled Up",
+      "folego": "Deep Breath",
+      "regenerando": "Regenerating",
+      "fresco": "Cooled Off",
+      "furia": "Fury",
+      "brasaInterna": "Inner Ember",
+      "orvalho": "Dew",
+      "coruja": "Owl Eyes",
+      "casca": "Hardshell",
+      "pluma": "Feather",
+      "mente": "Clear Mind"
+    },
+    "statShort": {
+      "forca": "Strength",
+      "velocidade": "Speed",
+      "defesa": "Defense",
+      "mente": "Mind"
+    },
+    "elementShort": {
+      "fogo": "Fire",
+      "agua": "Water",
+      "vento": "Wind",
+      "terra": "Earth",
+      "luz": "Light",
+      "sombra": "Shadow"
+    },
+    "runeText": {
+      "de": "+{v} {valor}",
+      "afinidade": "+{v} {valor} affinity",
+      "aguenta_mais_frio": "withstand {cold}° more cold",
+      "aguenta_mais_calor": "withstand {heat}° more heat"
+    },
+    "frutaDoce": {
+      "name": "Sweetfruit",
+      "description": "Grows on bushes out in the fields. Takes the edge off your hunger."
+    },
+    "raizAssada": {
+      "name": "Roasted Root",
+      "description": "Simple and filling."
+    },
+    "carneTostada": {
+      "name": "Seared Meat",
+      "description": "Fills your belly and restores a bit of health."
+    },
+    "cantil": {
+      "name": "Water Canteen",
+      "description": "Fresh water for the road."
+    },
+    "sucoGelado": {
+      "name": "Iced Juice",
+      "description": "Quenches your thirst and guards against heat for 2 minutes."
+    },
+    "chaQuente": {
+      "name": "Hot Tea",
+      "description": "Warms you up inside and guards against cold for 2 minutes."
+    },
+    "erva": {
+      "name": "Healing Herb",
+      "description": "Closes wounds. Restores 30 health."
+    },
+    "fibra": {
+      "name": "Plant Fiber",
+      "description": "A common material from the fields."
+    },
+    "couro": {
+      "name": "Light Leather",
+      "description": "Tough and easy to sell."
+    },
+    "cristalGelo": {
+      "name": "Ice Crystal",
+      "description": "Never melts. The merchant pays well for it."
+    },
+    "escama": {
+      "name": "Warm Scale",
+      "description": "Still warm to the touch."
+    },
+    "areiaVitrea": {
+      "name": "Glass Sand",
+      "description": "Sparkles like glass in the sun."
+    },
+    "pedraFerro": {
+      "name": "Ironstone",
+      "description": "Heavy and solid. Mined from stone veins in the fields."
+    },
+    "ambar": {
+      "name": "Ember Amber",
+      "description": "Holds the heat of the dunes. Mined from veins in the south."
+    },
+    "peixe": {
+      "name": "Fish",
+      "description": "Not much to brag about raw. Grilled, it's another story."
+    },
+    "mel": {
+      "name": "Honey",
+      "description": "From the Valley's beehives. Sweet and sticky."
+    },
+    "cogumeloLume": {
+      "name": "Glowcap",
+      "description": "Glows faintly in the dark. Rasteiros love it."
+    },
+    "espetoFruta": {
+      "name": "Fruit Skewer",
+      "description": "Hunger drops 40% slower for 5 minutes."
+    },
+    "ensopado": {
+      "name": "Hot Stew",
+      "description": "Filling, and you withstand 20° more cold for 6 minutes."
+    },
+    "peixeBrasa": {
+      "name": "Grilled Fish",
+      "description": "Swim 60% faster for 5 minutes."
+    },
+    "tortaMel": {
+      "name": "Honey Pie",
+      "description": "Restores health little by little for 3 minutes."
+    },
+    "saladaGelada": {
+      "name": "Chilled Salad",
+      "description": "Quenches your thirst, and you withstand 18° more heat for 6 minutes."
+    },
+    "carnePimenta": {
+      "name": "Spicy Meat",
+      "description": "Hits 15% harder for 4 minutes."
+    },
+    "pocaoBrasa": {
+      "name": "Inner Ember Potion",
+      "description": "Withstand 30° more cold for 8 minutes."
+    },
+    "pocaoOrvalho": {
+      "name": "Dew Potion",
+      "description": "Withstand 30° more heat for 8 minutes."
+    },
+    "pocaoFolego": {
+      "name": "Deep Breath Potion",
+      "description": "Swim 60% faster for 8 minutes."
+    },
+    "pocaoCoruja": {
+      "name": "Owl Eyes Potion",
+      "description": "See in the dark for 7 minutes."
+    },
+    "pocaoCasca": {
+      "name": "Hardshell Potion",
+      "description": "20% more Defense for 4 minutes."
+    },
+    "pocaoPluma": {
+      "name": "Feather Potion",
+      "description": "Jump 40% higher and fall slowly for 4 minutes."
+    },
+    "tonicoMente": {
+      "name": "Mind Tonic",
+      "description": "Energy comes back 50% faster for 4 minutes."
+    },
+    "musgoBrejo": {
+      "name": "Fen Moss",
+      "description": "Stringy and damp. Mined from veins in Mistfen Marsh."
+    },
+    "pedraVento": {
+      "name": "Windstone",
+      "description": "Light and riddled with wind holes. Mined from veins on the Windswept Plateau."
+    },
+    "minerioEstelar": {
+      "name": "Star Ore",
+      "description": "Fell from the sky in a meteor shower. Rare and shiny."
+    },
+    "runaBrasa": {
+      "name": "Ember Rune",
+      "description": "Withstand more cold and strengthen Fire."
+    },
+    "runaMare": {
+      "name": "Tide Rune",
+      "description": "Withstand more heat and strengthen Water."
+    },
+    "runaForca": {
+      "name": "Strength Rune",
+      "description": "+3 Strength."
+    },
+    "runaVento": {
+      "name": "Wind Rune",
+      "description": "+3 Speed."
+    },
+    "runaMente": {
+      "name": "Mind Rune",
+      "description": "+3 Mind."
+    },
+    "runaCasca": {
+      "name": "Shell Rune",
+      "description": "+3 Defense."
+    },
+    "runeFamily": {
+      "tres_iguais": "{efeito} Three of a kind merge into the next tier."
+    }
+  },
+  "receitas": {
+    "espetoFruta": {
+      "nome": "Fruit Skewer",
+      "nota": "Fruit on a stick, lightly toasted. Keeps hunger at bay on the road."
+    },
+    "ensopado": {
+      "nome": "Hot Stew",
+      "nota": "A Frost Hamlet recipe: the secret is tea in the broth."
+    },
+    "peixeBrasa": {
+      "nome": "Grilled Fish",
+      "nota": "Eat like a fish, swim like a fish. For a while, anyway.",
+      "ondeAprende": "Affinity with Bruma (3 hearts)."
+    },
+    "tortaMel": {
+      "nome": "Honey Pie",
+      "nota": "Auntie Colmeia swears it even cures sadness.",
+      "ondeAprende": "Campaign (Act 4) or affinity with Auntie Colmeia (3 hearts)."
+    },
+    "saladaGelada": {
+      "nome": "Chilled Salad",
+      "nota": "Chopped fruit on a chunk of ice that never melts."
+    },
+    "carnePimenta": {
+      "nome": "Spicy Meat",
+      "nota": "The warm scale gives it a kick. Makes you want to pick a fight.",
+      "ondeAprende": "Fivela's quest \"Field Kitchen\"."
+    },
+    "pocaoBrasa": {
+      "nome": "Inner Ember Potion",
+      "nota": "One sip and the cold is just a memory."
+    },
+    "pocaoOrvalho": {
+      "nome": "Dew Potion",
+      "nota": "Keeps your skin dewy as a meadow at dawn, even in the desert.",
+      "ondeAprende": "Affinity with Zaira (3 hearts)."
+    },
+    "pocaoFolego": {
+      "nome": "Deep Breath Potion",
+      "nota": "Bubbles all by itself. Smells like a lake.",
+      "ondeAprende": "Lore Journal: the Geadinho page."
+    },
+    "pocaoCoruja": {
+      "nome": "Owl Eyes Potion",
+      "nota": "The world turns blue and crisp, even without a moon.",
+      "ondeAprende": "Lore Journal: the Rasteiro page."
+    },
+    "pocaoCasca": {
+      "nome": "Hardshell Potion",
+      "nota": "Tastes like stone. That's the point.",
+      "ondeAprende": "Affinity with Mister Malho (3 hearts)."
+    },
+    "pocaoPluma": {
+      "nome": "Feather Potion",
+      "nota": "Light as a dandelion seed.",
+      "ondeAprende": "Affinity with Duna (3 hearts)."
+    },
+    "tonicoMente": {
+      "nome": "Mind Tonic",
+      "nota": "Granny Lã has one every morning. Says it helps her remember her knitting stitches.",
+      "ondeAprende": "Affinity with Granny Lã (3 hearts)."
+    },
+    "estacaoLabel": {
+      "fogueira": "Campfire",
+      "caldeirao": "Cauldron"
+    }
+  }
+}

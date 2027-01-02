@@ -1,0 +1,1215 @@
+{
+  "achievementsScreen": {
+    "tabLabel": {
+      "lista": "Achievements",
+      "recompensas": "Rewards",
+      "linha": "Timeline"
+    },
+    "fmtDate": {
+      "antes_v3": "before v3"
+    },
+    "fixo": {
+      "conquistas": "Achievements",
+      "fechar": "Close"
+    },
+    "render": {
+      "conquistas": "achievements",
+      "pontos": "points",
+      "progresso_total": "Total progress"
+    },
+    "list": {
+      "todas": "All",
+      "faltam": "Remaining"
+    },
+    "card": {
+      "conquista_secreta_continue_jogando": "Secret achievement: keep playing."
+    },
+    "section": {
+      "nenhum": "None",
+      "ganhe": "Earn \"{valor}\""
+    },
+    "rewards": {
+      "rugir": "Roar",
+      "girar": "Spin",
+      "titulo_cartao": "Card title",
+      "moldura_fotos_cartao": "Photo and card frame",
+      "cores_monstro": "Monster colors",
+      "emotes_extras": "Extra emotes",
+      "aparecem_roda_emotes": "{lista} — they show up on the emote wheel.",
+      "recompensas_mudam_so_aparencia": "Rewards only change how you look: they never make you stronger."
+    },
+    "line": {
+      "nenhuma_conquista_ainda_primeira": "No achievements yet. The first one is just a step away.",
+      "com": "{date} · with {monster}"
+    }
+  },
+  "actionBar": {
+    "root": {
+      "acoes": "Actions"
+    }
+  },
+  "aparenciaScreen": {
+    "tabLabel": {
+      "cores": "Colors",
+      "padrao": "Pattern",
+      "acessorios": "Accessories"
+    },
+    "fixo": {
+      "previa_aparencia": "Appearance preview",
+      "v4_screen_aparencia_screen": "v4-screen aparencia-screen",
+      "aparencia": "Appearance",
+      "restaurar_original": "Restore original",
+      "fechar": "Close",
+      "salvar": "Save"
+    },
+    "salvar": {
+      "aparencia_salva": "Appearance saved."
+    },
+    "restaurar": {
+      "volta_cores_nascenca_salve": "Back to your birth colors. Save to confirm."
+    },
+    "cores": {
+      "zona_corpo": "Body zone",
+      "cor": "{toLowerCase} color",
+      "cor2": "Color {hex}",
+      "cor_original_desta_zona": "This zone's original color",
+      "forma_rosto_continuam_nascenca": "Your shape and face stay the way you hatched ({base}). Colors never change your strength."
+    },
+    "padrao": {
+      "ganhe": "Earn \"{valor}\"",
+      "cor_padrao": "Pattern color",
+      "cor_padrao2": "Pattern color {hex}",
+      "intensidade": "Intensity: {n}%",
+      "intensidade_padrao": "Pattern intensity"
+    },
+    "acessorios": {
+      "nada": "None",
+      "ganhe_conquista": "Earn the achievement \"{valor}\"",
+      "acessorios_saem_conquistas_valem": "Accessories come from achievements (they work for every save on this device)."
+    }
+  },
+  "bossBar": {
+    "show": {
+      "nv": "{nome} · Lv {level}",
+      "imune": " (immune)",
+      "fase": "{vTitle} — phase {valor}: {phaseName}{valor2}"
+    }
+  },
+  "cenaScreen": {
+    "fixo": {
+      "pular": "Skip ⏭"
+    }
+  },
+  "companheiroScreen": {
+    "estadoLabel": {
+      "segue": "Following you",
+      "luta": "Fighting",
+      "desmaiado": "Fainted (back soon)"
+    },
+    "fixo": {
+      "v4_screen_companheiro_screen": "v4-screen companheiro-screen",
+      "companheiro": "Companion",
+      "fechar": "Close"
+    },
+    "render": {
+      "ninguem_anda_voce_ajude": "Nobody's tagging along. Help a wild monster that's hurt, hungry or thirsty, and it might come with you.",
+      "selvagens_voce_ajudou": "Wild monsters you've helped ({ajudadosLength}/{AJUDADOS_MAX})",
+      "ha_dia_s": {
+        "one": "{n} day ago",
+        "other": "{n} days ago"
+      },
+      "nivel_ajudado": "{nome} · level {nivel} · helped {valor}",
+      "trocar_por_este": "Swap for this one",
+      "chamar_grupo": "Invite along",
+      "ainda_ninguem": "Nobody yet.",
+      "ajudados_total": "Total helped: {ajudadosTotal}",
+      "hoje": "today"
+    },
+    "atual": {
+      "nome_companheiro": "Companion name",
+      "nivel": "{nome} · level {nivel}",
+      "vitoria_s_juntos": {
+        "one": "{estado} · {n} win together",
+        "other": "{estado} · {n} wins together"
+      },
+      "vida": "Health {n}/{maxHp}",
+      "ataque_defesa": "Attack {ataque} · Defense {defesa}",
+      "nome_trocado": "Name changed.",
+      "escreva_nome": "Type a name.",
+      "renomear": "Rename",
+      "voltou_casa_chamar_novo": "{nome} went home. You can call them back whenever you like.",
+      "mandar_casa": "Send home"
+    }
+  },
+  "confirmBox": {
+    "fixo": {
+      "cancelar": "Cancel"
+    }
+  },
+  "controlsScreen": {
+    "groups": {
+      "0": {
+        "title": "Movement",
+        "rows": {
+          "0": {
+            "label": "Walk"
+          },
+          "1": {
+            "label": "Run"
+          },
+          "2": {
+            "label": "Jump"
+          },
+          "3": {
+            "label": "Camera",
+            "fixed": {
+              "teclado": "Mouse (click the screen)",
+              "controle": "Right stick",
+              "toque": "Drag on the right"
+            }
+          },
+          "4": {
+            "label": "Zoom",
+            "fixed": {
+              "teclado": "Mouse wheel"
+            }
+          }
+        }
+      },
+      "1": {
+        "title": "Combat",
+        "rows": {
+          "0": {
+            "label": "Light attack (combo)"
+          },
+          "1": {
+            "label": "Heavy attack"
+          },
+          "2": {
+            "label": "Actives 1 to 4"
+          },
+          "3": {
+            "label": "Dodge"
+          },
+          "4": {
+            "label": "Parry"
+          },
+          "5": {
+            "label": "Lock on"
+          }
+        }
+      },
+      "2": {
+        "title": "Survive and explore",
+        "rows": {
+          "0": {
+            "label": "Interact"
+          },
+          "1": {
+            "label": "Rest"
+          },
+          "2": {
+            "label": "Eat and drink"
+          },
+          "3": {
+            "label": "Emotes"
+          },
+          "4": {
+            "label": "Photo mode"
+          }
+        }
+      },
+      "3": {
+        "title": "Menus",
+        "rows": {
+          "0": {
+            "label": "Bag"
+          },
+          "1": {
+            "label": "Equipment"
+          },
+          "2": {
+            "label": "Skills"
+          },
+          "3": {
+            "label": "Map"
+          },
+          "4": {
+            "label": "Journal"
+          },
+          "5": {
+            "label": "Pause"
+          },
+          "6": {
+            "label": "In menus",
+            "fixed": {
+              "teclado": "Mouse, Tab and Enter · Esc goes back",
+              "controle": "D-pad or stick · A confirms · B goes back · LB/RB tabs",
+              "toque": "Tap · ✕ or Back closes"
+            }
+          }
+        }
+      }
+    },
+    "fixo": {
+      "controles": "Controls",
+      "trocar_teclas": "Rebind keys",
+      "fechar": "Close"
+    },
+    "render": {
+      "uso": "in use"
+    }
+  },
+  "coopHud": {
+    "update": {
+      "j_nv": "P{valor} · {nome} · Lv {level}",
+      "reerguendo": "Reviving…",
+      "caido_s_parceiro_perto": "Down! {n} s — a partner nearby can revive you"
+    },
+    "make": {
+      "duelo": "Duel"
+    }
+  },
+  "coopScreen": {
+    "fixo": {
+      "co_op_local": "Local co-op",
+      "fechar": "Close"
+    },
+    "render": {
+      "rede_local_experimental": "Local network (experimental)",
+      "outro_computador_ou_celular": "Another computer or phone on the same network, each on their own screen.",
+      "convidar_pela_rede": "Invite via network",
+      "tela_dividida_so_computador": "Split screen is computer-only, with controllers. On phones, everyone plays on their own device.",
+      "nv": "{nome} · Lv {level}",
+      "sair_salva": "Leave (saves)",
+      "selected": " selected",
+      "slot": "Slot {slot}: {sLabel}",
+      "monstro_teste_nao_salva": "Test monster (doesn't save)",
+      "conecte_controle_aperte_qualquer": "Connect a controller and press any button on it.",
+      "tela_dividida_mesmo_computador": "Split screen on the same computer. {OFFICIAL_PLAYERS} players is the official mode; 3 and 4 are experimental.",
+      "jogo_esta_cheio": "The game is full.",
+      "novo_jogador_monstro": "New player: monster",
+      "controle": "Controller",
+      "entrar_jogo": "Join game",
+      "cada_joga_proprio_save": "Everyone plays with their own save and keeps their own loot. The world, quests and time of day belong to P1; wild monsters defeated count toward everyone's quests. Anyone who goes down can be revived: stay close for 3 s. Bosses get +60% health per extra player. Combos one player sets up and another finishes hit harder. Duel: the ring east of the Glade."
+    },
+    "join": {
+      "entrou_feche_esta_tela": "You're in! Close this screen to play."
+    },
+    "leave": {
+      "j_saiu_save_dele": "P{valor} left. Their save has been stored."
+    }
+  },
+  "coreSelect": {
+    "fixo": {
+      "tende": "Leans toward: {lista}",
+      "escolha_nucleo": "Choose a core",
+      "nucleo_nao_decide_quem": "The core doesn't decide who hatches, only which way they lean. The rest is luck.",
+      "voltar": "Back"
+    }
+  },
+  "emoteBar": {
+    "root": {
+      "emotes": "Emotes"
+    }
+  },
+  "equipScreen": {
+    "fixo": {
+      "equipado": "Equipped",
+      "mochila_equipamentos": "Gear pack",
+      "equipamento": "Equipment",
+      "mochila": "Pack",
+      "fechar": "Close"
+    },
+    "render": {
+      "vazio_escolha_peca_mochila": "{valor}: empty. Pick a piece from your pack.",
+      "vazio": "Empty",
+      "palavras_runicas": "Runewords: {lista}.",
+      "duas_armas_nas_armas": "Two weapons: +{n}% on weapons (two-legged body).",
+      "corpo_bipede_arma_cada": "Two-legged body: with a weapon in each hand, your weapons get +{n}%.",
+      "nv": "{nome} · {lista} · Lv {level}",
+      "nada_guardado_ferreiro_malho": "Nothing stored. Malho the smith forges gear; monsters sometimes drop some."
+    },
+    "renderDetail": {
+      "escolha_peca_ver_detalhes": "Pick a piece to see its details.",
+      "de": "+{valor} {valor2}",
+      "4_afinidade_8_dano": "{nome}: +4 affinity and +8% damage",
+      "aguenta_mais_frio": "Handles {cold}° more cold",
+      "aguenta_mais_calor": "Handles {heat}° more heat",
+      "encaixe_vazio": "Empty socket",
+      "tirar": "Remove",
+      "tirar2": "Remove ({unsocketCost} ✦)",
+      "encaixar_runa": "Socket rune",
+      "trocando": "Replacing {gearName} ({valor})",
+      "vazio": "{valor} slot (empty)",
+      "guardar": "Store",
+      "equipar": "Equip to {valor}",
+      "equipar2": "Equip",
+      "nv": "{nome} · Lv {level}{valor}",
+      "sem_encaixes_runa": "No rune sockets.",
+      "palavra_runica": "Runeword: {nome}. {description}",
+      "runas_ordem_certa_formam": "Runes in the right order form runewords (Malho knows them all)."
+    },
+    "runePicker": {
+      "nenhuma_runa_bolsa_fivela": "No runes in your bag. Fivela sells them, and ore veins sometimes drop some.",
+      "escolha_runa": "Choose a rune"
+    },
+    "previewRadar": {
+      "status": "Stats",
+      "peca": "with this piece"
+    }
+  },
+  "evolutionScreen": {
+    "begin": {
+      "o_que": "What?!",
+      "esta_evoluindo": "{name} is evolving…"
+    },
+    "chip": {
+      "sugeridas": "Suggested",
+      "cada_parte": "one of each part"
+    },
+    "choose": {
+      "mesclagem_nivel": "Merge {valor} of {MAX_MERGES} · level {level}",
+      "vai_virar": "{nome} is about to become {becomes}!",
+      "esta_mesclando": "{nome} is merging!",
+      "escolha_parte_vai_mudar": "Pick the part that will change",
+      "parte_corpo": "Body part",
+      "lugar": " instead of {nome}",
+      "parte_nivel": "Tier {tier} part",
+      "sem_bonus_status": "No stat bonus",
+      "abre_ramo": "Opens the {branch} branch",
+      "nada_novo_esta_parte": "Nothing new for this part right now. Pick another one."
+    },
+    "reveal": {
+      "linhagem": " · {nome} bloodline",
+      "estagio": "Stage {stage}{valor}",
+      "evoluiu": "{nome} evolved into {nome2}!",
+      "agora": "{name} is now {archetype}!",
+      "nova_parte": "New part: ",
+      "abre_ramo": " · opens the {branch} branch",
+      "por": "Why",
+      "continuar": "Continue"
+    }
+  },
+  "fimDeJogoScreen": {
+    "tabLabel": {
+      "semana": "Weekly challenge",
+      "chefes": "Boss rush",
+      "semFim": "Endless Rift",
+      "bestiario": "Bestiary",
+      "placar": "Leaderboard"
+    },
+    "fixo": {
+      "v4_screen_fim_screen": "v4-screen fim-screen",
+      "desafios": "Challenges",
+      "fechar": "Close"
+    },
+    "semana": {
+      "semana": "Week of {rotuloDaSemana}",
+      "mesma_fenda_todo_mundo": "The same Rift for everyone this week: level {nivel} wild monsters, {ondasLength} waves, {tempo} on the clock.",
+      "onda": "Wave {valor}: ",
+      "pontos_por_onda_por": "Points: {porOnda} per wave, {porSegundo} per second left over, {semDesmaio} for not fainting, minus {porVidaPerdida} per health point lost. Only the week's first attempt counts; the rest are practice.",
+      "sua_pontuacao_desta_semana": "Your score this week: ",
+      "treinar_nao_conta": "Practice (doesn't count)",
+      "comecar_vale_placar": "Start (counts for the leaderboard)",
+      "melhores_desta_semana": "This week's best"
+    },
+    "chefes": {
+      "corrida_chefes": "Boss rush",
+      "chefes_atras_outro_sem": "All {BOSS_IDSLength} bosses, back to back, with no trips to the village. The first starts at level {nivelBase} and each one after goes up {nivelPorChefe}; between fights you recover {n}% of your health. Lowest total time wins.",
+      "nivel": "{nome} (level {valor})",
+      "seu_melhor_tempo": "Your best time: {tempo}",
+      "ainda_sem_tempo_registrado": "No time recorded yet.",
+      "tentativa_s": {
+        "one": " · {n} attempt",
+        "other": " · {n} attempts"
+      },
+      "comecar_corrida": "Start the rush",
+      "venca_cada_chefe_vez": "🔒 Beat every boss once",
+      "melhores_tempos": "Best times"
+    },
+    "semFim": {
+      "fenda_sem_fim": "Endless Rift",
+      "andar": "floor {a}: {n}",
+      "andar_apos_andar_ate": "Floor after floor, until you fall. Every {andaresPorModificador} floors, one more modifier joins in ({lista}). Your record is the deepest floor cleared.",
+      "seu_recorde_andar": "Your record: floor {melhor}",
+      "ainda_sem_recorde": "No record yet.",
+      "descida_s": {
+        "one": " · {n} descent",
+        "other": " · {n} descents"
+      },
+      "descer": "Descend",
+      "chegue_ao_nivel_fenda": "🔒 Reach Rift level {liberaNaFenda}",
+      "andares_mais_fundos": "Deepest floors"
+    },
+    "bestiario": {
+      "marcos_alcancados": "{feitos} of {total} milestones reached"
+    },
+    "criatura": {
+      "vitorias": "wins",
+      "3_marcos": "{alcancados} of 3 milestones",
+      "proximo_marco": "{valor} {unidade} · next milestone: {proximo}",
+      "completo": "{valor} {unidade} · complete",
+      "resgatar_brilhos": "Claim: {brilhos} Glimmers{lista}"
+    },
+    "placar": {
+      "semana": "Week",
+      "chefes": "Bosses",
+      "sem_fim": "Endless",
+      "so_deste_aparelho_placar": "This device only. An online leaderboard will come later."
+    }
+  },
+  "forgeScreen": {
+    "tabLabel": {
+      "forjar": "Forge",
+      "runas": "Runes",
+      "desmontar": "Salvage"
+    },
+    "fixo": {
+      "forja_malho": "Malho's Forge",
+      "fechar": "Close"
+    },
+    "render": {
+      "sandbox_gratis": " · sandbox: free"
+    },
+    "recipes": {
+      "molde_desconhecido": "Unknown blueprint",
+      "qualquer_lugar": "anywhere",
+      "cai_monstros": "{lista} · dropped by monsters: {valor}",
+      "nivel": "{lista} · {lista2} · level {level}+",
+      "brilhos": "✦ {brilhos} Glimmers",
+      "refino_peca_melhor": "Refine: {qty}× {nome} (better piece)",
+      "forjar": "Forge",
+      "falta": "Missing",
+      "chances_quanto_maior_nivel": "Odds: {lista}. The higher the level, the better the odds."
+    },
+    "runes": {
+      "fundir_3": "Fuse 3{valor}",
+      "precisa_3": "Needs 3",
+      "nivel_maximo": "Max level",
+      "nenhuma_runa_bolsa": "No runes in your bag.",
+      "palavras_runicas": "Runewords"
+    },
+    "salvageList": {
+      "nada_guardado_desmontar_pecas": "Nothing stored to salvage. Equipped pieces have to be stored first.",
+      "runas": " and the runes",
+      "devolve": "{nome} · returns {lista}{valor}",
+      "confirmar": "Confirm",
+      "desmontar": "Salvage"
+    }
+  },
+  "hatchScreen": {
+    "fixo": {
+      "base_corpo": "Body base",
+      "cores": "Colors",
+      "eclosao": "Hatching",
+      "como_ele_vai_chamar": "What's their name going to be?",
+      "outro_nucleo": "Another core",
+      "comecar": "Start"
+    },
+    "present": {
+      "nasceu": "It's a {nome}!",
+      "linhagem": "{nome} bloodline"
+    },
+    "confirm": {
+      "use_letras_ou_numeros": "Use letters or numbers (up to 16)."
+    }
+  },
+  "hud": {
+    "thermalLabel": {
+      "hipotermia": "Hypothermia",
+      "frio": "Cold",
+      "normal": "Normal",
+      "calor": "Hot",
+      "hipertermia": "Overheated"
+    },
+    "hp": {
+      "vida": "Health"
+    },
+    "fome": {
+      "fome": "Hunger"
+    },
+    "sede": {
+      "sede": "Thirst"
+    },
+    "energia": {
+      "energia": "Energy"
+    },
+    "folego": {
+      "folego": "Stamina"
+    },
+    "fixo": {
+      "corpo": "Body",
+      "brilhos": "Glimmers",
+      "bolsa": "Bag",
+      "pausar": "Pause"
+    },
+    "setMonster": {
+      "nv": "Lv {level}"
+    },
+    "setLocation": {
+      "ar_c": "Air {n} °C"
+    }
+  },
+  "inventoryScreen": {
+    "effectText": {
+      "fome": "Hunger +{fome}",
+      "sede": "Thirst +{sede}",
+      "vida": "Health +{hp}",
+      "energia": "Energy +{energia}",
+      "por_min": "{valor} for {n} min",
+      "resiste_ao_frio_c": "Cold resistance +{cold} °C",
+      "resiste_ao_calor_c": "Heat resistance +{heat} °C"
+    },
+    "fixo": {
+      "itens": "Items",
+      "bolsa": "Bag",
+      "runas_equipadas": "Equipped runes",
+      "status": "Stats",
+      "fechar": "Close"
+    },
+    "render": {
+      "brilhos": "✦ {wallet} Glimmers",
+      "clique_tirar": "{nome} (click to remove)",
+      "vazio": "Empty",
+      "voltou_bolsa": "{nome} went back into your bag.",
+      "escolha_item_ver_ele": "Pick an item to see what it does.",
+      "equipar": "Equip",
+      "usar": "Use",
+      "vende_por_cada": "{qty}× · sells for {precoVenda} each",
+      "descartou_1": "Tossed 1× {nome}.",
+      "descartar_1": "Toss 1"
+    }
+  },
+  "journalScreen": {
+    "tabLabel": {
+      "missoes": "Quests",
+      "bestiario": "Bestiary",
+      "conquistas": "Achievements",
+      "aldeias": "Villages"
+    },
+    "stateLabel": {
+      "ativa": "Active",
+      "concluida": "Ready to turn in",
+      "entregue": "Turned in"
+    },
+    "fixo": {
+      "diario": "Journal",
+      "fechar": "Close"
+    },
+    "row": {
+      "disponivel": "Available"
+    },
+    "quests": {
+      "missoes_laterais": "Side quests",
+      "quadro_avisos_hoje": "Notice board (today)",
+      "pedidos_por_ai": "Odd jobs",
+      "fale": "{dTitle}: talk to {giverName}.",
+      "nenhuma_missao_ainda_fale": "No quests yet. Go talk to Old Tomo."
+    },
+    "questDetail": {
+      "escolha_missao": "Pick a quest.",
+      "ponto_s_habilidade": {
+        "one": "{n} skill point",
+        "other": "{n} skill points"
+      },
+      "reputacao": "+{n} reputation ({nome})",
+      "molde_forja": "a forge blueprint",
+      "campanha": "Main",
+      "lateral": "Side",
+      "diaria": "Daily",
+      "entregar": "{valor} · from {giverName} · turn in to {giverName2}",
+      "disponivel": "Available from {giverName}.",
+      "recompensa": "Reward: {lista}.",
+      "acompanhar": "Track",
+      "acompanhando": "◆ Tracking",
+      "confirmar_abandono": "Confirm abandon",
+      "abandonar": "Abandon"
+    },
+    "bestiary": {
+      "vive": "Lives in: {nome}",
+      "so_revida": "only fights back",
+      "fraco_contra": "Weak to: {valor}",
+      "derrotados": "Defeated: {kills}",
+      "deixa": "Drops: {lista}",
+      "derrote_saber_deixa": "Defeat one to find out what it drops."
+    },
+    "achievements": {
+      "conquistas_pontos_valem_todos": " achievements · {points} points (they count for every save on this device).",
+      "nenhuma_conquista_ainda": "No achievements yet.",
+      "ver_todas_conquistas": "See all achievements"
+    },
+    "villages": {
+      "nao_visitada": "{nome} (not visited)",
+      "chefe": "{nome} · boss: {nome2}",
+      "reputacao": "Reputation in {nome}",
+      "amigo_30_molde_heroi": "{repRank} · {rep}/{REP_MAX}. Friend (30): a blueprint. Hero (90): a skill point."
+    }
+  },
+  "keyChip": {
+    "keyChip": {
+      "kc_kc_pad_kc": "kc kc-pad kc-pad-{pad}",
+      "kc_kc": "kc kc-{kind}"
+    }
+  },
+  "lanScreen": {
+    "codeBox": {
+      "qr": "QR: {label}",
+      "copiar": "Copy"
+    },
+    "fixo": {
+      "rede_local": "Local network",
+      "fechar": "Close",
+      "experimental": "experimental"
+    },
+    "openHost": {
+      "convidar_pela_rede_local": "Invite over local network",
+      "codigo_convite": "Invite code",
+      "cole_aqui_resposta_parceiro": "Paste your partner's reply here",
+      "conectar": "Connect",
+      "ler_qr_resposta": "Scan reply QR",
+      "ler_resposta_parceiro": "Read your partner's reply",
+      "resposta_lida_toque_conectar": "Reply read. Tap Connect.",
+      "2_resposta": "2. The reply",
+      "gerar_convite": "Create invite",
+      "codigo_copiado": "Code copied.",
+      "selecione_codigo_copie": "Select the code and copy it.",
+      "preparando_convite": "Preparing the invite…",
+      "mande_codigo_ou_mostre": "Send the code (or show the QR) to whoever's joining. Then paste their reply below.",
+      "nao_deu_criar_convite": "Couldn't create the invite in this browser.",
+      "conectando": "Connecting…",
+      "conectando_parceiro_aparece_mundo": "Connecting… your partner will pop into the world in a moment.",
+      "outro_computador_ou_celular": "Another computer or phone on the same network (Wi-Fi or cable) plays along, each on their own screen. No server: the invite is a code you swap with each other.",
+      "1_convite": "1. The invite"
+    },
+    "openJoin": {
+      "entrar_numa_sala": "Join a room",
+      "cole_aqui_codigo_sala": "Paste the room code here (or open the invite link)",
+      "gerar_resposta": "Create reply",
+      "ler_qr_convite": "Scan invite QR",
+      "ler_convite_sala": "Read the room invite",
+      "convite_lido_escolha_monstro": "Invite read. Choose your monster and tap Create reply.",
+      "codigo_resposta": "Reply code",
+      "resposta_copiada": "Reply copied.",
+      "selecione_resposta_copie": "Select the reply and copy it.",
+      "lendo_convite": "Reading the invite…",
+      "mande_esta_resposta_quem": "Send this reply to the host. Waiting for the connection…",
+      "seu_monstro_vai_jogo": "Your monster heads into the host's game: the world, quests and time of day are theirs, and your save updates here while you play.",
+      "monstro": "Monster",
+      "convite": "Invite",
+      "crie_monstro_primeiro_novo": "Create a monster first (New Game): that's who joins the room."
+    },
+    "paintSlots": {
+      "selected": " selected",
+      "slot": "Slot {slot}: {sLabel}"
+    }
+  },
+  "loreScreen": {
+    "fixo": {
+      "capitulos": "Chapters",
+      "v4_screen_lore_screen": "v4-screen lore-screen",
+      "diario_verdelume": "Verdelume Journal",
+      "fechar": "Close"
+    },
+    "render": {
+      "paginas_encontradas": "{abertas} of {loreTotal} pages found",
+      "ensina_receita": "📖 Teaches the recipe: {nome}"
+    }
+  },
+  "mapScreen": {
+    "fixo": {
+      "mapa_mundo": "World map",
+      "mapa": "Map",
+      "voce_missao_totem_aceso": "▲ you · ◆ quest · 🔥 lit totem (tap to travel) · ❔ unlit totem · 🏘️ village · ☠ boss · N is up",
+      "fechar": "Close"
+    },
+    "render": {
+      "viajar": "Travel: {nome}",
+      "totem_lit": "totem lit",
+      "chegue_perto_acender": "{nome}: get close to light it",
+      "missao": "Quest: {targetLabel}",
+      "voce": "You"
+    }
+  },
+  "monsterCharts": {
+    "affinityRadar": {
+      "afinidade_elemental": "Elemental affinity",
+      "linha_tracejada_partir_daqui": "Dashed line: past this point, the Elemental form becomes possible"
+    },
+    "statsRadar": {
+      "status_runas": "Stats (with runes)"
+    }
+  },
+  "moradoresScreen": {
+    "fixo": {
+      "moradores": "Villagers",
+      "v4_screen_moradores_screen": "v4-screen moradores-screen",
+      "fechar": "Close"
+    },
+    "detalhe": {
+      "proximo_coracao": "{pontos}/{proximo} to the next heart",
+      "amizade_completa": "Best friends!",
+      "hoje_presentes_valem_dobro": " (today! gifts count double)",
+      "dia_favorito": "Favorite day: {valor}{valor2}",
+      "ama": "Loves: {lista}",
+      "gosta": "Likes: {lista}",
+      "nao_gosta": "Dislikes: {lista}",
+      "ja_ganhou_presente_hoje": "Already got a gift today.",
+      "aceita_presente_hoje": "Would love a gift today.",
+      "historias": "Stories",
+      "coracao": "heart",
+      "coracoes": "hearts",
+      "com": "Unlocks at {valor} {valor2}.",
+      "receita": "the recipe for {nome}",
+      "3_coracoes_5": "At 3 hearts: {valor}. At 5: {valor2}× {nome}.",
+      "coracoes2": "at {CORACOES_PEDIDO} hearts.",
+      "feito": "\"{pedidoTitle}\" (done).",
+      "andamento": "\"{pedidoTitle}\" (in progress).",
+      "fale": "\"{pedidoTitle}\" (talk to {nome}).",
+      "pedido_pessoal": "Personal request: {valor}"
+    },
+    "presentes": {
+      "dar_presente": "Give a gift",
+      "bolsa_esta_vazia": "Your bag is empty."
+    }
+  },
+  "padNav": {
+    "focusable": "button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea, a[href], [tabindex]:not([tabindex=\"-1\"])"
+  },
+  "pauseMenu": {
+    "fixo": {
+      "painel_sandbox_f1": "Sandbox panel (F1)",
+      "pausado": "Paused",
+      "retomar": "Resume",
+      "habilidades": "Skills",
+      "equipamento": "Equipment",
+      "diario": "Journal",
+      "conquistas": "Achievements",
+      "mapa": "Map",
+      "co_op_local": "Local co-op",
+      "genealogia": "Lineage",
+      "modo_foto": "Photo mode",
+      "emotes": "Emotes",
+      "controles": "Controls",
+      "novo_jogo": "New Game+",
+      "configuracoes": "Settings",
+      "salvar_sair": "Save and quit",
+      "sala_outra_pessoa_jogo": "In someone else's room the game doesn't pause: your monster's menus wait until you play your own save.",
+      "jogo_salva_sozinho_todos": "The game saves on its own. You can find every command under Controls."
+    },
+    "setRemote": {
+      "sair_sala": "Leave room",
+      "salvar_sair": "Save and quit"
+    }
+  },
+  "photoMode": {
+    "photoFilters": {
+      "normal": {
+        "label": "Normal"
+      },
+      "quente": {
+        "label": "Warm",
+        "css": "sepia(0.25) saturate(1.3) hue-rotate(-8deg)"
+      },
+      "frio": {
+        "label": "Cool",
+        "css": "saturate(0.9) hue-rotate(14deg) brightness(1.05)"
+      },
+      "pb": {
+        "label": "Black and white",
+        "css": "grayscale(1) contrast(1.1)"
+      },
+      "sepia": {
+        "label": "Sepia",
+        "css": "sepia(0.85) contrast(1.05)"
+      },
+      "vivido": {
+        "label": "Vivid",
+        "css": "saturate(1.6) contrast(1.1)"
+      }
+    },
+    "fixo": {
+      "filtro": "Filter",
+      "previa_imagem_salva": "Saved image preview",
+      "salvar_galeria": "Save to gallery",
+      "baixar_png": "Download PNG",
+      "compartilhar": "Share",
+      "fechar": "Close",
+      "arraste_girar_camera_role": "Drag to turn the camera, scroll to zoom in. Esc exits.",
+      "pose": "Pose",
+      "salvar_foto": "Save photo",
+      "cartao_monstro": "Monster card",
+      "sair": "Exit"
+    },
+    "drawCard": {
+      "nv": "Lv {level}",
+      "vitorias": "{kills} wins",
+      "ng": "NG+{cycle}",
+      "fenda": "Rift {rift}",
+      "monster_evolution": "Monster Evolution"
+    }
+  },
+  "placarScreen": {
+    "placarLista": {
+      "nenhum_recorde_ainda_primeiro": "No records yet. First place is up for grabs!"
+    },
+    "fixo": {
+      "v4_screen_placar_screen": "v4-screen placar-screen",
+      "placar": "Leaderboard",
+      "recordes_deste_aparelho_apagar": "Records from this device. Deleting or importing a save doesn't clear the leaderboard.",
+      "fechar": "Close"
+    },
+    "render": {
+      "semana_atual": "This week",
+      "semana": "Week {slice}"
+    }
+  },
+  "qrScanner": {
+    "cameraError": {
+      "permissao_camera_negada_libere": "Camera permission denied. Allow the camera for this site or pick a photo of the QR.",
+      "nenhuma_camera_encontrada_escolha": "No camera found. Pick a photo of the QR.",
+      "nao_deu_abrir_camera": "Couldn't open the camera. Pick a photo of the QR."
+    },
+    "fixo": {
+      "ler_qr": "Scan QR",
+      "imagem_camera": "Camera image",
+      "foto_qr": "Photo with the QR",
+      "escolher_foto_qr": "Pick a QR photo",
+      "cancelar": "Cancel"
+    },
+    "startCamera": {
+      "camera_nao_abre_neste": "The camera won't open at this address (browsers only allow the camera over HTTPS or on the device itself). Pick a photo of the QR.",
+      "abrindo_camera": "Opening the camera…",
+      "aponte_camera_qr_sala": "Point the camera at the room's QR."
+    },
+    "found": {
+      "esse_qr_nao_desta": "That QR isn't the one for this screen. Keep looking or pick another."
+    },
+    "fromPhoto": {
+      "lendo_foto": "Reading the photo…",
+      "nao_achei_qr_nesta": "Couldn't find a QR in this photo. Try closer, with no glare and the whole code in view.",
+      "foto_tem_qr_mas": "This photo has a QR, but it's not the one for this screen. Pick another photo.",
+      "nao_consegui_abrir_esta": "Couldn't open this image. Pick another photo."
+    }
+  },
+  "questHud": {
+    "fixo": {
+      "abrir_diario": "Open the journal",
+      "bussola": "Compass"
+    },
+    "setTracker": {
+      "aqui_perto": "nearby"
+    }
+  },
+  "receitasScreen": {
+    "filtroLabel": {
+      "todas": "All",
+      "fogueira": "🔥 Campfire",
+      "caldeirao": "⚗️ Cauldron"
+    },
+    "fixo": {
+      "v4_screen_receitas_screen": "v4-screen receitas-screen",
+      "livro_receitas": "Cookbook",
+      "fechar": "Close"
+    },
+    "render": {
+      "voce_esta_perto": "You're near: ",
+      "chegue_perto_fogueira_ou": "Get close to a campfire or the cauldron to cook.",
+      "receitas": " · {sabidas} of {listaLength} recipes"
+    },
+    "card": {
+      "receita_ainda_desconhecida": "Recipe still unknown.",
+      "precisa": "Needs: {toLowerCase}.",
+      "faltam_ingredientes": "Missing ingredients.",
+      "cozinhar_fogueira": "Cook at the campfire",
+      "preparar_caldeirao": "Brew in the cauldron"
+    }
+  },
+  "sandboxPanel": {
+    "fixo": {
+      "sandbox": "Sandbox",
+      "save_separado_nada_aqui": "Separate save: nothing here touches your slots",
+      "voltar_ao_jogo": "Back to the game"
+    }
+  },
+  "settingsPanel": {
+    "touchLabel": {
+      "auto": "Automatic",
+      "sempre": "Always",
+      "nunca": "Never"
+    },
+    "fixo": {
+      "configuracoes": "Settings",
+      "restaurar_padrao": "Restore defaults",
+      "fechar": "Close"
+    },
+    "render": {
+      "audio": "Audio",
+      "volume_geral": "Master volume",
+      "musica": "Music",
+      "efeitos": "Effects",
+      "ambiente": "Ambience",
+      "vozes": "Voices",
+      "interface": "Interface",
+      "saida": "Output",
+      "celular_menos_graves_mais": "Phone: less bass and more compression, so it sounds good on the speaker. Automatic picks based on your device.",
+      "graficos": "Graphics",
+      "qualidade": "Quality",
+      "baixa_recomendada_celular_sem": "Low is recommended for phones: no shadows and less vegetation.",
+      "mostrar_fps": "Show FPS",
+      "compacto_painel_menor_so": "Compact: smaller panel, icons only. Minimal: just health and energy, and the action bar hides outside combat.",
+      "dicas_primeira_vez": "First-time tips",
+      "rever_dicas": "Show tips again",
+      "ver_controles": "View controls",
+      "controles": "Controls",
+      "sensibilidade_camera": "Camera sensitivity",
+      "inverter_eixo_vertical": "Invert vertical axis",
+      "controles_toque": "Touch controls",
+      "correr_toque_vez_segurar": "Tap to run (instead of holding)",
+      "travar_alvo_so_enquanto": "Lock on only while holding the key",
+      "segurar_ataque_ou_ativa": "Holding attack or an active repeats the move",
+      "jogo_acessibilidade": "Gameplay and accessibility",
+      "dificuldade": "Difficulty",
+      "pode_trocar_qualquer_hora": "You can change it anytime. Easy: frailer enemies and less damage taken.",
+      "alto_contraste_paineis_escuros": "High contrast (dark panels and white borders)",
+      "modo_assistido_metade_dano": "Assist mode (half the damage, hunger and thirst; wider aim)",
+      "tamanho_texto": "Text size",
+      "reduzir_movimento_sem_giros": "Reduce motion (no spins or intense animations)",
+      "tremor_camera_impactos": "Camera shake on impacts",
+      "brilho_nas_magias_bloom": "Spell glow (bloom)",
+      "qualidade_automatica_baixa_sozinha": "Auto quality (lowers itself if the game gets slow)",
+      "controle_gamepad": "Controller (gamepad)",
+      "analogico_esquerdo_move_direito": "Left stick moves, right stick turns the camera. L3 toggles running. In menus: D-pad or stick to navigate, A confirms, B goes back, LB/RB switch tabs."
+    },
+    "keysGroup": {
+      "pressione_tecla": "Press a key…",
+      "teclas": "Keys",
+      "clique_numa_acao_aperte": "Click an action and press the new key (Esc cancels). Esc always pauses.",
+      "teclas_padrao": "Default keys"
+    }
+  },
+  "shopScreen": {
+    "fixo": {
+      "banca_fivela": "Fivela's Stall",
+      "comprar": "Buy",
+      "vender_preco_muda_vendas": "Sell (prices shift as you sell)",
+      "toque_vende_1_segure": "Tap: sell 1 · Hold (or Shift+Enter): sell all",
+      "sair_banca": "Leave the stall"
+    },
+    "askSellAll": {
+      "vender_tudo": "Sell all?",
+      "por": "{qty}× {icon} {nome} for ",
+      "runa_depois_so_comprando": "It's a rune: the only way back is buying it again.",
+      "cancelar": "Cancel",
+      "vender_tudo2": "Sell all"
+    },
+    "show": {
+      "clique_comprar_ou_vender": "Click to buy or sell 1. Hold an item from your bag to sell them all."
+    },
+    "render": {
+      "brilhos": "✦ {wallet} Glimmers",
+      "voce_tem": "You have {countOf}",
+      "segure_vender_tudo": "Hold to sell all",
+      "sua_bolsa_esta_vazia": "Your bag is empty."
+    }
+  },
+  "skillScreen": {
+    "fixo": {
+      "barra_acoes": "Action bar",
+      "habilidades": "Skills",
+      "fechar": "Close"
+    },
+    "render": {
+      "ponto_livre": {
+        "one": "{n} point to spend",
+        "other": "{n} points to spend"
+      },
+      "1_por_nivel_missoes": " of {totalPoints} (1 per level; quests and bosses give more). The tree changes when your body changes through merges.",
+      "vazio": "Empty",
+      "depois_pontos": " · after {KEYSTONE_GATE} points"
+    },
+    "nodeView": {
+      "nivel": "Rank {rank} of {maxRank}",
+      "aprender": "Learn",
+      "ativa_inata": "Active · innate",
+      "custo": "Cost: {drawback}",
+      "por_barra": "Put {nome} on the bar",
+      "slot": "Slot {valor}"
+    },
+    "renderRespec": {
+      "redistribuir_pontos": "Reset points…",
+      "previa_redistribuicao": "Reset preview",
+      "devolve_ponto": {
+        "one": "Refunds {n} point. ",
+        "other": "Refunds {n} points. "
+      },
+      "gratis_sandbox": "Free in the sandbox.",
+      "custa_brilhos_voce_tem": "Costs {cost} Glimmers (you have {wallet}).",
+      "esquece": "Forgets:",
+      "magias_afinidade_continuam_barra": "Affinity spells stay on the bar.",
+      "cancelar": "Cancel",
+      "redistribuir": "Reset",
+      "brilhos_insuficientes": "Not enough Glimmers"
+    }
+  },
+  "slotScreen": {
+    "fixo": {
+      "slots_save": "Save slots",
+      "cada_slot_guarda_monstro": "Each slot holds one monster. Export it to keep a copy outside the browser.",
+      "voltar": "Back"
+    },
+    "finishImport": {
+      "save_importado_slot": "Save imported into slot {importTarget}.",
+      "esse_arquivo_nao_save": "That file isn't a valid save."
+    },
+    "ask": {
+      "cancelar": "Cancel"
+    },
+    "render": {
+      "slot": "Slot {slot}",
+      "nv": "{nome}{valor} · Lv {level} · {when}",
+      "vazio": "Empty",
+      "jogar": "Play",
+      "apagar_este_monstro_comecar": "Delete this monster and start a new one?",
+      "comecar_novo": "Start over",
+      "novo_jogo": "New game",
+      "exportar": "Export",
+      "importar": "Import",
+      "apagar_este_save_sempre": "Delete this save forever?",
+      "apagar": "Delete"
+    }
+  },
+  "tipBox": {
+    "render": {
+      "fechar_dica": "Close tip"
+    }
+  },
+  "titleScreen": {
+    "fixo": {
+      "continuar": "Continue",
+      "rpg_mundo_aberto": "Open-world RPG",
+      "monster": "Monster",
+      "evolution": "Evolution",
+      "voce_monstro_como_voce": "You are the monster. How you live decides what you become.",
+      "novo_jogo": "New Game",
+      "slots_save": "Save slots",
+      "sandbox": "Sandbox",
+      "teste_tudo_sem_mexer": "Try everything without touching your save",
+      "galeria_modelos": "Model gallery",
+      "antes_depois_nova_arte": "Before and after the new art",
+      "entrar_numa_sala": "Join a room",
+      "rede_local_experimental": "Local network, experimental",
+      "controles": "Controls",
+      "configuracoes": "Settings"
+    },
+    "setContinue": {
+      "nenhum_jogo_salvo_ainda": "No saved game yet",
+      "nv": "{nome}{valor} · Lv {level}"
+    },
+    "ask": {
+      "cancelar": "Cancel"
+    }
+  },
+  "toast": {
+    "show": {
+      "toast_destaque": " toast-destaque"
+    }
+  },
+  "tocaScreen": {
+    "motivoTexto": {
+      "fora": "Doesn't fit there: it sticks through the wall.",
+      "sobrepoe": "There's already another piece there.",
+      "parede": "Wall pieces only go up against a wall.",
+      "porta": "The door and its path have to stay clear.",
+      "tranca": "That would leave a piece you can't reach.",
+      "custo": "Not enough materials in your bag.",
+      "requisito": "You haven't earned this piece yet.",
+      "peca": "Unknown piece.",
+      "limite": "The Den already has {n} pieces."
+    },
+    "camada": {
+      "tapete": "Rug",
+      "movel": "Furniture",
+      "parede": "Wall"
+    },
+    "fixo": {
+      "planta_toca": "Den layout",
+      "girar": "Rotate",
+      "toca_monstro": "Your monster's Den",
+      "pronto": "Done"
+    },
+    "show": {
+      "escolha_peca_toque_num": "Pick a piece and tap a spot on the layout. Tap a placed piece to put it away."
+    },
+    "render": {
+      "conforto_100_descansar_aqui": "Comfort {conforto}/100 · resting here heals {n}% faster · {pecasLength} of {TOCA_MAX_PECAS} pieces",
+      "toca_porta": " toca-porta",
+      "toque_guardar": "{nome} (tap to put away)",
+      "porta": "Door",
+      "trofeu": "trophy",
+      "ativa": " ativa",
+      "falta": " falta",
+      "toque_num_lugar_planta": "{nome}: tap a spot on the layout.",
+      "conforto": "{valor} {w}×{d} · comfort +{conforto} · {custo}"
+    },
+    "tocar": {
+      "guardada_ela_volta_graca": "{nome} put away. It comes back for free whenever you want."
+    }
+  },
+  "treeScreen": {
+    "temperLabel": {
+      "nobre": "Noble (well cared for)",
+      "bravio": "Feral (rough life)",
+      "neutro": "Balanced"
+    },
+    "fixo": {
+      "genealogia": "Lineage",
+      "arquetipos_descobertos": "Archetypes discovered",
+      "fechar": "Close"
+    },
+    "lineage": {
+      "eclosao_nv_1": "Hatching · Lv 1",
+      "filhote": "Hatchling",
+      "mesclagem_nv": "Merge {valor} · Lv {level}",
+      "mesclagem": "Merge {valor}",
+      "antes_v2": "Before v2",
+      "partes_forma_antiga": "Old-form parts",
+      "nivel": "Level {valor}",
+      "linha_genealogia": "Lineage timeline"
+    },
+    "partsCard": {
+      "corpo": "Body",
+      "nivel_parte": "Part tier {tier}"
+    },
+    "likelyCard": {
+      "ofertas_provaveis": "Likely offers",
+      "4_mesclagens_ja_foram": "All 4 merges are done.",
+      "mesclagem_nivel_muda_afinidade": "At the level {next} merge. Shaped by affinity, stats, care and essences.",
+      "cuidado": "Care",
+      "temperamento": "Temperament: {valor}",
+      "desmaios_nobre_puxa_coroa": "Faints: {desmaios} · Noble leans toward crown, wings, shell; Feral leans toward spikes, blades, stinger"
+    },
+    "render": {
+      "estagio_5_linhagem": " · {archetypeName} · {nome} · stage {bodyStage} of 5 · {nome2} bloodline. ",
+      "proxima_mesclagem_nivel_agora": "Next merge at level {next} (now {level}).",
+      "todas_mesclagens_feitas": "All merges done."
+    }
+  },
+  "v4comum": {
+    "coracoesEl": {
+      "coracoes": "{n} of {max} hearts"
+    },
+    "textoEfeito": {
+      "fome": "Hunger +{fome}",
+      "sede": "Thirst +{sede}",
+      "vida": "Health +{hp}",
+      "energia": "Energy +{energia}",
+      "frio": "+{cold}° in the cold",
+      "calor": "+{heat}° in the heat",
+      "fome_cai_mais_devagar": "hunger drops {replace} slower",
+      "vida_por_segundo": "+{regen} health per second",
+      "enxerga_escuro": "sees in the dark",
+      "cai_devagar": "falls gently"
+    }
+  }
+}

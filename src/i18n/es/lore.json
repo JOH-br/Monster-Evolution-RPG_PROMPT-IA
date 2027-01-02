@@ -1,0 +1,137 @@
+{
+  "lore": {
+    "0": {
+      "titulo": "Rasteiros",
+      "texto": "Los Rasteiros hurgan la tierra en busca de hongoluz. Cuando comen demasiado, los ojos les brillan en la oscuridad durante toda una noche. Alguien, algún día, decidió hacer una poción con eso.",
+      "pista": "Derrota a 5 Rasteiros."
+    },
+    "1": {
+      "titulo": "Geadinhos",
+      "texto": "Los Geadinhos aguantan la respiración media hora bajo el hielo. El secreto está en sus escamas, que guardan aire en burbujitas. Los pescadores de Villa Escarcha copiaron la idea en un caldero.",
+      "pista": "Derrota a 5 Geadinhos."
+    },
+    "2": {
+      "titulo": "Escaldantes",
+      "texto": "Los Escaldantes nacen dentro de piedras calientes del cráter. Salen peleando porque pasaron meses encerrados. Con el tiempo se calman. Un poco.",
+      "pista": "Derrota a 5 Escaldantes."
+    },
+    "3": {
+      "titulo": "El Guardián del Valle",
+      "texto": "Era un árbol que aprendió a caminar para proteger a los demás. Cuando llegó lo gris, olvidó quién era árbol y quién era enemigo.",
+      "pista": "Vence al Guardián del Valle."
+    },
+    "4": {
+      "titulo": "El Guardián del Hielo",
+      "texto": "Dormía en el fondo del lago y soñaba con la aurora. El Vacío le cambió los sueños por frío, y el lago se congeló de abajo hacia arriba.",
+      "pista": "Vence al Guardián del Hielo."
+    },
+    "5": {
+      "titulo": "El Guardián de la Brasa",
+      "texto": "Cuidaba que el cráter nunca se apagara ni se desbordara. Sin equilibrio, hizo las dos cosas a la vez.",
+      "pista": "Vence al Guardián de la Brasa."
+    },
+    "6": {
+      "titulo": "El Vacío",
+      "texto": "No era un guardián. Era el agujero que quedó cuando el Círculo se rajó: un hambre sin boca que se tragaba todo el brillo de los elementos.",
+      "pista": "Vence al Vacío."
+    },
+    "7": {
+      "titulo": "La Ruina del Norte",
+      "texto": "Fue una forja de piedra, la más grande de Verdelume. El yunque de Malho salió de aquí. Las paredes todavía guardan marcas de martillo del tamaño de una mano abierta.",
+      "pista": "Enciende el tótem de la Ruina del Norte."
+    },
+    "8": {
+      "titulo": "La Ruina del Oeste",
+      "texto": "Un observatorio sin techo. Las piedras del suelo forman un anillo partido en siete pedazos. Alguien dibujó, con mucho cuidado, adónde fue a parar cada pedazo.",
+      "pista": "Enciende el tótem de la Ruina del Oeste."
+    },
+    "9": {
+      "titulo": "La Ruina del Sur",
+      "texto": "Escaleras que bajan más de lo que deberían. En el fondo, la tierra está tibia y late despacio, como si alguien muy grande durmiera allá abajo.",
+      "pista": "Enciende el tótem de la Ruina del Sur."
+    },
+    "10": {
+      "titulo": "La Cumbre Helada",
+      "texto": "En lo alto de la cumbre hay un banco de piedra mirando al sur. Desde ahí se ve el mundo entero, y alguien se sentó ahí muchas veces.",
+      "pista": "Enciende el tótem de la Cumbre Helada."
+    },
+    "11": {
+      "titulo": "Las Dunas del Este",
+      "texto": "Un tótem medio enterrado, con marcas de farol. Las antiguas caravanas se detenían aquí para contar quién había llegado y quién no.",
+      "pista": "Enciende el tótem de las Dunas del Este."
+    },
+    "12": {
+      "titulo": "La Orilla Oeste",
+      "texto": "Donde el mundo termina en agua. En la piedra del tótem, alguien grabó un barquito y la palabra \"vuelvo\". El trazo es igual a la letra de Tomo.",
+      "pista": "Enciende el tótem de la Orilla Oeste."
+    },
+    "13": {
+      "titulo": "Aldea del Valle",
+      "texto": "El Valle lo fundó una familia que plantó una semilla en cada casa. La regla sigue hasta hoy: quien llega, planta; quien se va, riega antes.",
+      "pista": "Visita la Aldea del Valle."
+    },
+    "14": {
+      "titulo": "Villa Escarcha",
+      "texto": "En Villa Escarcha nadie cierra la puerta con llave en invierno. Si alguien llama, entra. Si nadie llama, alguien va a ver por qué.",
+      "pista": "Visita Villa Escarcha."
+    },
+    "15": {
+      "titulo": "Oasis Carmesí",
+      "texto": "El Oasis empezó con un pozo que cavó una sola persona. El primer farol se colgó del balde, para avisar que ahí había agua.",
+      "pista": "Visita el Oasis Carmesí."
+    },
+    "16": {
+      "titulo": "La puerta de piedra",
+      "texto": "Dibujos de martillos y de piedras encajadas. La puerta se abre para quien pisa las placas en el orden en que se armó el Círculo.",
+      "pista": "Entra en la primera mazmorra."
+    },
+    "17": {
+      "titulo": "La cueva del eco",
+      "texto": "Aquí el eco responde antes que la voz. Los antiguos guardaban en esta cueva las preguntas que no se atrevían a hacer en voz alta.",
+      "pista": "Llega al fondo de la cueva del eco."
+    },
+    "18": {
+      "titulo": "La sala de las raíces",
+      "texto": "Raíces del tamaño de puentes sostienen el techo. Cada una viene de un árbol del Valle. Los árboles lo saben y crecen despacio, para no derribar nada.",
+      "pista": "Encuentra la sala de las raíces en una mazmorra."
+    },
+    "19": {
+      "titulo": "El pozo de cristal",
+      "texto": "Un pozo de cristal de hielo que nunca se derrite, ni siquiera en el pantano. En el fondo, reflejada, la aurora aparece de día.",
+      "pista": "Encuentra el pozo de cristal en una mazmorra."
+    },
+    "20": {
+      "titulo": "Lo que quedó",
+      "texto": "Cuando la Grieta se cerró, un pedazo del Vacío se quedó de este lado. Pequeño, con frío, con hambre. Nadie le enseñó que existe otra forma de vivir.",
+      "pista": "Campaña: Acto 4."
+    },
+    "21": {
+      "titulo": "El Círculo",
+      "texto": "Siete piedras en anillo, una por cada elemento y una para el centro. Mientras el anillo estuvo entero, ningún elemento podía devorar a otro.",
+      "pista": "Campaña: Acto 4."
+    },
+    "22": {
+      "titulo": "El hambre no es maldad",
+      "texto": "El Eco no odia a nadie. Come brillo porque nunca tuvo el suyo. Tomo dice que eso es hambre, no maldad. Y que el hambre tiene remedio.",
+      "pista": "Campaña: Acto 4."
+    },
+    "23": {
+      "titulo": "El Corazón de Verdelume",
+      "texto": "El mundo tiene un corazón, y está debajo de la Ruina del Sur. Late más fuerte cuando se acerca alguien de buen corazón. O al menos eso dicen las abejas.",
+      "pista": "Campaña: Acto 5."
+    },
+    "24": {
+      "titulo": "La elección",
+      "texto": "Un recién nacido llegó al Corazón y eligió lo que Verdelume iba a ser. Esta página habla de ti. Lo demás, el mundo lo recordará.",
+      "pista": "Campaña: el final."
+    },
+    "capitulos": {
+      "criaturas": "Criaturas",
+      "guardioes": "Guardianes",
+      "ruinas": "Ruinas",
+      "masmorras": "Mazmorras",
+      "aldeias": "Aldeas",
+      "circulo": "El Círculo"
+    }
+  }
+}

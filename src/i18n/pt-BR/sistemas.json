@@ -484,22 +484,22 @@
       "title": "Andar"
     },
     "geral": {
-      "ponha_polegar_esquerdo_qualquer": "Ponha o polegar esquerdo em qualquer lugar da tela para andar. pular pula e correr corre.",
-      "ande_frenteesquerdatrasdireita_corra_cor": "Ande com frenteesquerdatrasdireita, corra com correr e pule com pular.",
+      "ponha_polegar_esquerdo_qualquer": "Ponha o polegar esquerdo em qualquer lugar da tela para andar. {pular} pula e {correr} corre.",
+      "ande_frenteesquerdatrasdireita_corra_cor": "Ande com {frente}{esquerda}{tras}{direita}, corra com {correr} e pule com {pular}.",
       "arraste_lado_direito_tela": "Arraste o lado direito da tela para girar a câmera.",
       "analogico_direito_gira_camera": "O analógico direito gira a câmera.",
       "clique_tela_mova_mouse": "Clique na tela e mova o mouse para girar a câmera; a roda aproxima e afasta.",
-      "perto_alguem_ou_algo": "Perto de alguém ou de algo útil, interagir fala, colhe, treina e minera.",
-      "ataque_atacar_use_ativas": "Ataque com atacar e use as ativas com magia1magia2. travarAlvo trava a câmera no alvo.",
-      "quando_selvagem_encolher_bote": "Quando o selvagem se encolher para o bote, apare com aparar na hora da mordida: o golpe volta para ele. Ou saia com esquivar.",
-      "quando_chao_ficar_marcado": "Quando o chão ficar marcado ou o selvagem preparar o bote, esquive com esquivar.",
-      "fome_esta_baixando_coma": "A fome está baixando: coma com comer. Arbustos dão frutas para a bolsa (bolsa).",
-      "sede_esta_baixando_beba": "A sede está baixando: beba com beber, ou pare dentro da água.",
-      "anoiteceu_perto_fogueira_corpo": "Anoiteceu. Perto da fogueira o corpo esquenta; descansar recupera vida e energia.",
+      "perto_alguem_ou_algo": "Perto de alguém ou de algo útil, {interagir} fala, colhe, treina e minera.",
+      "ataque_atacar_use_ativas": "Ataque com {atacar} e use as ativas com {magia1}{magia2}. {travarAlvo} trava a câmera no alvo.",
+      "quando_selvagem_encolher_bote": "Quando o selvagem se encolher para o bote, apare com {aparar} na hora da mordida: o golpe volta para ele. Ou saia com {esquivar}.",
+      "quando_chao_ficar_marcado": "Quando o chão ficar marcado ou o selvagem preparar o bote, esquive com {esquivar}.",
+      "fome_esta_baixando_coma": "A fome está baixando: coma com {comer}. Arbustos dão frutas para a bolsa ({bolsa}).",
+      "sede_esta_baixando_beba": "A sede está baixando: beba com {beber}, ou pare dentro da água.",
+      "anoiteceu_perto_fogueira_corpo": "Anoiteceu. Perto da fogueira o corpo esquenta; {descansar} recupera vida e energia.",
       "corpo_esta_esfriando_procure": "O corpo está esfriando: procure sol, uma fogueira ou peças que aquecem. A temperatura fica no painel.",
-      "cada_nivel_pontos_arvore": "Cada nível dá pontos para a árvore de habilidades (habilidades).",
-      "mapa_abre_mapa_diario": "mapa abre o mapa; o diário (diario) guarda as missões.",
-      "emote_abre_emotes_acene": "emote abre os emotes: acene, dance, pule ou tire um cochilo."
+      "cada_nivel_pontos_arvore": "Cada nível dá pontos para a árvore de habilidades ({habilidades}).",
+      "mapa_abre_mapa_diario": "{mapa} abre o mapa; o diário ({diario}) guarda as missões.",
+      "emote_abre_emotes_acene": "{emote} abre os emotes: acene, dance, pule ou tire um cochilo."
     },
     "camera": {
       "title": "Câmera"

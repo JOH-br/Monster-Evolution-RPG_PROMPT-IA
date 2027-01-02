@@ -1,0 +1,249 @@
+{
+  "chefes": {
+    "brumagoa": {
+      "nome": "Brumagoa",
+      "titulo": "La Madre de la Niebla",
+      "fases": {
+        "0": {
+          "nome": "Ciénaga"
+        },
+        "1": {
+          "nome": "Niebla cerrada"
+        }
+      },
+      "golpes": {
+        "lingua": {
+          "nome": "Lengua de lodo"
+        },
+        "bote": {
+          "nome": "Embestida de niebla"
+        },
+        "onda": {
+          "nome": "Ola de la ciénaga"
+        },
+        "bolhas": {
+          "nome": "Burbujas de lodo"
+        }
+      },
+      "intro": "La niebla de la ciénaga se mueve sola. Dos ojos amarillos emergen del agua.",
+      "dicas": {
+        "0": "En la niebla, solo ataca con la embestida: esquiva justo a tiempo y se dejará ver.",
+        "1": "La Tormenta (agua y viento) disipa la niebla por un rato.",
+        "2": "La lengua de lodo se puede parar."
+      }
+    },
+    "altaneiro": {
+      "nome": "Altaneiro",
+      "titulo": "El Gavilán de las Piedras",
+      "fases": {
+        "0": {
+          "nome": "Piedras altas"
+        },
+        "1": {
+          "nome": "Ciclón"
+        }
+      },
+      "golpes": {
+        "garras": {
+          "nome": "Garras cruzadas"
+        },
+        "penas": {
+          "nome": "Plumas cortantes"
+        },
+        "mergulho": {
+          "nome": "Picada"
+        },
+        "rajada": {
+          "nome": "Ráfaga"
+        }
+      },
+      "intro": "El viento se detiene de golpe. Una sombra alada pasa sobre las piedras.",
+      "dicas": {
+        "0": "En el aire casi no siente los golpes: espera la picada.",
+        "1": "Esquiva la picada justo a tiempo y se quedará atascado en el suelo.",
+        "2": "Las plumas cortantes que pares vuelven hacia él."
+      }
+    },
+    "grilhao": {
+      "nome": "Grilhão",
+      "titulo": "El Carcelero de Musgo",
+      "fases": {
+        "0": {
+          "nome": "Guardia cerrada"
+        },
+        "1": {
+          "nome": "Cadenas sueltas"
+        }
+      },
+      "golpes": {
+        "corrente": {
+          "nome": "Cadena triple"
+        },
+        "martelo": {
+          "nome": "Martillo de musgo"
+        },
+        "salto": {
+          "nome": "Salto del carcelero"
+        },
+        "grilhoes": {
+          "nome": "Grilletes"
+        }
+      },
+      "intro": "Unas cadenas se arrastran en la oscuridad. El Carcelero de Musgo alza su escudo.",
+      "dicas": {
+        "0": "De frente y en guardia, casi no siente los golpes.",
+        "1": "Para las cadenas y usa Rompeguardia (ligero, ligero, fuerte) para abrir su guardia.",
+        "2": "Huye del salto: esquiva justo a tiempo para ganar un momento de ataque."
+      }
+    },
+    "lumiara": {
+      "nome": "Lumiara",
+      "titulo": "La Tejedora de Espejos",
+      "fases": {
+        "0": {
+          "nome": "Galería"
+        },
+        "1": {
+          "nome": "Vitral roto"
+        },
+        "2": {
+          "nome": "Sol quebrado"
+        }
+      },
+      "golpes": {
+        "raio": {
+          "nome": "Rayo reflejado"
+        },
+        "leque": {
+          "nome": "Abanico de luz"
+        },
+        "vitral": {
+          "nome": "Lluvia de vitral"
+        }
+      },
+      "intro": "Cien reflejos giran la cabeza a la vez. Solo una de ellas respira.",
+      "dicas": {
+        "0": "Solo la verdadera siente los golpes. Para el rayo y romperás un espejo.",
+        "1": "Cualquier reacción entre elementos rompe un espejo y el escudo de luz.",
+        "2": "Su marca de luz vuelve sola: golpéala con otro elemento."
+      }
+    }
+  },
+  "combate2": {
+    "combos": {
+      "0": {
+        "nome": "Zarpazo"
+      },
+      "1": {
+        "nome": "Doble zarpazo"
+      },
+      "2": {
+        "nome": "Giro"
+      },
+      "3": {
+        "nome": "Porrazo"
+      },
+      "4": {
+        "nome": "Impulso"
+      },
+      "5": {
+        "nome": "Rompeguardia"
+      },
+      "6": {
+        "nome": "Aplastar"
+      }
+    }
+  },
+  "papeis": {
+    "comum": {
+      "nome": "Común",
+      "dica": "Muerde de cerca."
+    },
+    "atirador": {
+      "nome": "Tirador",
+      "dica": "Dispara de lejos y huye cuando te acercas. Para el disparo y lo devolverás."
+    },
+    "curandeiro": {
+      "nome": "Curandero",
+      "dica": "Cura a los demás. Un golpe interrumpe la curación: derríbalo primero."
+    },
+    "escudeiro": {
+      "nome": "Escudero",
+      "dica": "Protege a los demás de frente. Rompe su guardia con un golpe fuerte o con una parada."
+    },
+    "lider": {
+      "nome": "Líder de la manada",
+      "dica": "Hace más fuerte a la manada. Si cae, los demás pueden huir."
+    }
+  },
+  "reacoes": {
+    "vapor": {
+      "nome": "Vapor",
+      "texto": "Nube caliente que ciega a quien esté cerca."
+    },
+    "labareda": {
+      "nome": "Llamarada",
+      "texto": "El viento propaga el fuego."
+    },
+    "brasa": {
+      "nome": "Brasa",
+      "texto": "Deja un suelo de brasas que quema."
+    },
+    "clarao": {
+      "nome": "Destello",
+      "texto": "Luz intensa que ciega."
+    },
+    "fogoFatuo": {
+      "nome": "Fuego fatuo",
+      "texto": "Llama fría que quema y envenena."
+    },
+    "tempestade": {
+      "nome": "Tormenta",
+      "texto": "Rayo y lluvia: aturde y golpea alrededor."
+    },
+    "lama": {
+      "nome": "Barro",
+      "texto": "Atrapa los pies y deja un charco de barro."
+    },
+    "prisma": {
+      "nome": "Prisma",
+      "texto": "Arco de luz que cura a quien acertó."
+    },
+    "mareNegra": {
+      "nome": "Marea Negra",
+      "texto": "Arrastra a los cercanos hacia el objetivo."
+    },
+    "tempestadeDeAreia": {
+      "nome": "Tormenta de Arena",
+      "texto": "Arena en los ojos de quien esté cerca."
+    },
+    "relampago": {
+      "nome": "Relámpago",
+      "texto": "Un golpe de luz veloz que aturde."
+    },
+    "uivo": {
+      "nome": "Aullido",
+      "texto": "Quiebra la postura y empuja."
+    },
+    "cristal": {
+      "nome": "Cristal",
+      "texto": "Encierra al objetivo en cristal."
+    },
+    "areiaMovedica": {
+      "nome": "Arenas Movedizas",
+      "texto": "El suelo se traga los pies de quien esté cerca."
+    },
+    "eclipse": {
+      "nome": "Eclipse",
+      "texto": "Luz y sombra se anulan: daño enorme y borra las marcas."
+    },
+    "campos": {
+      "brasas": {
+        "nome": "Brasas"
+      },
+      "lama": {
+        "nome": "Barro"
+      }
+    }
+  }
+}

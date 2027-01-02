@@ -270,13 +270,13 @@
     },
     "conditionToast": {
       "faminto": {
-        "0": "Está com fome. Coma algo da bolsa (comer)."
+        "0": "Está com fome. Coma algo da bolsa ({comer})."
       },
       "inanicao": {
         "0": "Inanição! Está perdendo vida."
       },
       "sedento": {
-        "0": "Está com sede. Beba (beber) ou entre num lago."
+        "0": "Está com sede. Beba ({beber}) ou entre num lago."
       },
       "desidratado": {
         "0": "Desidratado! Está perdendo vida. Procure água."

@@ -266,7 +266,7 @@ export function extrairArquivo(abs, opcoes = {}) {
     let msg = '';
     const ps = [];
     for (const p of partes) {
-      if ('texto' in p) msg += p.texto.replace(/[{}]/g, '');
+      if ('texto' in p) msg += p.texto; // {acao} do texto original fica (as dicas trocam por teclas)
       else {
         let e = p.expr;
         while (e && ['TSAsExpression', 'TSNonNullExpression', 'ParenthesizedExpression'].includes(e.type)) e = e.expression;

@@ -1,0 +1,340 @@
+{
+  "historia": {
+    "finais": {
+      "circulo": {
+        "nome": "The Circle Restored",
+        "resumo": "The stones returned to the ring, and the elements sleep peacefully."
+      },
+      "eco": {
+        "nome": "The Echo Embraced",
+        "resumo": "The shadow left over from the Void got a name and a cozy corner in the Glade."
+      },
+      "liberdade": {
+        "nome": "The Broken Circle",
+        "resumo": "Without the ring, each village learned to keep its own balance."
+      },
+      "vigilia": {
+        "nome": "Tomo's Vigil",
+        "resumo": "The old guide became stone and seal. The Glade gained a statue that smiles."
+      }
+    },
+    "cenas": {
+      "eco_foge": {
+        "0": {
+          "fala": {
+            "texto": "Where the Rift closed, the grass still won't grow."
+          }
+        },
+        "2": {
+          "fala": {
+            "texto": "A shadow the size of a cat darts into the brush."
+          }
+        },
+        "nome": "The Echo Flees"
+      },
+      "pedras_acendem": {
+        "0": {
+          "fala": {
+            "texto": "The marks on the stones form a ring broken into seven."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "The Circle… I was younger than you when it cracked."
+          }
+        },
+        "nome": "The Stones Light Up"
+      },
+      "aurora_lago": {
+        "0": {
+          "fala": {
+            "texto": "Hm. My father used to say the aurora is the ice dreaming."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "The stone is at the bottom of the lake. It always has been."
+          }
+        },
+        "nome": "Aurora over the Lake"
+      },
+      "eco_campina": {
+        "0": {
+          "fala": {
+            "texto": "The Echo eats the glow of the flowers, one by one."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "hungry… cold… alone…"
+          }
+        },
+        "nome": "The Echo in the Meadow"
+      },
+      "chamado": {
+        "0": {
+          "fala": {
+            "texto": "Beneath the Southern Ruin, something is beating. Slowly, like a heart."
+          }
+        },
+        "nome": "The Call"
+      },
+      "sombra_inteira": {
+        "0": {
+          "fala": {
+            "texto": "The Echoes gather. The Void has a shape once more."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "It's not anger, little one. It's hunger. Remember that."
+          }
+        },
+        "nome": "The Whole Shadow"
+      },
+      "final_circulo": {
+        "0": {
+          "fala": {
+            "texto": "The stones rise from the ground and lock into place. The ring closes."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "I ran away once. Now I stay. Thank you for bringing me back."
+          }
+        },
+        "nome": "The Circle Restored"
+      },
+      "final_eco": {
+        "0": {
+          "fala": {
+            "texto": "not… alone?"
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "In the Glade, a little shadow sleeps by the campfire. Nobody is afraid of it."
+          }
+        },
+        "nome": "The Echo Embraced"
+      },
+      "final_liberdade": {
+        "0": {
+          "fala": {
+            "texto": "The stones roll away, each to its own corner of the world."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "No ring, no master. Maybe this is how it was meant to be."
+          }
+        },
+        "nome": "The Broken Circle"
+      },
+      "final_vigilia": {
+        "0": {
+          "fala": {
+            "texto": "Don't cry, little one. Stone listens too."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "In the Glade, a statue of Old Tomo points the way for those who've just been born."
+          }
+        },
+        "nome": "Tomo's Vigil"
+      }
+    },
+    "epilogoAldeia": {
+      "vale": {
+        "ficou": "In the Valley, Master Trigal buried the fragment in the middle of the wheat field. They say the wheat grows in a spiral there.",
+        "foi": "The Valley gave up its stone. In return, Master Trigal planted a tree in its place. It grows crooked, laughing at the wind."
+      },
+      "geada": {
+        "ficou": "In Frost Hamlet, Nevasco kept the stone at the bottom of the lake. Every aurora, he goes down to wish it good night.",
+        "foi": "Frost Hamlet gave up its stone, and Nevasco learned to smile without hiding it. Almost."
+      },
+      "oasis": {
+        "ficou": "In the Oasis, Zaira hung the fragment on the highest lantern. The caravans steer by it.",
+        "foi": "The Oasis gave up its stone. Zaira lights one extra lantern every night, for those who've left."
+      }
+    },
+    "epilogoEco": {
+      "poupado": "The Echo, spared twice, learned that not every glow is for eating.",
+      "dissipado": "Not even a shadow of the Echo remained. Sometimes the Glade is a little too quiet.",
+      "misto": "The Echo was spared once and dispelled once. No one knows if what's left of it remembers which was which."
+    },
+    "questsHistoria": {
+      "c4_silencio": {
+        "title": "The Silence After",
+        "summary": "Keep watch over the closed Rift at night (8 PM to 4 AM).",
+        "intro": "Verdelume is breathing again… but listen. There's a hum underneath everything. Go to where the Rift closed, at night, and tell me what you see.",
+        "done": "An echo of the Void… small and scared. So it didn't vanish completely.",
+        "objective": {
+          "label": "The Closed Rift"
+        }
+      },
+      "c4_circulo": {
+        "title": "The Ancient Circle",
+        "summary": "Read the stones of the Western Ruin.",
+        "intro": "There's something I never told you. Before the guardians, there was a Circle. The stones of the Western Ruin remember. Go read them.",
+        "done": "Seven stones. Three ended up in the villages, as heirlooms. The others… in the Heart. Take this honey pie recipe: in the Valley, whoever shows up with pie gets heard.",
+        "objective": {
+          "label": "Western Ruin Stones"
+        }
+      },
+      "c4_vale": {
+        "title": "The Wheat Field Stone",
+        "summary": "Cook a Honey Pie for the harvest table.",
+        "intro": "The stone? It's been with the Valley for six generations. Before we talk about it, sit at our table. Bring a honey pie you made yourself.",
+        "done": "Whoever cooks for the Valley belongs to the Valley. Now, about the stone…",
+        "choice": {
+          "prompt": "The fragment has protected the wheat since my grandmother's day. Does it stay here, or go with you to the Circle?",
+          "options": {
+            "0": {
+              "label": "It stays in the Valley",
+              "reply": "Thank you for understanding. The Valley will take good care of it."
+            },
+            "1": {
+              "label": "It goes to the Circle",
+              "reply": "Take it. If it's for the good of the whole world, the wheat can manage."
+            }
+          }
+        }
+      },
+      "c4_geada": {
+        "title": "The Lake Stone",
+        "summary": "Watch the aurora on the frozen lake with Nevasco (10 PM to 3 AM).",
+        "intro": "Hm. The stone lies at the bottom of the lake. I only talk about it under the aurora. Meet me there, at night.",
+        "done": "Hm. Pretty, isn't it? Yeah. Now decide.",
+        "objective": {
+          "label": "Frozen Lake"
+        },
+        "choice": {
+          "prompt": "The stone holds the ice in place. Does it stay in the lake, or go with you?",
+          "options": {
+            "0": {
+              "label": "It stays in the lake",
+              "reply": "Hm. Good. The lake thanks you."
+            },
+            "1": {
+              "label": "It goes to the Circle",
+              "reply": "Hm. Then take it. Look after it like we did."
+            }
+          }
+        }
+      },
+      "c4_oasis": {
+        "title": "The Dune Stone",
+        "summary": "Escort Old Sarça, the stone's keeper, to the Oasis.",
+        "intro": "The stone is with Old Sarça, who lives alone in the dunes. She can't get around on her own anymore. Bring her here, and the three of us will talk: you, her, and me.",
+        "done": "Sarça, sit here in the shade. There. Now for the question that matters…",
+        "objective": {
+          "who": "Old Sarça"
+        },
+        "choice": {
+          "prompt": "Sarça says the stone guides the caravans. Does it stay in the Oasis, or go to the Circle?",
+          "options": {
+            "0": {
+              "label": "It stays in the Oasis",
+              "reply": "The caravans will be grateful. And so will I."
+            },
+            "1": {
+              "label": "It goes to the Circle",
+              "reply": "Sarça smiled. She said she'd waited her whole life for someone to take it."
+            }
+          }
+        }
+      },
+      "c4_eco": {
+        "title": "The Hungry Echo",
+        "summary": "Find the Echo in the Rift Meadow at night (7 PM to 5 AM).",
+        "intro": "The meadow flowers are going dark, one each night. It's the Echo, eating their glow. Go out there. What to do with it… that's your call.",
+        "done": "You're back. And the Echo?",
+        "objective": {
+          "label": "Rift Meadow"
+        },
+        "choice": {
+          "prompt": "The Echo trembles in front of you, hungry and cold. What do you do?",
+          "options": {
+            "0": {
+              "label": "Spare the Echo",
+              "reply": "It ran off, but it looked back. That means something."
+            },
+            "1": {
+              "label": "Dispel the Echo",
+              "reply": "It turned to smoke. The flowers will shine again. I hope it was the right call."
+            }
+          }
+        }
+      },
+      "c5_chamado": {
+        "title": "The Call",
+        "summary": "Light the Southern Ruin totem.",
+        "intro": "The remaining stones are in the Heart, under the Southern Ruin, far from here. I can feel it beating all the way over here. Go light the totem there.",
+        "done": "Did you feel that? Thum… thum… It knows you're coming."
+      },
+      "c5_eco2": {
+        "title": "The Echo Has Grown",
+        "summary": "Calm 8 wild monsters stirred up by the Echo (level 18 or higher).",
+        "intro": "The Echo's back, and bigger. Wherever it goes, the wild ones get restless. Calm eight, and it'll show up to see who did it.",
+        "done": "It came, didn't it? I can see it in your eyes.",
+        "choice": {
+          "prompt": "The Echo is the size of a wolf now, and it doesn't run. What do you do this time?",
+          "options": {
+            "0": {
+              "label": "Spare it again",
+              "reply": "It sat down. Like a creature that doesn't know what affection is, but wants to."
+            },
+            "1": {
+              "label": "Dispel it",
+              "reply": "More smoke. But the hum didn't stop completely."
+            }
+          }
+        }
+      },
+      "c5_aliados": {
+        "title": "Who Comes Along",
+        "summary": "Have a wild Companion at your side.",
+        "intro": "Nobody goes down to the Heart alone. Not even me, the first time. Help a wild one and bring it with you.",
+        "done": "Well, look at that, a friend. Now we're talking."
+      },
+      "c5_vazio": {
+        "title": "The Whole Shadow",
+        "summary": "Defeat the Void once more, at the Rift.",
+        "intro": "The Echoes have gathered again, where the Rift used to be. The Void has a body once more. Go, and come back. That's all I ask, again.",
+        "done": "It fell. And the Heart beat harder. It's time."
+      },
+      "c5_coracao": {
+        "title": "The Heart of Verdelume",
+        "summary": "Reach the Heart of Verdelume, beneath the Southern Ruin.",
+        "intro": "I'll walk with you to the door. Inside, the choice is yours. It always has been.",
+        "done": "It's done. Whatever path it was, you're the one who chose it. And I'm proud of you.",
+        "objective": {
+          "label": "The Heart of Verdelume"
+        },
+        "choice": {
+          "prompt": "The Heart beats before you. The stones wait. Tomo waits. What will Verdelume become?",
+          "options": {
+            "0": {
+              "label": "Restore the Circle",
+              "reply": "The stones obey. The ring closes."
+            },
+            "1": {
+              "label": "Embrace the Echo",
+              "reply": "The Echo draws near. You make room. It comes in."
+            },
+            "2": {
+              "label": "Leave the Circle broken",
+              "reply": "You let go of the stones. Each one rolls off its own way."
+            },
+            "3": {
+              "label": "Let Tomo seal it",
+              "reply": "Tomo takes your hand, smiles, and steps forward."
+            }
+          }
+        }
+      }
+    }
+  }
+}

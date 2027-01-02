@@ -1,0 +1,578 @@
+{
+  "cosmetics": {
+    "titles": {
+      "cacador": "Cazador",
+      "viajante": "Viajero",
+      "lenda": "Leyenda de los Páramos",
+      "selador": "Sellador de la Grieta",
+      "quebraGuardioes": "Rompeguardianes",
+      "ancestral": "Ancestral",
+      "herois": "Héroe de las Tres Aldeas",
+      "sobrevivente": "Sobreviviente",
+      "magnata": "Magnate de los Brillos",
+      "mergulhador": "Buzo de Grietas",
+      "cartografo": "Cartógrafo",
+      "almaDaFesta": "Alma de la Fiesta",
+      "mestre": "Maestro de Verdelume",
+      "construtor": "Manos a la Obra"
+    },
+    "frames": {
+      "simples": {
+        "name": "Clara"
+      },
+      "dourada": {
+        "name": "Dorada"
+      },
+      "folhas": {
+        "name": "Follaje"
+      },
+      "geloBrasa": {
+        "name": "Hielo y brasa"
+      },
+      "estrelas": {
+        "name": "Estrellada"
+      },
+      "festa": {
+        "name": "Fiesta"
+      }
+    },
+    "cosmeticPalettes": {
+      "aurora": {
+        "name": "Aurora"
+      },
+      "abismo": {
+        "name": "Abismo"
+      },
+      "ouro": {
+        "name": "Oro viejo"
+      },
+      "prisma": {
+        "name": "Prisma"
+      },
+      "festa": {
+        "name": "Fiesta"
+      }
+    },
+    "rewardLabel": {
+      "titulo": "Título: {valor}",
+      "moldura": "Marco: {valor}",
+      "cores": "Colores: {valor}",
+      "rugir": "Rugir",
+      "girar": "Girar",
+      "emote": "Gesto: {valor}"
+    }
+  },
+  "decoracao": {
+    "pecas": {
+      "camaPalha": {
+        "nome": "Cama de paja"
+      },
+      "camaPeles": {
+        "nome": "Cama de pieles"
+      },
+      "tapeteFibra": {
+        "nome": "Alfombra de fibra"
+      },
+      "tapeteCouro": {
+        "nome": "Alfombra de cuero"
+      },
+      "bauMadeira": {
+        "nome": "Baúl de madera"
+      },
+      "mesaPedra": {
+        "nome": "Mesa de piedra"
+      },
+      "banquinho": {
+        "nome": "Banquito"
+      },
+      "fogareiro": {
+        "nome": "Brasero"
+      },
+      "lanternaAmbar": {
+        "nome": "Farol de ámbar"
+      },
+      "cristalLuz": {
+        "nome": "Cristal de luz"
+      },
+      "vasoErvas": {
+        "nome": "Maceta de hierbas"
+      },
+      "estanteRaiz": {
+        "nome": "Estante de raíz"
+      },
+      "cortinaJuncos": {
+        "nome": "Cortina de juncos"
+      },
+      "cataVento": {
+        "nome": "Molinillo de viento"
+      },
+      "pedraEstelar": {
+        "nome": "Piedra estelar"
+      },
+      "ninhoVazio": {
+        "nome": "Nido vacío"
+      },
+      "trofeuVale": {
+        "nome": "Trofeo del Guardián del Valle"
+      },
+      "trofeuGelo": {
+        "nome": "Trofeo del Guardián del Hielo"
+      },
+      "trofeuBrasa": {
+        "nome": "Trofeo del Guardián de la Brasa"
+      },
+      "trofeuVazio": {
+        "nome": "Trofeo del Vacío"
+      },
+      "estatuaMusgo": {
+        "nome": "Estatua de musgo"
+      },
+      "globoEstelar": {
+        "nome": "Globo estelar"
+      },
+      "espelhoAreia": {
+        "nome": "Espejo de arena vítrea"
+      },
+      "mapaParede": {
+        "nome": "Mapa de pared"
+      }
+    }
+  },
+  "gear": {
+    "slotLabel": {
+      "cabeca": "Cabeza",
+      "arma1": "Arma 1",
+      "arma2": "Arma 2",
+      "tronco": "Torso",
+      "pernas": "Piernas",
+      "pes": "Pies"
+    },
+    "rarities": {
+      "comum": {
+        "name": "Común"
+      },
+      "incomum": {
+        "name": "Poco común"
+      },
+      "raro": {
+        "name": "Raro"
+      },
+      "epico": {
+        "name": "Épico"
+      },
+      "lendario": {
+        "name": "Legendario"
+      }
+    },
+    "gearBases": {
+      "elmoCouro": {
+        "name": "Yelmo de cuero"
+      },
+      "tiaraCristal": {
+        "name": "Tiara de cristal"
+      },
+      "chifreiraEscama": {
+        "name": "Cubrecuernos de escama"
+      },
+      "garraPedra": {
+        "name": "Garra de piedra"
+      },
+      "cajadoRaiz": {
+        "name": "Báculo de raíz"
+      },
+      "escudoCouro": {
+        "name": "Escudo de cuero"
+      },
+      "laminaGelo": {
+        "name": "Hoja de hielo"
+      },
+      "cetroAmbar": {
+        "name": "Cetro de ámbar"
+      },
+      "coleteFibra": {
+        "name": "Chaleco de fibra"
+      },
+      "couracaCouro": {
+        "name": "Coraza de cuero"
+      },
+      "mantoNeve": {
+        "name": "Manto de nieve"
+      },
+      "peitoralEscama": {
+        "name": "Peto de escamas"
+      },
+      "grevasCouro": {
+        "name": "Grebas de cuero"
+      },
+      "faixasVento": {
+        "name": "Vendas del viento"
+      },
+      "grevasPedra": {
+        "name": "Grebas de piedrahierro"
+      },
+      "botasCouro": {
+        "name": "Botas de cuero"
+      },
+      "sandaliasAreia": {
+        "name": "Sandalias de arena"
+      },
+      "botasCristal": {
+        "name": "Botas de cristal"
+      }
+    },
+    "elName": {
+      "fogo": "Fuego",
+      "agua": "Agua",
+      "vento": "Viento",
+      "terra": "Tierra",
+      "luz": "Luz",
+      "sombra": "Sombra"
+    },
+    "affixes": {
+      "forca": {
+        "word": "Brutal"
+      },
+      "velocidade": {
+        "word": "Veloz"
+      },
+      "defesa": {
+        "word": "Firme"
+      },
+      "mente": {
+        "word": "Sagaz"
+      },
+      "vida": {
+        "word": "Vital"
+      },
+      "critico": {
+        "word": "Letal"
+      },
+      "vampiro": {
+        "word": "Voraz"
+      },
+      "elemental": {
+        "word": "Elemental"
+      },
+      "abrigo": {
+        "word": "de abrigo"
+      },
+      "frescor": {
+        "word": "Estival"
+      },
+      "energia": {
+        "word": "Incansable"
+      },
+      "reflexo": {
+        "word": "Ágil"
+      }
+    },
+    "geral": {
+      "forca": "+{v} de Fuerza",
+      "velocidade": "+{v} de Velocidad",
+      "defesa": "+{v} de Defensa",
+      "mente": "+{v} de Mente",
+      "vida_maxima": "+{pct} de vida máxima",
+      "chance_critico": "+{pct} de probabilidad de crítico",
+      "dano_vira_vida": "{pct} del daño se vuelve vida",
+      "dano": "+{pct} de daño de {valor}",
+      "aguenta_mais_frio": "aguanta {v}° más de frío",
+      "aguenta_mais_calor": "aguanta {v}° más de calor",
+      "regeneracao_energia": "+{pct} de regeneración de energía",
+      "recarga_esquiva": "−{pct} en la recarga de la esquiva"
+    },
+    "runewords": {
+      "fornalha": {
+        "name": "Horno",
+        "description": "+20% de daño de Fuego y +8% de daño cuerpo a cuerpo."
+      },
+      "mareMansa": {
+        "name": "Marea Mansa",
+        "description": "+25% de daño de Agua y +20% de regeneración de energía."
+      },
+      "rajada": {
+        "name": "Ráfaga",
+        "description": "+10% de velocidad y +6% de crítico."
+      },
+      "muralha": {
+        "name": "Muralla",
+        "description": "+20% de defensa y +10% de vida máxima."
+      },
+      "brasaViva": {
+        "name": "Brasa Viva",
+        "description": "+8% de crítico y el 3% del daño se vuelve vida."
+      },
+      "clarividencia": {
+        "name": "Clarividencia",
+        "description": "+15% de daño mágico y +3 de Mente."
+      }
+    }
+  },
+  "items": {
+    "tierName": {
+      "2": " II",
+      "3": " III"
+    },
+    "buffLabel": {
+      "aquecido": "Calentito",
+      "refrescado": "Refrescado",
+      "fartura": "Bien comido",
+      "agasalhado": "Abrigado",
+      "folego": "Aliento",
+      "regenerando": "Regenerando",
+      "fresco": "Fresquito",
+      "furia": "Furia",
+      "brasaInterna": "Brasa interna",
+      "orvalho": "Rocío",
+      "coruja": "Ojos de búho",
+      "casca": "Coraza",
+      "pluma": "Pluma",
+      "mente": "Mente clara"
+    },
+    "statShort": {
+      "forca": "Fuerza",
+      "velocidade": "Velocidad",
+      "defesa": "Defensa",
+      "mente": "Mente"
+    },
+    "elementShort": {
+      "fogo": "Fuego",
+      "agua": "Agua",
+      "vento": "Viento",
+      "terra": "Tierra",
+      "luz": "Luz",
+      "sombra": "Sombra"
+    },
+    "runeText": {
+      "de": "+{v} de {valor}",
+      "afinidade": "+{v} de afinidad con {valor}",
+      "aguenta_mais_frio": "aguanta {cold}° más de frío",
+      "aguenta_mais_calor": "aguanta {heat}° más de calor"
+    },
+    "frutaDoce": {
+      "name": "Frutadulce",
+      "description": "Crece en los arbustos del campo. Calma un poco el hambre."
+    },
+    "raizAssada": {
+      "name": "Raíz asada",
+      "description": "Sencilla y llena bastante."
+    },
+    "carneTostada": {
+      "name": "Carne tostada",
+      "description": "Llena la barriga y recupera un poco de vida."
+    },
+    "cantil": {
+      "name": "Cantimplora",
+      "description": "Agua fresca para el viaje."
+    },
+    "sucoGelado": {
+      "name": "Jugo helado",
+      "description": "Quita la sed y protege del calor durante 2 minutos."
+    },
+    "chaQuente": {
+      "name": "Té caliente",
+      "description": "Calienta por dentro y protege del frío durante 2 minutos."
+    },
+    "erva": {
+      "name": "Hierba curativa",
+      "description": "Cierra heridas. Recupera 30 de vida."
+    },
+    "fibra": {
+      "name": "Fibra vegetal",
+      "description": "Material común del campo."
+    },
+    "couro": {
+      "name": "Cuero ligero",
+      "description": "Resistente y fácil de vender."
+    },
+    "cristalGelo": {
+      "name": "Cristal de hielo",
+      "description": "Nunca se derrite. El mercader paga bien por él."
+    },
+    "escama": {
+      "name": "Escama caliente",
+      "description": "Todavía tibia al tacto."
+    },
+    "areiaVitrea": {
+      "name": "Arena vítrea",
+      "description": "Brilla como vidrio bajo el sol."
+    },
+    "pedraFerro": {
+      "name": "Piedrahierro",
+      "description": "Pesada y firme. Sale de las vetas de piedra del campo."
+    },
+    "ambar": {
+      "name": "Ámbar de brasa",
+      "description": "Guarda el calor de las dunas. Sale de las vetas del sur."
+    },
+    "peixe": {
+      "name": "Pescado",
+      "description": "Crudo no es gran cosa. A la brasa, es otra historia."
+    },
+    "mel": {
+      "name": "Miel",
+      "description": "De las colmenas del Valle. Dulce y pegajosa."
+    },
+    "cogumeloLume": {
+      "name": "Hongoluz",
+      "description": "Brilla débilmente en la oscuridad. A los Rasteiros les encanta."
+    },
+    "espetoFruta": {
+      "name": "Brocheta de fruta",
+      "description": "El hambre baja un 40% más lento durante 5 minutos."
+    },
+    "ensopado": {
+      "name": "Guiso caliente",
+      "description": "Llena y aguantas 20° más de frío durante 6 minutos."
+    },
+    "peixeBrasa": {
+      "name": "Pescado a la brasa",
+      "description": "Nadas un 60% más rápido durante 5 minutos."
+    },
+    "tortaMel": {
+      "name": "Tarta de miel",
+      "description": "Recupera vida poco a poco durante 3 minutos."
+    },
+    "saladaGelada": {
+      "name": "Ensalada helada",
+      "description": "Quita la sed y aguantas 18° más de calor durante 6 minutos."
+    },
+    "carnePimenta": {
+      "name": "Carne picante",
+      "description": "Golpes un 15% más fuertes durante 4 minutos."
+    },
+    "pocaoBrasa": {
+      "name": "Poción de brasa interna",
+      "description": "Aguantas 30° más de frío durante 8 minutos."
+    },
+    "pocaoOrvalho": {
+      "name": "Poción de rocío",
+      "description": "Aguantas 30° más de calor durante 8 minutos."
+    },
+    "pocaoFolego": {
+      "name": "Poción de aliento",
+      "description": "Nadas un 60% más rápido durante 8 minutos."
+    },
+    "pocaoCoruja": {
+      "name": "Poción ojos de búho",
+      "description": "Ves en la oscuridad durante 7 minutos."
+    },
+    "pocaoCasca": {
+      "name": "Poción coraza",
+      "description": "Un 20% más de defensa durante 4 minutos."
+    },
+    "pocaoPluma": {
+      "name": "Poción pluma",
+      "description": "Saltas un 40% más alto y caes despacio durante 4 minutos."
+    },
+    "tonicoMente": {
+      "name": "Tónico mental",
+      "description": "La energía vuelve un 50% más rápido durante 4 minutos."
+    },
+    "musgoBrejo": {
+      "name": "Musgo de la Ciénaga",
+      "description": "Fibroso y húmedo. Sale de las vetas de la Ciénaga de las Brumas."
+    },
+    "pedraVento": {
+      "name": "Piedraviento",
+      "description": "Ligera y agujereada por el viento. Sale de las vetas de la Meseta de los Vientos."
+    },
+    "minerioEstelar": {
+      "name": "Mineral estelar",
+      "description": "Cayó del cielo en una lluvia de meteoros. Raro y brillante."
+    },
+    "runaBrasa": {
+      "name": "Runa de Brasa",
+      "description": "Aguantas más frío y fortalece el Fuego."
+    },
+    "runaMare": {
+      "name": "Runa de Marea",
+      "description": "Aguantas más calor y fortalece el Agua."
+    },
+    "runaForca": {
+      "name": "Runa de la Fuerza",
+      "description": "+3 de Fuerza."
+    },
+    "runaVento": {
+      "name": "Runa del Viento",
+      "description": "+3 de Velocidad."
+    },
+    "runaMente": {
+      "name": "Runa de la Mente",
+      "description": "+3 de Mente."
+    },
+    "runaCasca": {
+      "name": "Runa de la Coraza",
+      "description": "+3 de Defensa."
+    },
+    "runeFamily": {
+      "tres_iguais": "{efeito} Tres iguales forman la siguiente."
+    }
+  },
+  "receitas": {
+    "espetoFruta": {
+      "nome": "Brocheta de fruta",
+      "nota": "Fruta en un palito, tostadita. Aguanta el hambre en el camino."
+    },
+    "ensopado": {
+      "nome": "Guiso caliente",
+      "nota": "Receta de Villa Escarcha: el secreto es el té en el caldo."
+    },
+    "peixeBrasa": {
+      "nome": "Pescado a la brasa",
+      "nota": "Quien come pescado nada como un pez. Al menos por un rato.",
+      "ondeAprende": "Afinidad con Bruma (3 corazones)."
+    },
+    "tortaMel": {
+      "nome": "Tarta de miel",
+      "nota": "La Tía Colmeia jura que cura hasta la tristeza.",
+      "ondeAprende": "Campaña (Acto 4) o afinidad con la Tía Colmeia (3 corazones)."
+    },
+    "saladaGelada": {
+      "nome": "Ensalada helada",
+      "nota": "Fruta picada sobre un trozo de hielo que nunca se derrite."
+    },
+    "carnePimenta": {
+      "nome": "Carne picante",
+      "nota": "La escama caliente le da el picor. Dan ganas de pelear.",
+      "ondeAprende": "Misión \"Cocina de campaña\", de Fivela."
+    },
+    "pocaoBrasa": {
+      "nome": "Poción de brasa interna",
+      "nota": "Un sorbo y el frío es solo un recuerdo."
+    },
+    "pocaoOrvalho": {
+      "nome": "Poción de rocío",
+      "nota": "Deja la piel húmeda como una mañana en el campo, incluso en el desierto.",
+      "ondeAprende": "Afinidad con Zaira (3 corazones)."
+    },
+    "pocaoFolego": {
+      "nome": "Poción de aliento",
+      "nota": "Burbujea sola. Huele a lago.",
+      "ondeAprende": "Diario de leyendas: página del Geadinho."
+    },
+    "pocaoCoruja": {
+      "nome": "Poción ojos de búho",
+      "nota": "El mundo se vuelve azulado y nítido, incluso sin luna.",
+      "ondeAprende": "Diario de leyendas: página del Rasteiro."
+    },
+    "pocaoCasca": {
+      "nome": "Poción coraza",
+      "nota": "Sabe a piedra. Esa es la idea.",
+      "ondeAprende": "Afinidad con Don Malho (3 corazones)."
+    },
+    "pocaoPluma": {
+      "nome": "Poción pluma",
+      "nota": "Ligera como una semilla de diente de león.",
+      "ondeAprende": "Afinidad con Duna (3 corazones)."
+    },
+    "tonicoMente": {
+      "nome": "Tónico mental",
+      "nota": "La Abuela Lã se toma uno cada mañana. Dice que es para acordarse de los puntos del tejido.",
+      "ondeAprende": "Afinidad con la Abuela Lã (3 corazones)."
+    },
+    "estacaoLabel": {
+      "fogueira": "Fogata",
+      "caldeirao": "Caldero"
+    }
+  }
+}

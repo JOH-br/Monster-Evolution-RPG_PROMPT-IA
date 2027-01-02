@@ -1,0 +1,807 @@
+{
+  "afinidade": {
+    "marcos": {
+      "receita_nova": "Receta nueva: {nome}"
+    },
+    "darPresente": {
+      "ja_ganhou_presente_hoje": "{nome} ya recibió un regalo hoy.",
+      "voce_nao_tem": "No tienes {nome}.",
+      "runas_sao_preciosas_demais": "Las runas son demasiado valiosas para regalarlas."
+    }
+  },
+  "aparencia": {
+    "escolherPadrao": {
+      "padrao_ainda_nao_liberado": "Patrón aún no desbloqueado."
+    },
+    "vestir": {
+      "ganhe_conquista_usar": "Consigue el logro para usarlo."
+    }
+  },
+  "body": {
+    "paletteLabel": {
+      "0": "Natural",
+      "1": "Variante",
+      "2": "Rara"
+    }
+  },
+  "companheiro": {
+    "necessidadeLabel": {
+      "ferido": "Herido",
+      "faminto": "Con hambre",
+      "sedento": "Con sed"
+    },
+    "ajudarSelvagem": {
+      "precisa": "Necesita {nome}.",
+      "ficou_grato_fale_ele": "¡{nome} quedó agradecido! Habla con él para andar juntos."
+    },
+    "convidarCompanheiro": {
+      "esse_selvagem_nao_esta": "Ese salvaje no está cerca.",
+      "ja_anda_voce_confirme": "{nome} ya anda contigo. Confirma para cambiar.",
+      "agora_anda_voce": "{nome} ahora anda contigo."
+    }
+  },
+  "culinaria": {
+    "cozinhar": {
+      "voce_ainda_nao_sabe": "Aún no sabes esta receta.",
+      "isso_faz_numa_fogueira": "Esto se hace en una fogata.",
+      "isso_faz_caldeirao": "Esto se hace en el caldero.",
+      "faltam": "Faltan {valor}× {nome}.",
+      "bolsa_esta_cheia": "La bolsa está llena.",
+      "pronto": "¡{nome} listo!"
+    }
+  },
+  "evolution": {
+    "evolutionPlan": {
+      "passou_muito_tempo_fome": "Pasó mucho tiempo con hambre, sed, frío o calor.",
+      "desmaiou_vezes": "Se desmayó {faints} veces.",
+      "afinidade_ficou_mais_forte": "La afinidad con {nome} superó a la de su propio linaje.",
+      "mudou_linhagem": "Cambió al linaje {nome}.",
+      "afinidade_muito_alta": "Afinidad muy alta con {nome}.",
+      "seguiu_caminho_natural_linhagem": "Siguió el camino natural del linaje {nome}.",
+      "destaque": "{valor} como punto fuerte.",
+      "foi_muito_bem_cuidado": "Fue muy bien cuidado.",
+      "nunca_desmaiou": "Nunca se desmayó.",
+      "quase_nunca_desmaiou": "Casi nunca se desmayó.",
+      "viveu_vida_dura_fome": "Vivió una vida dura, con hambre, sed o mal clima."
+    },
+    "affinityWord": {
+      "media": "media",
+      "quase_nada": "casi nada"
+    },
+    "formHint": {
+      "surge_quem_segue_caminho": "Surge en quien sigue el camino natural de su linaje.",
+      "dizem_nasce_quando_afinidade": "Dicen que nace cuando la afinidad con {el} arde fuerte por dentro.",
+      "aparece_quem_passou_fome": "Aparece en quien pasó demasiada hambre, frío y tropiezos.",
+      "so_quem_foi_muito": "Solo quien fue muy bien cuidado toda la vida llega aquí.",
+      "vida_dura_deixa_marcas": "La vida dura deja marcas. A veces, también deja fuerza.",
+      "nasce_nucleos": "Nace de uno de los núcleos."
+    },
+    "formLabel": {
+      "A": "Natural",
+      "B": "Elemental",
+      "S": "Sombrío",
+      "nobre": "Noble",
+      "bravio": "Bravío"
+    }
+  },
+  "fimDeJogo": {
+    "resgatarMarco": {
+      "nada_resgatar_agora": "No hay nada que reclamar por ahora.",
+      "recompensa": "Recompensa: {lista}."
+    }
+  },
+  "flight": {
+    "bloqueioDoVoo": {
+      "caido_nao_voa": "No puedes volar en el suelo.",
+      "sem_voo_luta_chefe": "No se vuela en peleas de jefe.",
+      "sem_voo_fenda": "No se vuela en la Grieta.",
+      "sem_voo_ringue_duelo": "No se vuela en el ring de duelo.",
+      "sem_voo_dentro_agua": "No se vuela bajo el agua."
+    },
+    "podeVoarAgora": {
+      "este_corpo_pesado_demais": "Este cuerpo es demasiado pesado para volar.",
+      "desbloqueie_ramo_voo_voar": "Desbloquea la rama Vuelo para volar."
+    }
+  },
+  "gear": {
+    "equipGear": {
+      "peca_nao_encontrada": "Pieza no encontrada.",
+      "essa_peca_nao_vai": "Esa pieza no va en ese lugar."
+    },
+    "unequipGear": {
+      "espaco_vazio": "Espacio vacío.",
+      "mochila_equipamentos_esta_cheia": "La mochila de equipo está llena."
+    },
+    "craftBlock": {
+      "molde_desconhecido": "Molde desconocido.",
+      "precisa_nivel": "Requiere nivel {level}.",
+      "mochila_equipamentos_esta_cheia": "La mochila de equipo está llena.",
+      "falta": "Falta {lista}.",
+      "faltam_brilhos": "Te faltan {valor} Brillos."
+    },
+    "craft": {
+      "refinada": ", refinada con {nome}",
+      "forjou": "Forjaste: {gearName} ({nome}{refined})."
+    },
+    "salvage": {
+      "so_desmontar_pecas_guardadas": "Solo puedes desmontar piezas guardadas.",
+      "bolsa_esta_cheia": "La bolsa está llena.",
+      "desmontou": "Desmontaste {gearName}: {lista}."
+    },
+    "socketRune": {
+      "peca_nao_encontrada": "Pieza no encontrada.",
+      "essa_peca_nao_tem": "Esa pieza no tiene esa ranura.",
+      "encaixe_ja_tem_runa": "La ranura ya tiene una runa. Quítala antes.",
+      "voce_nao_tem_essa": "No tienes esa runa.",
+      "encaixada_palavra_runica": "{nome} engarzada. ¡Palabra rúnica: {nome2}!"
+    },
+    "unsocketRune": {
+      "encaixe_vazio": "Ranura vacía.",
+      "tirar_runa_custa_brilhos": "Quitar la runa cuesta {cost} Brillos.",
+      "bolsa_esta_cheia": "La bolsa está llena.",
+      "brilhos": " (−{cost} Brillos)",
+      "voltou_bolsa": "{nome} volvió a la bolsa{valor}."
+    },
+    "fuseRunes": {
+      "isso_nao_runa": "Eso no es una runa.",
+      "essa_runa_ja_esta": "Esa runa ya está al nivel máximo.",
+      "precisa_3": "Necesitas 3× {nome}.",
+      "fundir_custa_brilhos": "Fundir cuesta {cost} Brillos.",
+      "3_viraram": "3× {nome} se convirtieron en {nome2}."
+    }
+  },
+  "historia": {
+    "condicoes": {
+      "fragmentosMuitos": {
+        "texto": "Necesita al menos 2 fragmentos del Círculo."
+      },
+      "fragmentosPoucos": {
+        "texto": "Solo si las aldeas guardaron al menos 2 fragmentos."
+      },
+      "ecoPoupadoSempre": {
+        "texto": "Solo si el Eco fue perdonado las dos veces."
+      }
+    },
+    "opcoesDisponiveis": {
+      "fechada": "Cerrada."
+    }
+  },
+  "inventory": {
+    "equipRune": {
+      "isso_nao_runa": "Eso no es una runa.",
+      "essa_runa_ja_esta": "Esa runa ya está equipada.",
+      "bolsa_esta_cheia": "La bolsa está llena."
+    },
+    "unequipRune": {
+      "espaco_vazio": "Espacio vacío.",
+      "bolsa_esta_cheia": "La bolsa está llena."
+    }
+  },
+  "masmorra": {
+    "usar": {
+      "alavanca_ligada": "palanca activada",
+      "alavanca_desligada": "palanca desactivada",
+      "carga": "carga de {carga}",
+      "precisa_fogo": "necesita fuego",
+      "gelo_derretido": "hielo derretido",
+      "cipo_queimado": "enredadera quemada",
+      "precisa_terra": "necesita tierra",
+      "ponte_pedra": "puente de piedra",
+      "precisa_vento": "necesita viento",
+      "turbina_girando": "turbina girando",
+      "precisa_luz": "necesita luz",
+      "cristal_aceso": "cristal encendido",
+      "bau_aberto": "cofre abierto"
+    }
+  },
+  "merge": {
+    "stageTitle": {
+      "4": "Despierto",
+      "5": "Ancestral"
+    },
+    "partWeights": {
+      "afinidade": "Afinidad con {nome}.",
+      "essencia_guardada": "Esencia de {nome} guardada.",
+      "combina_destaque": "Combina con {valor} como punto fuerte.",
+      "cresce_quem_bem_cuidado": "Crece en quien está bien cuidado.",
+      "vida_dura_deixou_essa": "La vida dura dejó esta marca.",
+      "tipico_linhagem": "Típico del linaje {nome}.",
+      "mutacao_ao_acaso": "Una mutación al azar."
+    },
+    "toOffer": {
+      "infundida": "Infundida con {nome}.",
+      "tingida_por": "Teñida por {nome}."
+    }
+  },
+  "mundo": {
+    "catalogoParaTela": {
+      "venca_chefe": "Vence al jefe.",
+      "conclua_masmorra": "Completa la mazmorra.",
+      "pegue_ovo_ninho": "Toma un huevo de un nido.",
+      "faltam_materiais": "Faltan materiales."
+    }
+  },
+  "placar": {
+    "NOME_MODO": {
+      "corrida_chefes": "Carrera de jefes",
+      "fenda_sem_fim": "Grieta sin fin",
+      "fenda": "Grieta",
+      "desafio_semana": "Desafío semanal"
+    }
+  },
+  "quests": {
+    "addRep": {
+      "te_considera_amigo_novo": "{nome} te considera Amigo: nuevo molde aprendido.",
+      "te_chama_heroi_1": "{nome} te llama Héroe: +1 punto de habilidad."
+    },
+    "dailyQuest": {
+      "pedido_quadro_avisos_clareira": "Encargo del tablón de anuncios del Claro.",
+      "pedido_cumprido_quadro_agradece": "Encargo cumplido. El tablón te lo agradece.",
+      "caca": "Caza: {nome}",
+      "derrote_s": {
+        "one": "Derrota {n} {nome}.",
+        "other": "Derrota {n}× {nome}."
+      },
+      "minerio_forja": "Mineral para la forja",
+      "minere_3_veios": "Mina 3 vetas.",
+      "entrega": "Entrega: {nome}",
+      "deixe_5_quadro": "Deja 5× {nome} en el tablón.",
+      "treino": "Entrenamiento: {nome}",
+      "ganhe_medalha": "Gana una medalla en {nome}."
+    },
+    "villageDaily": {
+      "pedido_quadro": "Encargo del tablón de {name}.",
+      "pedido_cumprido_agradece": "Encargo cumplido. {name} te lo agradece.",
+      "ronda": "Ronda: {nome}",
+      "espante_s_perto": {
+        "one": "Ahuyenta {n} {nome} cerca de {name}.",
+        "other": "Ahuyenta {n}× {nome} cerca de {name}."
+      },
+      "encomenda": "Pedido: {nome}",
+      "deixe_quadro": "Deja {n}× {nome} en el tablón de {name}."
+    },
+    "questBlock": {
+      "ja_aceita": "Ya aceptada.",
+      "ainda_nao": "Todavía no.",
+      "depende_outra_escolha": "Depende de otra elección.",
+      "partir_nivel": "A partir del nivel {minLevel}.",
+      "precisa_mais_reputacao": "Necesitas más reputación en {nome}.",
+      "lugar_ainda_nao_descoberto": "Lugar aún no descubierto.",
+      "coracoes_afinidade": "Con {minAfinidade} corazones de afinidad."
+    },
+    "progressText": {
+      "pronto_volte": "Listo: regresa con {giverName}.",
+      "nivel": "Nivel {level}/{level2}",
+      "leve_ele_segue_voce": "Lleva a {who} (te sigue).",
+      "h_h": "{oLabel}, de {de} h a {ate} h.",
+      "vencida": {
+        "one": " ({n} superada)",
+        "other": " ({n} superadas)"
+      },
+      "defenda_onda": "Defiende {nome}: oleada {n} de {waves}{valor}.",
+      "obra": "Obra"
+    },
+    "giverName": {
+      "quadro_avisos": "el tablón de anuncios",
+      "quadro": "el tablón de {nome}"
+    },
+    "acceptQuest": {
+      "missao_desconhecida": "Misión desconocida.",
+      "missao_aceita": "Misión aceptada: {dTitle}."
+    },
+    "turnInQuest": {
+      "missao_desconhecida": "Misión desconocida.",
+      "entregue": "Entregada para {giverName}.",
+      "ainda_nao_esta_pronta": "Aún no está lista.",
+      "faltam": "Faltan {valor}× {nome}.",
+      "essa_escolha_nao_esta": "Esa elección no está disponible.",
+      "ponto_habilidade": {
+        "one": "+{n} punto de habilidad",
+        "other": "+{n} puntos de habilidad"
+      },
+      "novo_molde": "nuevo molde",
+      "afinidade": "+{n} de afinidad con {nome}",
+      "reputacao": "{valor}{n} de reputación en {nome}",
+      "obra": "Obra",
+      "pronto": "Se completó {valor} en {nome}",
+      "estilo": "{valor} al estilo {nome} en {nome2}"
+    },
+    "questTarget": {
+      "caca": "Caza",
+      "clareira": "Claro",
+      "campos_treino": "Campos de entrenamiento",
+      "forja": "Forja",
+      "veio": "Veta",
+      "obra": "Obra",
+      "caldeirao": "Caldero",
+      "fogueira": "Fogata",
+      "selvagem_precisando_ajuda": "Salvaje en apuros",
+      "diario_lore": "Diario de leyendas",
+      "companheiro": "Con el compañero",
+      "fenda": "La Grieta",
+      "lugar_ainda_nao_descoberto": "Lugar aún no descubierto"
+    }
+  },
+  "session": {
+    "useSlot": {
+      "espaco_vazio": "Espacio vacío.",
+      "nao_deu": "No se pudo.",
+      "serve_vender_ou_trocar": "{nome} sirve para vender o intercambiar."
+    },
+    "consume": {
+      "sem": "Sin {nome}.",
+      "nao_precisa_disso_agora": "{nome} no necesita eso ahora.",
+      "usou": "{nome} usó {nome2}."
+    },
+    "buy": {
+      "quantidade_invalida": "Cantidad no válida.",
+      "faltam_brilhos": "Te faltan {valor} Brillos.",
+      "bolsa_esta_cheia": "La bolsa está llena.",
+      "comprou_por_brilhos": "Compraste {qty}× {nome} por {cost} Brillos."
+    },
+    "sell": {
+      "voce_nao_tem": "No tienes {qty}× {nome}.",
+      "vendeu_por_brilhos": "Vendiste {qty}× {nome} por {gain} Brillos."
+    }
+  },
+  "skills": {
+    "nodeKindLabel": {
+      "ativa": "Activa",
+      "melhoria": "Mejora",
+      "passiva": "Pasiva",
+      "chave": "Clave"
+    },
+    "branchPassive": {
+      "mordida": {
+        "name": "Mandíbula de Hierro",
+        "description": "+10% de daño cuerpo a cuerpo."
+      },
+      "bicada": {
+        "name": "Ojo Certero",
+        "description": "+5% de probabilidad de crítico."
+      },
+      "cabecada": {
+        "name": "Cráneo Duro",
+        "description": "+10% de defensa."
+      },
+      "investida": {
+        "name": "Impulso",
+        "description": "+8% de velocidad."
+      },
+      "faisca": {
+        "name": "Mente Brillante",
+        "description": "+8% de daño mágico."
+      },
+      "garra": {
+        "name": "Garras Afiladas",
+        "description": "+10% de daño cuerpo a cuerpo."
+      },
+      "soco": {
+        "name": "Cuerpo Robusto",
+        "description": "+8% de vida máxima."
+      },
+      "chicote": {
+        "name": "Toque Persistente",
+        "description": "Efectos de estado un 15% más fuertes."
+      },
+      "voo": {
+        "name": "Ligereza",
+        "description": "La esquiva se recarga un 25% más rápido."
+      },
+      "espinho": {
+        "name": "Piel de Espinas",
+        "description": "+12% de defensa."
+      },
+      "escudo": {
+        "name": "Caparazón Firme",
+        "description": "+15% de defensa."
+      },
+      "aura": {
+        "name": "Llama Interior",
+        "description": "+30% de regeneración de energía."
+      },
+      "rabada": {
+        "name": "Cola Pesada",
+        "description": "+6% de vida y +5% de daño cuerpo a cuerpo."
+      },
+      "veneno": {
+        "name": "Ponzoña",
+        "description": "Efectos de estado un 20% más fuertes."
+      }
+    },
+    "keystones": {
+      "0": {
+        "name": "Furia",
+        "description": "+25% de daño cuerpo a cuerpo.",
+        "drawback": "−15% de defensa."
+      },
+      "1": {
+        "name": "Vidrio Arcano",
+        "description": "+30% de daño mágico.",
+        "drawback": "−20% de vida máxima."
+      },
+      "2": {
+        "name": "Coraza Dura",
+        "description": "+30% de defensa.",
+        "drawback": "−15% de velocidad."
+      },
+      "3": {
+        "name": "Sanguijuela",
+        "description": "Cura el 8% del daño que causas.",
+        "drawback": "−40% de regeneración de energía."
+      }
+    },
+    "geral": {
+      "chaves": "Claves"
+    },
+    "skillTree": {
+      "dano_recarga_por_nivel": "+{valor}% de daño y −{valor2}% de recarga por nivel.",
+      "afinidade": "Afinidad con {label}",
+      "12_dano_habilidades": "+12% de daño con habilidades de {label}."
+    },
+    "learnBlock": {
+      "este_ramo_nao_existe": "Esta rama ya no existe en el cuerpo actual.",
+      "ja_conhece_vem_afinidade": "Ya la conoces: viene de la afinidad.",
+      "ja_esta_maximo": "Ya está al máximo.",
+      "sem_pontos_cada_nivel": "Sin puntos. Cada nivel da 1 punto.",
+      "aprenda_habilidade_ativa_ramo": "Aprende primero la habilidad activa de la rama.",
+      "gaste_pontos_arvore_antes": "Gasta {KEYSTONE_GATE} puntos en el árbol antes de una clave."
+    }
+  },
+  "status": {
+    "statusLabel": {
+      "queimando": "En llamas",
+      "encharcado": "Empapado",
+      "congelado": "Congelado",
+      "atordoado": "Aturdido",
+      "cego": "Cegado",
+      "envenenado": "Envenenado"
+    },
+    "elementCombo": {
+      "vapor": "Vapor",
+      "congelou": "Congelación",
+      "estilhacar": "Añicos",
+      "redemoinho_fogo": "Remolino de Fuego",
+      "emboscada": "Emboscada",
+      "purificacao": "Purificación"
+    }
+  },
+  "survival": {
+    "conditionLabel": {
+      "faminto": "Con hambre",
+      "inanicao": "Inanición",
+      "sedento": "Con sed",
+      "desidratado": "Deshidratado",
+      "bebendo": "Bebiendo agua",
+      "frio": "Con frío",
+      "hipotermia": "Hipotermia",
+      "calor": "Con calor",
+      "hipertermia": "Sobrecalentado"
+    }
+  },
+  "tips": {
+    "mover": {
+      "title": "Moverse"
+    },
+    "geral": {
+      "ponha_polegar_esquerdo_qualquer": "Pon el pulgar izquierdo en cualquier parte de la pantalla para andar. {pular} salta y {correr} corre.",
+      "ande_frenteesquerdatrasdireita_corra_cor": "Anda con {frente}{esquerda}{tras}{direita}, corre con {correr} y salta con {pular}.",
+      "arraste_lado_direito_tela": "Arrastra el lado derecho de la pantalla para girar la cámara.",
+      "analogico_direito_gira_camera": "El stick derecho gira la cámara.",
+      "clique_tela_mova_mouse": "Haz clic en la pantalla y mueve el ratón para girar la cámara; la rueda acerca y aleja.",
+      "perto_alguem_ou_algo": "Cerca de alguien o de algo útil, {interagir} habla, recolecta, entrena y mina.",
+      "ataque_atacar_use_ativas": "Ataca con {atacar} y usa las activas con {magia1}{magia2}. {travarAlvo} fija la cámara en el objetivo.",
+      "quando_selvagem_encolher_bote": "Cuando el salvaje se encoja para embestir, para con {aparar} justo al morder: el golpe vuelve contra él. O aléjate con {esquivar}.",
+      "quando_chao_ficar_marcado": "Cuando el suelo quede marcado o el salvaje prepare la embestida, esquiva con {esquivar}.",
+      "fome_esta_baixando_coma": "Te está dando hambre: come con {comer}. Los arbustos dan frutas para la bolsa ({bolsa}).",
+      "sede_esta_baixando_beba": "Te está dando sed: bebe con {beber}, o quédate dentro del agua.",
+      "anoiteceu_perto_fogueira_corpo": "Anocheció. Cerca de la fogata el cuerpo se calienta; {descansar} recupera vida y energía.",
+      "corpo_esta_esfriando_procure": "Te estás enfriando: busca sol, una fogata o piezas que abriguen. La temperatura aparece en el panel.",
+      "cada_nivel_pontos_arvore": "Cada nivel da puntos para el árbol de habilidades ({habilidades}).",
+      "mapa_abre_mapa_diario": "{mapa} abre el mapa; el diario ({diario}) guarda las misiones.",
+      "emote_abre_emotes_acene": "{emote} abre los emotes: saluda, baila, salta o échate una siesta."
+    },
+    "camera": {
+      "title": "Cámara"
+    },
+    "falar": {
+      "title": "Hablar"
+    },
+    "selvagem": {
+      "title": "Salvaje cerca"
+    },
+    "aparar": {
+      "title": "Parar"
+    },
+    "esquivar": {
+      "title": "Esquiva"
+    },
+    "fome": {
+      "title": "Hambre"
+    },
+    "sede": {
+      "title": "Sed"
+    },
+    "noite": {
+      "title": "Noche"
+    },
+    "frio": {
+      "title": "Frío"
+    },
+    "nivel": {
+      "title": "Nuevo nivel"
+    },
+    "mapa": {
+      "title": "Rumbo"
+    },
+    "emote": {
+      "title": "Emotes"
+    }
+  },
+  "training": {
+    "grounds": {
+      "forca": {
+        "name": "Cantera",
+        "trains": "Fuerza",
+        "howTo": "Rompe las rocas con ataques."
+      },
+      "defesa": {
+        "name": "Cascada",
+        "trains": "Defensa",
+        "howTo": "Quédate dentro del círculo mientras el agua empuja."
+      },
+      "agilidade": {
+        "name": "Aros",
+        "trains": "Velocidad",
+        "howTo": "Pasa por los aros antes de que desaparezcan."
+      },
+      "mente": {
+        "name": "Runas",
+        "trains": "Mente",
+        "howTo": "Repite la secuencia de runas (1 a 4)."
+      },
+      "magia": {
+        "name": "Blancos elementales",
+        "trains": "Mente y afinidad",
+        "howTo": "Acierta a los blancos con magias fuertes contra ellos."
+      },
+      "habilidade": {
+        "name": "Muñecos",
+        "trains": "Fuerza y Velocidad",
+        "howTo": "Haz la secuencia pedida cerca del muñeco."
+      }
+    },
+    "medalLabel": {
+      "0": "Sin medalla",
+      "1": "Bronce",
+      "2": "Plata",
+      "3": "Oro"
+    },
+    "comboLabel": {
+      "atacar": "Ataque",
+      "ativa": "Habilidad",
+      "esquivar": "Esquiva"
+    }
+  },
+  "worldtime": {
+    "weather": {
+      "limpo": {
+        "name": "Cielo despejado"
+      },
+      "nublado": {
+        "name": "Nublado"
+      },
+      "chuva": {
+        "name": "Lluvia"
+      },
+      "neve": {
+        "name": "Ventisca"
+      },
+      "areia": {
+        "name": "Tormenta de arena"
+      }
+    }
+  },
+  "quality": {
+    "qualityLabel": {
+      "baixa": "Baja",
+      "media": "Media",
+      "alta": "Alta"
+    }
+  },
+  "settings": {
+    "difficultyLabel": {
+      "facil": "Fácil",
+      "normal": "Normal",
+      "dificil": "Difícil"
+    },
+    "hudModeLabel": {
+      "completo": "Completo",
+      "compacto": "Compacto",
+      "minimo": "Mínimo"
+    },
+    "saidaDeSomLabel": {
+      "auto": "Automática",
+      "pc": "Auriculares y altavoces",
+      "celular": "Teléfono"
+    }
+  },
+  "bindings": {
+    "actionLabel": {
+      "frente": "Avanzar",
+      "tras": "Retroceder",
+      "esquerda": "Moverse a la izquierda",
+      "direita": "Moverse a la derecha",
+      "correr": "Correr",
+      "pular": "Saltar",
+      "voar": "Volar (mantén, en el aire)",
+      "atacar": "Golpe ligero (combo)",
+      "golpePesado": "Golpe fuerte",
+      "magia1": "Activa 1",
+      "magia2": "Activa 2",
+      "habilidade1": "Activa 3",
+      "habilidade2": "Activa 4",
+      "esquivar": "Esquivar",
+      "aparar": "Parar",
+      "travarAlvo": "Fijar objetivo",
+      "descansar": "Descansar",
+      "interagir": "Interactuar",
+      "comer": "Comer",
+      "beber": "Beber",
+      "bolsa": "Bolsa",
+      "equipamento": "Equipo",
+      "habilidades": "Árbol de habilidades",
+      "arvore": "Linaje",
+      "mapa": "Mapa",
+      "diario": "Diario de misiones",
+      "codex": "Bestiario y logros",
+      "receitas": "Libro de recetas",
+      "lore": "Diario de leyendas",
+      "companheiro": "Compañero",
+      "foto": "Modo foto",
+      "emote": "Emotes",
+      "sandbox": "Panel del sandbox",
+      "pausar": "Pausa"
+    },
+    "keyName": {
+      "num": "Num {slice}",
+      "espaco": "Espacio",
+      "shift_dir": "Mayús der.",
+      "ctrl": "Ctrl",
+      "ctrl_dir": "Ctrl der.",
+      "alt_gr": "Alt Gr",
+      "esc": "Esc"
+    },
+    "gamepadLabel": {
+      "8": "Select",
+      "9": "Start"
+    }
+  },
+  "prompts": {
+    "deviceLabel": {
+      "teclado": "Teclado y ratón",
+      "controle": "Mando",
+      "toque": "Táctil"
+    },
+    "padOther": {
+      "frente": "Stick izq.",
+      "tras": "Stick izq.",
+      "esquerda": "Stick izq.",
+      "direita": "Stick izq.",
+      "golpePesado": "Y (sin nada con qué interactuar)",
+      "aparar": "B quieto (sin dirección)",
+      "equipamento": "Start › Equipo",
+      "habilidades": "Start › Habilidades",
+      "arvore": "Start › Linaje",
+      "diario": "Start › Diario",
+      "codex": "Start › Diario",
+      "receitas": "Start › Recetas",
+      "lore": "Start › Lore",
+      "companheiro": "Start › Compañero",
+      "foto": "Start › Modo foto",
+      "emote": "Start › Emotes",
+      "sandbox": "Start › Sandbox"
+    },
+    "touchHow": {
+      "frente": "Pulgar izquierdo",
+      "tras": "Pulgar izquierdo",
+      "esquerda": "Pulgar izquierdo",
+      "direita": "Pulgar izquierdo",
+      "correr": "Botón Correr",
+      "pular": "Botón Saltar",
+      "voar": "Mantén Saltar en el aire",
+      "magia1": "Activa 1 (✦)",
+      "magia2": "Activa 2 (✦)",
+      "habilidade1": "Activa 3 (✦)",
+      "habilidade2": "Activa 4 (✦)",
+      "travarAlvo": "Toca al salvaje",
+      "interagir": "Botón de acción",
+      "comer": "🎒 › Comer",
+      "beber": "🎒 › Beber",
+      "equipamento": "⏸ › Equipo",
+      "habilidades": "⏸ › Habilidades",
+      "arvore": "⏸ › Linaje",
+      "mapa": "⏸ › Mapa",
+      "diario": "⏸ › Diario",
+      "codex": "⏸ › Diario",
+      "receitas": "⏸ › Recetas",
+      "lore": "⏸ › Lore",
+      "companheiro": "⏸ › Compañero",
+      "foto": "⏸ › Modo foto",
+      "sandbox": "⏸ › Sandbox"
+    },
+    "promptFor": {
+      "start": "Start"
+    },
+    "promptText": {
+      "botao": "botón {text}"
+    }
+  },
+  "touchControls": {
+    "fixo": {
+      "corrente": "Corriente",
+      "pular": "Saltar",
+      "correr": "Correr",
+      "interagir": "Interactuar"
+    },
+    "setVoo": {
+      "subir": "Subir",
+      "voar": "Volar",
+      "pular": "Saltar",
+      "subir_segure_solte_planar": "Subir (mantén; suelta para planear)",
+      "voar_segure": "Volar (mantén)"
+    }
+  },
+  "native": {
+    "saveNative": {
+      "salvo_galeria_imagens_monster": "Guardado en la galería, en Imágenes › Monster Evolution."
+    },
+    "shareImage": {
+      "monster_evolution": "Monster Evolution",
+      "nao_deu_compartilhar_aqui": "No se pudo compartir desde aquí."
+    }
+  },
+  "sculptCreature": {
+    "emotes": {
+      "acenar": {
+        "name": "Saludar"
+      },
+      "dancar": {
+        "name": "Bailar"
+      },
+      "pular": {
+        "name": "Saltar de alegría"
+      },
+      "dormir": {
+        "name": "Siesta"
+      },
+      "rugir": {
+        "name": "Rugir"
+      },
+      "girar": {
+        "name": "Girar"
+      }
+    }
+  },
+  "biomes": {
+    "gelido": {
+      "name": "Páramos Helados"
+    },
+    "verdejante": {
+      "name": "Campos de Verdelume"
+    },
+    "brasa": {
+      "name": "Dunas de Brasa"
+    }
+  },
+  "regioes": {
+    "biomas": {
+      "pantano": {
+        "name": "Ciénaga de las Brumas"
+      },
+      "planalto": {
+        "name": "Meseta de los Vientos"
+      }
+    }
+  }
+}

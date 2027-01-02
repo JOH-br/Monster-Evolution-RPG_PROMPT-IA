@@ -1,0 +1,903 @@
+{
+  "aldeias": {
+    "interactLabel": {
+      "falar": "Talk to {nome}",
+      "falar2": "Talk",
+      "usar_forja": "Use the forge",
+      "forja": "Forge",
+      "quadro_avisos": "Notice board",
+      "quadro": "Board",
+      "pedidos": "{nome}'s requests",
+      "pedidos2": "Requests",
+      "totem_viagem_rapida": "Totem: fast travel",
+      "viajar": "Travel",
+      "altar": "Altar: {nome}",
+      "altar2": "Altar",
+      "comecar_duelo": "Start duel",
+      "duelo": "Duel",
+      "fenda_desafios": "Rift {nextRiftTier} and challenges",
+      "fenda": "Rift",
+      "minerar": "Mine",
+      "parar_treino": "Stop training",
+      "parar": "Stop",
+      "treino": "Training: {nome} ({trains})",
+      "treinar": "Train",
+      "colher_frutas": "Pick fruit",
+      "colher": "Pick"
+    },
+    "interact": {
+      "treino_cancelado": "Training canceled.",
+      "vez_hoje_neste_treino": "Time #{valor} today at this training spot: smaller gains. Back to normal tomorrow.",
+      "fruta_doce": "+{got} Sweetfruit",
+      "bolsa_esta_cheia": "Your bag is full.",
+      "totem_toque_num_totem": "{nome} Totem. Touch a lit totem to travel.",
+      "minerou": "You mined {lista}."
+    },
+    "talkToChief": {
+      "ola": "Hello.",
+      "tchau": "Bye"
+    },
+    "talkToVillager": {
+      "celeiro_novo_voce_fruta": "From the new barn, just for you: {got}× Sweetfruit. Come back tomorrow, there's more!",
+      "fruta_doce_cesta_celeiro": "+{got} Sweetfruit (barn basket)",
+      "ja_temos": " We've already got: {lista}.",
+      "tchau": "Bye"
+    },
+    "talkToSmith": {
+      "usar_forja": "Use the forge",
+      "alguma_dica": "Any tips?",
+      "tchau": "Bye"
+    },
+    "talkToGuide": {
+      "obrigado": "Thanks!",
+      "continuar": "Continue",
+      "recebeu_brilhos": "You got {items} and {brilhos} Glimmers.",
+      "velho_tomo_tem_missao": "Old Tomo has a quest for you: talk to him again.",
+      "mais_dica": "One more tip",
+      "tchau": "Bye"
+    },
+    "talkToMerchant": {
+      "ver_mercadorias": "Browse wares",
+      "tchau": "Bye"
+    },
+    "updateWave": {
+      "selvagens_vista_defenda_ondas": "⚔️ Wild monsters incoming! Defend {nome}: {waves} waves.",
+      "voce_saiu_defesa_ficou": "You left {nome}: the defense will have to wait. Come back to restart the wave.",
+      "esta_salvo_fale_quem": "🛡️ {nome} is safe! Talk to whoever asked for help.",
+      "onda_vencida_outra_vem": "Wave {n} of {total} cleared! Here comes another…"
+    },
+    "spawnWave": {
+      "onda": {
+        "one": "Wave {onda} of {total}: {n} {nome}!",
+        "other": "Wave {onda} of {total}: {n}× {nome}!"
+      }
+    }
+  },
+  "chefes": {
+    "bossBlock": {
+      "dorme_aqui_volte_nivel": "{nome} sleeps here. Come back at level {minLevel}.",
+      "fenda_esta_selada_siga": "The Rift is sealed. Follow the guide's campaign to open it."
+    },
+    "updateBoss": {
+      "voce_saiu_arena_volta": "You left the arena. {nome} goes back to sleep and recovers."
+    },
+    "startBoss": {
+      "revanche_nivel_mais_forte": "Rematch {valor}: {nome} at level {level}, stronger and faster.",
+      "co_op_tem_vida": "Co-op: {nome} has +{n}% health."
+    },
+    "bossStep": {
+      "enfurece_golpes_especiais_vem": "{nome} is enraged! Special attacks come faster.",
+      "fase": "{nome} — phase {valor}: {nome2}!",
+      "rugido": "ROAR!"
+    },
+    "summonMinions": {
+      "chamou_ajuda": "{nome} called for help!"
+    },
+    "onBossDefeated": {
+      "pontos_habilidade": "+{skillPoints} skill points",
+      "essencia": {
+        "one": "{n} {nome} essence",
+        "other": "{n} {nome} essences"
+      },
+      "mochila_acima_limite": " — bag over the limit",
+      "revanche": " (rematch {valor})",
+      "derrotado": "{who}☠ {nome} defeated{valor}: {lista}"
+    },
+    "offerMutation": {
+      "essencia_pulsa_altar_trocar": "{nome}'s essence pulses on the altar. Swap {nome2} ({valor}) for {nome3}? {description} This part never shows up in merges.",
+      "aceitar_mutacao": "Accept the mutation",
+      "depois_fica_altar": "Later (it stays at the altar)",
+      "mutacao_espera_altar_arena": "The mutation awaits at the arena altar."
+    },
+    "applyMutation": {
+      "ramo_fechou_ponto_s": {
+        "one": "Branch {lista} closed: {n} point back.",
+        "other": "Branches {lista} closed: {n} points back."
+      },
+      "mutacao": "Mutation: {nome}!"
+    },
+    "useAltar": {
+      "mutacao": "Mutation: {nome}",
+      "revanche_nv": "Rematch (Lv {bossLevel})",
+      "sair": "Leave",
+      "vitorias_revanche_nivel_mais": "{nome}, {toLowerCase}. Wins: {wins}. The rematch is at level {bossLevel}, with more health and faster attacks; it pays less, but it might drop another legendary piece."
+    },
+    "startRift": {
+      "regra_dia": " Today's rule: {nome}, {text}",
+      "fenda_ondas_s_nao": "Rift {tier}: {wavesLength} waves in {seconds} s. Don't stray from the portal.{rule}"
+    },
+    "nextRiftWave": {
+      "onda": "Wave {valor} of {wavesLength}!"
+    },
+    "updateRift": {
+      "fenda": "Rift {tier}",
+      "onda_restante_s_s": {
+        "one": "Wave {onda} of {total} · {n} left · {segundos} s",
+        "other": "Wave {onda} of {total} · {n} left · {segundos} s"
+      },
+      "tempo_acabou_fenda_fechou": "Time's up, and the Rift closed.",
+      "voce_afastou_fenda_fechou": "You strayed too far, and the Rift closed.",
+      "voce_caiu_fenda_fechou": "You fell, and the Rift closed."
+    },
+    "endRift": {
+      "fenda_vencida_xp_proxima": "Rift {tier} cleared! +{xp} XP, +{brilhos} ✦. Next up: Rift {valor}."
+    }
+  },
+  "combate": {
+    "thorns": {
+      "espinhos": "-{back} thorns"
+    },
+    "refreshSpells": {
+      "barra_agora": "On your bar now: {lista}."
+    },
+    "toggleRest": {
+      "parou_descansar": "You stopped resting.",
+      "nao_descansar_monstro_por": "You can't rest with a monster nearby.",
+      "descansando_cura_3x_mais": "Resting: healing 3x faster. Move to stop."
+    },
+    "trainStat": {
+      "treino": "Training: {valor} +{ups}"
+    },
+    "spellHit": {
+      "dupla": "Team {nome}!"
+    },
+    "bossAdapt": {
+      "acostumou_mesmo_golpe_troque": "{nome} got used to that move: switch skills!"
+    },
+    "cast": {
+      "slot_vazio_aprenda_habilidades": "Empty slot. Learn skills in {keyText}.",
+      "sem_energia_descanse_ou": "Not enough energy for {nome}. Rest ({keyText}) or wait.",
+      "nenhum_alvo_perto_morder": "Nothing close enough to bite.",
+      "por_s": "{nome} for {n} s."
+    },
+    "toggleLock": {
+      "nenhum_selvagem_por_perto": "No wild monster nearby to lock on to."
+    },
+    "onBite": {
+      "esquivou": "Dodged!",
+      "voou_alto": "Flew out of reach!"
+    },
+    "onDefeated": {
+      "bolsa_cheia": " (bag full)",
+      "nv_derrotado": "{who}{valor}{nome} Lv {level} defeated: {lista}{valor2}"
+    },
+    "eliteLoot": {
+      "essencia": "{nome} essence"
+    }
+  },
+  "combate2": {
+    "golpeAtivoC2": {
+      "contra_golpe": "Counter!"
+    },
+    "defenderC2": {
+      "aparou": "Parried!",
+      "guarda": "Guard",
+      "esquiva_perfeita": "Perfect dodge!"
+    },
+    "reacaoNoGolpeC2": {
+      "reacao_descoberta": "Reaction discovered: {nome}! {texto}"
+    },
+    "antesDoGolpeC2": {
+      "sumiu_nevoa": "Vanished into the mist",
+      "imune": "Immune",
+      "reacao_descoberta": "Reaction discovered: {nome}! {texto}",
+      "reflexo": "Mirror image!",
+      "guarda_quebrada": "Guard broken!",
+      "bloqueou": "Blocked"
+    },
+    "passoBandosC2": {
+      "cura": "✚ heal",
+      "cura_interrompida": "heal interrupted",
+      "ao_ataque": "♛ Charge!",
+      "fogem": "they flee!",
+      "devolvido": "Sent back!"
+    },
+    "bloqueioDoChefeNovo": {
+      "sem_jogo": "no game",
+      "dorme_aqui_volte_nivel": "{nome} sleeps here. Come back at level {minNivel}."
+    },
+    "acordarChefeNovo": {
+      "nv": "{nome}, {toLowerCase} (Lv {nivel}).",
+      "dica": "Tip: {valor}"
+    },
+    "eventosDoChefeNovo": {
+      "perdeu_postura_bata_agora": "{nome} is off balance: strike now!",
+      "fase": "{nome} — phase {valor}: {nome2}!",
+      "rugido": "ROAR!",
+      "sumiu_nevoa_bote_so": "{nome} vanished into the mist. Only a dodge can avoid the pounce!",
+      "revelada": "Revealed!",
+      "levantou_voo_esquive_mergulho": "{nome} took flight. Dodge the dive at just the right moment to pin it to the ground.",
+      "cravou_chao": "{nome} is pinned to the ground!",
+      "escudo_luz_so_reacao": "Light shield: only an elemental reaction can break it.",
+      "escudo_quebrou": "The shield broke!",
+      "reflexos_aparar_reacoes_quebram": "Mirror images! Parries and reactions break the copies.",
+      "guarda_quebrada": "Guard broken!"
+    },
+    "passoChefeNovo": {
+      "voce_saiu_arena_volta": "You left the arena. {nome} goes back to resting and recovers."
+    },
+    "impactoDoChefeNovo": {
+      "devolvido": "-{n} sent back"
+    },
+    "chefeNovoDerrotado": {
+      "pontos_habilidade": "+{skillPoints} skill points",
+      "essencia": {
+        "one": "{n} {nome} essence",
+        "other": "{n} {nome} essences"
+      },
+      "mochila_acima_limite": " — bag over the limit",
+      "novo": " (again)",
+      "vitoria_sobre": "{who}☠ Victory over {nome}{valor}: {lista}"
+    },
+    "encerrarChefeNovo": {
+      "dica": "Tip: {valor}"
+    }
+  },
+  "comum": {
+    "sandboxPoints": {
+      "clareira": {
+        "label": "The Glade (start)"
+      },
+      "campos": {
+        "label": "Verdelume Fields"
+      },
+      "gelido": {
+        "label": "Frozen Wilds"
+      },
+      "brasa": {
+        "label": "Ember Dunes"
+      }
+    },
+    "conditionToast": {
+      "faminto": {
+        "0": "You're hungry. Eat something from your bag ({comer})."
+      },
+      "inanicao": {
+        "0": "Starving! You're losing health."
+      },
+      "sedento": {
+        "0": "You're thirsty. Have a drink ({beber}) or wade into a lake."
+      },
+      "desidratado": {
+        "0": "Dehydrated! You're losing health. Find water."
+      },
+      "frio": {
+        "0": "You're cold. Regeneration slowed down."
+      },
+      "hipotermia": {
+        "0": "Hypothermia! Get out of the cold."
+      },
+      "calor": {
+        "0": "You're hot. You'll get thirsty faster."
+      },
+      "hipertermia": {
+        "0": "Overheated! Find water or a cool spot."
+      }
+    },
+    "boardSpeaker": {
+      "name": "Notice board",
+      "role": "Today's requests"
+    }
+  },
+  "conteudo": {
+    "montarConteudo": {
+      "previa_seu_monstro_ao": "The preview is your monster, right there beside you: every change shows up on it instantly. Save to keep it.",
+      "aparencia": "Appearance",
+      "companheiro": "Companion",
+      "receitas": "Recipes",
+      "moradores": "Villagers",
+      "diario_lore": "Lore Journal",
+      "desafios": "Challenges",
+      "placar": "Leaderboard",
+      "aventura": "Adventure"
+    },
+    "ajudarSelvagemAqui": {
+      "esse_selvagem_ja_foi": "That wild monster already left.",
+      "ficou_grato_agora_anda": "{nome} is grateful and now travels with you.",
+      "tela_companheiro": "{message} (Companion screen)"
+    },
+    "rotuloConteudo": {
+      "cozinhar": "{valor}: cook",
+      "cozinhar2": "Cook",
+      "ajudar": "Help ({toLowerCase}: {nome})",
+      "ajudar2": "Help",
+      "usar": "Use"
+    },
+    "avisarAfinidade": {
+      "amizade_subiu_5_coracoes": "♥ Your friendship with {nome} grew: {coracoes} of 5 hearts!",
+      "tem_historia_nova_contar": "{nome} has a new story to tell (Villagers)."
+    },
+    "opcoesDaConversa": {
+      "amizade": "Friendship ♥"
+    },
+    "opcoesDaEscolha": {
+      "essa_escolha_ainda_nao": "That choice isn't open yet."
+    },
+    "recompensasConteudo": {
+      "afinidade": "+{n} affinity with {nome}"
+    },
+    "mostrarEpilogo": {
+      "epilogo": "Epilogue"
+    },
+    "passo": {
+      "fim_campanha_mundo_continua": "End of the campaign. The world keeps going: New Game+ is in the pause menu.",
+      "fim": "The End",
+      "continuar": "Continue"
+    },
+    "nomeDoFalante": {
+      "eco": "Echo"
+    },
+    "menuDaFenda": {
+      "entrar_fenda": "Enter Rift {proxima}",
+      "desafios": "Challenges",
+      "voltar": "Back"
+    },
+    "podeComecarModo": {
+      "desafios_sao_jogador_so": "Challenges are single-player only.",
+      "termine_luta_agora_primeiro": "Finish your current fight first."
+    },
+    "iniciarDesafioSemanal": {
+      "vale_placar": "Counts for the leaderboard.",
+      "treino_nao_conta": "Practice: doesn't count.",
+      "desafio_semana_ondas_s": "Weekly challenge: {icone} {nome}. {texto} {ondasLength} waves in {segundos} s. {valor}"
+    },
+    "iniciarSemFim": {
+      "regras": " Rules: {mods}.",
+      "fenda_sem_fim_andar": "Endless Rift, floor {andar}: {wavesLength} waves in {seconds} s.{valor}"
+    },
+    "nomeDoModoFenda": {
+      "fenda": "Rift",
+      "desafio_semana": "Weekly challenge{valor}",
+      "fenda_sem_fim_andar": "Endless Rift · floor {andar}"
+    },
+    "fimDoModoFenda": {
+      "lugar_placar": ", #{pos} on the leaderboard",
+      "desafio_semana_pontos": "Weekly challenge: {pontos} points{valor}.",
+      "treino_desafio_pontos_nao": "Challenge practice: {pontos} points (doesn't count for the leaderboard).",
+      "andar_vencido_xp_descendo": "Floor {andar} cleared! +{xp} XP, +{brilhos} ✦. Heading down to floor {valor}…",
+      "fenda_sem_fim_andar": {
+        "one": "Endless Rift: {n} floor cleared{valor2}.",
+        "other": "Endless Rift: {n} floors cleared{valor2}."
+      },
+      "fenda_sem_fim_caiu": "Endless Rift: you fell on the first floor."
+    },
+    "iniciarCorridaDeChefes": {
+      "corrida_chefes_chefes_seguidos": "Boss rush: {BOSS_IDSLength} bosses in a row, against the clock. A quarter of your health comes back between each one."
+    },
+    "fimDaLutaDaCorrida": {
+      "chefe_s_proximo_vem": "Boss {indice} of {ordemLength} in {seg} s. Here comes the next one!"
+    },
+    "fecharCorridaDeChefes": {
+      "lugar_placar": ", #{pos} on the leaderboard",
+      "corrida_chefes_completa": "Boss rush complete in {n}:{padStart}{valor}!",
+      "corrida_chefes_encerrada_so": "Boss rush over ({vitorias} of {ordemLength}). Only a full run makes the leaderboard."
+    },
+    "atualizarHud": {
+      "desmaiado_volta_s": "fainted · back in {n} s"
+    },
+    "passoDoCompanheiro": {
+      "levantou_voltou_seu_lado": "{nome} got back up and returned to your side.",
+      "desmaiou_volta_s": "{nome} fainted! Back in {desmaio} s."
+    },
+    "conteudo": {
+      "receita": " (and a recipe!)",
+      "pagina_nova_diario_lore": "📜 New page in the lore journal: {dTitulo}{valor}"
+    }
+  },
+  "coop": {
+    "coopView": {
+      "nv": "{nome} · Lv {level}",
+      "vazio_monstro_novo": "empty (new monster)",
+      "teclado_mouse_controles_livres": "keyboard, mouse and free controllers",
+      "rede_local": "local network",
+      "save_aparelho_dele": "save on their device",
+      "teste_nao_salva": "test, doesn't save",
+      "controle": "Controller {valor}"
+    },
+    "joinGuest": {
+      "tela_dividida_nao_existe": "Split screen isn't available on mobile.",
+      "comece_partida_antes": "Start a game first.",
+      "jogo_esta_cheio": "The game is full.",
+      "esse_controle_ja_tem": "That controller is already taken.",
+      "monstros_teste_so_sandbox": "Test monsters are sandbox-only.",
+      "parceiro": "Partner {valor}",
+      "sandbox_so_monstros_teste": "In the sandbox, only test monsters (the sandbox doesn't touch your saves).",
+      "esse_save_ja_esta": "That save is already in the game.",
+      "parceiro2": "Partner {source}",
+      "entrou_nv": "{tag} joined: {nome} (Lv {level})."
+    },
+    "leaveGuest": {
+      "saiu_jogo": "{tag} left the game."
+    },
+    "onGuestAction": {
+      "menus_ficam_j1": "{tag}: menus belong to P1."
+    },
+    "knockOut": {
+      "caiu_parceiro_perto_por": "{tag} {nome} is down! A partner nearby for 3 s gets them back up."
+    },
+    "updateDowned": {
+      "voltou_luta": "{tag} {nome} is back in the fight!"
+    },
+    "tryStartDuel": {
+      "duelo_pelo_menos_dois": "Duel: you need at least two players inside the ring.",
+      "duelo_sair_ringue_desistir": "Duel: {lista}! Leaving the ring means giving up. Starting in 3…"
+    },
+    "updateDuel": {
+      "lutem": "Fight!",
+      "saiu_ringue_desistiu": "{tag} left the ring and gave up."
+    },
+    "endDuel": {
+      "venceu_duelo": "🏆 {tag} {nome} wins the duel!",
+      "duelo_sem_vencedor": "The duel ended with no winner."
+    },
+    "duelDamage": {
+      "esquivou": "Dodged!"
+    }
+  },
+  "entrada": {
+    "updateHint": {
+      "clique_tela_controlar_camera": "Click the screen to control the camera"
+    },
+    "onAction": {
+      "nada_comer_bolsa": "Nothing to eat in your bag.",
+      "nada_beber_bolsa": "Nothing to drink in your bag."
+    }
+  },
+  "evolucao": {
+    "showOffers": {
+      "muda_linhagem": "Switches to the {nome} lineage."
+    },
+    "pickMutation": {
+      "ramo_fechou_ponto_s": {
+        "one": "Branch {lista} closed: {n} point back.",
+        "other": "Branches {lista} closed: {n} points back."
+      }
+    },
+    "finishEvolution": {
+      "esta_mais_forte_veja": "{name} got stronger. Check the lineage ({keyText})."
+    }
+  },
+  "fluxo": {
+    "newGame": {
+      "tres_slots_estao_uso": "All three slots are in use. Choose which one to replace with \"New game\"."
+    },
+    "beginAdventure": {
+      "chegou_ao_mundo_linhagem": "{nome} has arrived in the world. {lineage} lineage.",
+      "sandbox_aperte_f1_ou": "Sandbox: press F1 (or Pause › Panel) to change anything.",
+      "fale_velho_tomo_direita": "Talk to Old Tomo, to the right of the campfire."
+    },
+    "continueGame": {
+      "bem_vindo_volta": "Welcome back, {nome}!"
+    },
+    "exportSlot": {
+      "slot_exportado": "Slot {slot} exported."
+    },
+    "toTitle": {
+      "quem_hospeda_saiu_jogo": "The host left the game."
+    },
+    "askNgPlus": {
+      "novo_jogo_ciclo": "New Game+ (cycle {valor})",
+      "missoes_reputacao_chefes_recomecam": "Quests, reputation and bosses start over, with wild monsters {ngLevelBonus} levels higher and tougher. {nome} keeps their level, body, skills, gear, bag and Glimmers; the map, totems, bestiary, achievements, Rift records and village builds all stay.",
+      "comecar_novo_jogo": "Start New Game+"
+    },
+    "beginNgPlus": {
+      "novo_jogo_mundo_ficou": "New Game+ {cycle}: the world got stronger. Talk to Old Tomo to start the story again."
+    }
+  },
+  "heroi": {
+    "updateMonster": {
+      "efeito_acabou": "{valor}: the effect wore off.",
+      "descobriu_xp": "Discovered: {nome} (+{xp} XP)"
+    },
+    "grantXp": {
+      "chegou_ao_nivel": "{nome} reached level {level}!"
+    },
+    "faint": {
+      "voce_desmaiou_defesa_aldeia": "You fainted: the village defense will have to wait.",
+      "perdeu_brilhos": " (lost {lost} Glimmers)",
+      "desmaiou_acordou_beira_arena": "{who}{nome} fainted and woke up at the edge of the arena{valor}. {nome2} went back to the start of phase {valor2}.",
+      "desmaiou_acordou_clareira": "{who}{nome} fainted and woke up in the Glade{valor}."
+    },
+    "moveHero": {
+      "sem_voo_lugar_fechado": "No flying indoors.",
+      "parou_descansar": "{who}Stopped resting."
+    }
+  },
+  "mapa31": {
+    "nomeDaCelula": {
+      "L": {
+        "rotulo": "Pull the lever",
+        "toque": "Lever"
+      },
+      "F": {
+        "rotulo": "Take a charge from the source",
+        "toque": "Source"
+      },
+      "G": {
+        "rotulo": "Melt the ice (fire)",
+        "toque": "Ice"
+      },
+      "V": {
+        "rotulo": "Burn the vine (fire)",
+        "toque": "Vine"
+      },
+      "R": {
+        "rotulo": "Raise the stone bridge (earth)",
+        "toque": "Bridge"
+      },
+      "T": {
+        "rotulo": "Spin up the turbine (wind)",
+        "toque": "Turbine"
+      },
+      "C": {
+        "rotulo": "Light the crystal (light)",
+        "toque": "Crystal"
+      },
+      "$": {
+        "rotulo": "Open the chest",
+        "toque": "Chest"
+      }
+    },
+    "lugarDoHud": {
+      "carga": "{nome} · {nome2} charge"
+    },
+    "interagivelDoMapa31": {
+      "sair_toca": "Leave the Den",
+      "sair_casa": "Leave the house",
+      "sair": "Leave",
+      "decorar_toca": "Decorate the Den",
+      "decorar": "Decorate",
+      "pegar_ovo_ninho": "Take the egg from the nest",
+      "ovo": "Egg",
+      "concluida": " (cleared)",
+      "entrar": "Enter: {nome}{feita}",
+      "entrar2": "Enter",
+      "entrar_toca": "Enter the Den",
+      "toca": "Den",
+      "entrar_casa": "Enter the house"
+    },
+    "interagivelDaMasmorra": {
+      "sair_masmorra": "Leave the dungeon",
+      "sair": "Leave"
+    },
+    "usarNaMasmorra": {
+      "precisa_pegue_carga_numa": "Needs {valor}: take a charge from a source or learn a spell of that element.",
+      "nada_acontece": "Nothing happens.",
+      "bau": "Chest: {lista}.",
+      "bau_esta_vazio_ja": "The chest is empty (already opened).",
+      "carga_use_numa_peca": "{nome} charge: use it on a piece that calls for that element.",
+      "alavanca_ligada": "Lever on.",
+      "alavanca_desligada": "Lever off."
+    },
+    "pegarOvo": {
+      "guardiao_ninho_nao_deixa": "The nest's guardian won't let you. Drive it off first.",
+      "ovo_guardado_toca_total": "{nome} egg stored in the Den ({ovos} in total). Eggs unlock Den pieces."
+    },
+    "entrarNoEspaco": {
+      "agora_nao_entrar_termine": "You can't go in right now: finish what's happening outside first.",
+      "casa_aldeia": "Village house",
+      "toca_monstro": "Monster's Den",
+      "concluida_portas_estao_abertas": "{nome}: cleared, the doors are open.",
+      "pista": "Clue: {dica}",
+      "sua_toca_use_achar": "Your Den. Decorate it with what you find and forge; resting here heals more."
+    },
+    "atualizarMasmorra": {
+      "concluida_abra_bau_volte": "{nome} cleared! Open the chest and come back whenever you like: the doors stay open."
+    },
+    "loreDaSala": {
+      "receita": " (and a recipe!)",
+      "pagina_nova_diario_lore": "📜 New page in the lore journal: {dTitulo}{valor}"
+    },
+    "eventosPorPerto": {
+      "chuva_meteoros_esta_noite": "Meteor shower tonight, about {dist} m from here ({nomeDoBioma}). Wherever they land, you'll find Star Ore.",
+      "bando_migra": "A flock of {nome} is migrating from {nomeDoBioma} to {nomeDoBioma2}.",
+      "guarda": "A wild {nome} is guarding the {nome2}."
+    }
+  },
+  "menus": {
+    "finishTraining": {
+      "afinidade": " · {nome} affinity +{n}",
+      "treino_guardado": "Training saved",
+      "hoje": " ({n}% today)",
+      "xp": "{valor} {valor2} in {nome}: {n} {unit}. {valor3}{aff} · +{xp} XP{valor4}."
+    },
+    "pauseGame": {
+      "treino_cancelado": "Training canceled."
+    },
+    "renderActionBar": {
+      "golpe_leve": "Light attack",
+      "golpe_pesado": "Heavy attack",
+      "vazio": "Empty",
+      "esquivar": "Dodge",
+      "aparar": "Parry",
+      "descansar": "Rest",
+      "comer": "Eat",
+      "beber": "Drink",
+      "interagir": "Interact"
+    }
+  },
+  "missoes": {
+    "questOption": {
+      "missoes": "Quests ({n})"
+    },
+    "offerQuests": {
+      "depois": " Later: {wait}.",
+      "ha_fazer": "Here's what needs doing:{valor}",
+      "nenhum_pedido_novo_hoje": "No new requests today. Come back tomorrow: the board changes every day.",
+      "ainda_nao_tenho_nada": "I don't have anything for you yet. Later: {wait}.",
+      "por_enquanto_nada_obrigado": "Nothing for now. Thanks for asking.",
+      "voltar": "Back"
+    },
+    "offerQuest": {
+      "objetivo_recompensa": "{intro} — Goal: {summary} Reward: {rewardText}.",
+      "aceitar": "Accept",
+      "agora_nao": "Not now"
+    },
+    "rewardText": {
+      "ponto_habilidade": {
+        "one": "{n} skill point",
+        "other": "{n} skill points"
+      },
+      "reputacao": "+{n} reputation ({nome})"
+    },
+    "deliver": {
+      "missao_entregue_xp": "Quest turned in: {dTitle}. +{xp} XP, +{valor} ✦{valor2}.",
+      "tenho_mais": "I've got another one",
+      "tem_mais_alguma_coisa": "Anything else?",
+      "nada": "You're welcome!"
+    },
+    "speak": {
+      "quadro": "{nome}'s board",
+      "pedidos_aldeia": "village requests"
+    },
+    "questReady": {
+      "pronto_volte": "✔ {dTitle}: done! Head back to {giverName}."
+    },
+    "updateEscortModel": {
+      "pipo": "🎒 Pipo"
+    },
+    "refreshQuestHud": {
+      "pipo": "Pipo",
+      "dia": "{valor} {clockText} · Day {valor2}"
+    }
+  },
+  "montagem": {
+    "montarTelas": {
+      "dicas_vao_aparecer_novo": "Tips will show up again.",
+      "aprendido": "Learned.",
+      "por_brilhos": " for {cost} Glimmers",
+      "ponto_s_devolvido_s": {
+        "one": "{n} point refunded{valor}.",
+        "other": "{n} points refunded{valor}."
+      },
+      "missao_abandonada_pode_aceitar": "Quest abandoned. You can take it again from whoever gave it to you."
+    },
+    "ligarEventos": {
+      "controle_conectado": "Controller {valor} connected."
+    }
+  },
+  "mundo": {
+    "buildVillage": {
+      "bancada": "⚒️ Workbench",
+      "forja": "Forge"
+    },
+    "buildWorldPlaces": {
+      "quadro_avisos": "📜 Notice board",
+      "pedidos": "📋 Requests",
+      "ringue_duelo": "⚔ Dueling ring"
+    },
+    "updateWorld": {
+      "pipo_ficou_tras_espera": "Pipo fell behind and is waiting. Go back for him.",
+      "totem_aceso_viagem_rapida": "🔥 Totem lit: {nome}. Fast travel from the map ({keyText}).",
+      "descobriu": "Discovered: {nome}.",
+      "bestiario_registrado": "Bestiary: {nome} recorded ({keyText}).",
+      "novo_dia_quadro_avisos": "New day: the Glade's notice board has new requests.",
+      "anoiteceu_selvagens_ficam_mais": "🌙 Night falls: wild monsters get more alert, and it's colder.",
+      "amanheceu": "🌅 Dawn breaks.",
+      "mata_sede_fortalece_agua": ": quenches thirst, strengthens Water and weakens Fire"
+    },
+    "fastTravel": {
+      "pipo_tem_medo_totens": "Pipo is scared of totems. Take him on foot.",
+      "ha_selvagem_bravo_por": "There's an angry wild monster nearby: you can't travel right now.",
+      "viajou": "Traveled to {nome}."
+    }
+  },
+  "perfil": {
+    "checkProfile": {
+      "recompensa_nova_conquistas": " 🎁 New reward in Achievements.",
+      "conquista": "{icon} {valor} Achievement: {nome}!{valor2}"
+    }
+  },
+  "rede": {
+    "openLanHost": {
+      "gere_convite_primeiro": "Generate the invite first.",
+      "jogo_esta_cheio": "The game is full.",
+      "essa_resposta_nao_esta": "That reply is incomplete. Copy it again, all of it.",
+      "nao_deu_usar_essa": "Couldn't use that reply."
+    },
+    "joinRemote": {
+      "versoes_diferentes_jogo_atualizem": "Different game versions: refresh the page on both devices.",
+      "sala_fechou": "The room closed.",
+      "sala_esta_cheia": "The room is full.",
+      "save_desse_monstro_nao": "That monster's save couldn't be read.",
+      "nv_entrou_pela_rede": "{tag} {nome} (Lv {level}) joined over the network.",
+      "pode_fechar_esta_tela": "{msg} You can close this screen."
+    },
+    "dropRemote": {
+      "saiu_sala": "{tag} left the room."
+    },
+    "openLanJoin": {
+      "nv": "{nome} · Lv {level}",
+      "este_navegador_nao_faz": "This browser can't make direct connections (WebRTC).",
+      "esse_codigo_sala_nao": "That room code is incomplete. Copy it again, all of it.",
+      "conectado_entrando_mundo": "Connected! Entering the world…",
+      "conexao_sala_caiu": "The connection to the room dropped.",
+      "nao_deu_ler_convite": "Couldn't read the invite."
+    },
+    "onHostMessage": {
+      "sala_fechou": "The room closed."
+    },
+    "enterRoom": {
+      "save_desse_monstro_sumiu": "That monster's save is gone.",
+      "sala_como_j_mundo": "In the room as P{valor}. The world, quests and time of day belong to the host."
+    },
+    "applySnapshot": {
+      "quem_hospeda_pausou_jogo": "The host paused the game.",
+      "jogo_voltou": "The game is back on."
+    },
+    "netAction": {
+      "sala_outra_pessoa_menus": "In someone else's room, your monster's menus wait until you play your own save."
+    }
+  },
+  "sandbox": {
+    "sandboxSections": {
+      "monstro": "Monster",
+      "nivel": "Level",
+      "nivel_aplicado_stats_recalculados": "Level {level} applied (stats recalculated).",
+      "curar_tudo": "Heal everything",
+      "vida_energia_fome_sede": "Health, energy, hunger, thirst and temperature all topped up.",
+      "forcar_evolucao_agora": "Force evolution now",
+      "afinidade_elemental": "Elemental affinity",
+      "essencias_proxima_mesclagem": "Essences (for the next merge)",
+      "essencia": "{nome} essence = {n}.",
+      "cuidado_desmaios": "Care and faints",
+      "cuidado": "Care",
+      "desmaios": "Faints",
+      "desmaios2": "Faints = {desmaios}.",
+      "itens_brilhos": "Items and Glimmers",
+      "brilhos": "Glimmers",
+      "brilhos2": "Glimmers = {wallet}.",
+      "qtd": "Qty.",
+      "dar": "Give",
+      "bolsa_esta_cheia": "Your bag is full.",
+      "equipamento_forja": "Gear and forge",
+      "dar_peca": "Give gear",
+      "mochila_equipamentos_esta_cheia": "The gear bag is full.",
+      "encaixe_s": {
+        "one": "+ {gearName} ({nome}, {n} socket).",
+        "other": "+ {gearName} ({nome}, {n} sockets)."
+      },
+      "aprender_todos_moldes": "Learn all blueprints",
+      "molde_s_aprendido_s": {
+        "one": "{n} blueprint learned.",
+        "other": "{n} blueprints learned."
+      },
+      "ja_conhece_todos": "Already knows them all.",
+      "materiais_forja_10_cada": "Forge materials (10 of each)",
+      "10_cada_material": "+10 of each material.",
+      "ir_forja": "Go to the forge",
+      "bancada_malho": "At Malho's workbench.",
+      "monstros_selvagens": "Wild monsters",
+      "criar_frente": "Spawn in front",
+      "nivel_criado": "{nome} level {level} spawned.",
+      "remover_todos": "Remove all",
+      "selvagens_removidos": "Wild monsters removed.",
+      "elites_chefes": "Elites and bosses",
+      "criar_elite": "Spawn elite",
+      "elite": "Elite: {nome} ({lista}).",
+      "nao_deu_criar": "Couldn't spawn it.",
+      "ir": "Go: {nome}",
+      "beira": "At the edge of {nome}.",
+      "encerrar_luta": "End fight",
+      "luta_encerrada": "Fight ended.",
+      "zerar_vitorias": "Reset wins",
+      "vitorias_mutacoes_pendentes_zeradas": "Wins and pending mutations reset.",
+      "mundo_trapacas": "World and cheats",
+      "teleportado": "Teleported: {ptLabel}.",
+      "modo_deus_nao_toma": "God mode (no damage)",
+      "congelar_fome_sede_temperatura": "Freeze hunger, thirst and temperature",
+      "mostrar_area_acerto_selvagens": "Show wild monster hitboxes",
+      "mostrar_fps": "Show FPS",
+      "velocidade_tempo": "Time speed",
+      "mundo_vivo_missoes_tempo": "Living world (quests, time, villages)",
+      "hora_dia": "Time of day",
+      "clima_automatico": "Auto weather",
+      "clima_automatico_muda_cada": "Auto weather (changes every 4 minutes per biome).",
+      "clima": "Weather: {nome}.",
+      "reputacao": "Reputation: {nome}",
+      "completar_missoes_ativas": "Complete active quests",
+      "missao_oes_pronta_s": {
+        "one": "{n} quest ready: turn it in to whoever asked.",
+        "other": "{n} quests ready: turn them in to whoever asked."
+      },
+      "nenhuma_missao_ativa": "No active quests.",
+      "revelar_mapa": "Reveal the map",
+      "mapa_revelado": "Map revealed.",
+      "acender_todos_totens": "Light all totems",
+      "todos_totens_acesos_viaje": "All totems lit: travel from the map ({keyText}).",
+      "teleportado2": "Teleported: {nome}.",
+      "ir_ao_quadro": "Go to the board",
+      "quadro_avisos": "At the notice board.",
+      "sandbox": "Sandbox",
+      "recomecar_sandbox_novo_monstro": "Restart sandbox (new monster)"
+    },
+    "sandboxForceEvolution": {
+      "ja_fez_4_mesclagens": "All 4 merges are already done."
+    }
+  },
+  "qualidadeAutomatica": {
+    "qualidadeAutomatica": {
+      "jogo_estava_lento_qualidade": "The game was running slow: quality set to {valor}."
+    }
+  },
+  "voo": {
+    "eventos": {
+      "sem_folego": "Out of stamina"
+    }
+  },
+  "game": {
+    "frame": {
+      "mesclagem_pronta_ela_acontece": "Merge ready! It'll happen when you play your own save outside the room."
+    }
+  },
+  "trainingField": {
+    "fixo": {
+      "runas": "Runes"
+    },
+    "updateLabels": {
+      "treino": "Trains {trains}"
+    },
+    "onAction": {
+      "combo": "Combo!"
+    },
+    "onSpell": {
+      "fraco": "weak…"
+    },
+    "renderHud": {
+      "comeca": "Starting in {n}…",
+      "em": " · {valor} at {nextAt}",
+      "cada_passo_s": " (each step within {COMBO_WINDOW} s)",
+      "memorize": "Memorize: {lista}",
+      "sua_vez": "Your turn: {lista}",
+      "errou_sequencia": "Wrong sequence."
+    }
+  },
+  "combatScene": {
+    "addView": {
+      "nv": "Lv {level}"
+    },
+    "hit": {
+      "imune": "Immune"
+    }
+  }
+}

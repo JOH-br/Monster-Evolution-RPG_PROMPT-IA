@@ -1,0 +1,340 @@
+{
+  "historia": {
+    "finais": {
+      "circulo": {
+        "nome": "El Círculo restaurado",
+        "resumo": "Las piedras volvieron al anillo, y los elementos duermen tranquilos."
+      },
+      "eco": {
+        "nome": "El Eco acogido",
+        "resumo": "La sombra que quedó del Vacío recibió un nombre y un rincón en el Claro."
+      },
+      "liberdade": {
+        "nome": "El Círculo roto",
+        "resumo": "Sin anillo, cada aldea aprendió a cuidar su propio equilibrio."
+      },
+      "vigilia": {
+        "nome": "La vigilia de Tomo",
+        "resumo": "El viejo guía se volvió piedra y sello. El Claro ganó una estatua que sonríe."
+      }
+    },
+    "cenas": {
+      "eco_foge": {
+        "0": {
+          "fala": {
+            "texto": "Donde se cerró la Grieta, la hierba todavía no crece."
+          }
+        },
+        "2": {
+          "fala": {
+            "texto": "Una sombra del tamaño de un gato corre hacia la maleza."
+          }
+        },
+        "nome": "El Eco huye"
+      },
+      "pedras_acendem": {
+        "0": {
+          "fala": {
+            "texto": "Las marcas de las piedras forman un anillo roto en siete."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "El Círculo… yo era más joven que tú cuando se agrietó."
+          }
+        },
+        "nome": "Las piedras se encienden"
+      },
+      "aurora_lago": {
+        "0": {
+          "fala": {
+            "texto": "Hm. Mi padre decía que la aurora es el hielo soñando."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "La piedra está en el fondo del lago. Siempre estuvo ahí."
+          }
+        },
+        "nome": "La aurora en el lago"
+      },
+      "eco_campina": {
+        "0": {
+          "fala": {
+            "texto": "El Eco se come el brillo de las flores, una por una."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "hambre… frío… solo…"
+          }
+        },
+        "nome": "El Eco en la pradera"
+      },
+      "chamado": {
+        "0": {
+          "fala": {
+            "texto": "Bajo la Ruina del Sur, algo late. Despacio, como un corazón."
+          }
+        },
+        "nome": "La llamada"
+      },
+      "sombra_inteira": {
+        "0": {
+          "fala": {
+            "texto": "Los Ecos se juntan. El Vacío vuelve a tener forma."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "No es rabia, pequeño. Es hambre. Recuérdalo."
+          }
+        },
+        "nome": "La sombra entera"
+      },
+      "final_circulo": {
+        "0": {
+          "fala": {
+            "texto": "Las piedras se alzan del suelo y encajan. El anillo se cierra."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "Hui una vez. Ahora me quedo. Gracias por traerme de vuelta."
+          }
+        },
+        "nome": "El Círculo restaurado"
+      },
+      "final_eco": {
+        "0": {
+          "fala": {
+            "texto": "¿no… solo?"
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "En el Claro, una sombrita duerme junto a la fogata. Nadie le tiene miedo."
+          }
+        },
+        "nome": "El Eco acogido"
+      },
+      "final_liberdade": {
+        "0": {
+          "fala": {
+            "texto": "Las piedras ruedan lejos, cada una hacia un rincón del mundo."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "Sin anillo, sin dueño. Tal vez así tenía que ser."
+          }
+        },
+        "nome": "El Círculo roto"
+      },
+      "final_vigilia": {
+        "0": {
+          "fala": {
+            "texto": "No llores, pequeño. La piedra también escucha."
+          }
+        },
+        "1": {
+          "fala": {
+            "texto": "En el Claro, una estatua del Viejo Tomo señala el camino a quien acaba de nacer."
+          }
+        },
+        "nome": "La vigilia de Tomo"
+      }
+    },
+    "epilogoAldeia": {
+      "vale": {
+        "ficou": "En el Valle, la Maestra Trigal enterró el fragmento en medio del trigal. Dicen que allí el trigo crece en espiral.",
+        "foi": "El Valle entregó su piedra. A cambio, la Maestra Trigal plantó un árbol en su lugar. Crece torcido, riéndose del viento."
+      },
+      "geada": {
+        "ficou": "En Villa Escarcha, Nevasco guardó la piedra en el fondo del lago. Cada vez que sale la aurora, baja a darle las buenas noches.",
+        "foi": "Villa Escarcha entregó su piedra, y Nevasco aprendió a sonreír sin esconderse. Casi."
+      },
+      "oasis": {
+        "ficou": "En el Oasis, Zaira colgó el fragmento del farol más alto. Las caravanas se guían por él.",
+        "foi": "El Oasis entregó su piedra. Zaira enciende un farol de más cada noche, por quienes partieron."
+      }
+    },
+    "epilogoEco": {
+      "poupado": "El Eco, perdonado dos veces, aprendió que no todo brillo es para comer.",
+      "dissipado": "Del Eco no quedó ni la sombra. A veces el Claro está demasiado callado.",
+      "misto": "El Eco fue perdonado una vez y disipado otra. Nadie sabe si lo que quedó de él recuerda cuál fue cuál."
+    },
+    "questsHistoria": {
+      "c4_silencio": {
+        "title": "El silencio de después",
+        "summary": "Vigila la Grieta cerrada de noche (de 20:00 a 4:00).",
+        "intro": "Verdelume respira… pero escucha. Hay un zumbido en el fondo de todo. Ve adonde se cerró la Grieta, de noche, y cuéntame lo que ves.",
+        "done": "Un eco del Vacío… pequeño y asustado. Entonces no desapareció del todo.",
+        "objective": {
+          "label": "La Grieta cerrada"
+        }
+      },
+      "c4_circulo": {
+        "title": "El Círculo antiguo",
+        "summary": "Lee las piedras de la Ruina del Oeste.",
+        "intro": "Hay algo que nunca te conté. Antes de los guardianes, había un Círculo. Las piedras de la Ruina del Oeste lo recuerdan. Ve a leerlas.",
+        "done": "Siete piedras. Tres acabaron en las aldeas, como herencia. Las otras… en el Corazón. Llévate la receta de la tarta de miel: en el Valle, a quien llega con tarta se le escucha.",
+        "objective": {
+          "label": "Piedras de la Ruina del Oeste"
+        }
+      },
+      "c4_vale": {
+        "title": "La piedra del trigal",
+        "summary": "Cocina una Tarta de miel para la mesa de la cosecha.",
+        "intro": "¿La piedra? Está con el Valle desde hace seis generaciones. Antes de hablar de ella, siéntate a la mesa con nosotros. Trae una tarta de miel hecha por ti.",
+        "done": "Quien cocina para el Valle es del Valle. Ahora, sobre la piedra…",
+        "choice": {
+          "prompt": "El fragmento protege el trigal desde los tiempos de mi abuela. ¿Se queda aquí o va contigo al Círculo?",
+          "options": {
+            "0": {
+              "label": "Se queda en el Valle",
+              "reply": "Gracias por entenderlo. El Valle la cuidará bien."
+            },
+            "1": {
+              "label": "Va al Círculo",
+              "reply": "Llévatela. Si es para que el mundo entero esté bien, el trigal aguanta."
+            }
+          }
+        }
+      },
+      "c4_geada": {
+        "title": "La piedra del lago",
+        "summary": "Mira la aurora en el lago helado con Nevasco (de 22:00 a 3:00).",
+        "intro": "Hm. La piedra está en el fondo del lago. Solo hablo de ella bajo la aurora. Búscame allí, de noche.",
+        "done": "Hm. Bonito, ¿no? Pues sí. Ahora decide.",
+        "objective": {
+          "label": "Lago Congelado"
+        },
+        "choice": {
+          "prompt": "La piedra mantiene el hielo en su sitio. ¿Se queda en el lago o va contigo?",
+          "options": {
+            "0": {
+              "label": "Se queda en el lago",
+              "reply": "Hm. Bien. El lago te lo agradece."
+            },
+            "1": {
+              "label": "Va al Círculo",
+              "reply": "Hm. Entonces llévatela. Cuídala como la cuidamos nosotros."
+            }
+          }
+        }
+      },
+      "c4_oasis": {
+        "title": "La piedra de las dunas",
+        "summary": "Lleva a la Vieja Sarça, guardiana de la piedra, hasta el Oasis.",
+        "intro": "La piedra la tiene la Vieja Sarça, que vive sola en las dunas. Ya no puede andar sola. Tráela hasta aquí y hablamos: tú, ella y yo.",
+        "done": "Sarça, siéntate aquí a la sombra. Listo. Ahora, la pregunta que importa…",
+        "objective": {
+          "who": "Vieja Sarça"
+        },
+        "choice": {
+          "prompt": "Sarça dice que la piedra guía a las caravanas. ¿Se queda en el Oasis o va al Círculo?",
+          "options": {
+            "0": {
+              "label": "Se queda en el Oasis",
+              "reply": "Las caravanas lo agradecerán. Y yo también."
+            },
+            "1": {
+              "label": "Va al Círculo",
+              "reply": "Sarça sonrió. Dijo que esperó toda la vida a alguien que se la llevara."
+            }
+          }
+        }
+      },
+      "c4_eco": {
+        "title": "El Eco hambriento",
+        "summary": "Encuentra al Eco en la Pradera de la Grieta, de noche (de 19:00 a 5:00).",
+        "intro": "Las flores de la pradera se están apagando, una por noche. Es el Eco, comiéndose su brillo. Ve allá. Qué hacer con él… lo decides tú.",
+        "done": "Volviste. ¿Y el Eco?",
+        "objective": {
+          "label": "Pradera de la Grieta"
+        },
+        "choice": {
+          "prompt": "El Eco tiembla frente a ti, con hambre y con frío. ¿Qué haces?",
+          "options": {
+            "0": {
+              "label": "Perdonar al Eco",
+              "reply": "Huyó, pero miró hacia atrás. Eso quiere decir algo."
+            },
+            "1": {
+              "label": "Disipar al Eco",
+              "reply": "Se volvió humo. Las flores volverán a brillar. Espero que haya sido lo correcto."
+            }
+          }
+        }
+      },
+      "c5_chamado": {
+        "title": "La llamada",
+        "summary": "Enciende el tótem de la Ruina del Sur.",
+        "intro": "Las piedras que quedan están en el Corazón, bajo la Ruina del Sur, muy lejos. Lo siento latir desde aquí. Enciende el tótem de allá.",
+        "done": "¿Lo sentiste? Bum… bum… Sabe que estás llegando."
+      },
+      "c5_eco2": {
+        "title": "El Eco creció",
+        "summary": "Calma a 8 salvajes alterados por el Eco (nivel 18 o más).",
+        "intro": "El Eco volvió, más grande. Por donde pasa, los salvajes se alteran. Calma a ocho y aparecerá para ver quién fue.",
+        "done": "Vino, ¿verdad? Se te nota en los ojos.",
+        "choice": {
+          "prompt": "El Eco ya es del tamaño de un lobo, y no huye. ¿Qué haces esta vez?",
+          "options": {
+            "0": {
+              "label": "Perdonarlo otra vez",
+              "reply": "Se sentó. Como un animal que no sabe qué es el cariño, pero quiere saberlo."
+            },
+            "1": {
+              "label": "Disiparlo",
+              "reply": "Más humo. Pero el zumbido no paró del todo."
+            }
+          }
+        }
+      },
+      "c5_aliados": {
+        "title": "Quién viene contigo",
+        "summary": "Ten un compañero salvaje a tu lado.",
+        "intro": "Nadie baja solo al Corazón. Ni yo bajé solo la primera vez. Ayuda a un salvaje y tráelo contigo.",
+        "done": "Mira nada más, un amigo. Ahora sí."
+      },
+      "c5_vazio": {
+        "title": "La sombra entera",
+        "summary": "Vence al Vacío una vez más, en la Grieta.",
+        "intro": "Los Ecos se juntaron otra vez, donde estaba la Grieta. El Vacío vuelve a tener cuerpo. Ve, y vuelve. Es todo lo que te pido, otra vez.",
+        "done": "Cayó. Y el Corazón latió más fuerte. Es la hora."
+      },
+      "c5_coracao": {
+        "title": "El Corazón de Verdelume",
+        "summary": "Llega al Corazón de Verdelume, bajo la Ruina del Sur.",
+        "intro": "Te acompaño hasta la puerta. Adentro, la decisión es tuya. Siempre lo fue.",
+        "done": "Está hecho. Sea cual sea el camino, lo elegiste tú. Y estoy orgulloso de ti.",
+        "objective": {
+          "label": "El Corazón de Verdelume"
+        },
+        "choice": {
+          "prompt": "El Corazón late frente a ti. Las piedras esperan. Tomo espera. ¿Qué será de Verdelume?",
+          "options": {
+            "0": {
+              "label": "Restaurar el Círculo",
+              "reply": "Las piedras obedecen. El anillo se cierra."
+            },
+            "1": {
+              "label": "Acoger al Eco",
+              "reply": "El Eco se acerca. Le haces espacio. Entra."
+            },
+            "2": {
+              "label": "Dejar el Círculo roto",
+              "reply": "Sueltas las piedras. Cada una rueda hacia un lado."
+            },
+            "3": {
+              "label": "Dejar que Tomo selle",
+              "reply": "Tomo te toma de la mano, sonríe y da un paso al frente."
+            }
+          }
+        }
+      }
+    }
+  }
+}
