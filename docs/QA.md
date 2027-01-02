@@ -513,7 +513,19 @@ Automáticos (passam):
 - [x] Câmera: afasta até 4 m e abre o campo de visão até 8° com a velocidade; com "Reduzir movimento", campo de visão e inclinação zerados.
 - [x] Toque: segurar o botão Pular decola; o botão mostra Voar/Subir e o anel de fôlego.
 
-Em jogo, com o dono (o número final de tuning é dele). Abra `voo.html` (ou o jogo, depois da integração):
+Integração no jogo de verdade (smoke `tests/browser/smoke30_voo_jogo.py`, 43 verificações, build de teste), conferido no jogo:
+
+- [x] Jogo novo, monstro sem asas no Planalto dos Ventos: o voo não é permitido, segurar o pulo só pula e a barra de fôlego fica escondida.
+- [x] Asas entram pelo caminho da mutação (modelo, escala e barra de ações refeitos): a barra de fôlego aparece e segurar o pulo decola (salto, decolagem, voo); voando, a subida não passa de 3 m/s e o fôlego cai.
+- [x] Câmera de voo no jogo: afasta no ar e volta ao normal no chão (campo de visão de volta a 60°); o botão do toque vira Subir no ar e volta a Pular no chão.
+- [x] Corrente de um pilar de verdade (blocos carregados pelo mundo): o monstro decola ao lado do pilar, solta o botão e sobe sozinho até ficar planando entre 8 e 10 m; subindo, nunca passa de 10 m; fora de combate o fôlego não cai; a barra de fôlego e o botão do toque ganham o selo da corrente.
+- [x] Lá em cima, um selvagem caçando por perto põe o voo em combate (a corrente passa a gastar fôlego) e o golpe (tecla 1) não alcança o selvagem lá embaixo (vida igual).
+- [x] Saindo da coluna, plana até o chão e o pouso é suave (sem o baque do pulo); no chão o fôlego enche de novo; o modelo inclina no máximo 0,35 rad; o vento do voo para o som fica entre 0 e 1.
+- [x] Luta de chefe (Guardião do Vale): voo proibido com o aviso "Sem voo em luta de chefe." e segurar o pulo não decola; no fim da luta o voo volta.
+- [x] Fenda 1: voo proibido com o aviso "Sem voo na Fenda." e segurar o pulo não decola.
+- [x] O sistema de voo (`src/jogo/sistemas/voo.ts`) fica ligado o começo ao fim, sem erro na página.
+
+Em jogo, com o dono (o número final de tuning é dele). Abra o jogo (ou `voo.html` para as medidas). No jogo, um monstro precisa de asas nas costas (mutação ou evolução) e de base que voe (Bípede ou Nuvem):
 
 1. Chão: ande e corra. Nada mudou no chão (corrida e pulo iguais aos da v3).
 2. Decolar: pule e segure Espaço (ou A no controle, ou o botão Pular no celular). Em 0,25 s no ar o monstro decola com uma batida e um anel de poeira; a barra de fôlego começa a esvaziar.

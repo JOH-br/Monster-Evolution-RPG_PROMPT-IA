@@ -202,3 +202,22 @@ Arquivos compartilhados tocados (mudanças pequenas e com padrão neutro):
 - `src/world/props.ts` (`PropGrid.perto`), `src/render/chunkStreamer.ts` (a correção acima) e `vite.config.ts` (entrada `voo`).
 
 **Smoke 07 (pré-existente, não é do voo):** `smoke07_basico` falha 4 verificações ("wild defeated", recompensa, aviso e remoção do selvagem) também no `v4/integra` puro (conferido numa cópia limpa do ramo, 146/150). Causa: a vida dos selvagens ×5 da fase 32 (o Rasteiro Nv 1 tem 150 de vida e leva 13 por Investida), e o smoke só bate 14 vezes. Fica para a integração do Combate 2.0 (ou para o smoke esperar mais golpes).
+
+## 13. Integração no jogo (onda de integração)
+
+Os passos 1 a 7 da seção 8 estão ligados no jogo de verdade:
+
+1. **Permissão** (`src/jogo/heroi.ts`, `podeVoar`): usa `podeVoarAgora` e guarda o texto do aviso em `Hero.vooMotivo`. A luta de chefe é `lutaDeChefeAtiva()`: a luta clássica (`Game.fight`) **ou** qualquer marca em `Game.bloqueiosDeVoo`.
+   **Para o RPG (luta de chefe novo):** ao começar a luta, `this.bloqueiosDeVoo.add('chefe')`; ao terminar (vitória, derrota, fuga ou saída do mundo), `this.bloqueiosDeVoo.delete('chefe')`. Enquanto houver marca, ninguém voa e o aviso é "Sem voo em luta de chefe.".
+2. **Corrente e combate** (`arEmVolta`, antes de cada passo): a subida da coluna do pilar de vento mais perto (`correnteEm` sobre `grid.perto`; o vento da região só é lido quando há pilar por perto) e `emCombate` = há selvagem caçando no raio da ameaça (`threatCount`).
+3. **Eventos** (`src/jogo/sistemas/voo.ts`, sistema `voo`): decolou → asas e anel de poeira; batida, voltou a subir e entrou na corrente → asas (no máximo uma vez a cada 0,8 s); sem fôlego → som negado e "Sem fôlego" flutuando; pousou suave → passo leve pela superfície (o baque do pouso duro já soa em `playMovementSounds`); bloqueado → som negado e o aviso com o motivo (no máximo a cada 2 s). Os eventos são consumidos uma vez por quadro; pausado, não tocam.
+4. **Câmera de voo** (mesmo sistema, que roda depois de `poseHero`): distância, ângulo e taxa vertical no `CameraRig`; campo de visão e rolagem na câmera de cada jogador da tela (J1 e convidados), sem campo extra nem rolagem com "Reduzir movimento". Saindo do mundo, tudo volta ao normal.
+5. **Golpe de cima** (`src/jogo/combate.ts`, `melee`, uma linha): a mais de 3 m do chão a Investida não acha alvo e sai no ar.
+6. **HUD e toque**: selo da corrente na barra de fôlego (`game.ts`, 4.º argumento de `setFolego`) e `touch.setVoo` a cada quadro.
+7. **Pose**: `poseHero` passa `voo: poseDeVoo(...)` ao modelo (asas batendo ou abertas); o sistema inclina o modelo na curva (até 0,35 rad).
+
+Também no sistema: as colunas de ar dos pilares em volta do J1 (uma chamada de desenho), os rastros nas pontas das asas acima de 6 m/s (desligados com "Reduzir movimento") e `Hero.ventoDoVoo` (0 a 1) para o som. O sistema de áudio (SOM) usa o maior entre o vento da região e altura e o `ventoDoVoo`, a cada quadro; por isso o voo roda antes do áudio na lista de sistemas.
+
+Ganchos de teste (`window.__mer`, só no build de teste): `corpo({base, costas})` troca o corpo pelo caminho da mutação, `voo()` mostra o estado do voo (fôlego, corrente, motivo, câmera, toque, HUD, sistemas) e `pilares(r)` lista os pilares de vento carregados em volta.
+
+Smoke no jogo: `tests/browser/smoke30_voo_jogo.py` (43 verificações): jogo novo, sem asas não voa, ganha asas, decola no planalto, sobe na corrente de um pilar até o teto, em combate a corrente gasta, o golpe não alcança o selvagem lá embaixo, pousa suave, e não voa em luta de chefe nem na Fenda. O smoke da página virou `smoke30_voo.py` (o 27 é do conteúdo).

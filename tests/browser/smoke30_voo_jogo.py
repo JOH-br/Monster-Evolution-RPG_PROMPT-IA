@@ -188,9 +188,13 @@ with sync_playwright() as p:
     M("endgame({oneBoss: true})")
     esperar(lambda: M("state()")["endgame"]["portal"], 6)
     M(f"teleport({FENDA[0]}, {FENDA[1]})")
-    esperar(lambda: "Entrar na Fenda 1" in pg.inner_text(".hud-prompt"), 6)
+    esperar(lambda: "Fenda" in pg.inner_text(".hud-prompt"), 6)
     M("setSurvival({hp: 9999})")
+    # E abre o totem da Fenda (a Fenda de sempre ou os desafios): escolhe "Entrar na Fenda 1".
     pg.keyboard.press("e")
+    opcao = ".dialog-options button:has-text('Entrar na Fenda')"
+    if esperar(lambda: pg.locator(opcao).count(), 4):
+        pg.locator(opcao).first.click()
     dentro = esperar(lambda: voo()["fenda"], 4)
     check("a Fenda começa", dentro, M("state()")["endgame"]["run"])
     time.sleep(0.3 * K)
