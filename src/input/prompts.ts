@@ -22,9 +22,6 @@ const PAD_OTHER: Partial<Record<ActionId, string>> = {
   esquerda: L('sistemas.prompts.padOther.esquerda'),
   direita: L('sistemas.prompts.padOther.direita'),
   correr: 'L3',
-  // Fase 32: sem botão livre no controle, os dois golpes novos são de contexto.
-  golpePesado: L('sistemas.prompts.padOther.golpePesado'),
-  aparar: L('sistemas.prompts.padOther.aparar'),
   equipamento: L('sistemas.prompts.padOther.equipamento'),
   habilidades: L('sistemas.prompts.padOther.habilidades'),
   arvore: L('sistemas.prompts.padOther.arvore'),
@@ -36,6 +33,15 @@ const PAD_OTHER: Partial<Record<ActionId, string>> = {
   foto: L('sistemas.prompts.padOther.foto'),
   emote: L('sistemas.prompts.padOther.emote'),
   sandbox: L('sistemas.prompts.padOther.sandbox'),
+};
+
+/**
+ * Fase 32: sem botão livre no controle, os dois golpes novos dividem um botão e valem pelo contexto.
+ * A barra mostra o botão colorido; a regra vai na nota (tela Controles e avisos).
+ */
+const PAD_CONTEXTO: Partial<Record<ActionId, { pad: number; nota: string }>> = {
+  golpePesado: { pad: 3, nota: L('sistemas.prompts.padContexto.golpePesado') },
+  aparar: { pad: 1, nota: L('sistemas.prompts.padContexto.aparar') },
 };
 
 /** How each action is done on a touch screen. */
@@ -81,6 +87,8 @@ export interface Prompt {
   text: string;
   kind: 'key' | 'pad' | 'touch' | 'route';
   pad?: number;
+  /** Quando o botão é dividido com outra ação: em que situação ele faz esta. */
+  nota?: string;
 }
 
 /** The prompt for an action on a device: "E", the pad's "Y", or the touch button. */
@@ -88,6 +96,8 @@ export function promptFor(device: InputDevice, bindings: Bindings, action: Actio
   if (device === 'controle') {
     const b = PAD_BUTTON_OF[action];
     if (b !== undefined) return { text: GAMEPAD_LABEL[b] ?? `B${b}`, kind: 'pad', pad: b };
+    const ctx = PAD_CONTEXTO[action];
+    if (ctx) return { text: GAMEPAD_LABEL[ctx.pad], kind: 'pad', pad: ctx.pad, nota: ctx.nota };
     return { text: PAD_OTHER[action] ?? t('sistemas.prompts.promptFor.start'), kind: 'route' };
   }
   if (device === 'toque') return { text: TOUCH_HOW[action], kind: 'touch' };
@@ -97,7 +107,8 @@ export function promptFor(device: InputDevice, bindings: Bindings, action: Actio
 /** Plain text of a prompt, for toasts: "R", "botão B", "💤". */
 export function promptText(device: InputDevice, bindings: Bindings, action: ActionId): string {
   const p = promptFor(device, bindings, action);
-  return p.kind === 'pad' ? t('sistemas.prompts.promptText.botao', { text: p.text }) : p.text;
+  if (p.kind !== 'pad') return p.text;
+  return p.nota ? t('sistemas.prompts.promptText.botaoNota', { text: p.text, nota: p.nota }) : t('sistemas.prompts.promptText.botao', { text: p.text });
 }
 
 /** Device of a DOM event, or null when it says nothing (synthetic clicks). */
@@ -108,4 +119,4 @@ export function deviceOfPointer(pointerType: string): InputDevice | null {
 }
 
 // Fase 39: os textos destas tabelas vêm dos arquivos de tradução e acompanham a troca de idioma.
-ativarTextos(INPUT_DEVICES, DEVICE_LABEL, PAD_BUTTON_OF, PAD_OTHER, TOUCH_HOW);
+ativarTextos(INPUT_DEVICES, DEVICE_LABEL, PAD_BUTTON_OF, PAD_OTHER, PAD_CONTEXTO, TOUCH_HOW);

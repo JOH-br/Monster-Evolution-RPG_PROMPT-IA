@@ -688,8 +688,6 @@
       "tras": "Stick izq.",
       "esquerda": "Stick izq.",
       "direita": "Stick izq.",
-      "golpePesado": "Y (sin nada con qué interactuar)",
-      "aparar": "B quieto (sin dirección)",
       "equipamento": "Start › Equipo",
       "habilidades": "Start › Habilidades",
       "arvore": "Start › Linaje",
@@ -734,7 +732,12 @@
       "start": "Start"
     },
     "promptText": {
-      "botao": "botón {text}"
+      "botao": "botón {text}",
+      "botaoNota": "botón {text} ({nota})"
+    },
+    "padContexto": {
+      "golpePesado": "sin nada con qué interactuar",
+      "aparar": "quieto, sin dirección"
     }
   },
   "touchControls": {

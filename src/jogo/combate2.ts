@@ -30,6 +30,7 @@ import {
   type MarcaDoGolpe,
 } from '../systems/chefes';
 import { critChance, meleePower, rollHit, TRAINING, type Hit } from '../systems/combat';
+import { jogadorAlcancaAlvo } from '../systems/flight';
 import {
   comandar,
   duracao,
@@ -255,7 +256,9 @@ export class Combate2Part {
     const p = h.body;
     const range = INVESTIDA.range + baseMods(s.monster.base).reach + (passoC.fim ? 0.3 : 0);
     const arc = corrente === 'LLL' ? Math.PI : INVESTIDA.arc;
-    const targets = this.combat.inCone(p.x, p.z, p.facing, range, arc);
+    // Fase 30: voando a mais de 3 m do chão, o corpo a corpo não alcança nada (a mesma regra da Investida).
+    const alcanca = jogadorAlcancaAlvo(p.flight.estado, p.altitude);
+    const targets = alcanca ? this.combat.inCone(p.x, p.z, p.facing, range, arc) : [];
     const stats = effectiveStats(s);
     const mods = h.mods;
     const l = this.lutadorDe(h);
@@ -285,7 +288,7 @@ export class Combate2Part {
       return;
     }
     // Duelo (fase 13): sem selvagem no cone, o golpe vai no outro jogador.
-    const foe = this.duelFoe(h, range + 0.8);
+    const foe = alcanca ? this.duelFoe(h, range + 0.8) : null;
     if (foe) {
       this.faceTo(h, foe.x, foe.z);
       const hit = rollHit(

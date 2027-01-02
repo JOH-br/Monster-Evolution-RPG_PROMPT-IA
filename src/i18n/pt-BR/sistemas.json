@@ -688,8 +688,6 @@
       "tras": "Analógico esq.",
       "esquerda": "Analógico esq.",
       "direita": "Analógico esq.",
-      "golpePesado": "Y (sem nada para interagir)",
-      "aparar": "B parado (sem direção)",
       "equipamento": "Start › Equipamento",
       "habilidades": "Start › Habilidades",
       "arvore": "Start › Genealogia",
@@ -734,7 +732,12 @@
       "start": "Start"
     },
     "promptText": {
-      "botao": "botão {text}"
+      "botao": "botão {text}",
+      "botaoNota": "botão {text} ({nota})"
+    },
+    "padContexto": {
+      "golpePesado": "sem nada para interagir",
+      "aparar": "parado, sem direção"
     }
   },
   "touchControls": {

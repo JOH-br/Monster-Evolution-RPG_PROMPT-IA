@@ -155,6 +155,7 @@ export class ControlsScreen extends Screen {
         if (seen.has(p.text)) continue;
         seen.add(p.text);
         out.push(p.kind === 'route' || (p.kind === 'touch' && p.text.length > 3) ? el('span', { class: 'controls-text' }, p.text) : keyChip(p));
+        if (p.nota) out.push(el('span', { class: 'controls-text' }, ` (${p.nota})`));
       }
       return out;
     };

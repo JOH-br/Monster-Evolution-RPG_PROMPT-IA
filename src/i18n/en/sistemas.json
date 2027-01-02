@@ -688,8 +688,6 @@
       "tras": "Left stick",
       "esquerda": "Left stick",
       "direita": "Left stick",
-      "golpePesado": "Y (nothing to interact with)",
-      "aparar": "B standing still (no direction)",
       "equipamento": "Start › Gear",
       "habilidades": "Start › Skills",
       "arvore": "Start › Lineage",
@@ -734,7 +732,12 @@
       "start": "Start"
     },
     "promptText": {
-      "botao": "{text} button"
+      "botao": "{text} button",
+      "botaoNota": "{text} button ({nota})"
+    },
+    "padContexto": {
+      "golpePesado": "nothing to interact with",
+      "aparar": "standing still, no direction"
     }
   },
   "touchControls": {

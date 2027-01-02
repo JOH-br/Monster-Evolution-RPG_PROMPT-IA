@@ -166,7 +166,8 @@ with sync_playwright() as p:
     check("as camadas tocando seguem os alvos (combate em silêncio de novo)", camadas and camadas["combate"] < 0.15, camadas)
 
     # ---------- Pântano: ambiente, música e passo na lama ----------
-    tp(pg, 420, -128, 0.6)
+    # Longe da arena da Brumagoa (420, -142): andar até ela acorda a chefe e o tema vira o do chefe.
+    tp(pg, 420, -95, 0.6)
     pant = esperar(lambda: (lambda s: s if s["motor"]["mundo"]["paisagem"] == "pantano" and s["motor"]["mundo"]["tema"] == "pantano" else None)(som(pg)), 8)
     s3 = som(pg)
     check("entrar no pântano troca o ambiente e o tema", pant is not None, (s3["motor"]["mundo"]["paisagem"], s3["motor"]["mundo"]["tema"], s3["motor"]["mundo"]["estado"]["bioma"]))
