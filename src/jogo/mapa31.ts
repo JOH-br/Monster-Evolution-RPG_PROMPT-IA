@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { ELEMENTS, type ElementId } from '../data/elements';
 import { isItemId, ITEMS, type ItemId } from '../data/items';
 import { countOf } from '../systems/inventory';
-import { ENTRADAS_MASMORRA, isMasmorraId, NINHOS, type MasmorraId } from '../data/lugares31';
+import { ENTRADAS_MASMORRA, isMasmorraId, type MasmorraId } from '../data/lugares31';
 import { MASMORRAS } from '../data/masmorras';
 import { BOSS_IDS } from '../data/bosses';
 import { isWildSpecies } from '../data/bosses';
@@ -796,7 +796,8 @@ export class Mapa31Part {
       tocaVisivel: () => jogo.mapa31?.tocaTela.visible ?? false,
       /** Quantos do item há na bolsa. */
       bolsa: (id: string) => (isItemId(id) ? countOf(jogo.p1.requireSession().inventory, id) : 0),
-      ninhos: () => NINHOS.map((n) => ({ id: n.id, x: n.x, z: n.z })),
+      /** Ninhos com ovo agora (id, posição, chave do ovo e espécie do guardião). */
+      ninhos: () => (jogo.mapa31?.eventos?.ninhos ?? []).map((n) => ({ id: n.ninho.id, x: n.ninho.x, z: n.ninho.z, chave: n.chaveOvo, guardiao: n.guardiao })),
     };
   }
 }

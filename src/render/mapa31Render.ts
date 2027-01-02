@@ -74,6 +74,25 @@ function bocaDaToca(): THREE.Group {
   return g;
 }
 
+/** Ângulo da boca de uma entrada: olha para o centro do mapa (de onde o jogador costuma vir). */
+const anguloDaBoca = (x: number, z: number): number => Math.atan2(-x, -z);
+
+/**
+ * Colisão das bocas (pilares das masmorras e o monte da Toca), para a grade de colisão do mundo.
+ * A mesma conta de posição do modelo: rotação em y leva (x, 0) a (x cos a, -x sin a).
+ */
+export function colisoresDasEntradas(): Array<{ x: number; z: number; r: number }> {
+  const out: Array<{ x: number; z: number; r: number }> = [];
+  for (const id of MASMORRA_IDS) {
+    const e = ENTRADAS_MASMORRA[id];
+    const a = anguloDaBoca(e.x, e.z);
+    for (const lx of [-1.9, 1.9]) out.push({ x: e.x + lx * Math.cos(a), z: e.z - lx * Math.sin(a), r: 0.75 });
+  }
+  const a = anguloDaBoca(TOCA_ENTRADA.x, TOCA_ENTRADA.z);
+  out.push({ x: TOCA_ENTRADA.x - Math.sin(a) * 2.6, z: TOCA_ENTRADA.z - Math.cos(a) * 2.6, r: 2.6 });
+  return out;
+}
+
 /** Bocas das masmorras e a entrada da Toca, no chão do mundo. */
 export class EntradasView {
   readonly group = new THREE.Group();
@@ -86,15 +105,14 @@ export class EntradasView {
       const e = ENTRADAS_MASMORRA[id];
       const g = bocaDeMasmorra(MASMORRAS[id].tema);
       g.position.set(e.x, heightAt(e.x, e.z) - 0.15, e.z);
-      // A boca olha para o centro do mapa (de onde o jogador costuma vir).
-      g.rotation.y = Math.atan2(-e.x, -e.z);
+      g.rotation.y = anguloDaBoca(e.x, e.z);
       g.name = `boca-${id}`;
       this.group.add(g);
       this.marcos.push({ obj: g, x: e.x, z: e.z });
     }
     const toca = bocaDaToca();
     // A boca fica 2,6 m à frente do monte: o monte vai para trás da entrada.
-    const ang = Math.atan2(-TOCA_ENTRADA.x, -TOCA_ENTRADA.z);
+    const ang = anguloDaBoca(TOCA_ENTRADA.x, TOCA_ENTRADA.z);
     const mx = TOCA_ENTRADA.x - Math.sin(ang) * 2.6;
     const mz = TOCA_ENTRADA.z - Math.cos(ang) * 2.6;
     toca.position.set(mx, heightAt(mx, mz) - 0.2, mz);

@@ -110,6 +110,11 @@ with sync_playwright() as p:
     pg.screenshot(path=str(OUT / "toca_tela.png"))
     pecas = est()["mundo"]["toca"]["pecas"]
     check("Toca: duas peças postas pela tela", len(pecas) == antes + 2 and {x["peca"] for x in pecas} >= {"tapeteFibra", "vasoErvas"}, pecas)
+    # Na porta não pode: a tela diz o motivo e nada muda.
+    pg.click("[data-peca=vasoErvas]"); pg.click("[data-cel='6,9']")
+    aviso = pg.inner_text(".toca-aviso")
+    check("Toca: peça na porta é recusada com o motivo", "porta" in aviso and len(est()["mundo"]["toca"]["pecas"]) == len(pecas), aviso)
+    pg.click("[data-peca=vasoErvas]")
     pg.click("[data-action=fechar-toca]")
     time.sleep(0.8)
     pg.screenshot(path=str(OUT / "toca_sala.png"))
@@ -142,7 +147,26 @@ with sync_playwright() as p:
         time.sleep(1.5)
         check("o veio minerado some da cena", est()["cena"]["veios"] == veios_antes - 1, (veios_antes, est()["cena"]))
 
-    # 5) Uma casa da aldeia: entra e sai.
+    # 5) Ninho: o guardião aparece perto, e com ele longe o ovo sai uma vez.
+    pg.evaluate("window.__mer.world({clock: 7 * 1200 + 100})")
+    time.sleep(1.5)
+    ninhos = pg.evaluate(f"{M}.ninhos()")
+    check("há ninhos com ovo", len(ninhos) > 0, ninhos)
+    if ninhos:
+        n = ninhos[0]
+        pg.evaluate(f"window.__mer.teleport({n['x'] + 12}, {n['z']})")
+        ok = esperar(pg, f"window.__mer.state().wilds.some(w => w.species === '{n['guardiao']}' && Math.hypot(w.x - {n['x']}, w.z - {n['z']}) < 8)", 10)
+        pg.screenshot(path=str(OUT / "ninho.png"))
+        check("o guardião do ninho aparece quando o jogador chega perto", ok, n)
+        pg.evaluate("window.__mer.clearWilds()")
+        pg.evaluate(f"window.__mer.teleport({n['x'] + 1}, {n['z']})")
+        time.sleep(0.6)
+        antes = est()["mundo"]["ovos"]
+        usado = pg.evaluate(f"{M}.interagir()")
+        time.sleep(1.5)
+        check("pegar o ovo soma um ovo e o ninho fica vazio no ciclo", usado == "Pegar o ovo do ninho" and est()["mundo"]["ovos"] == antes + 1 and all(x["id"] != n["id"] for x in pg.evaluate(f"{M}.ninhos()")), usado)
+
+    # 6) Uma casa da aldeia: entra e sai.
     entrou = pg.evaluate(f"{M}.entrar('casa', 'vale-0')")
     time.sleep(1.0)
     pg.screenshot(path=str(OUT / "casa.png"))
