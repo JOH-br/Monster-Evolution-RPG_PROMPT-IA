@@ -17,6 +17,8 @@ export interface QualityPreset {
   bloomScale: number;
   /** Props closer than this keep full detail and cast shadows; farther ones use a simple shape (m). */
   propDetail: number;
+  /** Ondas de calor (fase 28): passe de pós-processamento só no preset Alta. */
+  ondasDeCalor: boolean;
 }
 
 export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
@@ -31,6 +33,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     particles: 300,
     bloomScale: 0.4,
     propDetail: 45,
+    ondasDeCalor: false,
   },
   media: {
     pixelRatioCap: 1.5,
@@ -43,6 +46,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     particles: 800,
     bloomScale: 0.5,
     propDetail: 75,
+    ondasDeCalor: false,
   },
   alta: {
     pixelRatioCap: 2,
@@ -55,6 +59,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     particles: 1500,
     bloomScale: 0.6,
     propDetail: 110,
+    ondasDeCalor: true,
   },
 };
 

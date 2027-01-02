@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { QualityPreset } from '../core/quality';
 import { BIOMES, BIOME_IDS, type BiomeWeights } from '../world/biomes';
@@ -24,6 +25,53 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/**
+ * Ondas de calor (fase 28, só no preset Alta): desloca a imagem com ruído dentro de até 4 círculos na tela,
+ * mais forte acima da fonte (o ar quente sobe). Só roda quando há fonte viva.
+ */
+const CALOR = {
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    fontes: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
+    n: { value: 0 },
+    tempo: { value: 0 },
+    aspecto: { value: 1 },
+  },
+  vertexShader: /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */ `
+uniform sampler2D tDiffuse;
+uniform vec4 fontes[4];
+uniform int n;
+uniform float tempo;
+uniform float aspecto;
+varying vec2 vUv;
+void main() {
+  vec2 off = vec2(0.0);
+  for (int i = 0; i < 4; i++) {
+    if (i >= n) break;
+    vec4 f = fontes[i];
+    vec2 d = vUv - f.xy;
+    d.x *= aspecto;
+    float m = smoothstep(1.0, 0.2, length(d) / max(0.001, f.z)) * f.w * smoothstep(-0.35, 0.15, d.y);
+    off += vec2(sin(vUv.y * 90.0 + tempo * 9.0 + float(i) * 1.7), cos(vUv.x * 75.0 - tempo * 7.0)) * 0.0045 * m;
+  }
+  gl_FragColor = texture2D(tDiffuse, vUv + off);
+}`,
+};
+
+/** Uma fonte de calor no mundo (o motor de efeitos publica a lista). */
+export interface FonteCalor {
+  x: number;
+  y: number;
+  z: number;
+  raio: number;
+  forca: number;
+  restante: number;
+  total: number;
+}
+
 /** Owns the WebGL renderer, scene, camera, lights, sky and fog. */
 export class GameRenderer {
   readonly renderer: THREE.WebGLRenderer;
@@ -38,6 +86,11 @@ export class GameRenderer {
   /** Bloom (phase 15): only colours brighter than white glow, i.e. magic boosted above 1. */
   private composer: EffectComposer | null = null;
   private bloomOn = false;
+  private bloomPass: UnrealBloomPass | null = null;
+  /** Ondas de calor (fase 28): passe existe só na Alta; roda só com fonte viva na tela. */
+  private calorPass: ShaderPass | null = null;
+  private calorAtivo = false;
+  private readonly tmpCalor = new THREE.Vector3();
   /** Brightness a colour needs to glow. */
   readonly bloomThreshold = 1.05;
   private readonly tmpTop = new THREE.Color();
@@ -101,6 +154,9 @@ export class GameRenderer {
   applyQuality(preset: QualityPreset): void {
     const shadowsChanged = preset.shadows !== this.renderer.shadowMap.enabled;
     this.preset = preset;
+    // Saiu da Alta: o passe de calor sai da cadeia; entrou: entra na próxima vez que precisar.
+    if (this.composer && !!this.calorPass !== preset.ondasDeCalor) this.montarComposer();
+    if (!preset.ondasDeCalor) this.calorAtivo = false;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.pixelRatioCap));
     this.renderer.shadowMap.enabled = preset.shadows;
     this.sun.castShadow = preset.shadows;
@@ -129,14 +185,76 @@ export class GameRenderer {
 
   setBloom(on: boolean): void {
     this.bloomOn = on;
-    if (on && !this.composer) {
-      const c = new EffectComposer(this.renderer);
-      c.addPass(new RenderPass(this.scene, this.camera));
-      c.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.85, 0.45, this.bloomThreshold));
-      c.addPass(new OutputPass());
-      this.composer = c;
-    }
+    if (on) this.montarComposer();
+    if (this.bloomPass) this.bloomPass.enabled = on;
     this.resize();
+  }
+
+  /**
+   * Cadeia de pós-processamento: render, bloom (se ligado), calor (só na Alta) e saída. Na Média a cadeia
+   * fica igual à da fase 15 (três passes): o calor não entra.
+   */
+  private montarComposer(): void {
+    const querCalor = this.preset.ondasDeCalor;
+    if (this.composer && !!this.calorPass === querCalor) return;
+    if (this.composer) {
+      this.composer.dispose();
+      this.calorPass?.material.dispose();
+      this.calorPass = null;
+    }
+    const c = new EffectComposer(this.renderer);
+    c.addPass(new RenderPass(this.scene, this.camera));
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.85, 0.45, this.bloomThreshold);
+    this.bloomPass.enabled = this.bloomOn;
+    c.addPass(this.bloomPass);
+    if (querCalor) {
+      this.calorPass = new ShaderPass(CALOR);
+      this.calorPass.enabled = false;
+      c.addPass(this.calorPass);
+    }
+    c.addPass(new OutputPass());
+    this.composer = c;
+  }
+
+  /** Passes da cadeia de pós-processamento (para o teste de custo do bloom). */
+  get passes(): string[] {
+    // Nomes fixos (o build minifica os nomes das classes).
+    const nome = (p: unknown): string =>
+      p === this.bloomPass ? 'bloom' : p === this.calorPass ? 'calor' : p instanceof RenderPass ? 'render' : p instanceof OutputPass ? 'saida' : 'outro';
+    return this.composer ? this.composer.passes.map(nome) : [];
+  }
+
+  /**
+   * Fontes de calor deste quadro (o motor de efeitos publica `motor.calor`). Só faz algo na Alta.
+   * Projeta até 4 fontes na tela; sem fonte, o passe nem roda.
+   */
+  setCalor(fontes: readonly FonteCalor[], tempo: number): void {
+    if (!this.preset.ondasDeCalor) {
+      this.calorAtivo = false;
+      return;
+    }
+    this.montarComposer();
+    const pass = this.calorPass;
+    if (!pass) return;
+    const u = pass.uniforms as typeof CALOR.uniforms;
+    let n = 0;
+    const cam = this.camera;
+    const meiaAltura = Math.tan(((cam.fov * Math.PI) / 180) * 0.5);
+    for (const f of fontes) {
+      if (n >= 4) break;
+      const v = this.tmpCalor.set(f.x, f.y, f.z);
+      const dist = v.distanceTo(cam.position);
+      v.project(cam);
+      if (v.z > 1 || Math.abs(v.x) > 1.4 || Math.abs(v.y) > 1.4) continue;
+      const vida = Math.min(1, f.restante / Math.max(0.001, Math.min(0.5, f.total)));
+      u.fontes.value[n].set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, (f.raio / Math.max(0.5, dist * meiaAltura)) * 0.5, f.forca * vida);
+      n++;
+    }
+    u.n.value = n;
+    u.tempo.value = tempo;
+    u.aspecto.value = cam.aspect;
+    this.calorAtivo = n > 0;
+    pass.enabled = n > 0;
   }
 
   get bloom(): boolean {
@@ -258,7 +376,7 @@ export class GameRenderer {
   render(): void {
     this.sky.position.copy(this.camera.position);
     this.renderer.info.reset();
-    if (this.bloomOn && this.composer) this.composer.render();
+    if ((this.bloomOn || this.calorAtivo) && this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
   }
 

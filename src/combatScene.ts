@@ -4,8 +4,8 @@ import { mulberry32, type Rng } from './core/rng';
 import { ELEMENTS } from './data/elements';
 import type { SpellDef } from './data/spells';
 import { CREATURES, ELITE_AFFIX, ELITE_CHANCE, ELITE_SIZE, type BossId, type CreatureId } from './data/bosses';
-import { buildProjectileMesh, Effects } from './render/effects';
-import { Trail } from './render/trail';
+import { Effects } from './render/effects';
+import type { Ancora } from './render/fx/motor';
 import { visualDeHabilidade } from './data/vfx';
 import { SculptCreature } from './render/sculpt/sculptCreature';
 import { designGenome } from './systems/body';
@@ -54,7 +54,8 @@ interface WildView {
 
 interface Projectile {
   spell: SpellDef;
-  mesh: THREE.Mesh;
+  /** Projétil do pool de efeitos (fase 28): núcleo, halo e fita, sem malha nem material próprios. */
+  fx: number;
   x: number;
   y: number;
   z: number;
@@ -63,18 +64,7 @@ interface Projectile {
   travelled: number;
   /** Player who cast it (-1: a picture of the host's projectile on a LAN remote, it hits nothing). */
   owner: number;
-  /** Rastro em fita (fase 28), só nos projéteis de magia com trilha. */
-  trail?: Trail;
   color: number;
-}
-
-function disposeTree(root: THREE.Object3D): void {
-  root.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    mesh.geometry.dispose();
-    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) m.dispose();
-  });
 }
 
 /** Past this distance a wild skips IK and limb motion (only the body bobs). */
@@ -137,6 +127,14 @@ export class CombatScene {
 
   get wilds(): WildState[] {
     return [...this.views.values()].map((v) => v.state);
+  }
+
+  /** Fase 28: pés (já no chão), altura, direção e modelo de um selvagem, para os efeitos o seguirem. */
+  efeitoDoSelvagem(id: number): { x: number; y: number; z: number; altura: number; yaw: number; modelo: THREE.Object3D } | null {
+    const v = this.views.get(id);
+    if (!v || v.state.mode === 'morto') return null;
+    const r = v.model.root.position;
+    return { x: r.x, y: r.y, z: r.z, altura: sizeOf(v.state) * 1.3, yaw: v.state.facing, modelo: v.model.root };
   }
 
   /** After the player faints every wild loses interest. */
@@ -317,35 +315,25 @@ export class CombatScene {
   }
 
   private addProjectile(spell: SpellDef, color: number, x: number, y: number, z: number, yaw: number, owner: number): void {
-    const mesh = buildProjectileMesh(color);
-    mesh.position.set(x, y, z);
-    this.group.add(mesh);
-    let trail: Trail | undefined;
-    if (spell.kind === 'projetil' && visualDeHabilidade(spell).trilha) {
-      trail = new Trail(color);
-      this.group.add(trail.mesh);
-    }
-    this.projectiles.push({ spell, mesh, x, y, z, dx: Math.sin(yaw), dz: Math.cos(yaw), travelled: 0, owner, color, trail });
+    const v = visualDeHabilidade(spell);
+    const fx = this.effects.motor.projetil(color, v.brilha, spell.kind === 'projetil' && v.trilha);
+    this.effects.motor.moverProjetil(fx, x, y, z);
+    this.projectiles.push({ spell, fx, x, y, z, dx: Math.sin(yaw), dz: Math.cos(yaw), travelled: 0, owner, color });
   }
 
-  /** Tira um projétil da cena e libera a geometria dele (e do rastro, se tiver). */
+  /** Devolve o projétil ao pool de efeitos (a fita some sozinha). */
   private dropProjectile(p: Projectile): void {
-    this.group.remove(p.mesh);
-    disposeTree(p.mesh);
-    if (p.trail) {
-      this.group.remove(p.trail.mesh);
-      p.trail.dispose();
-    }
+    this.effects.motor.soltarProjetil(p.fx);
   }
 
   /** Preparo da habilidade (início do clipe): carga de cor no ponto de saída. */
-  skillPrep(spell: SpellDef, x: number, y: number, z: number): void {
-    this.effects.preparo(visualDeHabilidade(spell), x, y, z);
+  skillPrep(spell: SpellDef, x: number, y: number, z: number, yaw?: number, ancora?: Ancora | null): void {
+    this.effects.preparo(visualDeHabilidade(spell), x, y, z, yaw, ancora);
   }
 
   /** Impacto da habilidade, no quadro do evento 'impacto' do clipe: forma do elemento e do ramo. */
-  skillImpact(spell: SpellDef, x: number, y: number, z: number): void {
-    this.effects.impacto(visualDeHabilidade(spell), x, y, z);
+  skillImpact(spell: SpellDef, x: number, y: number, z: number, yaw?: number, ancora?: Ancora | null): void {
+    this.effects.impacto(visualDeHabilidade(spell), x, y, z, yaw, ancora);
   }
 
   ring(spell: SpellDef, x: number, y: number, z: number, radius: number): void {
@@ -492,12 +480,7 @@ export class CombatScene {
       p.travelled += d;
       const groundY = this.ground.heightAt(p.x, p.z);
       p.y = Math.max(p.y, groundY + 0.5);
-      p.mesh.position.set(p.x, p.y, p.z);
-      if (p.trail) {
-        p.trail.push(p.x, p.y, p.z);
-        p.trail.update();
-      }
-      p.mesh.rotation.y += dt * 8;
+      this.effects.motor.moverProjetil(p.fx, p.x, p.y, p.z);
       const target = this.wilds.find((w) => w.mode !== 'morto' && Math.hypot(w.x - p.x, w.z - p.z) < p.spell.radius + sizeOf(w) * 0.7);
       if (p.owner < 0) {
         // A picture: stops on whatever it meets; the host already did the damage.
