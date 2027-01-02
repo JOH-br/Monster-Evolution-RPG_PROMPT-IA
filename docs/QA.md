@@ -281,11 +281,13 @@ Plano completo, números e API de integração: `docs/planos/fase-32.md`. Desde 
 
 | Bioma | Antes | Agora |
 | --- | --- | --- |
-| Verdejante (Rasteiro) | 100% | 55,0% |
+| Verdejante (Rasteiro) | 100% | 64,8% (55,0% antes do começo gentil) |
 | Brasa (Escaldante) | 100% | 62,3% |
 | Gélido (Geadinho) | 100% | 55,9% |
 
 Do nível 1 ao 20 (500 lutas por ponto, mesmo nível): entre 48% e 68% em todas as espécies. A luta de troca de golpes dura de 4 a 6 s (antes, cerca de 1 s).
+
+**Começo do jogo (integração):** o primeiro Rasteiro (nível 1) era o ponto mais duro da curva dele, 49% na troca de golpes. Com o começo gentil (`WILD_COMECO`: a mordida de nível 1 fica em 0,92) ele vai para 59%, e o Verdejante inteiro fica em 64,8% (dentro dos 40% a 70% do contrato). Na primeira luta de um jogo novo (monstro nível 1, corrente leve e a ativa mais forte, 1000 lutas): 65,5% sem defender nada, 79,9% defendendo um quarto das mordidas, mediana de 3,7 s. Uma dica nova ("Aparar") aparece na primeira vez que um selvagem vem para cima, antes de apanhar. No jogo de verdade (build de teste, 6 lutas em cada modo, antes do começo gentil): só golpe leve venceu 3 de 6 em cerca de 7 s; golpe leve e aparar na preparação venceu 6 de 6 em 5 a 6 s.
 
 **Chefes novos:** 1000 lutas por chefe e perfil, semente fixa, nível recomendado (`tests/chefes.test.ts`, simulação em `tests/helpers/simChefe.ts`). Perfis: *atento* (tenta se defender de 90% dos golpes, aperta 90 ± 70 ms antes, usa Quebra-guarda); *casual* (70%, 170 ± 130 ms, só golpe leve, modo assistido); *casual sem ajuda* (o mesmo, sem o assistido); *parado* (não se defende, só golpe leve e magias).
 
@@ -314,7 +316,7 @@ Com outra semente (777001), o perfil atento muda no máximo 4,7 pontos (Altaneir
 
 Tudo dentro da faixa: a vida dos guardiões não mudou.
 
-**Smoke de jogo** `tests/browser/smoke32_combate2.py` (build de teste, `window.__mer`, GPU): 23/23. Ele aperta as teclas do jogo no quadro certo (de dentro da página) e confere: Z apara a mordida; C no tempo certo dá esquiva perfeita e desacelera o mundo; 1-1-1 fecha o Rodopio e X sai o golpe pesado; a ativa de fogo reage com a marca de água (Vapor), entra no diário e avisa "Reação descoberta"; dois Rasteiros com rostos diferentes; os quatro chefes novos com rostos próprios e diferentes; a Brumagoa acorda na Lagoa Turva, avisa os golpes no chão, a barra aparece, a vitória é anotada e o aviso de vitória fica na tela. Fotos conferidas a olho (rosto do Altaneiro com bico e crista; olhos saltados da Brumagoa; marca amarela do golpe aparável).
+**Smoke de jogo** `tests/browser/smoke32_combate2.py` (build de teste, `window.__mer`, GPU): 24/24. Ele aperta as teclas do jogo no quadro certo (de dentro da página) e confere: Z apara a mordida; C no tempo certo dá esquiva perfeita e desacelera o mundo; 1-1-1 fecha o Rodopio e X sai o golpe pesado; a ativa de fogo reage com a marca de água (Vapor), entra no diário e avisa "Reação descoberta"; dois Rasteiros com rostos diferentes; os quatro chefes novos com rostos próprios e diferentes; a Brumagoa acorda na Lagoa Turva, avisa os golpes no chão, a barra aparece, a vitória é anotada e o aviso de vitória fica na tela; a cena publica os eventos do Combate 2.0 que o som e os efeitos escutam (`window.__mer.eventosC2()`). Fotos conferidas a olho (rosto do Altaneiro com bico e crista; olhos saltados da Brumagoa; marca amarela do golpe aparável).
 
 **Em jogo**
 - [x] Aparar no tempo certo não tira vida ("Aparou!", selvagem tonto). *(smoke32)*
@@ -327,7 +329,8 @@ Tudo dentro da faixa: a vida dos guardiões não mudou.
 - [x] Os quatro chefes novos aparecem com rosto próprio, diferente entre si. *(smoke32)*
 - [x] Dois selvagens da mesma espécie têm rostos diferentes (`faceSeed` = id). *(smoke32)*
 - [ ] Grilhão e Lumiara acordam na sala final do Forno Antigo e do Observatório (depende da masmorra do MAPA chamar `acordarChefeDaMasmorra`).
-- [ ] Um selvagem comum já não cai em um segundo: parado trocando golpes, a luta é disputada; esquivando, fica fácil.
+- [ ] Um selvagem comum já não cai em um segundo: parado trocando golpes, a luta é disputada; esquivando, fica fácil. *(build de teste: 3 de 6 só batendo, 6 de 6 aparando; falta o dono jogar)*
+- [ ] Na primeira luta de um jogo novo a dica "Aparar" aparece antes da primeira mordida.
 
 ## Fases 36 a 38 (conteúdo): aparência, companheiro, culinária, atos 4 e 5, afinidade, lore e fim de jogo
 

@@ -278,11 +278,16 @@ Os 16 botões do controle já tinham dono; por isso os dois golpes novos são de
 | Chefe novo em revanche | nível +2 por vitória (até +10) | Mesma ideia dos guardiões |
 | Dica depois de perder | uma das dicas do chefe | Pedido do plano (§3): a dica é o que salva o "casual sem ajuda" |
 | Mordida longe demais | ignorada (mais de 2,4 m + corpo + 2 m) | Um desmaio no meio do quadro levava o herói à clareira e a mordida já preparada derrubava de novo (falha do smoke07) |
+| Começo gentil (`WILD_COMECO`) | mordida ×0,92 no nível 1 | O primeiro Rasteiro era o ponto mais duro da curva (49%); agora 59%, o bioma 64,8% (contrato 40% a 70%) |
+| Dica "Aparar" | na primeira vez que um selvagem vem para cima | Aparando, o jogador novo vence quase todas as primeiras lutas |
+| Aviso do bote e das marcas antigas | evento `aviso` (aparável / esquivável) | O som e os efeitos escutam `ouvirCombate2`; os avisos do bando e dos chefes novos já saíam das regras |
 
 ### 9.4 Medidas
 
 - Guardiões antigos com combos e reações (1000 lutas): preparado 65,4% a 69,4% (faixa 55% a 75%); 3 níveis abaixo 18% a 39%; repetindo uma habilidade até 1,2%. Vida dos guardiões sem mudança. Números em `docs/QA.md`.
-- Smoke de jogo `tests/browser/smoke32_combate2.py`: 23/23 com GPU.
+- Smoke de jogo `tests/browser/smoke32_combate2.py`: 24/24 com GPU (inclui os eventos publicados).
+- Primeira luta de um jogo novo (`tests/balance.test.ts`): 65,5% sem defesa, 79,9% com um quarto das mordidas defendidas, mediana de 3,7 s.
+- smoke07 batia 14 vezes num Rasteiro com 5 vezes a vida: agora bate até ele cair (limite de 25 s). smoke13 dormia 1,9 s para um rugido de 1,6 s de tempo do mundo (que anda devagar com a máquina ocupada, quadros acima de 50 ms): agora espera a barra sair de "imune". O elite fica entre 2,25 e 2,75 vezes a vida (a base já é 5 vezes mais dura).
 
 ### 9.5 Pendências
 
