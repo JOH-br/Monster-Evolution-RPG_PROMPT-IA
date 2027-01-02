@@ -182,6 +182,23 @@ Com os modelos GLB ligados, o nível `longe` usava o GLB baixo (3,5 mil triângu
 (o smoke19 da integração pegou). Agora o `longe` fica no esculpido (cerca de mil) e, quando a malha troca de fonte
 (GLB ↔ esculpido), o rosto é refeito (o GLB encaixa os olhos na pele lisa; o esculpido, na órbita).
 
+## Troca de modelo sem vazamento
+
+Medido pelo agente de efeitos: a cada troca de modelo sobravam cerca de 4 texturas e 1 a 3 geometrias. Causas e
+correções:
+
+- textura dos ossos: o renderer cria uma por esqueleto e só a solta com `Skeleton.dispose()`, que não era chamado;
+- equipamento: `dispose()` tirava as peças da cena sem soltar as geometrias (peças e gemas);
+- olhos: com rostos únicos cada monstro pode ter um olho novo e o cache de texturas de olho só crescia; agora é
+  contado por uso (`eyeTexture` / `soltarOlho`) com reserva de 12 sem uso;
+- geometria: o cache só aparava ao guardar malha esculpida; as do GLB (`fromSource`) nunca saíam. Agora o cache
+  fica em ordem de uso e guarda no máximo 16 sem uso (a mais antiga sai da placa com a textura de morfos);
+- `ClipRig.dispose()` solta o mixer.
+
+Conferência: `tests/apoio/memoriaFalsa.ts` imita o `renderer.info.memory` (entra ao desenhar, sai no evento
+'dispose'); `tests/vazamentoModelo.test.ts` e o caso GLB de `tests/glbModelos.test.ts` trocam o modelo N vezes e
+comparam a conta; no navegador, o smoke19 troca as 5 bases 4 vezes e compara o `renderer.info.memory` de verdade.
+
 ## Critérios do contrato e como são medidos
 
 - Transições sem salto: `tests/animacaoClipes.test.ts` amostra os clipes com three a 60 quadros por segundo, nas
