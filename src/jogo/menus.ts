@@ -18,7 +18,7 @@ import { isNight } from '../systems/worldtime';
 import { DODGE } from './comum';
 import type { Game } from '../game';
 
-import { t as tr, fmtNum } from '../i18n';
+import { t as tr, fmtNum, L } from '../i18n';
 /** Menus e telas: pausa, configurações, controles, habilidades, árvore, equipamento, forja, avisos. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class MenusPart {
   openSkills(this: Game, from: 'pause' | 'play' = 'play'): void {
@@ -146,7 +146,11 @@ export class MenusPart {
     const root = screen.root;
     if (root.dataset.fechar) return;
     root.dataset.fechar = '1';
-    const botao = el('button', { class: 'menu-fechar', type: 'button', 'aria-label': 'Fechar', title: 'Fechar (Esc)' }, '✕');
+    const botao = el(
+      'button',
+      { class: 'menu-fechar', type: 'button', 'aria-label': L('jogo.menus.ligarFecharDoMenu.fechar'), title: L('jogo.menus.ligarFecharDoMenu.fechar_esc') },
+      '✕',
+    );
     botao.addEventListener('click', (e) => {
       e.stopPropagation();
       if (this.openMenu === screen) this.closeMenu();

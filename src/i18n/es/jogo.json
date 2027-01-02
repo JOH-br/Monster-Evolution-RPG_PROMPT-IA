@@ -634,6 +634,10 @@
       "comer": "Comer",
       "beber": "Beber",
       "interagir": "Interactuar"
+    },
+    "ligarFecharDoMenu": {
+      "fechar": "Cerrar",
+      "fechar_esc": "Cerrar (Esc)"
     }
   },
   "missoes": {
