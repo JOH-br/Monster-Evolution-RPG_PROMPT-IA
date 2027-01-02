@@ -157,9 +157,10 @@ export class Hud {
     this.setBar(this.energia, energy / max, `${Math.floor(energy)}/${max}`);
   }
 
-  /** Fôlego de voo em segundos: a barra some quando o monstro não pode voar. */
-  setFolego(visible: boolean, folego: number, max: number): void {
+  /** Fôlego de voo em segundos: a barra some quando o monstro não pode voar (fase 30). `corrente`: dentro de uma corrente de ar, a barra brilha (não gasta). */
+  setFolego(visible: boolean, folego: number, max: number, corrente = false): void {
     this.folego.row.classList.toggle('hidden', !visible);
+    this.folego.row.classList.toggle('na-corrente', visible && corrente);
     if (visible) this.setBar(this.folego, folego / Math.max(0.1, max), `${folego.toFixed(1).replace('.', ',')} s`);
   }
 

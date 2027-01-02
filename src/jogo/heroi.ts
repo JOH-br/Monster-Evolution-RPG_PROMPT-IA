@@ -15,7 +15,11 @@ import { checkpoint } from '../systems/boss';
 import { inRing, isDown, splitLayout, splitViewports, type ViewRect } from '../systems/coop';
 import { ENERGY_REGEN, maxEnergyFor, REST, TRAINING } from '../systems/combat';
 import { treeBranches } from '../systems/skills';
-import { bloqueioDoVoo, capacidadeFolego, corpoPodeVoar, estaVoando, FLIGHT } from '../systems/flight';
+import { capacidadeFolego, estaVoando, FLIGHT, podeVoarAgora, poseDeVoo } from '../systems/flight';
+import { correnteEm, RAIO_BUSCA_CORRENTE } from '../systems/correntes';
+import { threatCount } from '../systems/music';
+import { atmosferaEm } from '../world/atmosfera';
+import type { Prop } from '../world/props';
 import { GEAR_BASES, GEAR_SLOTS, RARITIES, RARITY_IDS } from '../data/gear';
 import type { GearVisual } from '../render/creatureModel';
 import { Hero } from '../hero';
@@ -26,6 +30,9 @@ import { isNight, WEATHER } from '../systems/worldtime';
 import { subidaEmPonto } from '../world/vento';
 import { NOMINAL_WALK, SPAWN, CONDITION_TOAST } from './comum';
 import type { Game } from '../game';
+
+/** Lista reaproveitada da busca de pilares em volta do herói (sem lixo por quadro). */
+const PILARES_PERTO: Prop[] = [];
 
 /** Herói: sobrevivência, XP, desmaio, movimento, voo, pose, aparência, emotes e visão da câmera. Parte da classe Game: os métodos rodam com `this` = o jogo (veja docs/planos/fase-35.md). */
 export class HeroiPart {
@@ -202,11 +209,48 @@ export class HeroiPart {
     this.toast(`${this.who(h)}${m.name} desmaiou e acordou na clareira${lost ? ` (perdeu ${lost} Brilhos)` : ''}.`, 'bad', h);
   }
 
-  /** Voo (fase 30): o corpo tem asas e o ramo "voo", e nenhum bloqueio de luta, Fenda, ringue, queda ou água está ativo. */
+  /**
+   * Voo (fase 30): o corpo tem asas e o ramo "voo", e nenhum bloqueio de luta, Fenda, ringue, queda ou água está ativo.
+   * Guarda em `h.vooMotivo` o texto do aviso quando o voo está proibido (null sem asas: não há o que avisar).
+   */
   podeVoar(this: Game, h: Hero, s: Session): boolean {
-    if (!corpoPodeVoar(s.monster.base, s.monster.parts.costas.id, treeBranches(s.monster))) return false;
     const p = h.body;
-    return bloqueioDoVoo({ luta: !!this.fight, fenda: !!this.rift, ringue: inRing(p.x, p.z), caido: isDown(h.downState), naAgua: p.inWater }) === null;
+    const r = podeVoarAgora(s.monster.base, s.monster.parts.costas.id, treeBranches(s.monster), {
+      luta: this.lutaDeChefeAtiva(),
+      fenda: !!this.rift,
+      ringue: inRing(p.x, p.z),
+      caido: isDown(h.downState),
+      naAgua: p.inWater,
+    });
+    h.vooMotivo = r.motivo;
+    return r.pode;
+  }
+
+  /**
+   * Luta de chefe em andamento: a clássica (`fight`) ou qualquer outra que marque `bloqueiosDeVoo`
+   * (a luta de chefe novo do RPG faz `bloqueiosDeVoo.add('chefe')`). Sem voo enquanto for verdade.
+   */
+  lutaDeChefeAtiva(this: Game): boolean {
+    return !!this.fight || this.bloqueiosDeVoo.size > 0;
+  }
+
+  /**
+   * Corrente e ameaça em volta do corpo (fase 30), antes do passo: a subida da coluna do pilar de vento
+   * mais perto e se há selvagem caçando por perto (aí a corrente ainda sobe, mas gasta fôlego).
+   */
+  arEmVolta(this: Game, h: Hero, s: Session, aoArLivre = true): void {
+    const p = h.body;
+    p.emCombate = threatCount(this.combat.wilds, [p]) > 0;
+    // Dentro de um espaço (masmorra, casa, Toca) as coordenadas são locais: não há pilar nem corrente.
+    if (!aoArLivre) {
+      p.correnteSubida = 0;
+      return;
+    }
+    const pilares = this.grid.perto(p.x, p.z, RAIO_BUSCA_CORRENTE, PILARES_PERTO);
+    let temPilar = false;
+    for (const q of pilares) if (q.kind === 'pilarVento') temPilar = true;
+    // O vento da região só é lido quando há pilar por perto (quase nunca fora do planalto).
+    p.correnteSubida = temPilar ? correnteEm(pilares, p.x, p.z, p.altitude, atmosferaEm(this.world, p.x, p.z, s.clock).vento) : 0;
   }
 
   /** Voando, o golpe físico faz 0,75 do dano (fase 30). */
@@ -229,7 +273,12 @@ export class HeroiPart {
     p.applyBase(bm);
     this.efeitosNoCorpo(h, s);
     p.walkSpeed = walkSpeedFor(effectiveStats(s)) * speedMultiplier(s.monster.survival) * bm.speed * Math.max(0.5, 1 + (h.mods?.speed ?? 0));
-    p.flightAllowed = this.podeVoar(h, s) && !this.dentroDeEspaco();
+    p.flightAllowed = this.podeVoar(h, s);
+    // Fase 31: dentro de um espaço (masmorra, casa, Toca) não se voa; o aviso diz por quê.
+    if (p.flightAllowed && this.dentroDeEspaco()) {
+      p.flightAllowed = false;
+      h.vooMotivo = 'Sem voo em lugar fechado.';
+    }
     p.flightCapacity = capacidadeFolego(effectiveStats(s).velocidade);
     const x0 = p.x;
     const z0 = p.z;
@@ -239,6 +288,7 @@ export class HeroiPart {
     // Fase 31: dentro de um espaço, o chão e as paredes são os dele (e não há vento).
     const chao = this.chaoDoHeroi(h);
     p.subidaVento = chao === this.world ? subidaEmPonto(this.world, this.world.config.seed, p.x, p.z, s.clock) : 0;
+    this.arEmVolta(h, s, chao === this.world);
     p.update(simDt, move, h.rig.yaw, chao, this.colisaoDoHeroi(h));
     const metres = Math.hypot(p.x - x0, p.z - z0);
     if (h.resting && (metres > 0.02 || move.jump)) {
@@ -291,6 +341,7 @@ export class HeroiPart {
       look: this.heroLook(h),
       mood: this.heroMood(h),
       fainted: isDown(h.downState),
+      voo: poseDeVoo(p.flight.estado),
     });
     if (h !== this.p1) this.overlay.move(`hero-${h.index}`, p.x, p.y + 2.2 * h.stageScale, p.z);
   }

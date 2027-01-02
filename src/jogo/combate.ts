@@ -33,7 +33,7 @@ import type { PontoFx } from '../render/fx/motor';
 import { applyEffect, hasAffix, type WildState } from '../systems/wild';
 import { elementCombo, SPREAD_RADIUS } from '../systems/status';
 import { ensureEquipped, equippedActives, skillMods } from '../systems/skills';
-import { alcancaCorpoACorpo } from '../systems/flight';
+import { alcancaCorpoACorpo, jogadorAlcancaAlvo } from '../systems/flight';
 import { monsterResists, resistMult, wildResists } from '../systems/resistance';
 import { GEAR_BAG, GEAR_BASE_IDS, GEAR_BASES, GEAR_DROP, PATTERN_DROP, RARITIES } from '../data/gear';
 import { addMods, dropGear, gearName, learnRecipe, patternFor, rollGear } from '../systems/gear';
@@ -150,7 +150,8 @@ export class CombatePart {
     this.audio.swing();
     const stats = effectiveStats(s);
     const mods = h.mods;
-    const targets = this.combat.inCone(p.x, p.z, p.facing, range, INVESTIDA.arc);
+    // Voo (fase 30): a mais de 3 m do chão o golpe não alcança ninguém lá embaixo e sai no ar.
+    const targets = jogadorAlcancaAlvo(p.flight.estado, p.altitude) ? this.combat.inCone(p.x, p.z, p.facing, range, INVESTIDA.arc) : [];
     for (const w of targets) {
       const hit = rollHit(
         meleePower(stats, s.monster.level) * (1 + (mods?.melee ?? 0)) * this.danoNoAr(h) * this.multDanoConteudo(h, 'corpo'),

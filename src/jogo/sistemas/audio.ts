@@ -262,8 +262,11 @@ export function sistemaDeAudio(): SistemaDoJogo<Game> & { estado(): EstadoDoSist
         : 0;
       const chuva = fora ? chuvaSonora(jogo.weather) : 0;
 
-      jogo.audio.mundo.atualizar({ bioma: ultimoBioma, hora: hourOf(s.clock), lugar, perigo, agua, fogo, chuva, vento });
-      ultimo = { lugar, perigo, agua, fogo, chuva, vento };
+      // Voo (fase 30): o vento do voo rápido (`Hero.ventoDoVoo`, do sistema de voo) vale a cada quadro;
+      // o da região e da altura vem das amostras lentas. Fica o maior dos dois.
+      const ventoAgora = fora ? Math.min(1, Math.max(vento, h.ventoDoVoo)) : vento;
+      jogo.audio.mundo.atualizar({ bioma: ultimoBioma, hora: hourOf(s.clock), lugar, perigo, agua, fogo, chuva, vento: ventoAgora });
+      ultimo = { lugar, perigo, agua, fogo, chuva, vento: ventoAgora };
 
       // Fase do chefe (local e em rede): a fase que o motor recebeu mudou.
       const chefeSom = jogo.audio.mundo.estado.chefe;

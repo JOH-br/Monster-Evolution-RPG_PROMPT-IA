@@ -175,6 +175,12 @@ export class Game {
   /** Fases 36 a 38: telas, cenas, modos de fim de jogo e placar (src/jogo/conteudo.ts). Criado no init do sistema "conteudo". */
   conteudo!: EstadoConteudo;
   riftPuff = 0;
+  /**
+   * Fase 30 (voo): motivos extras que proíbem voar agora, além da luta de chefe clássica (`fight`),
+   * da Fenda, do ringue, da queda e da água. A luta de chefe novo (RPG) faz `bloqueiosDeVoo.add('chefe')`
+   * ao começar e `bloqueiosDeVoo.delete('chefe')` ao terminar; `lutaDeChefeAtiva()` junta os dois.
+   */
+  readonly bloqueiosDeVoo = new Set<string>();
   readonly confirmBox = new ConfirmBox(() => this.closeMenu());
   lanInvite: LanPeer | null = null;
   readonly remoteLinks = new Map<Hero, RemoteLink>();
@@ -547,7 +553,7 @@ export class Game {
       }
       this.pause.setNgPlus(!this.net && !this.sandbox && canStartNgPlus(s));
       this.hud.setEnergy(s.energy, maxEnergyFor(effectiveStats(s)));
-      this.hud.setFolego(h.body.flightAllowed || estaVoando(h.body.flight.estado), h.body.flight.folego, h.body.flightCapacity);
+      this.hud.setFolego(h.body.flightAllowed || estaVoando(h.body.flight.estado), h.body.flight.folego, h.body.flightCapacity, !!h.body.flight.naCorrente);
       this.refreshSpells(h);
       this.updateActionStates();
       this.hud.setFps(this.settings.graphics.showFps ? this.fps.value : null);

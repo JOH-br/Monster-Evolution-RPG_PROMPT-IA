@@ -114,7 +114,8 @@ describe('máquina de decolagem e pouso', () => {
   it('segurando no voo sobe a 3 m/s e para no teto de 10 m', () => {
     expect(passoVoo({ ...vooInicial(4), estado: 'voo' }, ar(true, 5), DT, 4).vz).toBe(3);
     expect(passoVoo({ ...vooInicial(4), estado: 'voo' }, ar(true, 10), DT, 4).vz).toBe(0);
-    expect(passoVoo({ ...vooInicial(4), estado: 'voo' }, ar(true, 12), DT, 4).vz).toBe(0);
+    // Acima do teto (saindo de um penhasco), desce pelo menos planando, mesmo segurando.
+    expect(passoVoo({ ...vooInicial(4), estado: 'voo' }, ar(true, 12), DT, 4).vz).toBe(-FLIGHT.planagem);
   });
 
   it('soltar o botão planam para baixo devagar, e pressionar de novo volta a voar', () => {
