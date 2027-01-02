@@ -28,6 +28,8 @@ import {
   type VooEstado,
 } from '../src/systems/flight';
 import { walkSpeedFor } from '../src/systems/monster';
+import { CLIPES, clipeDeLocomocao } from '../src/data/clipes';
+import { clipesDaBase } from '../src/data/clipesBase';
 import { PropGrid, type Prop } from '../src/world/props';
 
 const DT = 1 / 60;
@@ -471,5 +473,36 @@ describe('câmera de voo', () => {
     const d = (r: CameraRig) => Math.hypot(r.position.x - r.target.x, r.position.y - r.target.y, r.position.z - r.target.z);
     expect(d(normal)).toBeCloseTo(normal.distance, 6);
     expect(d(voo)).toBeCloseTo(normal.distance + 3, 6);
+  });
+});
+
+describe('pose de voo nos clipes (fase 27 + fase 30)', () => {
+  const chao = { nadando: false, noAr: false, andando: false, correndo: false };
+  it('voando escolhe voar ou planar; no pulo fica o clipe "noAr"; nadando vence tudo', () => {
+    expect(clipeDeLocomocao({ ...chao, noAr: true, voo: 'bater' })).toBe('voar');
+    expect(clipeDeLocomocao({ ...chao, noAr: true, voo: 'planar' })).toBe('planar');
+    expect(clipeDeLocomocao({ ...chao, noAr: true, voo: null })).toBe('noAr');
+    expect(clipeDeLocomocao({ ...chao, noAr: true })).toBe('noAr');
+    expect(clipeDeLocomocao({ ...chao, nadando: true, voo: 'bater' })).toBe('nadar');
+    expect(clipeDeLocomocao({ ...chao, andando: true, voo: null })).toBe('andar');
+    expect(poseDeVoo('voo')).toBe('bater');
+    expect(poseDeVoo('pousando')).toBe('planar');
+  });
+
+  it('os dois clipes existem em toda base, repetem em ciclo e não mexem na raiz (a altura é do voo)', () => {
+    for (const nome of ['voar', 'planar']) {
+      const c = CLIPES[nome];
+      expect(c.loop).toBe(true);
+      expect(c.pose(0).raiz).toBeUndefined();
+      for (const base of BASE_IDS) expect(Object.keys(clipesDaBase(base))).toContain(nome);
+      // Fecha o ciclo: a pose do fim é a do começo.
+      const a = c.pose(0);
+      const b = c.pose(c.duracao);
+      for (const j of Object.keys(a)) for (let i = 0; i < 3; i++) expect(b[j][i]).toBeCloseTo(a[j][i], 6);
+    }
+    // Um ciclo de voar é uma batida (o ritmo do som de asa).
+    expect(CLIPES.voar.duracao).toBeCloseTo(FLIGHT.batida, 6);
+    // Planando os braços abrem mais que no pulo (segunda envergadura).
+    expect(CLIPES.planar.pose(0).bracoE[2]).toBeGreaterThan(CLIPES.noAr.pose(0).bracoE[2]);
   });
 });

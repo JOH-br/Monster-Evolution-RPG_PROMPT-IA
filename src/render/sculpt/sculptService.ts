@@ -32,8 +32,42 @@ interface Entry {
   tris: number;
 }
 
+/** Em ordem de uso: a mais antiga primeiro (usar de novo leva a entrada para o fim). */
 const CACHE = new Map<string, Entry>();
 const CACHE_SOFT_MAX = 48;
+/**
+ * Geometrias sem ninguém usando que ficam guardadas (o mesmo monstro volta logo: troca de detalhe, selvagem
+ * da mesma espécie). Acima disso a mais antiga sem uso sai do cache e da placa, com a textura de morfos do GLB.
+ */
+export const GEOMETRIAS_DE_RESERVA = 16;
+
+/** Descarta as geometrias sem uso mais antigas até caber no teto total e na reserva. */
+function aparar(): void {
+  let sobra = 0;
+  for (const v of CACHE.values()) if (v.users <= 0) sobra++;
+  for (const [k, v] of CACHE) {
+    if (sobra <= GEOMETRIAS_DE_RESERVA && CACHE.size <= CACHE_SOFT_MAX) break;
+    if (v.users > 0) continue;
+    v.geo.dispose();
+    CACHE.delete(k);
+    sobra--;
+  }
+}
+
+/** Quantas geometrias o cache guarda agora (em uso e na reserva), para os testes de vazamento. */
+export function geometriasEmCache(): { total: number; emUso: number } {
+  let emUso = 0;
+  for (const v of CACHE.values()) if (v.users > 0) emUso++;
+  return { total: CACHE.size, emUso };
+}
+
+/** Pega a entrada e a leva para o fim da ordem de uso. */
+function pegar(key: string, e: Entry): Entry {
+  CACHE.delete(key);
+  CACHE.set(key, e);
+  e.users++;
+  return e;
+}
 
 /**
  * Outra fonte de geometria (os modelos GLB da fase 26). Quando ela tem o modelo da base pronto, a geometria vem
@@ -93,23 +127,14 @@ function buildSync(g: Genome, d: SculptDetail): Arrays {
 function store(key: string, a: Arrays): Entry {
   const e: Entry = { geo: toGeo(a), users: 0, tris: a.idx.length / 3 };
   CACHE.set(key, e);
-  // Forget unused geometry once the cache grows.
-  if (CACHE.size > CACHE_SOFT_MAX)
-    for (const [k, v] of CACHE) {
-      if (CACHE.size <= CACHE_SOFT_MAX) break;
-      if (v.users <= 0 && k !== key) {
-        v.geo.dispose();
-        CACHE.delete(k);
-      }
-    }
   return e;
 }
 
 /** Geometry right now (cached or built on the spot). Call release() when done. */
 export function acquireNow(g: Genome, d: SculptDetail, plain = false): { geo: THREE.BufferGeometry; tris: number } {
   const key = keyOf(g, d, plain);
-  const e = CACHE.get(key) ?? fromSource(key, g, d, plain) ?? store(key, buildSync(g, d));
-  e.users++;
+  const e = pegar(key, CACHE.get(key) ?? fromSource(key, g, d, plain) ?? store(key, buildSync(g, d)));
+  aparar();
   return e;
 }
 
@@ -124,7 +149,8 @@ export function acquireSpecNow(key: string, spec: SculptSpec, d: SculptDetail): 
     appendMesh(data, t);
     e = store(k, data);
   }
-  e.users++;
+  pegar(k, e);
+  aparar();
   return e;
 }
 
@@ -135,6 +161,7 @@ export function isCached(g: Genome, d: SculptDetail, plain = false): boolean {
 
 export function release(geo: THREE.BufferGeometry): void {
   for (const e of CACHE.values()) if (e.geo === geo) e.users = Math.max(0, e.users - 1);
+  aparar();
 }
 
 // ---------- background jobs ----------

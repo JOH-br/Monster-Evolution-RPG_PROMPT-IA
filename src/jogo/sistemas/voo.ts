@@ -13,7 +13,7 @@ import { pesoDoPasso, superficieDoPasso } from './audio';
 const POUSO_SUAVE = -2.5;
 /** Intervalo mínimo entre dois sons de asa (s): a batida vem a cada 0,42 s e soaria como metralhadora. */
 const INTERVALO_ASA = 0.8;
-/** Intervalo mínimo entre dois avisos de voo bloqueado (s). */
+/** Intervalo mínimo entre dois avisos iguais de voo bloqueado (s); um motivo novo avisa na hora. */
 const INTERVALO_AVISO = 2;
 /** Raio (m) em que as colunas de ar dos pilares são desenhadas. */
 const RAIO_COLUNAS = 70;
@@ -31,6 +31,8 @@ interface VooDoHeroi {
   inclinacao: number;
   ultimaAsa: number;
   ultimoAviso: number;
+  /** Texto do último aviso: só o mesmo aviso repetido espera o intervalo. */
+  textoDoAviso: string;
 }
 
 /**
@@ -56,7 +58,7 @@ export function sistemaDeVoo(): SistemaDoJogo<Game> {
   const estadoDe = (jogo: Game, h: Hero): VooDoHeroi => {
     let v = porHeroi.get(h);
     if (!v) {
-      v = { camera: new CameraVoo(), rastros: new RastrosDeVoo(0xeaf6ff), facingAntes: h.body.facing, giro: 0, inclinacao: 0, ultimaAsa: -9, ultimoAviso: -9 };
+      v = { camera: new CameraVoo(), rastros: new RastrosDeVoo(0xeaf6ff), facingAntes: h.body.facing, giro: 0, inclinacao: 0, ultimaAsa: -9, ultimoAviso: -9, textoDoAviso: '' };
       jogo.gfx.scene.add(v.rastros.group);
       porHeroi.set(h, v);
     }
@@ -108,8 +110,9 @@ export function sistemaDeVoo(): SistemaDoJogo<Game> {
         jogo.combat.effects.ring(p.x, chao + 0.05, p.z, p.impactoVz > POUSO_SUAVE ? 0.9 : 1.5, COR_POEIRA, 0.35);
       } else if (e === 'bloqueado') {
         jogo.audio.denied();
-        if (h.vooMotivo && relogio - v.ultimoAviso >= INTERVALO_AVISO) {
+        if (h.vooMotivo && (h.vooMotivo !== v.textoDoAviso || relogio - v.ultimoAviso >= INTERVALO_AVISO)) {
           v.ultimoAviso = relogio;
+          v.textoDoAviso = h.vooMotivo;
           jogo.toast(h.vooMotivo, 'info', h);
         }
       }
