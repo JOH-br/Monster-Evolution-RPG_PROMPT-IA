@@ -335,7 +335,7 @@ Com outra semente (777001), o perfil atento muda no máximo 4,7 pontos (Altaneir
 
 **Automático**
 - `npx vitest run tests/som*.test.ts tests/audio.test.ts`: manifesto, música, ambiente, passos, vozes, balbucio e mixagem.
-- Smoke headless: `python -I tools/smokes/smoke_sons.py http://localhost:<porta>/ <pasta>` (sala de som + jogo).
+- Smokes (build de teste, pelo executor): `python -I tests/browser/run_all.py --only 29` roda `smoke29_sons.py` (sala de som) e `smoke29_som_jogo.py` (o som dentro do jogo).
 
 **Sala de som** (`sons.html`, no build; no PC ou no celular)
 - [ ] "Ligar o som": a música do campo entra devagar; o painel mostra contexto `running`.
@@ -350,12 +350,19 @@ Com outra semente (777001), o perfil atento muda no máximo 4,7 pontos (Altaneir
 - [ ] Saída "celular" no telefone: som mais cheio no alto-falante, sem distorcer.
 - [ ] "Medir latência": total (motor + aparelho) até 50 ms no PC do dono e no celular. Anotar os números aqui.
 
-**No jogo**
-- [ ] Campo de dia → noite → outro bioma: a música e o ambiente mudam sem corte.
-- [ ] Um selvagem caçando: tensão e combate entram; depois da luta, saem devagar.
-- [ ] Chefe: o tema do chefe entra e acelera na fase 2; a música abaixa no golpe especial.
-- [ ] Configurações: os volumes de música e de efeitos continuam valendo.
-- Ligações finas (passo por superfície, voz de criatura, balbucio nas falas, marcadores de vitória): passos de integração da próxima onda, listados em `docs/planos/fase-29.md` §8.
+**No jogo** (integração: `src/jogo/sistemas/audio.ts`; [x] = conferido pelo `smoke29_som_jogo.py`, 41/41, headless com GPU; o ouvido do dono ainda confere cada item)
+- [x] Campo de dia: paisagem e tema do campo, sem camada de combate; passos na grama ao andar.
+- [x] Selvagens caçando: o perigo sobe, melodia sai, tensão e combate entram; eles gemem de dor e desmaiam com voz própria; depois da luta, combate e tensão saem devagar e a melodia volta.
+- [x] Pântano: ambiente e tema do pântano (leito renderizado no Worker), vento quase ausente, passos em lama; chuva liga a camada de chuva.
+- [x] Masmorra: ambiente e tema de caverna, sem chuva nem vento, passos em pedra, marcador de descoberta; casa e Toca soam como interior; sair devolve o pântano. (A entrada real das masmorras é do MAPA; o smoke põe o espaço direto em `jogo.espacoAtual`.)
+- [x] Combate 2.0: golpe leve e pesado, aviso de golpe (aparável), aparo perfeito, esquiva perfeita e reação (com os timbres dos dois elementos) tocam; aparo e câmera lenta abaixam a música.
+- [x] Fala de morador (`audio.voz.say`): sílabas, duração até 4 s, e a música e o ambiente abaixam.
+- [x] Chefe: tema do chefe e camada chefe; a troca de fase dá o marcador de fase; vencer dá o marcador de vitória e o tema do lugar volta.
+- [x] Configurações: Ambiente, Vozes, Interface e Saída (Automática, Fones e caixas, Celular) mudam o motor na hora e valem depois de recarregar; um settings da v3 herda o volume de efeitos nos três novos.
+- [ ] No celular de verdade: "Automática" escolhe Celular e o som fica cheio no alto-falante, sem distorcer.
+- [ ] Ouvir: as vozes dos selvagens soam de onde eles estão (esquerda e direita pela câmera) e somem com a distância.
+- [ ] Ouvir: perto da fogueira e da forja entra o crepitar; perto de lago e rio, a água; voando alto, o vento cresce.
+- Pendente de outras áreas: a entrada real das masmorras, casas e Toca (MAPA preenche `jogo.espacoAtual`); a cena publicar os eventos do Combate 2.0 (RPG, `emitirCombate2`); as falas dos moradores chamarem `audio.voz.say` (CONTEÚDO).
 
 ## 19. Mapa maior: biomas novos, masmorras, casas, Toca e eventos (fase 31, terceira passada)
 
